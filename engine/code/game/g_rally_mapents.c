@@ -642,6 +642,12 @@ void Touch_Finish (gentity_t *self, gentity_t *other, trace_t *trace ){
                 return;
         }
 
+        /* the tutorial: the end card, the match goes on */
+        if ( G_Tutorial_Finish( self, other ) ) {
+                other->client->lastCheckpointTime = level.time;
+                return;
+        }
+
         G_RallyCompleteCleanSegment( other );
         G_RallyRecordSplitTime( other, level.time );
         G_RallyCompleteLap( other, level.time, qtrue );

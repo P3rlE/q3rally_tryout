@@ -1564,6 +1564,7 @@ typedef struct {
 	char			redTeam[MAX_QPATH];
 	char			blueTeam[MAX_QPATH];
 	int				eliminationWeapons;
+	qboolean		tutorial;		/* g_tutorial: the tutorial map, its stations' cards in the HUD */
 
 	float			car_spring;
 	float			car_shock_up;
@@ -2395,6 +2396,8 @@ void CG_ModernHUD_ChatInputFrame( void );
 void CG_ModernHUD_ChatShutdown( void );
 void CG_ModernHUD_Goal( int team, int scorer, int speed );
 void CG_ModernHUD_Eliminated( int clientNum, int remaining );
+void CG_ModernHUD_TutorialCommand( void );
+void CG_ModernHUD_TutorialReset( void );
 void CG_ModernHUD_DrawAmmoWarning( const char *text, qboolean out );
 
 //

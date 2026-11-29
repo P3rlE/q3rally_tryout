@@ -307,6 +307,7 @@ void CG_ParseServerinfo( void ) {
 	Q_strncpyz( cgs.blueTeam, Info_ValueForKey( info, "g_blueTeam" ), sizeof(cgs.blueTeam) );
 	trap_Cvar_Set("g_blueTeam", cgs.blueTeam);
 	cgs.eliminationWeapons = atoi( Info_ValueForKey( info, "g_eliminationWeapons" ) );
+	cgs.tutorial = atoi( Info_ValueForKey( info, "g_tutorial" ) ) ? qtrue : qfalse;
 
 	cgs.car_spring = atof( Info_ValueForKey( sysinfo, "car_spring" ) );
 	if ( cgs.car_spring <= 0.0f ) {
@@ -1818,6 +1819,7 @@ void CG_ResetElimination( void ) {
 	int i;
 
 	CG_ModernHUD_ElimReset();	/* the end screen's record, LCS's "Still in" */
+	CG_ModernHUD_TutorialReset();
 	for ( i = 0; i < MAX_CLIENTS; i++ ) {
 		cg_entities[i].eliminationOut = qfalse;
 	}
@@ -2045,6 +2047,11 @@ static void CG_ServerCommand( void ) {
 
         if ( !strcmp( cmd, "ghostdone" ) ) {
                 CG_ParseGhostDone();
+                return;
+        }
+
+        if ( !strcmp( cmd, "tut" ) ) {
+                CG_ModernHUD_TutorialCommand();
                 return;
         }
 

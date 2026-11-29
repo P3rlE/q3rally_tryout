@@ -96,6 +96,7 @@ typedef struct {
 	const char	*treeLabel[MH_TREE_ROWS];
 
 	/* top centre: rear view and the notification lane */
+	float		tutorialH;			/* the tutorial's card over them (MH_TutorialLayout), 0: none */
 	qboolean	scorebug;			/* Autoball: red cell, the clock over a line, blue cell (in place of the mirror) */
 	const char	*bugLeftLabel, *bugLeft, *bugClock, *bugSub, *bugRight, *bugRightLabel;
 	qboolean	mirror;
@@ -489,6 +490,49 @@ typedef struct {
 } mhOptionsLayout_t;
 
 void	MH_OptionsLayout( mhOptionsLayout_t *o );
+
+/* the tutorial's card (gen.py tut_card, tut_complete): at the top in the middle
+ * a station's card, at the end the card in the middle that says it is done.
+ * The text's keys are written [SPACE]: drawn as key caps in the line. */
+#define MH_TUT_W			520.0f
+#define MH_TUT_COMPLETE_W	640.0f
+#define MH_TUT_COMPLETE_TOP	250.0f
+#define MH_TUT_STEPS		12
+#define MH_TUT_RUNS			32		/* the text's pieces: a stretch of words in a line, or a key */
+#define MH_TUT_COUNT_MAX	8
+
+typedef struct {
+	/* inputs ------------------------------------------------------------- */
+	float		viewWidth;
+	float		x, y, w;			/* 0, 0, 0: at the top in the middle (the end: in the middle, 640 wide) */
+	qboolean	complete;			/* the end card */
+	const char	*label;				/* "Tutorial \xb7 3 / 8" (shown in capitals) */
+	int			station, stations;	/* the steps at the right of the label (not on the end card) */
+	const char	*title;				/* "Handbrake" (shown in capitals) */
+	const char	*body;				/* "Hold [SPACE] and steer into the hairpin." */
+	const char	*countWhat;			/* "Barrels", NULL: no count */
+	int			got, need;
+	const char	*status;			/* a line under it, NULL: none */
+	const char	*timeLabel, *time;	/* the end card: "Your time" "5:12.40" */
+	const char	*hint1, *hint2;		/* the end card: "Fire \xb7 main menu" "Esc \xb7 stay" */
+
+	/* outputs ------------------------------------------------------------ */
+	wsRect_t	box;
+	mhText_t	labelT, titleT;
+	wsRect_t	step[MH_TUT_STEPS];
+	wsRect_t	bodyBox;
+	int			runCount;
+	mhText_t	runT[MH_TUT_RUNS];
+	qboolean	runKey[MH_TUT_RUNS];
+	wsRect_t	keyBox[MH_TUT_RUNS];		/* a key cap's box (runT: its letters) */
+	mhText_t	countWhatT, countT;
+	wsRect_t	countSeg[MH_TUT_COUNT_MAX];
+	mhText_t	statusT;
+	wsRect_t	sep;
+	mhText_t	timeLabelT, timeT, hint1T, hint2T;
+} mhTutorialLayout_t;
+
+void	MH_TutorialLayout( mhTutorialLayout_t *t );
 
 void	MH_BracketLayout( mhBracketLayout_t *b );
 void	MH_EndLayout( mhEndLayout_t *e );

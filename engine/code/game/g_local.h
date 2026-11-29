@@ -242,6 +242,11 @@ struct gentity_s {
 	qboolean	raceObserver;	// go into client?
 	int			spotflags;
 
+	/* the tutorial (g_rally_tutorial.c): a station's card, a trigger's test */
+	int			tutorialStation, tutorialGot, tutorialSince, tutorialLast;
+	float		tutorialMin, tutorialMax;
+	char		*tutorialTitle, *tutorialText, *tutorialWhat, *tutorialStatus;
+
 	// physics
 	int			pDebug;
 
@@ -599,6 +604,8 @@ struct gclient_s {
 
 	// race variables
 	int			finishRaceTime;
+	int			tutorialSpeed, tutorialNeed;	/* the tutorial: the last speed trap (km/h) and what it wanted */
+	qboolean	tutorialComplete;
 	int			eliminationRound;
 	int			eliminationPlayersRemaining;
 	float		eliminationMetric;
@@ -781,6 +788,8 @@ typedef struct {
         float                   sprintFinishDistance; // final checkpoint-to-finish leg for A2B sprint
         gentity_t               *startEnt;            // separate rally_start for A2B sprint
         qboolean                sprintTrack;          // map has a separate rally_start (A2B layout), any gametype
+        qboolean                tutorial;             // worldspawn "tutorial": the tutorial map (g_rally_tutorial.c)
+        int                     tutorialStations;
         gentity_t               *finishEnt;     // rally_startfinish or rally_finish entity, cached in Think_StartFinish
 
         qtime_t         ladderStartTime;
@@ -870,6 +879,15 @@ gentity_t *G_Find (gentity_t *from, int fieldofs, const char *match);
 gentity_t *G_PickTarget (char *targetname);
 void	G_UseTargets (gentity_t *ent, gentity_t *activator);
 void	G_UseTargets2 (gentity_t *ent, gentity_t *activator);
+
+//
+// g_rally_tutorial.c
+//
+void	G_Tutorial_ReadMap( void );
+qboolean G_Tutorial_Finish( gentity_t *finish, gentity_t *player );
+void	G_Tutorial_ClientBegin( gentity_t *player );
+void	SP_target_tutorial( gentity_t *ent );
+void	SP_trigger_tutorial( gentity_t *ent );
 void	G_SetMovedir ( vec3_t angles, vec3_t movedir);
 
 void	G_InitGentity( gentity_t *e );
@@ -1384,6 +1402,7 @@ extern	vmCvar_t	pmove_fixed;
 extern	vmCvar_t	pmove_msec;
 extern	vmCvar_t	g_rankings;
 extern	vmCvar_t	g_enableDust;
+extern	vmCvar_t	g_tutorial;
 extern  vmCvar_t    g_enableSnow;
 extern	vmCvar_t	g_weather;
 extern	vmCvar_t	g_enableBreath;

@@ -16,6 +16,16 @@ License:
 
 Changed:
 
+- Tutorial, part 1: the logic and the HUD card. A map with worldspawn
+  "tutorial" "1" is a sprint whose stations are checkpoints; each shows a
+  card at the top of the HUD (target_tutorial: station, title, what to do
+  with the player's own keys as key caps, a count, done in green, try
+  again) and tests what the player did (trigger_tutorial: a speed trap,
+  stopping in a box, the headlights; func_breakable barrels count). The
+  finish shows an end card with the time: fire goes back to the main
+  menu, Esc stays on the map. No bots, no time limit, weapons allowed.
+  Test map q3r_tutorial_test (tools/maptools/make_tutorial_test.py); the
+  real map follows.
 - Last Car Standing: in the "Still in" list the drivers out are in the
   order they went out, the latest first, each with the match time
   ("OUT 1:12").

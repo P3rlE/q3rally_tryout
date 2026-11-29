@@ -2042,6 +2042,82 @@ hud_panel('PanelDerby.dc.html', 'HUD options: derby', BG.get('panel_derby'), 'De
           [p_group('Mini-map', 'map', p_minimap())], 173.5)
 
 
+# Tutorial (q3r_tutorial, Red Mesa Junction) ------------------------------------------------------
+# A card at the top in the middle, over the toasts: which station of how many, its title, what to do,
+# with the player's own keys as key caps. When the task is done the card turns green and names the next
+# station; when it failed it says why. The native card: cg_tutorial.c, MH_TutorialLayout.
+TUT_W = 520
+GOOD = '#2ee052'
+
+
+def keycap(k):
+    return (f'<span style="display: inline-block; font-family: {MONO}; font-size: 13px; letter-spacing: 0.08em; color: #ffffff; '
+            f'background: #1a1a1a; border: 1px solid #777777; border-bottom-width: 2px; padding: 1px 7px; margin: 0 2px; '
+            f'line-height: 18px; vertical-align: 1px">{k}</span>')
+
+
+def tut_steps(n, of, state):
+    out = []
+    for i in range(1, of + 1):
+        c = '#e6e6e6' if i < n or (i == n and state == 'done') else (ACC if i == n else '#3b3b3b')
+        out.append(f'<div style="width: 14px; height: 4px; background: {c}"></div>')
+    return f'<div style="display: flex; gap: 4px; align-items: center">{"".join(out)}</div>'
+
+
+def tut_card(n, of, title, body, state='active', status=None, count=None):
+    """state: active, done (green, says what is next), retry (accent label, says why)."""
+    top = {'done': GOOD, 'retry': ACC}.get(state, ACC)
+    label = {'done': f'Done · {n} / {of}', 'retry': f'Try again · {n} / {of}'}.get(state, f'Tutorial · {n} / {of}')
+    lcol = {'done': GOOD}.get(state, ACC)
+    extra = ''
+    if count:
+        got, need, what = count
+        segs = ''.join(f'<div style="flex: 1; height: 6px; background: {ACC if i < got else "#2c2c2c"}"></div>' for i in range(need))
+        extra = (row(lab(what, '#999999', 11), mono(f'{got} / {need}', 14, '#ffffff'))
+                 + f'<div style="display: flex; gap: 4px; margin-top: -4px">{segs}</div>')
+    if status:
+        extra += lab(status, '#bbbbbb', 11)
+    return (f'<div style="width: {TUT_W}px; background: {PANEL}; border: 1px solid {LINE}; border-top: 2px solid {top}; '
+            f'box-sizing: border-box; padding: 14px 18px 16px; display: flex; flex-direction: column; gap: 10px">'
+            + row(lab(label, lcol, 12), tut_steps(n, of, state), ' align-items: center;')
+            + big(title.upper(), 40)
+            + f'<div style="font-family: {BODY}; font-size: 17px; color: #dddddd; line-height: 26px; white-space: normal">{body}</div>'
+            + extra + '</div>')
+
+
+def tut_complete():
+    return (f'<div style="position: absolute; left: {(1600 - 640) // 2}px; top: 250px; width: 640px; background: rgba(13,13,13,0.92); '
+            f'border: 1px solid {LINE}; border-top: 2px solid {GOOD}; box-sizing: border-box; padding: 28px 32px 26px; '
+            f'display: flex; flex-direction: column; gap: 14px">'
+            f'{lab("Tutorial · 8 / 8", GOOD, 12)}{big("TUTORIAL COMPLETE", 56)}'
+            f'<div style="font-family: {BODY}; font-size: 17px; color: #dddddd; line-height: 26px">You know the basics: driving, '
+            f'nitro, weapons, checkpoints. Pick a mode and a track in the main menu, or drive the tutorial again any time.</div>'
+            f'{sep()}<div style="display: flex; justify-content: space-between; align-items: baseline">'
+            f'{row(lab("Your time", "#999999"), mono("5:12.40", 18), " gap: 10px;")}'
+            f'<div style="display: flex; gap: 18px">{lab("Fire · main menu", "#999999", 11)}{lab("Esc · stay", "#999999", 11)}</div>'
+            f'</div></div>')
+
+
+K = keycap
+board('Tutorial.dc.html', 'Tutorial', BG['sprint'], [
+    top_center(tut_card(3, 8, 'Handbrake', f'Hold {K("SPACE")} and steer into the hairpin to swing the car around the water tower.')
+               + toast('nos', 'Pickup', 'NOS +25%', 'BOTTLE 1 OF 1')),
+    col(TL, modecard('Tutorial · Red Mesa Junction', posline('3', 8, 'TIME', '1:04')
+                     + sprint_progress(0.3, 7, 2) + row(lab('Station 3 / 8', '#999999'), lab('Handbrake', '#999999'))), 300),
+    col(BL, vehicle(125), 300),
+    col(BR, minimap(me=(52, 160)) + cockpit('38', '2', 0.44, 1.0, 0.94), 330),
+])
+board('TutorialStates.dc.html', 'Tutorial: the card', BG['sprint'], [
+    col('left: 40px; top: 40px', tut_card(1, 8, 'Drive', f'{K("W")} accelerates, {K("S")} brakes and reverses, {K("A")} {K("D")} steer. '
+                                          f'Drive through the three gates.'), TUT_W),
+    col('left: 40px; top: 300px', tut_card(6, 8, 'Weapons', f'Pick up the machine gun and fire with {K("CTRL")} at the barrels on the wagons.',
+                                           count=(2, 3, 'Barrels')), TUT_W),
+    col('left: 40px; top: 600px', tut_card(2, 8, 'Brake', 'Next: the handbrake at the water tower.', state='done'), TUT_W),
+    col('left: 600px; top: 40px', tut_card(4, 8, 'Nitro', f'Too slow: 112 km/h at the signal. Hold {K("SHIFT")} for nitro, '
+                                           f'you need 140.', state='retry', status='Back to the start of the straight'), TUT_W),
+    tut_complete().replace('left: 480px; top: 250px', 'left: 600px; top: 330px').replace('width: 640px', 'width: 600px'),
+], dim=0.35)
+
 ROWS = [['Main.dc.html', 'Zonen.dc.html', 'Sprint.dc.html', 'Ghost.dc.html'],
         ['Drag.dc.html', 'RacingDM.dc.html', 'Elimination.dc.html', 'LCS.dc.html'],
         ['Derby.dc.html', 'Deathmatch.dc.html', 'TeamDM.dc.html', 'CTF.dc.html'],
@@ -2050,7 +2126,8 @@ ROWS = [['Main.dc.html', 'Zonen.dc.html', 'Sprint.dc.html', 'Ghost.dc.html'],
         ['EndDeathmatch.dc.html', 'EndDerby.dc.html', 'EndTeamDM.dc.html', 'EndRacingDM.dc.html', 'EndElimination.dc.html'],
         ['EndCTF.dc.html', 'EndDomination.dc.html', 'EndKOTH.dc.html', 'EndAutoball.dc.html'],
         ['Tourney.dc.html', 'Tourney16.dc.html', 'TourneyEnd.dc.html'],
-        ['TabRacing.dc.html', 'TabTeamRacing.dc.html', 'TabDeathmatch.dc.html', 'TabCTF.dc.html']]
+        ['TabRacing.dc.html', 'TabTeamRacing.dc.html', 'TabDeathmatch.dc.html', 'TabCTF.dc.html'],
+        ['Tutorial.dc.html', 'TutorialStates.dc.html']]
 order = [n for r in ROWS for n in r]
 titles = {'Main.dc.html': 'Rennen (Racing, Team Racing)', 'Zonen.dc.html': 'Zonen und Bausteine', 'Sprint.dc.html': 'Sprint',
           'Ghost.dc.html': 'Ghost Race', 'Drag.dc.html': 'Drag Race', 'RacingDM.dc.html': 'Racing DM (auch Team Racing DM)',
@@ -2060,9 +2137,10 @@ titles = {'Main.dc.html': 'Rennen (Racing, Team Racing)', 'Zonen.dc.html': 'Zone
           'Einblendungen.dc.html': 'Einblendungen, Großmeldungen, Jukebox', 'EndRacing.dc.html': 'Endbildschirm Racing', 'EndTeamRacing.dc.html': 'Endbildschirm Team Racing', 'EndSprint.dc.html': 'Endbildschirm Sprint', 'EndGhost.dc.html': 'Endbildschirm Ghost Race', 'EndDrag.dc.html': 'Endbildschirm Drag Race', 'EndDeathmatch.dc.html': 'Endbildschirm Deathmatch', 'EndDerby.dc.html': 'Endbildschirm Derby (auch Last Car Standing)', 'EndTeamDM.dc.html': 'Endbildschirm Team Deathmatch', 'EndRacingDM.dc.html': 'Endbildschirm Racing DM (Team Racing DM: Team-Racing-Seite mit Frags)', 'EndElimination.dc.html': 'Endbildschirm Elimination', 'EndCTF.dc.html': 'Endbildschirm CTF (CTF4: vier Teams wie Domination)', 'EndDomination.dc.html': 'Endbildschirm Domination (vier Teams)', 'EndKOTH.dc.html': 'Endbildschirm King of the Hill', 'EndAutoball.dc.html': 'Endbildschirm Autoball', 'Tourney.dc.html': 'Drag-Turnier (8 Fahrer)', 'Tourney16.dc.html': 'Drag-Turnier (16 Fahrer)', 'TourneyEnd.dc.html': 'Drag-Turnier vorbei',
           'TabRacing.dc.html': 'TAB: Rennen (auch Sprint, Ghost, Drag)', 'TabTeamRacing.dc.html': 'TAB: Team Racing',
           'TabDeathmatch.dc.html': 'TAB: Kampf (DM, Racing DM, Derby, Elimination, LCS)',
-          'TabCTF.dc.html': 'TAB: Teams (TDM, CTF, Domination, KOTH, Autoball)'}
+          'TabCTF.dc.html': 'TAB: Teams (TDM, CTF, Domination, KOTH, Autoball)',
+          'Tutorial.dc.html': 'Tutorial: Station im Spiel', 'TutorialStates.dc.html': 'Tutorial: Karte (aktiv, Zähler, geschafft, nochmal, fertig)'}
 rows_titles = ['Aufbau und Rennen', 'Drag, Waffen und Überleben', 'Derby und Arena', 'Ziele, Autoball und Einblendungen',
-               'Endbildschirme', 'Endbildschirme Kampf', 'Endbildschirme Ziele', 'Drag-Turnier', 'TAB-Tabelle']
+               'Endbildschirme', 'Endbildschirme Kampf', 'Endbildschirme Ziele', 'Drag-Turnier', 'TAB-Tabelle', 'Tutorial']
 boards, notes = {}, {}
 for r, names in enumerate(ROWS):
     for c, n in enumerate(names):

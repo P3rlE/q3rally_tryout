@@ -519,6 +519,7 @@ spawn_t	spawns[] = {
         {"trigger_teleport", SP_trigger_teleport},
         {"trigger_hurt", SP_trigger_hurt},
         {"trigger_fuel", SP_trigger_fuel},
+        {"trigger_tutorial", SP_trigger_tutorial},
         // Q3Rally Code Start - KOTH
         {"trigger_koth_hill", SP_trigger_koth_hill},
         // Q3Rally Code END - KOTH
@@ -530,6 +531,7 @@ spawn_t	spawns[] = {
 	{"target_delay", SP_target_delay},
 	{"target_speaker", SP_target_speaker},
 	{"target_print", SP_target_print},
+	{"target_tutorial", SP_target_tutorial},
 	{"target_laser", SP_target_laser},
 	{"target_score", SP_target_score},
 	{"target_teleporter", SP_target_teleporter},
@@ -1108,6 +1110,7 @@ void SP_worldspawn( void ) {
 	trap_SetConfigstring( CS_MESSAGE, s );				// map specific message
 
 	G_WeatherReadMap();		// Q3Rally: weather, weatherChance, weatherCycle, weatherStrength
+	G_Tutorial_ReadMap();	// Q3Rally: "tutorial" "1"
 
 	trap_SetConfigstring( CS_MOTD, g_motd.string );		// message of the day
 
