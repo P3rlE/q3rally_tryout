@@ -317,6 +317,50 @@ def face(points, material, scale=0.5, detail=True):
     return f"{p} {material} 0 0 0 {num(scale)} {num(scale)} {DETAIL if detail else 0} 0 0"
 
 
+def face_fit(n, p, material, x0, x1, z0, z1, tw=512, th=128):
+    """A vertical face (outward normal n) whose texture spans exactly x0..x1 (world points, left to
+    right seen from outside) and z0..z1 once (Q3 base texture axes)."""
+    pts = plane(n, p)
+    xmajor = abs(n[0]) >= abs(n[1])
+    a, b = (x0[1], x1[1]) if xmajor else (x0[0], x1[0])
+    ss = (b - a) / tw
+    st = (z1 - z0) / th
+    shift_s = -a / ss
+    shift_t = z1 / st
+    q = " ".join("( %s )" % " ".join(num(v) for v in xyz) for xyz in pts)
+    return (f"{q} {material} {num(shift_s % tw)} {num(shift_t % th)} 0 {num(ss)} {num(st)} "
+            f"{DETAIL} 0 0")
+
+
+def banner(cx, cy, t, half, z0, z1, mat, frame):
+    """A banner beam across direction t: the texture once on both broad sides, readable from both."""
+    n = (-t[1], t[0])
+    faces = []
+    for sgn in (1, -1):
+        nn = (t[0] * sgn, t[1] * sgn, 0)
+        p = (cx + nn[0] * 6, cy + nn[1] * 6, z0)
+        right = (-nn[1], nn[0])                       # left to right seen from outside
+        x0 = (cx - right[0] * half, cy - right[1] * half)
+        x1 = (cx + right[0] * half, cy + right[1] * half)
+        faces.append(face_fit(nn, p, mat, x0, x1, z0, z1))
+    for sgn in (1, -1):
+        faces.append(face(plane((n[0] * sgn, n[1] * sgn, 0), (cx + n[0] * sgn * half, cy + n[1] * sgn * half, z0)),
+                          frame))
+    faces.append(face(plane((0, 0, 1), (cx, cy, z1)), frame))
+    faces.append(face(plane((0, 0, -1), (cx, cy, z0)), frame))
+    brush(faces)
+
+
+def gantry(cx, cy, t, reach, label):
+    """Two posts and a banner across the road: start, checkpoint, finish."""
+    n = (-t[1], t[0])
+    for sgn in (-1, 1):
+        x, y = cx + n[0] * sgn * reach, cy + n[1] * sgn * reach
+        cylinder(x, y, 12, ground(x, y) - 10, ground(cx, cy) + 380, OWN + "steel", sides=8)
+    banner(cx, cy, t, reach + 12, ground(cx, cy) + 300, ground(cx, cy) + 375, OWN + "banner_" + label,
+           OWN + "steel")
+
+
 def brush(faces, group=None, into=None):
     text = "{\n" + "\n".join(faces) + "\n}"
     if into is not None:
@@ -418,11 +462,11 @@ def at(i, lateral=0.0):
 
 # ---------------------------------------------------------------- the course's entities
 
-def gate(classname, i, depth=128, reach=None, z1=420, tex=None, **keys):
+def gate(classname, i, depth=128, reach=None, z1=420, tex=None, lateral=0.0, **keys):
     """A trigger brush entity across the road at course sample i (from i on, depth units long)."""
     (px, py), t, n = PATH[i], TAN[i], NOR[i]
     reach = reach or HW + 160
-    cx, cy = px + t[0] * depth / 2, py + t[1] * depth / 2
+    cx, cy = px + t[0] * depth / 2 + n[0] * lateral, py + t[1] * depth / 2 + n[1] * lateral
     tex = tex or {"rally_checkpoint": "common/checkpoint", "rally_start": "common/startfinish",
                   "rally_finish": "common/startfinish"}.get(classname, "common/trigger")
     z = ground(px, py)
@@ -451,6 +495,8 @@ def checkpoint(i, number, spot=None):
     """A checkpoint gate (128 deep) at sample i; spot: a target_position 240 past its end."""
     gate("rally_checkpoint", i, number=number, target=f"cp{number}")
     marker("info_notnull", max(0, i - 4), f"cp{number}")
+    j = i + 2
+    gantry(PATH[j][0], PATH[j][1], TAN[j], HW + 60, f"cp{number}")
     if spot:
         marker("target_position", i + (128 + 240) // SAMPLE, spot, checkpoint=number + 1)
 
@@ -464,24 +510,30 @@ def stations():
     entity("info_player_start", x, y, ground(x, y) + 48, angle=f"{heading(i_spawn):.0f}")
     entity("info_player_deathmatch", x, y, ground(x, y) + 48, angle=f"{heading(i_spawn):.0f}")
     gate("rally_start", i_start, target="start")
+    gantry(PATH[i_start + 2][0], PATH[i_start + 2][1], TAN[i_start + 2], HW + 60, "start")
+    marker("target_position", i_start + (128 + 240) // SAMPLE, "at1", checkpoint=1)
     marker("info_notnull", i_spawn, "start")
     sx, sy = at(i_start, -HW - 90)
     entity("rally_startlight", sx, sy, ground(sx, sy), angle=f"{heading(i_start) + 90:.0f}")
     gate("trigger_multiple", index_at(700, 470), depth=600, target="st1", wait=-1)
 
     # 1 drive: three gates of cones
-    card("st1", 1, "Drive", "{+forward} accelerates, {+left} {+right} steer. Drive through the three gates of cones.")
+    card("st1", 1, "Drive", "{+forward} accelerates, {+left} {+right} steer. Drive through the three gates of cones.",
+         what="Gates", count=3, target="st1done")
+    card("st1retry", 1, "Drive", "You missed a gate. Steer with {+left} {+right} between the cones.", RETRY,
+         status="Back to the start", spot="at1", checkpoint=1)
     card("st1done", 1, "Drive", "{+forward} accelerates, {+left} {+right} steer.|"
          "Each station ends at a checkpoint gate: the bar at the top counts them.", DONE,
          status="Brake at the buffer stop", spot="at2", checkpoint=2, target="st2")
     for k, px in enumerate((500, 440, 380)):
         i = index_at(px, 470)
-        off = (-110, 110, -110)[k]
+        off = (-170, 170, -170)[k]
         for lat in (off - 150, off + 150):
             cx, cy = at(i, lat)
             cylinder(cx, cy, 14, ground(cx, cy) - 4, ground(cx, cy) + 40, OWN + "cone", sides=8, taper=0.3,
                      solid=False)
-    gate("trigger_multiple", index_at(345, 470), target="st1done", wait=-1)
+        gate("trigger_tutorial", i, depth=48, reach=136, lateral=off, target="st1")
+    gate("trigger_multiple", index_at(350, 470), target="st1retry", wait=2)
     checkpoint(index_at(320, 470), 1, spot="at2")
 
     # 2 brake: stand still in the box before the buffer stop
@@ -571,10 +623,18 @@ def stations():
     checkpoint(index_at(640, 1060), 9, spot="at8")
 
     # 8 modes: the roundhouse; the finish on the turntable
-    card("st8", 8, "Modes", "Every door of the roundhouse is a game mode; pick one in the main menu. "
-         "The finish is on the turntable.")
-    gate("rally_finish", index_at(340, 930), depth=160, target="finish")
-    marker("info_notnull", index_at(360, 940), "finish")
+    card("st8", 8, "Modes", "Every door of the roundhouse is a game mode: drive up to a door to read about it. "
+         "The finish is under the gantry in the middle of the turntable.")
+    for key, (title, text) in MODE_CARDS.items():
+        card("mode_" + key, 8, title, text)
+    cx, cy = TURNTABLE
+    t = TAN[-1]
+    body = []
+    obox(cx, cy, t, 220, 260, ground(cx, cy) - 40, ground(cx, cy) + 400, "common/startfinish", into=body)
+    TRIGGERS.append('{\n"classname" "rally_finish"\n"target" "finish"\n' + body[0] + "\n}")
+    entity("info_notnull", cx - t[0] * 300, cy - t[1] * 300, ground(cx, cy) + 40, targetname="finish",
+           angle=f"{math.degrees(math.atan2(t[1], t[0])):.0f}")
+    gantry(cx, cy, t, 300, "finish")
 
 
 TRAP_KMH = 90
@@ -634,7 +694,7 @@ def railway():
     box((hx0, RAIL_Y + 300, -20), (hx1, RAIL_Y + 640, 300), OWN + "station_wall", top=OWN + "roof")
     box((hx0 - 40, RAIL_Y + 260, 300), (hx1 + 40, RAIL_Y + 680, 324), OWN + "roof")
     sx = (hx0 + hx1) / 2
-    box((sx - 260, RAIL_Y + 640, 210), (sx + 260, RAIL_Y + 648, 282), OWN + "sign_station", solid=False)
+    banner(sx, RAIL_Y + 646, (0, 1), 260, 210, 340, OWN + "sign_station", OWN + "wood")
 
 
 def water_tower():
@@ -694,9 +754,14 @@ def roundhouse():
             obox(wx, wy, t, half, 16, z - 20, z + 330, OWN + "brick")
         obox(cx + t[0] * (r1 - 16), cy + t[1] * (r1 - 16), t, 16, 186, z - 20, z + 330, OWN + "brick")
         obox(mx, my, t, half + 30, 200, z + 330, z + 360, OWN + "roof")
-        obox(cx + t[0] * (r0 + 6), cy + t[1] * (r0 + 6), t, 6, 150, z + 250, z + 326, OWN + "sign_" + sign,
-             solid=False)
+        banner(cx + t[0] * (r0 + 6), cy + t[1] * (r0 + 6), t, 160, z + 250, z + 330, OWN + "sign_" + sign,
+               OWN + "wood")
         entity("light", cx + t[0] * (r0 - 60), cy + t[1] * (r0 - 60), z + 380, light="350", _color="1 0.85 0.6")
+        body = []
+        obox(cx + t[0] * (r0 + 160), cy + t[1] * (r0 + 160), t, 140, 150, z - 40, z + 300, "common/trigger",
+             into=body)
+        TRIGGERS.append('{\n"classname" "trigger_multiple"\n"target" "mode_%s"\n"wait" "2"\n' % sign
+                        + body[0] + "\n}")
 
 
 MODES = ("racing", "derby", "elimination", "deathmatch", "ctf", "autoball", "drag")
@@ -704,6 +769,21 @@ MODE_TEXT = {"racing": ("RACING", "SPRINT · TEAM RACING"), "derby": ("DERBY", "
              "elimination": ("ELIMINATION", "LAST PLACE IS OUT"), "deathmatch": ("DEATHMATCH", "TEAM DM · RACING DM"),
              "ctf": ("CTF", "DOMINATION · KING OF THE HILL"), "autoball": ("AUTOBALL", "CAR FOOTBALL"),
              "drag": ("DRAG RACE", "QUARTER MILE")}
+
+
+MODE_CARDS = {
+    "racing": ("Racing", "Laps through the checkpoints; the first over the line wins. Sprint runs from A to B, "
+               "Team Racing adds up the team."),
+    "derby": ("Derby", "Demolition Derby: ram the others for points. Last Car Standing: the last car still "
+              "running wins."),
+    "elimination": ("Elimination", "A race in which the last car drops out, lap after lap, until one is left."),
+    "deathmatch": ("Deathmatch", "Weapons on: the most frags win. Also as Team Deathmatch, and Racing "
+                   "Deathmatch is a race with weapons."),
+    "ctf": ("Team modes", "Capture the Flag: bring the other team's flag home. Domination: hold the points. "
+            "King of the Hill: hold the hill."),
+    "autoball": ("Autoball", "Car football: two teams push the big ball into the other goal."),
+    "drag": ("Drag Race", "A straight duel: launch at the right revs and shift up in time."),
+}
 
 
 def dressing():
@@ -818,6 +898,19 @@ def write_textures():
             d.text((w // 2, 100), small, font=f2, fill=(225, 90, 40), anchor="mm")
         im.save(out / f"{name}.jpg", quality=92)
     sign("sign_station", "RED MESA JUNCTION", "ELEV. 4207 FT")
+
+    def banner_tex(name, text, colour):
+        im = Image.new("RGB", (512, 128), (24, 22, 20))
+        d = ImageDraw.Draw(im)
+        d.rectangle((0, 0, 511, 9), fill=colour)
+        d.rectangle((0, 118, 511, 127), fill=colour)
+        f = ImageFont.truetype(str(font), 84)
+        d.text((256, 66), text, font=f, fill=(245, 240, 230), anchor="mm")
+        im.save(out / f"banner_{name}.jpg", quality=92)
+    banner_tex("start", "START", (225, 90, 40))
+    banner_tex("finish", "FINISH", (46, 224, 82))
+    for k in range(1, 10):
+        banner_tex(f"cp{k}", f"CHECKPOINT {k}", (225, 90, 40))
     for key, (big, small) in MODE_TEXT.items():
         sign("sign_" + key, big, small)
 

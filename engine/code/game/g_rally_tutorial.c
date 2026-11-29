@@ -226,7 +226,7 @@ target_position; "checkpoint": the gate that comes next from there) and the targ
 "title"		the card's title ("Handbrake")
 "text"		what to do; keys by their binding in braces: "Hold {+button14} ..."; a failed speed
 			trap's {speed} and the {need}ed one show in the player's unit
-"what"		with "count": what is counted ("Barrels"); each func_breakable that fires
+"what"		with "count": what is counted ("Barrels", "Gates"); each func_breakable or trigger_tutorial that fires
 			this counts one, the last one fires the targets
 "count"		how many
 "status"	a small line under the text ("Back to the start of the straight"); DONE: what is next
@@ -240,8 +240,9 @@ static void Use_TargetTutorial( gentity_t *self, gentity_t *other, gentity_t *ac
 	int state;
 	if ( !activator || !activator->client || !level.tutorial ) return;
 
-	/* a barrel broke: one more */
-	if ( self->count > 0 && other && other->classname && !Q_stricmp( other->classname, "func_breakable" ) ) {
+	/* a barrel broke or the car passed a trigger_tutorial (a gate of cones): one more */
+	if ( self->count > 0 && other && other->classname &&
+	     ( !Q_stricmp( other->classname, "func_breakable" ) || !Q_stricmp( other->classname, "trigger_tutorial" ) ) ) {
 		if ( self->tutorialGot >= self->count ) return;
 		self->tutorialGot++;
 		G_Tutorial_Send( activator, TUT_ACTIVE, self->tutorialStation, self->tutorialGot, self->count,
