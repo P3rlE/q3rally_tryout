@@ -119,9 +119,50 @@ time the card was up; the car starts at the next station (the card's "spot")
 or where it stands; the card's targets fire (the next station's card).
 ================
 */
+/* the HUD's clock: from the start line, as if the cards had not been up */
+static void G_Tutorial_Clock( gentity_t *player ) {
+	clientPersistant_t *pers = &player->client->pers;
+	if ( !pers->tutorialStart ) return;
+	player->client->lapStartTime = pers->tutorialStart + pers->tutorialPausedMs;
+	trap_SendServerCommand( -1, va( "raceLapStart %i %i", player->s.clientNum, player->client->lapStartTime ) );
+}
+
+/* the car starts at a card's "spot" (a target_position), keeping what the
+ * player picked up: the guns, their ammo, the nitro */
+static void G_Tutorial_Place( gentity_t *player, gentity_t *card ) {
+	clientPersistant_t *pers = &player->client->pers;
+	gclient_t *cl = player->client;
+	gentity_t *spot;
+	int weapons, weapon, ammo[MAX_WEAPONS], turbo, i;
+	if ( !card || !card->inuse || !card->tutorialSpotName || !card->tutorialSpotName[0] ) return;
+	spot = G_Find( NULL, FOFS( targetname ), card->tutorialSpotName );
+	if ( !spot ) return;
+	weapons = cl->ps.stats[STAT_WEAPONS];
+	weapon = cl->ps.weapon;
+	turbo = cl->ps.powerups[PW_TURBO];
+	if ( turbo > level.time ) turbo -= level.time;
+	else if ( turbo < 0 ) turbo = -turbo;
+	else turbo = 0;
+	for ( i = 0; i < MAX_WEAPONS; i++ ) ammo[i] = cl->ps.ammo[i];
+	pers->tutorialSpot = spot - g_entities;
+	ClientSpawn( player );
+	pers->tutorialSpot = 0;
+	cl->ps.stats[STAT_WEAPONS] |= weapons;
+	for ( i = 0; i < MAX_WEAPONS; i++ ) if ( ammo[i] > cl->ps.ammo[i] ) cl->ps.ammo[i] = ammo[i];
+	if ( weapon != WP_NONE && ( cl->ps.stats[STAT_WEAPONS] & ( 1 << weapon ) ) ) cl->ps.weapon = weapon;
+	if ( turbo ) cl->ps.powerups[PW_TURBO] = -turbo;	/* kept, not burning */
+	if ( card->tutorialNextCheckpoint > 0 ) {
+		/* from here the next gate is this one */
+		player->number = card->tutorialNextCheckpoint;
+		cl->ps.stats[STAT_NEXT_CHECKPOINT] = player->number;
+	}
+	cl->lastCheckpointTime = level.time;
+	G_Tutorial_Clock( player );
+}
+
 void G_Tutorial_Next( gentity_t *player ) {
 	clientPersistant_t *pers;
-	gentity_t *done, *spot = NULL;
+	gentity_t *done;
 	if ( !level.tutorial || !player->client ) return;
 	pers = &player->client->pers;
 	if ( !pers->tutorialPauseStart ) return;
@@ -129,38 +170,22 @@ void G_Tutorial_Next( gentity_t *player ) {
 	pers->tutorialPauseStart = 0;
 	done = pers->tutorialDone > 0 ? &g_entities[pers->tutorialDone] : NULL;
 	pers->tutorialDone = 0;
-	if ( done && done->inuse && done->tutorialSpotName && done->tutorialSpotName[0] ) {
-		spot = G_Find( NULL, FOFS( targetname ), done->tutorialSpotName );
-	}
-	if ( spot ) {
-		/* what the player picked up stays: the guns, their ammo, the nitro */
-		gclient_t *cl = player->client;
-		int weapons = cl->ps.stats[STAT_WEAPONS], weapon = cl->ps.weapon, ammo[MAX_WEAPONS], turbo, i;
-		turbo = cl->ps.powerups[PW_TURBO];
-		if ( turbo > level.time ) turbo -= level.time;
-		else if ( turbo < 0 ) turbo = -turbo;
-		else turbo = 0;
-		for ( i = 0; i < MAX_WEAPONS; i++ ) ammo[i] = cl->ps.ammo[i];
-		pers->tutorialSpot = spot - g_entities;
-		ClientSpawn( player );
-		pers->tutorialSpot = 0;
-		cl->ps.stats[STAT_WEAPONS] |= weapons;
-		for ( i = 0; i < MAX_WEAPONS; i++ ) if ( ammo[i] > cl->ps.ammo[i] ) cl->ps.ammo[i] = ammo[i];
-		if ( weapon != WP_NONE && ( cl->ps.stats[STAT_WEAPONS] & ( 1 << weapon ) ) ) cl->ps.weapon = weapon;
-		if ( turbo ) cl->ps.powerups[PW_TURBO] = -turbo;	/* kept, not burning */
-		if ( done->tutorialNextCheckpoint > 0 ) {
-			/* from here the next gate is this one */
-			player->number = done->tutorialNextCheckpoint;
-			player->client->ps.stats[STAT_NEXT_CHECKPOINT] = player->number;
-		}
-		player->client->lastCheckpointTime = level.time;
-	}
-	/* the HUD's clock: as if the cards had not been up */
-	if ( pers->tutorialStart ) {
-		player->client->lapStartTime = pers->tutorialStart + pers->tutorialPausedMs;
-		trap_SendServerCommand( -1, va( "raceLapStart %i %i", player->s.clientNum, player->client->lapStartTime ) );
-	}
+	G_Tutorial_Place( player, done );
+	G_Tutorial_Clock( player );
 	if ( done && done->inuse ) G_UseTargets( done, player );
+}
+
+/* "tutgoto <card>" (cheats): as if that station's done card was read: the car
+ * starts at its spot and its targets fire; to try a station on its own */
+void G_Tutorial_Goto( gentity_t *player, const char *name ) {
+	gentity_t *card = G_Find( NULL, FOFS( targetname ), name );
+	if ( !level.tutorial || !player->client || !card || Q_stricmp( card->classname, "target_tutorial" ) ) {
+		trap_SendServerCommand( player - g_entities, "print \"tutgoto: no such tutorial card\n\"" );
+		return;
+	}
+	player->client->pers.tutorialPauseStart = 0;
+	G_Tutorial_Place( player, card );
+	G_UseTargets( card, player );
 }
 
 /* a player comes in: the client learns it is the tutorial (no card yet) */
@@ -205,8 +230,9 @@ target_position; "checkpoint": the gate that comes next from there) and the targ
 			this counts one, the last one fires the targets
 "count"		how many
 "status"	a small line under the text ("Back to the start of the straight"); DONE: what is next
-"spot"		DONE: where the car starts after the card (a target_position's targetname)
-"checkpoint"	DONE: the number of the gate that comes next from the spot
+"spot"		DONE: where the car starts after the card (a target_position's targetname);
+		RETRY: where it starts again at once (the station's start)
+"checkpoint"	DONE, RETRY: the number of the gate that comes next from the spot
 RETRY: it failed (the label says "Try again")
 HIDE: the card goes away
 */
@@ -234,6 +260,8 @@ static void Use_TargetTutorial( gentity_t *self, gentity_t *other, gentity_t *ac
 	}
 	G_Tutorial_Send( activator, state, self->tutorialStation, self->tutorialGot, self->count,
 		self->tutorialTitle, self->tutorialText, self->tutorialWhat, self->tutorialStatus );
+	/* try again: with a spot, back to the station's start */
+	if ( state == TUT_RETRY ) G_Tutorial_Place( activator, self );
 	if ( state != TUT_ACTIVE && state != TUT_DONE ) G_UseTargets( self, activator );
 }
 

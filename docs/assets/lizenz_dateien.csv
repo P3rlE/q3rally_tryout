@@ -569,6 +569,11 @@ maps/q3r_timberrun.bpd,1380,Karte q3r_timberrun,Karten,eigen (generiert),tools/m
 maps/q3r_timberrun.bsp,22650316,Karte q3r_timberrun,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_timberrun.map,20706526,Karte q3r_timberrun,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_timberrun_index.pcx,6774,Karte q3r_timberrun,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_tutorial.bsp,13472492,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+maps/q3r_tutorial.map,9589590,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+maps/q3r_tutorial.prt,122077,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+maps/q3r_tutorial.srf,364604,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+maps/q3r_tutorial_index.pcx,3133,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
 maps/q3r_tutorial_test.bsp,334460,Karte q3r_tutorial_test,Karten,eigen (generiert),tools/maptools,
 maps/q3r_tutorial_test.map,19156,Karte q3r_tutorial_test,Karten,eigen (generiert),tools/maptools,
 maps/q3r_tutorial_test.prt,11083,Karte q3r_tutorial_test,Karten,eigen (generiert),tools/maptools,
@@ -3354,6 +3359,7 @@ scripts/q3r_textures.shader,74591,"Skripte, Shader, Konfiguration",Text/Code,unb
 scripts/q3r_timberrun.arena,193,Karte q3r_timberrun,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_timberrun.shader,24204,Karte q3r_timberrun,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_trophy.shader,588,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/carbuild/helmets,
+scripts/q3r_tutorial.shader,826,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_valley.arena,627,Karte q3r_valley,Karten,unbekannt,,F
 scripts/q3r_weapons.shader,6093,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/carbuild/weapons,F
 scripts/q3r_webstyle.shader,899,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/ui_webstyle,
@@ -4330,6 +4336,31 @@ textures/q3r_trees/pinewall02a.tga,262188,Texturen q3r_* (Projekt-Sets),Texturen
 textures/q3r_trees/pinewall02b.tga,131116,Texturen q3r_* (Projekt-Sets),Texturen,unbekannt,,F
 textures/q3r_trees/tree01_still.tga,1048620,Texturen q3r_* (Projekt-Sets),Texturen,unbekannt,,F
 textures/q3r_trees/tree03_still.tga,262188,Texturen q3r_* (Projekt-Sets),Texturen,unbekannt,,F
+textures/q3r_tutorial/barrel.jpg,2635,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+textures/q3r_tutorial/barrel_top.jpg,1577,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+textures/q3r_tutorial/brick.jpg,29184,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+textures/q3r_tutorial/buffer.jpg,2853,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+textures/q3r_tutorial/cone.jpg,1405,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+textures/q3r_tutorial/paint.jpg,1576,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+textures/q3r_tutorial/planks.jpg,24809,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+textures/q3r_tutorial/platform.jpg,5075,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+textures/q3r_tutorial/platform_edge.jpg,5828,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+textures/q3r_tutorial/ramp.jpg,5073,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+textures/q3r_tutorial/roof.jpg,6341,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+textures/q3r_tutorial/sign_autoball.jpg,13271,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+textures/q3r_tutorial/sign_ctf.jpg,12182,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+textures/q3r_tutorial/sign_deathmatch.jpg,15903,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+textures/q3r_tutorial/sign_derby.jpg,12873,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+textures/q3r_tutorial/sign_drag.jpg,14224,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+textures/q3r_tutorial/sign_elimination.jpg,15089,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+textures/q3r_tutorial/sign_racing.jpg,13354,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+textures/q3r_tutorial/sign_station.jpg,18111,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+textures/q3r_tutorial/signal_arm.jpg,1421,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+textures/q3r_tutorial/station_wall.jpg,20399,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+textures/q3r_tutorial/steel.jpg,1751,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+textures/q3r_tutorial/tank.jpg,16170,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+textures/q3r_tutorial/turntable.jpg,18548,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+textures/q3r_tutorial/wood.jpg,20493,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
 textures/q3r_wood/Holz.jpg,40156,Texturen q3r_* (Projekt-Sets),Texturen,unbekannt,,F
 textures/reflect/babel.jpg,6882,Texturen reflect,Texturen,unbekannt,,F
 textures/reflect/chrometest2.jpg,10630,Texturen reflect,Texturen,unbekannt,,F

@@ -2403,6 +2403,13 @@ void ClientCommand( int clientNum ) {
 		G_Tutorial_Next( ent );		/* the tutorial: on from a station's card */
 		return;
 	}
+	else if (Q_stricmp (cmd, "tutgoto") == 0) {
+		char name[MAX_TOKEN_CHARS];
+		if ( !CheatsOk( ent ) ) return;
+		trap_Argv( 1, name, sizeof( name ) );
+		G_Tutorial_Goto( ent, name );	/* the tutorial: try one station */
+		return;
+	}
 	else if (Q_stricmp (cmd, "saveBPoints") == 0) {
 		Cmd_SaveBPoints_f (ent);
 		return;

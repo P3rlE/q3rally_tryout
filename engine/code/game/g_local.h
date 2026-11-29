@@ -894,6 +894,7 @@ void	G_Tutorial_ReadMap( void );
 qboolean G_Tutorial_Finish( gentity_t *finish, gentity_t *player );
 void	G_Tutorial_ClientBegin( gentity_t *player );
 void	G_Tutorial_Next( gentity_t *player );
+void	G_Tutorial_Goto( gentity_t *player, const char *name );
 void	G_Tutorial_StartLine( gentity_t *player );
 qboolean G_Tutorial_SpawnSpot( gentity_t *player, vec3_t origin, vec3_t angles );
 void	SP_target_tutorial( gentity_t *ent );

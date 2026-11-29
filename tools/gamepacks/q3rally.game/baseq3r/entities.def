@@ -1913,8 +1913,8 @@ text : what to do. Keys by their binding in braces become the player's own key c
 what : with count: what is counted, e.g. "Barrels". Each func_breakable that targets this counts one; the last one fires target.
 count : how many.
 status : a small line under the text, e.g. "Back to the start of the straight". On a DONE card: what is next, e.g. "Handbrake at the water tower".
-spot : DONE only: the targetname of a target_position where the car starts after the card (the next station's start). Without it the car stays where it is.
-checkpoint : DONE only: the number of the gate that comes next from the spot.
+spot : DONE: the targetname of a target_position where the car starts after the card (the next station's start); without it the car stays where it is. RETRY: where the car starts again at once (the station's start).
+checkpoint : DONE, RETRY: the number of the gate that comes next from the spot.
 target : fired when the card is RETRY or HIDE, when the count is full, or (DONE) when the player goes on from the card.
 targetname : the activating trigger points to this.
 -------- SPAWNFLAGS --------
