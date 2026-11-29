@@ -6767,7 +6767,7 @@ static void MH_TutorialPrepare( mhRaceLayout_t *l, centity_t *cent ) {
 	if ( mhTut.valid && mhTut.state == MH_TUT_COMPLETE ) ms = mhTut.got;
 	else ms = cent->startRaceTime && cg.time > cent->startLapTime ? cg.time - cent->startLapTime : 0;	/* as the sprint's TIME */
 	/* a station's card is up: the clock stands (the server leaves that time out) */
-	if ( mhTut.valid && mhTut.state == MH_TUT_DONE && cent->startRaceTime && mhTut.shownAt > cent->startLapTime )
+	if ( mhTut.valid && mhTut.state == MH_TUT_DONE && !mhTut.dismissed && cent->startRaceTime && mhTut.shownAt > cent->startLapTime )
 		ms = mhTut.shownAt - cent->startLapTime;
 	Com_sprintf( mh.lap, sizeof( mh.lap ), "%d:%02d", ms / 60000, ( ms / 1000 ) % 60 );
 	l->lapLabel = "TIME";
@@ -6795,6 +6795,7 @@ static void MH_TutorialPrepare( mhRaceLayout_t *l, centity_t *cent ) {
 		/* the station done (gen.py tut_summary): in the middle, the game stands still;
 		 * the text's lines ("|") each with a tick, what is next at the bottom */
 		char *c;
+		if ( mhTut.dismissed ) return;	/* gone on; the last station has no next card */
 		for ( c = mhTut.body; *c; c++ ) if ( *c == '|' ) *c = '\n';
 		t->complete = qtrue;
 		t->ticks = qtrue;
@@ -6853,7 +6854,9 @@ static void MH_DrawTutorial( void ) {
 		if ( !fire ) mhTut.fireUp = qtrue;
 		else if ( mhTut.fireUp && cg.time - mhTut.shownAt > 600 && !mhTut.leaving ) {
 			mhTut.leaving = qtrue;
+			mhTut.dismissed = qtrue;
 			trap_SendClientCommand( "tutnext" );
+			return;
 		}
 		WS_FillRect( 0, 0, cgs.glconfig.vidWidth, cgs.glconfig.vidHeight, dim );
 		MH_FillRect( &t->box, endFill, 1.0f );
