@@ -40,6 +40,7 @@ void InitTrigger( gentity_t *self );
 /* trigger_tutorial spawnflags */
 #define TUT_SF_STOP		1	/* stand still in it ("maxspeed", "wait") */
 #define TUT_SF_LIGHTS	2	/* drive through with the headlights on */
+#define TUT_SF_TURBO	4	/* drive through with NOS active */
 
 static float G_Tutorial_Kmh( gentity_t *player ) {
 	vec3_t v;
@@ -286,12 +287,13 @@ void SP_target_tutorial( gentity_t *ent ) {
 	ent->use = Use_TargetTutorial;
 }
 
-/*QUAKED trigger_tutorial (.5 .5 .5) ? STOP LIGHTS
+/*QUAKED trigger_tutorial (.5 .5 .5) ? STOP LIGHTS TURBO
 Tests what the player did, in the tutorial, and fires "target" when it worked
 (once), "target2" when it did not (at most every two seconds).
 "minspeed"	km/h the car needs when it drives in (a speed trap)
 STOP: the car has to stop in it: at most "maxspeed" km/h (default 10) for "wait" seconds (default 0.5)
 LIGHTS: the headlights have to be on
+TURBO: NOS has to be active at the gate (in addition to "minspeed")
 */
 static void G_Tutorial_Fail( gentity_t *self, gentity_t *player ) {
 	if ( self->tutorialLast && level.time - self->tutorialLast < 2000 ) return;
@@ -317,14 +319,15 @@ static void Touch_TriggerTutorial( gentity_t *self, gentity_t *other, trace_t *t
 			G_Tutorial_Fail( self, other );
 			return;
 		}
-	} else if ( self->tutorialMin > 0.0f ) {
+	} else if ( self->tutorialMin > 0.0f || ( self->spawnflags & TUT_SF_TURBO ) ) {
 		/* the speed when it drives in: one verdict a pass */
 		if ( self->tutorialSince && level.time - self->tutorialSince < 1000 ) {
 			self->tutorialSince = level.time;
 			return;
 		}
 		self->tutorialSince = level.time;
-		if ( kmh < self->tutorialMin ) {
+		if ( kmh < self->tutorialMin ||
+		     ( ( self->spawnflags & TUT_SF_TURBO ) && other->client->ps.powerups[PW_TURBO] <= level.time ) ) {
 			other->client->tutorialSpeed = (int)( kmh + 0.5f );
 			other->client->tutorialNeed = (int)( self->tutorialMin + 0.5f );
 			self->tutorialLast = 0;

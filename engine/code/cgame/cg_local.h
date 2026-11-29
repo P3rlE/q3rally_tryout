@@ -2397,6 +2397,8 @@ void CG_ModernHUD_ChatShutdown( void );
 void CG_ModernHUD_Goal( int team, int scorer, int speed );
 void CG_ModernHUD_Eliminated( int clientNum, int remaining );
 void CG_ModernHUD_TutorialCommand( void );
+void CG_ModernHUD_TutorialFrame( void );
+void CG_ModernHUD_DrawTutorial( void );
 void CG_ModernHUD_TutorialReset( void );
 void CG_ModernHUD_DrawAmmoWarning( const char *text, qboolean out );
 

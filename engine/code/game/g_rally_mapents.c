@@ -974,6 +974,7 @@ void Touch_Checkpoint (gentity_t *self, gentity_t *other, trace_t *trace ){
 
 		self->s.otherEntityNum = other->s.number;
 		self->updateTime = level.time;
+		if ( level.tutorial ) G_UseTargets2( self, other );
 	}
 }
 

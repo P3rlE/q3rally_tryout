@@ -491,9 +491,9 @@ def card(name, station, title, text, flags=0, **keys):
            **({"spawnflags": str(flags)} if flags else {}), **{k: str(v) for k, v in keys.items()})
 
 
-def checkpoint(i, number, spot=None):
+def checkpoint(i, number, spot=None, **keys):
     """A checkpoint gate (128 deep) at sample i; spot: a target_position 240 past its end."""
-    gate("rally_checkpoint", i, number=number, target=f"cp{number}")
+    gate("rally_checkpoint", i, number=number, target=f"cp{number}", **keys)
     marker("info_notnull", max(0, i - 4), f"cp{number}")
     j = i + 2
     gantry(PATH[j][0], PATH[j][1], TAN[j], HW + 60, f"cp{number}")
@@ -560,18 +560,20 @@ def stations():
     checkpoint(index_at(330, 268), 3, spot="at4")
 
     # 4 NOS: a speed trap at the signal
-    card("st4", 4, "NOS", "Drive over the NOS bottles, then hold {+speed} and pass the signal faster than "
-         f"{TRAP_KMH} km/h.")
-    card("st4retry", 4, "NOS", "Too slow: {speed} at the signal. Hold {+speed} for NOS, you need {need}.", RETRY,
+    card("st4", 4, "NOS", "Pick up NOS, then hold {+speed} on the approach to the signal. Pass it at "
+         f"{TRAP_KMH} km/h or faster.")
+    card("st4retry", 4, "NOS", "Pass the signal at {need} or faster with NOS active. Your speed was {speed}. "
+         "Hold {+speed} to use NOS.", RETRY,
          status="Back to the start of the straight", spot="at4", checkpoint=4)
     card("st4done", 4, "NOS", "{+speed} burns NOS: the bar under the speed shows what is left.|"
          "NOS bottles lie along many tracks.", DONE, status="Lights in the tunnel", spot="at5", checkpoint=5,
          target="st5")
     for px, lat in ((420, -70), (470, 70)):
         cx, cy = at(index_at(px, 258), lat)
-        entity("rally_item_turbo", cx, cy, ground(cx, cy) + 24)
+        entity("rally_item_turbo", cx, cy, ground(cx, cy) + 24, wait="2", count="10000")
     i_trap = index_at(790, 252)
-    gate("trigger_tutorial", i_trap, depth=64, target="st4done", target2="st4retry", minspeed=TRAP_KMH)
+    gate("trigger_tutorial", i_trap, depth=64, target="st4done", target2="st4retry", minspeed=TRAP_KMH,
+         spawnflags=4)
     signal(i_trap)
     checkpoint(index_at(860, 262), 4, spot="at5")
 
@@ -619,8 +621,7 @@ def stations():
          spot="at8", checkpoint=10, target="st8")
     checkpoint(index_at(800, 900), 7)
     checkpoint(index_at(1130, 1030), 8)
-    gate("trigger_multiple", index_at(700, 1060), target="st7done", wait=-1)
-    checkpoint(index_at(640, 1060), 9, spot="at8")
+    checkpoint(index_at(640, 1060), 9, spot="at8", target2="st7done")
 
     # 8 modes: the roundhouse; the finish on the turntable
     card("st8", 8, "Modes", "Every door of the roundhouse is a game mode: drive up to a door to read about it. "

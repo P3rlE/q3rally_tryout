@@ -6696,6 +6696,22 @@ void CG_ModernHUD_TutorialReset( void ) {
 	memset( &mhTut, 0, sizeof( mhTut ) );
 }
 
+void CG_ModernHUD_TutorialFrame( void ) {
+	usercmd_t cmd;
+
+	if ( !cgs.tutorial || !mhTut.valid || mhTut.state != MH_TUT_DONE || mhTut.leaving ||
+	     cg.demoPlayback || trap_Key_GetCatcher() ) return;
+	if ( !trap_GetUserCmd( trap_GetCurrentCmdNumber(), &cmd ) ) return;
+
+	/* Require a new press after the card opens, even when the race HUD is hidden. */
+	if ( !( cmd.buttons & BUTTON_ATTACK ) ) mhTut.fireUp = qtrue;
+	else if ( mhTut.fireUp && cg.time - mhTut.shownAt > 600 ) {
+		mhTut.leaving = qtrue;
+		mhTut.dismissed = qtrue;
+		trap_SendClientCommand( "tutnext" );
+	}
+}
+
 /* "tut <state> <station> <of> <got> <need> <v1> <v2> <title> <text> <what> <status>" */
 void CG_ModernHUD_TutorialCommand( void ) {
 	cgs.tutorial = qtrue;		/* also when the serverinfo has no room for g_tutorial */
@@ -6837,6 +6853,14 @@ static void MH_TutorialPrepare( mhRaceLayout_t *l, centity_t *cent ) {
 	l->tutorialH = t->box.h;
 }
 
+/* The tutorial cards still guide the player when the optional race HUD is off. */
+void CG_ModernHUD_DrawTutorial( void ) {
+	if ( !cgs.tutorial || !mhTut.valid || cg.snap->ps.pm_type == PM_INTERMISSION ||
+	     cg.snap->ps.persistant[PERS_TEAM] == TEAM_SPECTATOR ) return;
+	MH_Prepare();
+	MH_DrawTutorial();
+}
+
 static void MH_DrawTutorial( void ) {
 	const mhTutorialLayout_t *t = &mhTut.t;
 	const float *top = mhTut.state == MH_TUT_DONE || mhTut.state == MH_TUT_COMPLETE ? mhGood : mhAccent;
@@ -6845,19 +6869,9 @@ static void MH_DrawTutorial( void ) {
 	static const vec4_t endFill = { 13 / 255.0f, 13 / 255.0f, 13 / 255.0f, 0.92f };
 	int i;
 
-	if ( !mhTut.valid || t->box.w <= 0.0f ) return;
+	if ( !mhTut.valid || mhTut.dismissed || t->box.w <= 0.0f ) return;
 	if ( mhTut.state == MH_TUT_DONE ) {
-		usercmd_t cmd;
 		static const vec4_t dim = { 0.0f, 0.0f, 0.0f, 0.45f };
-		qboolean fire = trap_GetUserCmd( trap_GetCurrentCmdNumber(), &cmd ) && ( cmd.buttons & BUTTON_ATTACK );
-		/* fire (pressed anew, not held from the station): on to the next station */
-		if ( !fire ) mhTut.fireUp = qtrue;
-		else if ( mhTut.fireUp && cg.time - mhTut.shownAt > 600 && !mhTut.leaving ) {
-			mhTut.leaving = qtrue;
-			mhTut.dismissed = qtrue;
-			trap_SendClientCommand( "tutnext" );
-			return;
-		}
 		WS_FillRect( 0, 0, cgs.glconfig.vidWidth, cgs.glconfig.vidHeight, dim );
 		MH_FillRect( &t->box, endFill, 1.0f );
 	} else if ( t->complete ) {

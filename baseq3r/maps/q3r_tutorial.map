@@ -134644,6 +134644,7 @@
 "target" "st4done"
 "target2" "st4retry"
 "minspeed" "90"
+"spawnflags" "4"
 {
 ( 811.7567 3683.8275 -80 ) ( 811.7567 3683.8275 48 ) ( 822.2266 3811.3985 -80 ) common/trigger 0 0 0 0.5 0.5 134217728 0 0
 ( 747.9712 3689.0624 -80 ) ( 747.9712 3689.0624 48 ) ( 737.5013 3561.4913 -80 ) common/trigger 0 0 0 0.5 0.5 134217728 0 0
@@ -134819,22 +134820,10 @@
 }
 }
 {
-"classname" "trigger_multiple"
-"target" "st7done"
-"wait" "-1"
-{
-( -263.1846 -4487.5001 -80 ) ( -263.1846 -4487.5001 48 ) ( -266.3543 -4615.4608 -80 ) common/trigger 0 0 0 0.5 0.5 134217728 0 0
-( -135.2239 -4490.6698 -80 ) ( -135.2239 -4490.6698 48 ) ( -132.0542 -4362.709 -80 ) common/trigger 0 0 0 0.5 0.5 134217728 0 0
-( -210.1001 -4928.95 -80 ) ( -210.1001 -4928.95 48 ) ( -82.1393 -4932.1197 -80 ) common/trigger 0 0 0 0.5 0.5 134217728 0 0
-( -188.3084 -4049.2198 -80 ) ( -188.3084 -4049.2198 48 ) ( -316.2691 -4046.0501 -80 ) common/trigger 0 0 0 0.5 0.5 134217728 0 0
-( -199.2042 -4489.0849 420 ) ( -71.2042 -4489.0849 420 ) ( -199.2042 -4617.0849 420 ) common/trigger 0 0 0 0.5 0.5 134217728 0 0
-( -199.2042 -4489.0849 -80 ) ( -71.2042 -4489.0849 -80 ) ( -199.2042 -4361.0849 -80 ) common/trigger 0 0 0 0.5 0.5 134217728 0 0
-}
-}
-{
 "classname" "rally_checkpoint"
 "number" "9"
 "target" "cp9"
+"target2" "st7done"
 {
 ( -877.6599 -4461.1776 -80 ) ( -877.6599 -4461.1776 48 ) ( -884.3025 -4589.0051 -80 ) common/checkpoint 0 0 0 0.5 0.5 134217728 0 0
 ( -749.8324 -4467.8202 -80 ) ( -749.8324 -4467.8202 48 ) ( -743.1898 -4339.9926 -80 ) common/checkpoint 0 0 0 0.5 0.5 134217728 0 0
@@ -135110,7 +135099,7 @@
 "targetname" "st4"
 "station" "4"
 "title" "NOS"
-"text" "Drive over the NOS bottles, then hold {+speed} and pass the signal faster than 90 km/h."
+"text" "Pick up NOS, then hold {+speed} on the approach to the signal. Pass it at 90 km/h or faster."
 }
 {
 "classname" "target_tutorial"
@@ -135118,7 +135107,7 @@
 "targetname" "st4retry"
 "station" "4"
 "title" "NOS"
-"text" "Too slow: {speed} at the signal. Hold {+speed} for NOS, you need {need}."
+"text" "Pass the signal at {need} or faster with NOS active. Your speed was {speed}. Hold {+speed} to use NOS."
 "spawnflags" "2"
 "status" "Back to the start of the straight"
 "spot" "at4"
@@ -135140,10 +135129,14 @@
 {
 "classname" "rally_item_turbo"
 "origin" "-2929 3552 24"
+"wait" "2"
+"count" "10000"
 }
 {
 "classname" "rally_item_turbo"
 "origin" "-2442 3733 24"
+"wait" "2"
+"count" "10000"
 }
 {
 "classname" "info_notnull"

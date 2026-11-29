@@ -2448,6 +2448,10 @@ static void CG_Draw2D(stereoFrame_t stereoFrame)
 		return;
 	}
 
+	if ( !cg_draw2D.integer || !cg_drawStatus.integer ) {
+		CG_ModernHUD_DrawTutorial();
+	}
+
 	if ( cg_draw2D.integer == 0 ) {
 		return;
 	}

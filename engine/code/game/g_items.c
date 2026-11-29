@@ -853,8 +853,8 @@ void FinishSpawningItem( gentity_t *ent ) {
 		return;
 	}
 
-	// powerups don't spawn in for a while
-	if ( ent->item->giType == IT_POWERUP ) {
+	// Powerups normally spawn later. The tutorial needs NOS on the first attempt.
+	if ( ent->item->giType == IT_POWERUP && !( level.tutorial && ent->item->giTag == PW_TURBO ) ) {
 		float	respawn;
 
 		respawn = 45 + crandom() * 15;

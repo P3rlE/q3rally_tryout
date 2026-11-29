@@ -22,7 +22,9 @@ Changed:
   terrain, weapons, a short race, the game modes at the roundhouse; the
   finish on the turntable). A failed station puts the car back at its
   start (target_tutorial RETRY with "spot"). With cheats, "tutgoto <card>"
-  starts at the station after that done card.
+  starts at the station after that done card. The short race requires all
+  its checkpoints in order, and the speed trap requires active NOS.
+  Tutorial cards and the continue input work with the race HUD hidden.
 - Tutorial: when a station is done the car stands still and a card in the
   middle sums up what was learned and what is next; fire places the car at
   the start of the next station (keeping guns, ammo and nitro). The clock

@@ -284,6 +284,7 @@ and whenever the server updates any serverinfo flagged cvars
 void CG_ParseServerinfo( void ) {
 	const char	*info;
 	const char	*sysinfo;
+	const char	*tutorial;
 	char	*mapname;
 
 	info = CG_ConfigString( CS_SERVERINFO );
@@ -307,7 +308,9 @@ void CG_ParseServerinfo( void ) {
 	Q_strncpyz( cgs.blueTeam, Info_ValueForKey( info, "g_blueTeam" ), sizeof(cgs.blueTeam) );
 	trap_Cvar_Set("g_blueTeam", cgs.blueTeam);
 	cgs.eliminationWeapons = atoi( Info_ValueForKey( info, "g_eliminationWeapons" ) );
-	cgs.tutorial = atoi( Info_ValueForKey( info, "g_tutorial" ) ) ? qtrue : qfalse;
+	tutorial = Info_ValueForKey( info, "g_tutorial" );
+	/* If serverinfo runs out of room, keep the state learned from a tutorial card. */
+	if ( *tutorial ) cgs.tutorial = atoi( tutorial ) ? qtrue : qfalse;
 
 	cgs.car_spring = atof( Info_ValueForKey( sysinfo, "car_spring" ) );
 	if ( cgs.car_spring <= 0.0f ) {

@@ -2239,17 +2239,18 @@ To make a jump pad or launch ramp, place the target_position/info_notnull entity
 
 //=============================================================================
 
-/*QUAKED trigger_tutorial (.5 .5 .5) ? STOP LIGHTS
+/*QUAKED trigger_tutorial (.5 .5 .5) ? STOP LIGHTS TURBO
 Tutorial maps only (worldspawn "tutorial" "1"): tests what the player did. Fires target once when it worked, target2 when it did not (at most every two seconds).
 -------- KEYS --------
 minspeed : a speed trap: the km/h the car needs when it drives in.
 maxspeed : STOP: at most this fast (km/h, default 10).
 wait : STOP: for this many seconds (default 0.5).
 target : fired when it worked.
-target2 : fired when it did not (too slow, lights off).
+target2 : fired when it did not (too slow, lights off, NOS inactive).
 -------- SPAWNFLAGS --------
 STOP : the car has to stop in it.
-LIGHTS : the headlights have to be on.*/
+LIGHTS : the headlights have to be on.
+TURBO : NOS has to be active at the gate, in addition to any minspeed.*/
 
 //=============================================================================
 
@@ -2595,6 +2596,7 @@ weapon/projectile impulses; vehicle impact scale only affects ramming.
 "number"	number of the checkpoint, default is 1
 "origin"	position of the player when they respawn
 "angle"	angle of player when they respawn after death
+"target2"	tutorial maps only: fired when the player passes this checkpoint in order
 
 With no spawnflags, play the checkpoint sound. MESSAGES enables checkpoint gap messages,
 SOUND enables the checkpoint sound, and SILENT explicitly disables the checkpoint sound.
