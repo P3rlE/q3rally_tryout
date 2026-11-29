@@ -1642,7 +1642,9 @@ void ClientSpawn(gentity_t *ent) {
 		if (isRallyRace()) {
 			// respawn at the grid if the race just started to stop people from
 			// killing themselves inorder to get ahead at the beginning
-			if ( level.startRaceTime && level.time - level.startRaceTime > 1000 )
+			if ( G_Tutorial_SpawnSpot( ent, spawn_origin, spawn_angles ) )
+				spawnPoint = ent;	/* the tutorial: at the next station's start */
+			else if ( level.startRaceTime && level.time - level.startRaceTime > 1000 )
 				spawnPoint = SelectLastMarkerForSpawn(ent, spawn_origin, spawn_angles, !!(ent->r.svFlags & SVF_BOT));
 			else
 				spawnPoint = SelectGridPositionSpawn(ent, spawn_origin, spawn_angles, !!(ent->r.svFlags & SVF_BOT));

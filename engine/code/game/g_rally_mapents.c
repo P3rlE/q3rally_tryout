@@ -485,6 +485,7 @@ void Touch_Start (gentity_t *self, gentity_t *other, trace_t *trace ){
 
         G_RallyRecordSplitTime( other, level.time );
         other->client->lapStartTime = level.time;
+        G_Tutorial_StartLine( other );
         other->client->lastCheckpointTime = level.time;
         other->client->cleanCheckpointSegment = qtrue;
         other->number = 1;

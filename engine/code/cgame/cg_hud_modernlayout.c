@@ -2538,10 +2538,10 @@ static void MH_KeyStyle( wsTextStyle_t *style ) {
 /* the text in Barlow 17, line-height 26, with [KEY] as key caps; lines broken
  * at spaces (a key cap is one piece); a line with a key cap is as high as it
  * needs. Returns the block's height. */
-static float MH_TutorialBody( mhTutorialLayout_t *t, float x, float y, float w ) {
+static float MH_TutorialBody( mhTutorialLayout_t *t, const char *text, float x, float y, float w ) {
 	wsTextStyle_t body, key;
 	char piece[MH_TEXT_MAX], run[MH_TEXT_MAX];
-	const char *p = t->body ? t->body : "";
+	const char *p = text ? text : "";
 	float lineX = 0.0f, keyTop, lineH, top = y, keyW;
 	float base = 0.0f;
 	int n, runLen = 0;
@@ -2554,7 +2554,6 @@ static float MH_TutorialBody( mhTutorialLayout_t *t, float x, float y, float w )
 	/* the cap's top under the line's top: the parent's baseline, 1px up, then
 	 * the cap's own baseline from its border box's top */
 	keyTop = base - 1.0f - ( 1.0f + 1.0f + WS_Baseline( &key ) );
-	t->runCount = 0;
 	run[0] = 0;
 
 #define MH_TUT_FLUSH() \
@@ -2647,6 +2646,35 @@ static float MH_TutorialBody( mhTutorialLayout_t *t, float x, float y, float w )
 	y += lineH;
 #undef MH_TUT_FLUSH
 #undef MH_TUT_NEWLINE
+	return y - top;
+}
+
+/* the text block: one paragraph, or (ticks) a line each with a tick:
+ * flex, gap 10; the tick 14 square, 6 down */
+static float MH_TutorialText( mhTutorialLayout_t *t, float x, float y, float w ) {
+	char line[512];
+	const char *p = t->body ? t->body : "", *nl;
+	float top = y;
+	int n;
+	t->runCount = 0;
+	t->tickCount = 0;
+	if ( !t->ticks ) {
+		y += MH_TutorialBody( t, p, x, y, w );
+	} else {
+		while ( *p && t->tickCount < MH_TUT_LINES ) {
+			nl = strchr( p, '\n' );
+			n = nl ? nl - p : (int)strlen( p );
+			if ( n > (int)sizeof( line ) - 1 ) n = sizeof( line ) - 1;
+			Q_strncpyz( line, p, n + 1 );
+			t->tick[t->tickCount].x = x;
+			t->tick[t->tickCount].y = y + 6.0f;
+			t->tick[t->tickCount].w = 14.0f;
+			t->tick[t->tickCount].h = 14.0f;
+			t->tickCount++;
+			y += MH_TutorialBody( t, line, x + 24.0f, y, w - 24.0f );
+			p = nl ? nl + 1 : p + n;
+		}
+	}
 	t->bodyBox.x = x;
 	t->bodyBox.y = top;
 	t->bodyBox.w = w;
@@ -2706,7 +2734,7 @@ void MH_TutorialLayout( mhTutorialLayout_t *t ) {
 	y += t->titleT.box.h + ( t->complete ? 14.0f : 10.0f );
 
 	/* the text */
-	y += MH_TutorialBody( t, x, y, w );
+	y += MH_TutorialText( t, x, y, w );
 
 	if ( t->complete ) {
 		/* a line, then the time at the left, the hints at the right (baselines) */
@@ -2715,7 +2743,14 @@ void MH_TutorialLayout( mhTutorialLayout_t *t ) {
 		t->sep.x = x; t->sep.y = y; t->sep.w = w; t->sep.h = 1.0f;
 		y += 1.0f + 14.0f;
 		MH_Set( &t->timeLabelT, &label12, t->timeLabel ? t->timeLabel : "" );
-		MH_Set( &t->timeT, &mono18, t->time ? t->time : "" );
+		if ( t->next ) {
+			wsTextStyle_t bold16;
+			MH_Text( &bold16, 16.0f );
+			bold16.font = WS_BODY_BOLD;
+			MH_Set( &t->timeT, &bold16, t->next );
+		} else {
+			MH_Set( &t->timeT, &mono18, t->time ? t->time : "" );
+		}
 		MH_Set( &t->hint1T, &label11, t->hint1 ? t->hint1 : "" );
 		MH_Set( &t->hint2T, &label11, t->hint2 ? t->hint2 : "" );
 		above = MH_Base( &t->timeLabelT );
@@ -2726,7 +2761,11 @@ void MH_TutorialLayout( mhTutorialLayout_t *t ) {
 		MH_Place( &t->timeT, x + t->timeLabelT.box.w + 10.0f, y + above - MH_Base( &t->timeT ) );
 		gx = x + w - t->hint2T.box.w;
 		MH_Place( &t->hint2T, gx, y + above - MH_Base( &t->hint2T ) );
-		MH_Place( &t->hint1T, gx - 18.0f - t->hint1T.box.w, y + above - MH_Base( &t->hint1T ) );
+		MH_Place( &t->hint1T, t->hint2T.text[0] ? gx - 18.0f - t->hint1T.box.w : x + w - t->hint1T.box.w,
+		          y + above - MH_Base( &t->hint1T ) );
+		/* the next stop's name: what is left beside the hints */
+		MH_Fit( &t->timeT, t->hint1T.box.x - 24.0f - t->timeT.box.x );
+		t->timeT.box.w = MH_Width( &t->timeT );
 		for ( i = 0; i < 4; i++ ) {
 			mhText_t *e = i == 0 ? &t->timeLabelT : i == 1 ? &t->timeT : i == 2 ? &t->hint1T : &t->hint2T;
 			if ( e->box.y + e->box.h - y > rowH ) rowH = e->box.y + e->box.h - y;

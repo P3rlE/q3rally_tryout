@@ -1,8 +1,9 @@
 """The tutorial's card has to look like its design.
 
-tests/fixtures/hud_tutorial_layout.json holds what Chrome reports for the
-board TutorialStates of the HUD design (tools/ui_webstyle/hud_design/gen.py
-tut_card, tut_complete; measure_hud_design.py).
+tests/fixtures/hud_tutorial_layout.json and hud_tutorial_done_layout.json hold
+what Chrome reports for the boards TutorialStates and TutorialDone of the HUD
+design (tools/ui_webstyle/hud_design/gen.py tut_card, tut_complete,
+tut_summary; measure_hud_design.py).
 """
 import json
 import pathlib
@@ -19,15 +20,19 @@ CARDS = {
     'weapons': ('/div:2/div:0', '40 300 520 0',
                 f'Tutorial {MID} 6 / 8|6|8|Weapons|Pick up the machine gun and fire with [CTRL] at the barrels on the wagons.'
                 '|Barrels|2|3||||||'),
-    'brake': ('/div:3/div:0', '40 600 520 0', f'Done {MID} 2 / 8|2|8|Brake|Next: the handbrake at the water tower.|||0||||||'),
-    'nitro': ('/div:4/div:0', '600 40 520 0',
+    'nitro': ('/div:3/div:0', '600 40 520 0',
               f'Try again {MID} 4 / 8|4|8|Nitro|Too slow: 112 km/h at the signal. Hold [SHIFT] for nitro, you need 140.'
               '|||0|Back to the start of the straight||||'),
-    'complete': ('/div:5', '600 330 600 1',
+    'complete': ('/div:4', '600 330 600 1',
                  f'Tutorial {MID} 8 / 8|0|0|Tutorial complete|You know the basics: driving, nitro, weapons, checkpoints. '
                  'Pick a mode and a track in the main menu, or drive the tutorial again any time.|||0||Your time|5:12.40|'
                  f'Fire {MID} main menu|Esc {MID} stay'),
 }
+
+
+# the station done, on its own board, in the middle as in the game
+DONE = ('/div:2', '0 0 0 1', f'Done {MID} 2 / 8|0|0|Brake|[S] brakes; once the car stands, it reverses.^'
+        f'Brake before the corner, not in it.|||0||Next||Fire {MID} continue||1|Handbrake at the water tower')
 
 
 def layouts():
@@ -35,9 +40,10 @@ def layouts():
     for name in CARDS:
         _, where, fields = CARDS[name]
         lines += [f'hudtut 1600 {where}', fields]
+    lines += [f'hudtut 1600 {DONE[1]}', DONE[2]]
     with tempfile.TemporaryDirectory(dir=ROOT / 'tests') as directory:
         exe = compile_harness(pathlib.Path(directory))
-        return dict(zip(CARDS, [json.loads(line) for line in run(exe, lines)]))
+        return dict(zip(list(CARDS) + ['done'], [json.loads(line) for line in run(exe, lines)]))
 
 
 def test_tutorial_cards_match_the_design():
@@ -78,4 +84,29 @@ def test_tutorial_cards_match_the_design():
                 check(card, f'seg {i}', seg, root + f'/div:4/div:{i}')
         if card == 'nitro':
             check(card, 'status', m['status'], root + '/div:3', (0, 1, 3))
+    assert not problems, '\n'.join(map(str, problems))
+
+
+def test_station_done_card_matches_the_design():
+    els = json.loads((ROOT / 'tests/fixtures/hud_tutorial_done_layout.json').read_text())['els']
+    m = layouts()['done']
+    root = DONE[0]
+    problems = []
+
+    def check(what, value, path, fields=(0, 1, 2, 3)):
+        if not close([value[i] for i in fields], [els[path][i] for i in fields]):
+            problems.append((what, value, els[path]))
+
+    check('box', m['box'], root)
+    check('label', m['label'], root + '/div:0', (0, 1, 3))
+    check('title', m['title'], root + '/div:1', (0, 1, 3))
+    check('body', m['body'], root + '/div:2')
+    for i, tick in enumerate(m['ticks']):
+        check(f'tick {i}', tick, root + f'/div:2/div:{i}/svg:0')
+    check('key', m['keys'][0], root + '/div:2/div:0/div:1/span:0')
+    check('sep', m['sep'], root + '/div:3')
+    check('next label', m['timeLabel'], root + '/div:4/div:0/div:0')
+    check('next', m['time'], root + '/div:4/div:0/div:1')
+    check('hint', m['hint1'], root + '/div:4/div:1')
+    assert len(m['ticks']) == 2
     assert not problems, '\n'.join(map(str, problems))

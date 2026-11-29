@@ -2064,8 +2064,15 @@ def tut_steps(n, of, state):
     return f'<div style="display: flex; gap: 4px; align-items: center">{"".join(out)}</div>'
 
 
+def tut_learned(lines):
+    """the done card's text: what was learned, a line each with a green tick"""
+    tick = (f'<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="flex: none; margin-top: 6px">'
+            f'<path d="M2 7.5l3.2 3.2L12 3.5" fill="none" stroke="{GOOD}" stroke-width="2"/></svg>')
+    return ''.join(f'<div style="display: flex; gap: 10px">{tick}<div style="min-width: 0">{t}</div></div>' for t in lines)
+
+
 def tut_card(n, of, title, body, state='active', status=None, count=None):
-    """state: active, done (green, says what is next), retry (accent label, says why)."""
+    """state: active, done (green: what was learned, a line each, then what is next), retry (accent label, says why)."""
     top = {'done': GOOD, 'retry': ACC}.get(state, ACC)
     label = {'done': f'Done · {n} / {of}', 'retry': f'Try again · {n} / {of}'}.get(state, f'Tutorial · {n} / {of}')
     lcol = {'done': GOOD}.get(state, ACC)
@@ -2098,6 +2105,19 @@ def tut_complete():
             f'</div></div>')
 
 
+def tut_summary(n, of, title, lines, nxt):
+    """a station done: the game stands still, the card in the middle says what was learned; fire goes on to the
+    start of the next station"""
+    return (f'<div style="position: absolute; left: {(1600 - 640) // 2}px; top: 250px; width: 640px; background: rgba(13,13,13,0.92); '
+            f'border: 1px solid {LINE}; border-top: 2px solid {GOOD}; box-sizing: border-box; padding: 28px 32px 26px; '
+            f'display: flex; flex-direction: column; gap: 14px">'
+            f'{lab(f"Done · {n} / {of}", GOOD, 12)}{big(title.upper(), 56)}'
+            f'<div style="font-family: {BODY}; font-size: 17px; color: #dddddd; line-height: 26px">{tut_learned(lines)}</div>'
+            f'{sep()}<div style="display: flex; justify-content: space-between; align-items: baseline">'
+            f'{row(lab("Next", "#999999"), text(nxt, 16, "#ffffff", 700), " gap: 10px;")}'
+            f'{lab("Fire · continue", "#999999", 11)}</div></div>')
+
+
 K = keycap
 board('Tutorial.dc.html', 'Tutorial', BG['sprint'], [
     top_center(tut_card(3, 8, 'Handbrake', f'Hold {K("SPACE")} and steer into the hairpin to swing the car around the water tower.')
@@ -2107,12 +2127,17 @@ board('Tutorial.dc.html', 'Tutorial', BG['sprint'], [
     col(BL, vehicle(125), 300),
     col(BR, minimap(me=(52, 160)) + cockpit('38', '2', 0.44, 1.0, 0.94), 330),
 ])
+board('TutorialDone.dc.html', 'Tutorial: a station done', BG['sprint'], [
+    col(TL, modecard('Tutorial · Red Mesa Junction', posline('2', 8, 'TIME', '0:41')
+                     + sprint_progress(0.25, 7, 2) + row(lab('Station 2 / 8', '#999999'), lab('Brake', '#999999'))), 300),
+    tut_summary(2, 8, 'Brake', [f'{K("S")} brakes; once the car stands, it reverses.', 'Brake before the corner, not in it.'],
+                'Handbrake at the water tower'),
+], dim=0.45)
 board('TutorialStates.dc.html', 'Tutorial: the card', BG['sprint'], [
     col('left: 40px; top: 40px', tut_card(1, 8, 'Drive', f'{K("W")} accelerates, {K("S")} brakes and reverses, {K("A")} {K("D")} steer. '
                                           f'Drive through the three gates.'), TUT_W),
     col('left: 40px; top: 300px', tut_card(6, 8, 'Weapons', f'Pick up the machine gun and fire with {K("CTRL")} at the barrels on the wagons.',
                                            count=(2, 3, 'Barrels')), TUT_W),
-    col('left: 40px; top: 600px', tut_card(2, 8, 'Brake', 'Next: the handbrake at the water tower.', state='done'), TUT_W),
     col('left: 600px; top: 40px', tut_card(4, 8, 'Nitro', f'Too slow: 112 km/h at the signal. Hold {K("SHIFT")} for nitro, '
                                            f'you need 140.', state='retry', status='Back to the start of the straight'), TUT_W),
     tut_complete().replace('left: 480px; top: 250px', 'left: 600px; top: 330px').replace('width: 640px', 'width: 600px'),
@@ -2127,7 +2152,7 @@ ROWS = [['Main.dc.html', 'Zonen.dc.html', 'Sprint.dc.html', 'Ghost.dc.html'],
         ['EndCTF.dc.html', 'EndDomination.dc.html', 'EndKOTH.dc.html', 'EndAutoball.dc.html'],
         ['Tourney.dc.html', 'Tourney16.dc.html', 'TourneyEnd.dc.html'],
         ['TabRacing.dc.html', 'TabTeamRacing.dc.html', 'TabDeathmatch.dc.html', 'TabCTF.dc.html'],
-        ['Tutorial.dc.html', 'TutorialStates.dc.html']]
+        ['Tutorial.dc.html', 'TutorialStates.dc.html', 'TutorialDone.dc.html']]
 order = [n for r in ROWS for n in r]
 titles = {'Main.dc.html': 'Rennen (Racing, Team Racing)', 'Zonen.dc.html': 'Zonen und Bausteine', 'Sprint.dc.html': 'Sprint',
           'Ghost.dc.html': 'Ghost Race', 'Drag.dc.html': 'Drag Race', 'RacingDM.dc.html': 'Racing DM (auch Team Racing DM)',
@@ -2138,7 +2163,8 @@ titles = {'Main.dc.html': 'Rennen (Racing, Team Racing)', 'Zonen.dc.html': 'Zone
           'TabRacing.dc.html': 'TAB: Rennen (auch Sprint, Ghost, Drag)', 'TabTeamRacing.dc.html': 'TAB: Team Racing',
           'TabDeathmatch.dc.html': 'TAB: Kampf (DM, Racing DM, Derby, Elimination, LCS)',
           'TabCTF.dc.html': 'TAB: Teams (TDM, CTF, Domination, KOTH, Autoball)',
-          'Tutorial.dc.html': 'Tutorial: Station im Spiel', 'TutorialStates.dc.html': 'Tutorial: Karte (aktiv, Zähler, geschafft, nochmal, fertig)'}
+          'Tutorial.dc.html': 'Tutorial: Station im Spiel', 'TutorialStates.dc.html': 'Tutorial: Karte (aktiv, Zähler, nochmal, fertig)',
+          'TutorialDone.dc.html': 'Tutorial: Station geschafft (Spiel steht, Feuer: weiter zur nächsten Station)'}
 rows_titles = ['Aufbau und Rennen', 'Drag, Waffen und Überleben', 'Derby und Arena', 'Ziele, Autoball und Einblendungen',
                'Endbildschirme', 'Endbildschirme Kampf', 'Endbildschirme Ziele', 'Drag-Turnier', 'TAB-Tabelle', 'Tutorial']
 boards, notes = {}, {}

@@ -2399,6 +2399,10 @@ void ClientCommand( int clientNum ) {
 		Cmd_Headlight_Toggle_f (ent);
 		return;
 	}
+	else if (Q_stricmp (cmd, "tutnext") == 0) {
+		G_Tutorial_Next( ent );		/* the tutorial: on from a station's card */
+		return;
+	}
 	else if (Q_stricmp (cmd, "saveBPoints") == 0) {
 		Cmd_SaveBPoints_f (ent);
 		return;

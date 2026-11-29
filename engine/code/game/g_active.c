@@ -1884,6 +1884,16 @@ void ClientThink_real( gentity_t *ent ) {
 	} else {
 		client->ps.pm_type = PM_NORMAL;
 	}
+	/* the tutorial: the car stands still while a station's card is up */
+	if ( level.tutorial && client->pers.tutorialPauseStart ) {
+		client->ps.pm_type = PM_FREEZE;
+		VectorClear( client->ps.velocity );
+		/* no input reaches the car; burning nitro is kept for later */
+		ucmd->buttons = 0;
+		ucmd->forwardmove = ucmd->rightmove = ucmd->upmove = 0;
+		if ( client->ps.powerups[PW_TURBO] > level.time )
+			client->ps.powerups[PW_TURBO] = -( client->ps.powerups[PW_TURBO] - level.time );
+	}
 
 	client->ps.gravity = g_gravity.value;
 

@@ -569,8 +569,8 @@ maps/q3r_timberrun.bpd,1380,Karte q3r_timberrun,Karten,eigen (generiert),tools/m
 maps/q3r_timberrun.bsp,22650316,Karte q3r_timberrun,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_timberrun.map,20706526,Karte q3r_timberrun,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_timberrun_index.pcx,6774,Karte q3r_timberrun,Karten,eigen (generiert),tools/maptools,F
-maps/q3r_tutorial_test.bsp,334596,Karte q3r_tutorial_test,Karten,eigen (generiert),tools/maptools,
-maps/q3r_tutorial_test.map,20099,Karte q3r_tutorial_test,Karten,eigen (generiert),tools/maptools,
+maps/q3r_tutorial_test.bsp,334460,Karte q3r_tutorial_test,Karten,eigen (generiert),tools/maptools,
+maps/q3r_tutorial_test.map,19156,Karte q3r_tutorial_test,Karten,eigen (generiert),tools/maptools,
 maps/q3r_tutorial_test.prt,11083,Karte q3r_tutorial_test,Karten,eigen (generiert),tools/maptools,
 maps/q3r_tutorial_test.srf,6835,Karte q3r_tutorial_test,Karten,eigen (generiert),tools/maptools,
 maps/q3r_valley.aas,894008,Karte q3r_valley,Karten,unbekannt,,F
@@ -734,6 +734,7 @@ menu/art/hud_note.png,1552,Oberfläche menu,Oberfläche,eigen (generiert),tools/
 menu/art/hud_play.png,1265,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_hud_icons.py,
 menu/art/hud_prev.png,1293,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_hud_icons.py,
 menu/art/hud_smoke.png,1101,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_hud_icons.py,
+menu/art/hud_tick.png,1231,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_hud_icons.py,
 menu/art/hud_trophy.png,1356,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_hud_icons.py,
 menu/art/maps_select.tga,66075,Oberfläche menu,Oberfläche,OpenArena,,A
 menu/art/maps_selected.tga,16923,Oberfläche menu,Oberfläche,OpenArena,,A

@@ -245,7 +245,8 @@ struct gentity_s {
 	/* the tutorial (g_rally_tutorial.c): a station's card, a trigger's test */
 	int			tutorialStation, tutorialGot, tutorialSince, tutorialLast;
 	float		tutorialMin, tutorialMax;
-	char		*tutorialTitle, *tutorialText, *tutorialWhat, *tutorialStatus;
+	char		*tutorialTitle, *tutorialText, *tutorialWhat, *tutorialStatus, *tutorialSpotName;
+	int			tutorialNextCheckpoint;
 
 	// physics
 	int			pDebug;
@@ -508,6 +509,12 @@ typedef struct {
 	int			autoballShotTime;		// last shot award
 	int			autoballSaveTime;		// last save award
 	int			autoballBestShot;		// hardest ball speed after a touch, km/h
+	/* the tutorial (g_rally_tutorial.c): kept through respawns */
+	int			tutorialStart;			// level.time at the start line
+	int			tutorialPausedMs;		// time spent on the station cards
+	int			tutorialPauseStart;		// a station's card is up: the car stands still
+	int			tutorialDone;			// that card's target_tutorial (entity number), 0: none
+	int			tutorialSpot;			// the next station's start for ClientSpawn, 0: none
 } clientPersistant_t;
 
 
@@ -886,6 +893,9 @@ void	G_UseTargets2 (gentity_t *ent, gentity_t *activator);
 void	G_Tutorial_ReadMap( void );
 qboolean G_Tutorial_Finish( gentity_t *finish, gentity_t *player );
 void	G_Tutorial_ClientBegin( gentity_t *player );
+void	G_Tutorial_Next( gentity_t *player );
+void	G_Tutorial_StartLine( gentity_t *player );
+qboolean G_Tutorial_SpawnSpot( gentity_t *player, vec3_t origin, vec3_t angles );
 void	SP_target_tutorial( gentity_t *ent );
 void	SP_trigger_tutorial( gentity_t *ent );
 void	G_SetMovedir ( vec3_t angles, vec3_t movedir);

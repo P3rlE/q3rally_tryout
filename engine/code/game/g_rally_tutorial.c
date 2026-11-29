@@ -14,9 +14,12 @@ The tutorial: a sprint map with worldspawn "tutorial" "1" (q3r_tutorial).
 Its stations are the sprint's checkpoints, so a car that crashes comes back
 at the last station. Each station shows a card in the HUD (cgame:
 cg_hud_modern.c, the "tut" command): target_tutorial sends it, trigger_tutorial
-tests what the player did (a speed, stopping in a box, the lights). The
-finish does not end the match: it shows the end card with the time, and the
-player goes back to the menu or drives on. No bots, no ladder, no time limit.
+tests what the player did (a speed, stopping in a box, the lights). When a
+station is done the car stands still and a card sums it up; fire goes on, to
+the start of the next station ("tutnext"). The finish does not end the
+match: it shows the end card with the time (without the time on the cards),
+and the player goes back to the menu or drives on. No bots, no ladder, no
+time limit.
 */
 
 #include "g_local.h"
@@ -89,6 +92,77 @@ void G_Tutorial_ReadMap( void ) {
 	}
 }
 
+/* the clock starts at the start line, once */
+void G_Tutorial_StartLine( gentity_t *player ) {
+	if ( level.tutorial && player->client && !player->client->pers.tutorialStart ) {
+		player->client->pers.tutorialStart = level.time;
+	}
+}
+
+/* ClientSpawn: after a station's card, at the next station's start */
+qboolean G_Tutorial_SpawnSpot( gentity_t *player, vec3_t origin, vec3_t angles ) {
+	gentity_t *spot;
+	if ( !level.tutorial || !player->client || player->client->pers.tutorialSpot <= 0 ) return qfalse;
+	spot = &g_entities[player->client->pers.tutorialSpot];
+	if ( !spot->inuse ) return qfalse;
+	VectorCopy( spot->s.origin, origin );
+	VectorCopy( spot->s.angles, angles );
+	return qtrue;
+}
+
+/*
+================
+G_Tutorial_Next
+
+"tutnext": the player read a station's card. The clock goes on without the
+time the card was up; the car starts at the next station (the card's "spot")
+or where it stands; the card's targets fire (the next station's card).
+================
+*/
+void G_Tutorial_Next( gentity_t *player ) {
+	clientPersistant_t *pers;
+	gentity_t *done, *spot = NULL;
+	if ( !level.tutorial || !player->client ) return;
+	pers = &player->client->pers;
+	if ( !pers->tutorialPauseStart ) return;
+	pers->tutorialPausedMs += level.time - pers->tutorialPauseStart;
+	pers->tutorialPauseStart = 0;
+	done = pers->tutorialDone > 0 ? &g_entities[pers->tutorialDone] : NULL;
+	pers->tutorialDone = 0;
+	if ( done && done->inuse && done->tutorialSpotName && done->tutorialSpotName[0] ) {
+		spot = G_Find( NULL, FOFS( targetname ), done->tutorialSpotName );
+	}
+	if ( spot ) {
+		/* what the player picked up stays: the guns, their ammo, the nitro */
+		gclient_t *cl = player->client;
+		int weapons = cl->ps.stats[STAT_WEAPONS], weapon = cl->ps.weapon, ammo[MAX_WEAPONS], turbo, i;
+		turbo = cl->ps.powerups[PW_TURBO];
+		if ( turbo > level.time ) turbo -= level.time;
+		else if ( turbo < 0 ) turbo = -turbo;
+		else turbo = 0;
+		for ( i = 0; i < MAX_WEAPONS; i++ ) ammo[i] = cl->ps.ammo[i];
+		pers->tutorialSpot = spot - g_entities;
+		ClientSpawn( player );
+		pers->tutorialSpot = 0;
+		cl->ps.stats[STAT_WEAPONS] |= weapons;
+		for ( i = 0; i < MAX_WEAPONS; i++ ) if ( ammo[i] > cl->ps.ammo[i] ) cl->ps.ammo[i] = ammo[i];
+		if ( weapon != WP_NONE && ( cl->ps.stats[STAT_WEAPONS] & ( 1 << weapon ) ) ) cl->ps.weapon = weapon;
+		if ( turbo ) cl->ps.powerups[PW_TURBO] = -turbo;	/* kept, not burning */
+		if ( done->tutorialNextCheckpoint > 0 ) {
+			/* from here the next gate is this one */
+			player->number = done->tutorialNextCheckpoint;
+			player->client->ps.stats[STAT_NEXT_CHECKPOINT] = player->number;
+		}
+		player->client->lastCheckpointTime = level.time;
+	}
+	/* the HUD's clock: as if the cards had not been up */
+	if ( pers->tutorialStart ) {
+		player->client->lapStartTime = pers->tutorialStart + pers->tutorialPausedMs;
+		trap_SendServerCommand( -1, va( "raceLapStart %i %i", player->s.clientNum, player->client->lapStartTime ) );
+	}
+	if ( done && done->inuse ) G_UseTargets( done, player );
+}
+
 /* a player comes in: the client learns it is the tutorial (no card yet) */
 void G_Tutorial_ClientBegin( gentity_t *player ) {
 	if ( !level.tutorial || ( player->r.svFlags & SVF_BOT ) ) return;
@@ -108,7 +182,8 @@ qboolean G_Tutorial_Finish( gentity_t *finish, gentity_t *player ) {
 	if ( !level.tutorial ) return qfalse;
 	if ( player->client->tutorialComplete ) return qtrue;
 	player->client->tutorialComplete = qtrue;
-	ms = player->client->lapStartTime > 0 ? level.time - player->client->lapStartTime : 0;	/* from the start line */
+	/* from the start line, without the time the station's cards were up */
+	ms = player->client->pers.tutorialStart ? level.time - player->client->pers.tutorialStart - player->client->pers.tutorialPausedMs : 0;
 	G_Tutorial_Send( player, TUT_COMPLETE, level.tutorialStations, ms, 0, "Tutorial complete",
 		finish->tutorialText ? finish->tutorialText :
 		"You know the basics: driving, nitro, weapons, checkpoints. Pick a mode and a track in the main menu, "
@@ -119,6 +194,9 @@ qboolean G_Tutorial_Finish( gentity_t *finish, gentity_t *player ) {
 
 /*QUAKED target_tutorial (0 .7 .7) (-8 -8 -8) (8 8 8) DONE RETRY HIDE
 Shows a station's card in the tutorial's HUD to the player who fired it.
+DONE: the station is done: the car stands still, a card in the middle sums it up ("text": what was
+learned, lines split by |; "status": what is next); fire goes on: the car starts at "spot" (a
+target_position; "checkpoint": the gate that comes next from there) and the targets fire.
 "station"	which station of the map's tutorialStations (1 ..)
 "title"		the card's title ("Handbrake")
 "text"		what to do; keys by their binding in braces: "Hold {+button14} ..."; a failed speed
@@ -126,8 +204,9 @@ Shows a station's card in the tutorial's HUD to the player who fired it.
 "what"		with "count": what is counted ("Barrels"); each func_breakable that fires
 			this counts one, the last one fires the targets
 "count"		how many
-"status"	a small line under the text ("Back to the start of the straight")
-DONE: the station is done (the card turns green); the text says what comes next
+"status"	a small line under the text ("Back to the start of the straight"); DONE: what is next
+"spot"		DONE: where the car starts after the card (a target_position's targetname)
+"checkpoint"	DONE: the number of the gate that comes next from the spot
 RETRY: it failed (the label says "Try again")
 HIDE: the card goes away
 */
@@ -147,9 +226,15 @@ static void Use_TargetTutorial( gentity_t *self, gentity_t *other, gentity_t *ac
 
 	state = ( self->spawnflags & TUT_SF_HIDE ) ? TUT_HIDE : ( self->spawnflags & TUT_SF_DONE ) ? TUT_DONE :
 	        ( self->spawnflags & TUT_SF_RETRY ) ? TUT_RETRY : TUT_ACTIVE;
+	if ( state == TUT_DONE ) {
+		/* the car stands still until the player read it (G_Tutorial_Next) */
+		if ( activator->client->pers.tutorialPauseStart ) return;
+		activator->client->pers.tutorialPauseStart = level.time;
+		activator->client->pers.tutorialDone = self - g_entities;
+	}
 	G_Tutorial_Send( activator, state, self->tutorialStation, self->tutorialGot, self->count,
 		self->tutorialTitle, self->tutorialText, self->tutorialWhat, self->tutorialStatus );
-	if ( state != TUT_ACTIVE ) G_UseTargets( self, activator );
+	if ( state != TUT_ACTIVE && state != TUT_DONE ) G_UseTargets( self, activator );
 }
 
 /* a key's text, kept (G_SpawnString's points into the spawn buffer) */
@@ -166,6 +251,8 @@ void SP_target_tutorial( gentity_t *ent ) {
 	ent->tutorialWhat = G_Tutorial_Key( "what" );
 	ent->tutorialStatus = G_Tutorial_Key( "status" );
 	G_SpawnInt( "count", "0", &ent->count );
+	ent->tutorialSpotName = G_Tutorial_Key( "spot" );
+	G_SpawnInt( "checkpoint", "0", &ent->tutorialNextCheckpoint );
 	ent->tutorialGot = 0;
 	ent->use = Use_TargetTutorial;
 }

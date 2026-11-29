@@ -242,8 +242,12 @@
 "targetname" "st1done"
 "station" "1"
 "title" "Drive"
-"text" "Next: stop in the marked box."
+"text" "{+forward} accelerates, {+left} {+right} steer.|Each gate is a station: the bar at the top counts them."
 "spawnflags" "1"
+"status" "Stop in the box"
+"spot" "at2"
+"checkpoint" "2"
+"target" "st2"
 "origin" "64 0 600"
 }
 {
@@ -304,22 +308,20 @@
 "targetname" "st2done"
 "station" "2"
 "title" "Brake"
-"text" "Next: nitro on the straight."
+"text" "{+back} brakes; once the car stands, it reverses.|Brake before the corner, not in it."
 "spawnflags" "1"
+"status" "Nitro on the straight"
+"spot" "at3"
+"checkpoint" "3"
+"target" "st3"
 "origin" "128 0 600"
 }
 {
-"classname" "trigger_multiple"
-"target" "st2"
-"wait" "-1"
-{
-( 950 0 0 ) ( 950 1 0 ) ( 950 0 1 ) common/trigger 0 0 0 0.5 0.5 0 0 0
-( 1050 0 0 ) ( 1050 0 1 ) ( 1050 1 0 ) common/trigger 0 0 0 0.5 0.5 0 0 0
-( 0 -624 0 ) ( 0 -624 1 ) ( 1 -624 0 ) common/trigger 0 0 0 0.5 0.5 0 0 0
-( 0 624 0 ) ( 1 624 0 ) ( 0 624 1 ) common/trigger 0 0 0 0.5 0.5 0 0 0
-( 0 0 0 ) ( 1 0 0 ) ( 0 1 0 ) common/trigger 0 0 0 0.5 0.5 0 0 0
-( 0 0 256 ) ( 0 1 256 ) ( 1 0 256 ) common/trigger 0 0 0 0.5 0.5 0 0 0
-}
+"classname" "target_position"
+"targetname" "at2"
+"origin" "1100 0 48"
+"angle" "0"
+"checkpoint" "2"
 }
 {
 "classname" "trigger_tutorial"
@@ -358,7 +360,7 @@
 "targetname" "st3"
 "station" "3"
 "title" "Nitro"
-"text" "Hold {+speed} for nitro and pass the gate at the end faster than 60 km/h."
+"text" "Drive over the nitro bottle, then hold {+speed} and pass the gate faster than 60 km/h."
 "origin" "192 0 600"
 }
 {
@@ -376,22 +378,24 @@
 "targetname" "st3done"
 "station" "3"
 "title" "Nitro"
-"text" "Next: the lights in the tunnel."
+"text" "Hold {+speed} for nitro: the bar under the speed shows what is left."
 "spawnflags" "1"
+"status" "The lights in the tunnel"
+"spot" "at4"
+"checkpoint" "4"
+"target" "st4"
 "origin" "192 0 600"
 }
 {
-"classname" "trigger_multiple"
-"target" "st3"
-"wait" "-1"
-{
-( 1850 0 0 ) ( 1850 1 0 ) ( 1850 0 1 ) common/trigger 0 0 0 0.5 0.5 0 0 0
-( 1950 0 0 ) ( 1950 0 1 ) ( 1950 1 0 ) common/trigger 0 0 0 0.5 0.5 0 0 0
-( 0 -624 0 ) ( 0 -624 1 ) ( 1 -624 0 ) common/trigger 0 0 0 0.5 0.5 0 0 0
-( 0 624 0 ) ( 1 624 0 ) ( 0 624 1 ) common/trigger 0 0 0 0.5 0.5 0 0 0
-( 0 0 0 ) ( 1 0 0 ) ( 0 1 0 ) common/trigger 0 0 0 0.5 0.5 0 0 0
-( 0 0 256 ) ( 0 1 256 ) ( 1 0 256 ) common/trigger 0 0 0 0.5 0.5 0 0 0
+"classname" "target_position"
+"targetname" "at3"
+"origin" "2000 0 48"
+"angle" "0"
+"checkpoint" "3"
 }
+{
+"classname" "rally_item_turbo"
+"origin" "2200 0 32"
 }
 {
 "classname" "trigger_tutorial"
@@ -412,8 +416,8 @@
 "target" "cp3"
 "number" "3"
 {
-( 3200 0 0 ) ( 3200 1 0 ) ( 3200 0 1 ) common/checkpoint 0 0 0 0.5 0.5 0 0 0
-( 3328 0 0 ) ( 3328 0 1 ) ( 3328 1 0 ) common/checkpoint 0 0 0 0.5 0.5 0 0 0
+( 3100 0 0 ) ( 3100 1 0 ) ( 3100 0 1 ) common/checkpoint 0 0 0 0.5 0.5 0 0 0
+( 3228 0 0 ) ( 3228 0 1 ) ( 3228 1 0 ) common/checkpoint 0 0 0 0.5 0.5 0 0 0
 ( 0 -624 0 ) ( 0 -624 1 ) ( 1 -624 0 ) common/checkpoint 0 0 0 0.5 0.5 0 0 0
 ( 0 624 0 ) ( 1 624 0 ) ( 0 624 1 ) common/checkpoint 0 0 0 0.5 0.5 0 0 0
 ( 0 0 0 ) ( 1 0 0 ) ( 0 1 0 ) common/checkpoint 0 0 0 0.5 0.5 0 0 0
@@ -423,7 +427,7 @@
 {
 "classname" "info_notnull"
 "targetname" "cp3"
-"origin" "3104 0 64"
+"origin" "3004 0 64"
 "angle" "0"
 }
 {
@@ -448,22 +452,20 @@
 "targetname" "st4done"
 "station" "4"
 "title" "Lights"
-"text" "Next: the barrels."
+"text" "{headlights} switches the headlights on and off."
 "spawnflags" "1"
+"status" "The barrels"
+"spot" "at5"
+"checkpoint" "5"
+"target" "st5"
 "origin" "256 0 600"
 }
 {
-"classname" "trigger_multiple"
-"target" "st4"
-"wait" "-1"
-{
-( 3250 0 0 ) ( 3250 1 0 ) ( 3250 0 1 ) common/trigger 0 0 0 0.5 0.5 0 0 0
-( 3350 0 0 ) ( 3350 0 1 ) ( 3350 1 0 ) common/trigger 0 0 0 0.5 0.5 0 0 0
-( 0 -624 0 ) ( 0 -624 1 ) ( 1 -624 0 ) common/trigger 0 0 0 0.5 0.5 0 0 0
-( 0 624 0 ) ( 1 624 0 ) ( 0 624 1 ) common/trigger 0 0 0 0.5 0.5 0 0 0
-( 0 0 0 ) ( 1 0 0 ) ( 0 1 0 ) common/trigger 0 0 0 0.5 0.5 0 0 0
-( 0 0 256 ) ( 0 1 256 ) ( 1 0 256 ) common/trigger 0 0 0 0.5 0.5 0 0 0
-}
+"classname" "target_position"
+"targetname" "at4"
+"origin" "3300 0 48"
+"angle" "0"
+"checkpoint" "4"
 }
 {
 "classname" "trigger_tutorial"
@@ -514,22 +516,17 @@
 "targetname" "st5done"
 "station" "5"
 "title" "Weapons"
-"text" "Next: the finish."
+"text" "Drive over a weapon to pick it up.|{+attack} fires."
 "spawnflags" "1"
+"status" "The finish"
 "origin" "320 0 600"
 }
 {
-"classname" "trigger_multiple"
-"target" "st5"
-"wait" "-1"
-{
-( 4050 0 0 ) ( 4050 1 0 ) ( 4050 0 1 ) common/trigger 0 0 0 0.5 0.5 0 0 0
-( 4150 0 0 ) ( 4150 0 1 ) ( 4150 1 0 ) common/trigger 0 0 0 0.5 0.5 0 0 0
-( 0 -624 0 ) ( 0 -624 1 ) ( 1 -624 0 ) common/trigger 0 0 0 0.5 0.5 0 0 0
-( 0 624 0 ) ( 1 624 0 ) ( 0 624 1 ) common/trigger 0 0 0 0.5 0.5 0 0 0
-( 0 0 0 ) ( 1 0 0 ) ( 0 1 0 ) common/trigger 0 0 0 0.5 0.5 0 0 0
-( 0 0 256 ) ( 0 1 256 ) ( 1 0 256 ) common/trigger 0 0 0 0.5 0.5 0 0 0
-}
+"classname" "target_position"
+"targetname" "at5"
+"origin" "4200 0 48"
+"angle" "0"
+"checkpoint" "5"
 }
 {
 "classname" "weapon_machinegun"
