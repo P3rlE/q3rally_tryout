@@ -19,7 +19,8 @@ Changed:
 - Tutorial: when a station is done the car stands still and a card in the
   middle sums up what was learned and what is next; fire places the car at
   the start of the next station (keeping guns, ammo and nitro). The clock
-  leaves out the time the cards were up.
+  leaves out the time the cards were up. The card goes when fire is pressed,
+  also on the last station (it stayed up until the finish).
 - Tutorial, part 1: the logic and the HUD card. A map with worldspawn
   "tutorial" "1" is a sprint whose stations are checkpoints; each shows a
   card at the top of the HUD (target_tutorial: station, title, what to do
