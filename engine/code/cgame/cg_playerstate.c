@@ -150,6 +150,11 @@ void CG_CheckAmmo( void ) {
 	// see about how many seconds of ammo we have remaining
 	weapons = cg.snap->ps.stats[ STAT_WEAPONS ];
 	total = 0;
+	/* the tutorial: no gun yet is not out of ammo (fire also goes on from a station's card) */
+	if ( cgs.tutorial && !( weapons & ~( ( 1u << WP_MACHINEGUN ) - 1u ) ) ) {
+		cg.lowAmmoWarning = 0;
+		return;
+	}
 	for ( i = WP_MACHINEGUN ; i < WP_NUM_WEAPONS ; i++ ) {
 		if ( ! ( weapons & ( 1u << i ) ) ) {
 			continue;

@@ -1912,11 +1912,13 @@ title : the card's title, e.g. "Handbrake".
 text : what to do. Keys by their binding in braces become the player's own key caps: "Hold {+button14} ...". On a RETRY card {speed} and {need} are the speed trap's measured and wanted speed, in the player's unit.
 what : with count: what is counted, e.g. "Barrels". Each func_breakable that targets this counts one; the last one fires target.
 count : how many.
-status : a small line under the text, e.g. "Back to the start of the straight".
-target : fired when the card is DONE, RETRY or HIDE, or when the count is full.
+status : a small line under the text, e.g. "Back to the start of the straight". On a DONE card: what is next, e.g. "Handbrake at the water tower".
+spot : DONE only: the targetname of a target_position where the car starts after the card (the next station's start). Without it the car stays where it is.
+checkpoint : DONE only: the number of the gate that comes next from the spot.
+target : fired when the card is RETRY or HIDE, when the count is full, or (DONE) when the player goes on from the card.
 targetname : the activating trigger points to this.
 -------- SPAWNFLAGS --------
-DONE : the station is done: the card turns green; the text says what comes next.
+DONE : the station is done: the car stands still and a card in the middle sums it up; the text holds what was learned, lines split by |, each with a tick. Fire goes on (spot, target).
 RETRY : it failed: the label says "Try again".
 HIDE : the card goes away.*/
 

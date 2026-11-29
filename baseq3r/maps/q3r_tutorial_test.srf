@@ -177,7 +177,7 @@ default
 28 // ESurfaceType::Meta V: 4 I: 6 planar
 {
 	shader textures/q3r_dirt_grass/dirt01road03
-	entity 53
+	entity 54
 	castShadows 0
 	lightmapAxis ( -1.000000 -0.000000 -0.000000 )
 }
@@ -185,7 +185,7 @@ default
 29 // ESurfaceType::Meta V: 4 I: 6 planar
 {
 	shader textures/q3r_dirt_grass/dirt01road03
-	entity 53
+	entity 54
 	castShadows 0
 	lightmapAxis ( -0.000000 -1.000000 -0.000000 )
 }
@@ -193,7 +193,7 @@ default
 30 // ESurfaceType::Meta V: 4 I: 6 planar
 {
 	shader textures/q3r_dirt_grass/dirt01road03
-	entity 53
+	entity 54
 	castShadows 0
 	lightmapAxis ( -0.000000 -0.000000 -1.000000 )
 }
@@ -201,7 +201,7 @@ default
 31 // ESurfaceType::Meta V: 4 I: 6 planar
 {
 	shader textures/q3r_dirt_grass/dirt01road03
-	entity 53
+	entity 54
 	castShadows 0
 	lightmapAxis ( 0.000000 1.000000 0.000000 )
 }
@@ -209,7 +209,7 @@ default
 32 // ESurfaceType::Meta V: 4 I: 6 planar
 {
 	shader textures/q3r_dirt_grass/dirt01road03
-	entity 53
+	entity 54
 	castShadows 0
 	lightmapAxis ( 1.000000 0.000000 0.000000 )
 }
@@ -217,7 +217,7 @@ default
 33 // ESurfaceType::Meta V: 4 I: 6 planar
 {
 	shader textures/q3r_dirt_grass/dirt01road03
-	entity 53
+	entity 54
 	castShadows 0
 	lightmapAxis ( 0.000000 0.000000 1.000000 )
 }
@@ -225,7 +225,7 @@ default
 34 // ESurfaceType::Meta V: 4 I: 6 planar
 {
 	shader textures/q3r_dirt_grass/dirt01road03
-	entity 54
+	entity 55
 	castShadows 0
 	lightmapAxis ( -1.000000 -0.000000 -0.000000 )
 }
@@ -233,7 +233,7 @@ default
 35 // ESurfaceType::Meta V: 4 I: 6 planar
 {
 	shader textures/q3r_dirt_grass/dirt01road03
-	entity 54
+	entity 55
 	castShadows 0
 	lightmapAxis ( -0.000000 -1.000000 -0.000000 )
 }
@@ -241,7 +241,7 @@ default
 36 // ESurfaceType::Meta V: 4 I: 6 planar
 {
 	shader textures/q3r_dirt_grass/dirt01road03
-	entity 54
+	entity 55
 	castShadows 0
 	lightmapAxis ( -0.000000 -0.000000 -1.000000 )
 }
@@ -249,7 +249,7 @@ default
 37 // ESurfaceType::Meta V: 4 I: 6 planar
 {
 	shader textures/q3r_dirt_grass/dirt01road03
-	entity 54
+	entity 55
 	castShadows 0
 	lightmapAxis ( 0.000000 1.000000 0.000000 )
 }
@@ -257,7 +257,7 @@ default
 38 // ESurfaceType::Meta V: 4 I: 6 planar
 {
 	shader textures/q3r_dirt_grass/dirt01road03
-	entity 54
+	entity 55
 	castShadows 0
 	lightmapAxis ( 1.000000 0.000000 0.000000 )
 }
@@ -265,7 +265,7 @@ default
 39 // ESurfaceType::Meta V: 4 I: 6 planar
 {
 	shader textures/q3r_dirt_grass/dirt01road03
-	entity 54
+	entity 55
 	castShadows 0
 	lightmapAxis ( 0.000000 0.000000 1.000000 )
 }
@@ -273,7 +273,7 @@ default
 40 // ESurfaceType::Meta V: 4 I: 6 planar
 {
 	shader textures/q3r_dirt_grass/dirt01road03
-	entity 55
+	entity 56
 	castShadows 0
 	lightmapAxis ( -1.000000 -0.000000 -0.000000 )
 }
@@ -281,7 +281,7 @@ default
 41 // ESurfaceType::Meta V: 4 I: 6 planar
 {
 	shader textures/q3r_dirt_grass/dirt01road03
-	entity 55
+	entity 56
 	castShadows 0
 	lightmapAxis ( -0.000000 -1.000000 -0.000000 )
 }
@@ -289,7 +289,7 @@ default
 42 // ESurfaceType::Meta V: 4 I: 6 planar
 {
 	shader textures/q3r_dirt_grass/dirt01road03
-	entity 55
+	entity 56
 	castShadows 0
 	lightmapAxis ( -0.000000 -0.000000 -1.000000 )
 }
@@ -297,7 +297,7 @@ default
 43 // ESurfaceType::Meta V: 4 I: 6 planar
 {
 	shader textures/q3r_dirt_grass/dirt01road03
-	entity 55
+	entity 56
 	castShadows 0
 	lightmapAxis ( 0.000000 1.000000 0.000000 )
 }
@@ -305,7 +305,7 @@ default
 44 // ESurfaceType::Meta V: 4 I: 6 planar
 {
 	shader textures/q3r_dirt_grass/dirt01road03
-	entity 55
+	entity 56
 	castShadows 0
 	lightmapAxis ( 1.000000 0.000000 0.000000 )
 }
@@ -313,7 +313,7 @@ default
 45 // ESurfaceType::Meta V: 4 I: 6 planar
 {
 	shader textures/q3r_dirt_grass/dirt01road03
-	entity 55
+	entity 56
 	castShadows 0
 	lightmapAxis ( 0.000000 0.000000 1.000000 )
 }

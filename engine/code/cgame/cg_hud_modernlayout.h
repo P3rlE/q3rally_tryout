@@ -500,12 +500,15 @@ void	MH_OptionsLayout( mhOptionsLayout_t *o );
 #define MH_TUT_STEPS		12
 #define MH_TUT_RUNS			32		/* the text's pieces: a stretch of words in a line, or a key */
 #define MH_TUT_COUNT_MAX	8
+#define MH_TUT_LINES		4		/* a done card's lines, each with a tick */
 
 typedef struct {
 	/* inputs ------------------------------------------------------------- */
 	float		viewWidth;
 	float		x, y, w;			/* 0, 0, 0: at the top in the middle (the end: in the middle, 640 wide) */
-	qboolean	complete;			/* the end card */
+	qboolean	complete;			/* the card in the middle: a station done (ticks, next) or the end */
+	qboolean	ticks;				/* the text's lines (split by \n) each with a green tick */
+	const char	*next;				/* the footer's "Next" (bold text), NULL: the time (mono) */
 	const char	*label;				/* "Tutorial \xb7 3 / 8" (shown in capitals) */
 	int			station, stations;	/* the steps at the right of the label (not on the end card) */
 	const char	*title;				/* "Handbrake" (shown in capitals) */
@@ -521,6 +524,8 @@ typedef struct {
 	mhText_t	labelT, titleT;
 	wsRect_t	step[MH_TUT_STEPS];
 	wsRect_t	bodyBox;
+	int			tickCount;
+	wsRect_t	tick[MH_TUT_LINES];
 	int			runCount;
 	mhText_t	runT[MH_TUT_RUNS];
 	qboolean	runKey[MH_TUT_RUNS];

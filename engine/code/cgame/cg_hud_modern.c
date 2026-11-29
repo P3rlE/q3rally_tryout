@@ -106,7 +106,7 @@ static struct {
 	float			slipFrac, slipAlpha;
 	char			speed[16], gear[8], nos[8], fuel[8];
 	float			rpmFrac, nosFrac, fuelFrac;
-	qhandle_t		note, prev, play, next, chevron, message, gun, mine, smoke, flag, hill, dot, trophy;
+	qhandle_t		note, prev, play, next, chevron, message, gun, mine, smoke, flag, hill, dot, trophy, tick;
 	char			slotValue[MH_SLOTS_MAX][8];
 	const float		*slotColor[MH_SLOTS_MAX];
 	char			killA[MH_KILLS_MAX][32], killB[MH_KILLS_MAX][32];
@@ -1856,6 +1856,7 @@ static void MH_Register( void ) {
 	mh.hill = trap_R_RegisterShaderNoMip( "menu/art/hud_hill" );
 	mh.dot = trap_R_RegisterShaderNoMip( "menu/art/hud_dot" );
 	mh.trophy = trap_R_RegisterShaderNoMip( "menu/art/hud_trophy" );
+	mh.tick = trap_R_RegisterShaderNoMip( "menu/art/hud_tick" );
 }
 
 static qboolean MH_Views( void ) {
@@ -6685,6 +6686,7 @@ static struct {
 	int					state, station, of, got, need, v1, v2;
 	int					shownAt;
 	qboolean			dismissed, leaving;
+	qboolean			fireUp;			/* fire was let go since the card came */
 	char				title[64], text[512], what[32], status[128];
 	char				body[640], label[48], timeText[24], cardTitle[64];
 	mhTutorialLayout_t	t;
@@ -6711,6 +6713,8 @@ void CG_ModernHUD_TutorialCommand( void ) {
 	Q_strncpyz( mhTut.status, CG_Argv( 11 ), sizeof( mhTut.status ) );
 	mhTut.shownAt = cg.time;
 	mhTut.dismissed = qfalse;
+	mhTut.leaving = qfalse;
+	mhTut.fireUp = qfalse;
 }
 
 /* a speed the server sends in km/h, in the player's unit */
@@ -6762,6 +6766,9 @@ static void MH_TutorialPrepare( mhRaceLayout_t *l, centity_t *cent ) {
 	l->posLabel = NULL;
 	if ( mhTut.valid && mhTut.state == MH_TUT_COMPLETE ) ms = mhTut.got;
 	else ms = cent->startRaceTime && cg.time > cent->startLapTime ? cg.time - cent->startLapTime : 0;	/* as the sprint's TIME */
+	/* a station's card is up: the clock stands (the server leaves that time out) */
+	if ( mhTut.valid && mhTut.state == MH_TUT_DONE && cent->startRaceTime && mhTut.shownAt > cent->startLapTime )
+		ms = mhTut.shownAt - cent->startLapTime;
 	Com_sprintf( mh.lap, sizeof( mh.lap ), "%d:%02d", ms / 60000, ( ms / 1000 ) % 60 );
 	l->lapLabel = "TIME";
 	l->lapValue = mh.lap;
@@ -6784,6 +6791,23 @@ static void MH_TutorialPrepare( mhRaceLayout_t *l, centity_t *cent ) {
 	MH_TutorialExpand( mhTut.text, mhTut.body, sizeof( mhTut.body ) );
 	t->body = mhTut.body;
 	t->title = mhTut.title;
+	if ( mhTut.state == MH_TUT_DONE ) {
+		/* the station done (gen.py tut_summary): in the middle, the game stands still;
+		 * the text's lines ("|") each with a tick, what is next at the bottom */
+		char *c;
+		for ( c = mhTut.body; *c; c++ ) if ( *c == '|' ) *c = '\n';
+		t->complete = qtrue;
+		t->ticks = qtrue;
+		Com_sprintf( mhTut.label, sizeof( mhTut.label ), "Done \xb7 %d / %d", station, of );
+		t->label = mhTut.label;
+		t->timeLabel = mhTut.status[0] ? "Next" : "";
+		t->next = mhTut.status[0] ? mhTut.status : NULL;
+		t->time = "";
+		t->hint1 = "Fire \xb7 continue";
+		t->hint2 = "";
+		MH_TutorialLayout( t );
+		return;
+	}
 	if ( mhTut.state == MH_TUT_COMPLETE ) {
 		if ( mhTut.dismissed ) return;
 		t->complete = qtrue;
@@ -6821,7 +6845,19 @@ static void MH_DrawTutorial( void ) {
 	int i;
 
 	if ( !mhTut.valid || t->box.w <= 0.0f ) return;
-	if ( t->complete ) {
+	if ( mhTut.state == MH_TUT_DONE ) {
+		usercmd_t cmd;
+		static const vec4_t dim = { 0.0f, 0.0f, 0.0f, 0.45f };
+		qboolean fire = trap_GetUserCmd( trap_GetCurrentCmdNumber(), &cmd ) && ( cmd.buttons & BUTTON_ATTACK );
+		/* fire (pressed anew, not held from the station): on to the next station */
+		if ( !fire ) mhTut.fireUp = qtrue;
+		else if ( mhTut.fireUp && cg.time - mhTut.shownAt > 600 && !mhTut.leaving ) {
+			mhTut.leaving = qtrue;
+			trap_SendClientCommand( "tutnext" );
+		}
+		WS_FillRect( 0, 0, cgs.glconfig.vidWidth, cgs.glconfig.vidHeight, dim );
+		MH_FillRect( &t->box, endFill, 1.0f );
+	} else if ( t->complete ) {
 		usercmd_t cmd;
 		/* fire: back to the menu; Esc: the card goes, the map stays */
 		if ( trap_Key_IsDown( K_ESCAPE ) ) {
@@ -6860,6 +6896,9 @@ static void MH_DrawTutorial( void ) {
 		} else {
 			MH_Str( &t->runT[i], mhValue, 1.0f );
 		}
+	}
+	for ( i = 0; i < t->tickCount; i++ ) {
+		MH_Pic( &t->tick[i], 0.0f, mh.tick, mhGood, 1.0f );
 	}
 	if ( t->complete ) {
 		MH_FillRect( &t->sep, mhLine, 1.0f );

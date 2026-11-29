@@ -428,12 +428,16 @@ int main(void) {
             printf(",\"size\":%g}\n", m.titleT.style.size);
         } else if (!strcmp(command, "hudtut")) {
             /* hudtut <view width> <x> <y> <w> <complete>, then:
-             * label|station|stations|title|body|count what|got|need|status|time label|time|hint|hint */
-            static mhTutorialLayout_t tu; static char line[2048]; char *f[13], *r; int n = 0, i, complete;
+             * label|station|stations|title|body|count what|got|need|status|time label|time|hint|hint|ticks|next
+             * (body: ^ for a new line) */
+            static mhTutorialLayout_t tu; static char line[2048]; char *f[15], *r; int n = 0, i, complete;
             memset(&tu, 0, sizeof(tu));
             scanf("%f %f %f %f %d\n", &tu.viewWidth, &tu.x, &tu.y, &tu.w, &complete);
             fgets(line, sizeof(line), stdin); line[strcspn(line, "\n")] = 0;
-            for (r = line; n < 13; ) { f[n++] = r; r = strchr(r, '|'); if (!r) break; *r++ = 0; }
+            for (r = line; n < 15; ) { f[n++] = r; r = strchr(r, '|'); if (!r) break; *r++ = 0; }
+            for (; n < 15; n++) f[n] = "";
+            for (r = f[4]; *r; r++) if (*r == '^') *r = '\n';
+            tu.ticks = atoi(f[13]); tu.next = f[14][0] ? f[14] : NULL;
             tu.complete = complete; tu.label = f[0]; tu.station = atoi(f[1]); tu.stations = atoi(f[2]);
             tu.title = f[3]; tu.body = f[4]; tu.countWhat = f[5][0] ? f[5] : NULL; tu.got = atoi(f[6]); tu.need = atoi(f[7]);
             tu.status = f[8][0] ? f[8] : NULL; tu.timeLabel = f[9]; tu.time = f[10]; tu.hint1 = f[11]; tu.hint2 = f[12];
@@ -447,6 +451,8 @@ int main(void) {
             for (i = 0; i < tu.stations && i < MH_TUT_STEPS; i++) printf("%s[%g,%g,%g,%g]", i ? "," : "", tu.step[i].x, tu.step[i].y, tu.step[i].w, tu.step[i].h);
             printf("],\"segs\":[");
             for (i = 0; i < tu.need && i < MH_TUT_COUNT_MAX; i++) printf("%s[%g,%g,%g,%g]", i ? "," : "", tu.countSeg[i].x, tu.countSeg[i].y, tu.countSeg[i].w, tu.countSeg[i].h);
+            printf("],\"ticks\":[");
+            for (i = 0; i < tu.tickCount; i++) printf("%s[%g,%g,%g,%g]", i ? "," : "", tu.tick[i].x, tu.tick[i].y, tu.tick[i].w, tu.tick[i].h);
             printf("],\"keys\":[");
             for (i = 0, n = 0; i < tu.runCount; i++) if (tu.runKey[i]) printf("%s[%g,%g,%g,%g]", n++ ? "," : "", tu.keyBox[i].x, tu.keyBox[i].y, tu.keyBox[i].w, tu.keyBox[i].h);
             printf("]}\n");

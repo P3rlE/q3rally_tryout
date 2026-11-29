@@ -22,7 +22,10 @@ WANTED = {'note': 'hud_note', 'prev': 'hud_prev', 'play': 'hud_play', 'next': 'h
           'chevron': 'hud_chevron', 'msg': 'hud_message', 'gun': 'hud_gun', 'mine': 'hud_mine',
           'smoke': 'hud_smoke', 'flag': 'hud_flag', 'hill': 'hud_hill', 'trophy': 'hud_trophy'}
 # not design icons: shapes the game tints (the drag tree's lamps)
-SHAPES = {'hud_dot': '<circle cx="12" cy="12" r="11.5" fill="#ffffff" stroke="none"/>'}
+SHAPES = {'hud_dot': '<circle cx="12" cy="12" r="11.5" fill="#ffffff" stroke="none"/>',
+          # the tutorial's tick (gen.py tut_learned: 14 square, stroke 2), scaled to 24
+          'hud_tick': '<path d="M3.43 12.86l5.49 5.49L20.57 6" stroke-width="3.43" stroke-linecap="butt" '
+                      'stroke-linejoin="miter"/>'}
 SIZE = 64
 
 

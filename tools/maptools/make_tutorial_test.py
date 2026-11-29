@@ -52,6 +52,11 @@ def card(name, station, title, text, flags=0, **kv):
              **({'spawnflags': flags} if flags else {}), **kv, origin=f'{64 * station} 0 600'))
 
 
+def spot(name, x, checkpoint):
+    """Where the car starts after a station's card: the next station, the gate that comes next."""
+    ent(dict(classname='target_position', targetname=name, origin=f'{x} 0 48', angle=0, checkpoint=checkpoint))
+
+
 def gate(cls, x, name, **kv):
     """A start, checkpoint or finish: a trigger across the hall, its info_notnull the respawn spot."""
     ent(dict(classname=cls, target=name, **kv),
@@ -87,32 +92,37 @@ gate('rally_start', 360, 'start')
 
 # 1 drive: through a gate
 card('st1', 1, 'Drive', '{+forward} accelerates, {+back} brakes and reverses, {+left} {+right} steer. Drive through the gate.')
-card('st1done', 1, 'Drive', 'Next: stop in the marked box.', 1)
+card('st1done', 1, 'Drive', '{+forward} accelerates, {+left} {+right} steer.|Each gate is a station: the bar at the top counts them.',
+     1, status='Stop in the box', spot='at2', checkpoint=2, target='st2')
 trigger('trigger_multiple', 0, 300, {'target': 'st1', 'wait': '-1'})
 trigger('trigger_multiple', 760, 800, {'target': 'st1done', 'wait': '-1'})
 gate('rally_checkpoint', 900, 'cp1', number=1)
 
 # 2 brake: stand still in the box
 card('st2', 2, 'Brake', 'Stop between the marks: brake with {+back} until the car stands.')
-card('st2done', 2, 'Brake', 'Next: nitro on the straight.', 1)
-trigger('trigger_multiple', 950, 1050, {'target': 'st2', 'wait': '-1'})
+card('st2done', 2, 'Brake', '{+back} brakes; once the car stands, it reverses.|Brake before the corner, not in it.',
+     1, status='Nitro on the straight', spot='at3', checkpoint=3, target='st3')
+spot('at2', 1100, 2)
 trigger('trigger_tutorial', 1316, 1684, {'target': 'st2done', 'spawnflags': '1'})
 gate('rally_checkpoint', 1800, 'cp2', number=2)
 
 # 3 nitro: a speed trap
-card('st3', 3, 'Nitro', 'Hold {+speed} for nitro and pass the gate at the end faster than 60 km/h.')
+card('st3', 3, 'Nitro', 'Drive over the nitro bottle, then hold {+speed} and pass the gate faster than 60 km/h.')
 card('st3retry', 3, 'Nitro', 'Too slow: {speed} at the gate. Hold {+speed} for nitro, you need {need}.', 2,
      status='Back to the start of the straight')
-card('st3done', 3, 'Nitro', 'Next: the lights in the tunnel.', 1)
-trigger('trigger_multiple', 1850, 1950, {'target': 'st3', 'wait': '-1'})
+card('st3done', 3, 'Nitro', 'Hold {+speed} for nitro: the bar under the speed shows what is left.',
+     1, status='The lights in the tunnel', spot='at4', checkpoint=4, target='st4')
+spot('at3', 2000, 3)
+ent({'classname': 'rally_item_turbo', 'origin': '2200 0 32'})
 trigger('trigger_tutorial', 3000, 3060, {'target': 'st3done', 'target2': 'st3retry', 'minspeed': '60'})
-gate('rally_checkpoint', 3200, 'cp3', number=3)
+gate('rally_checkpoint', 3100, 'cp3', number=3)
 
 # 4 lights: through the tunnel with the headlights on
 card('st4', 4, 'Lights', 'Switch on the headlights with {headlights} and drive through the tunnel.')
 card('st4retry', 4, 'Lights', 'The lights are off. Press {headlights} before the tunnel.', 2)
-card('st4done', 4, 'Lights', 'Next: the barrels.', 1)
-trigger('trigger_multiple', 3250, 3350, {'target': 'st4', 'wait': '-1'})
+card('st4done', 4, 'Lights', '{headlights} switches the headlights on and off.',
+     1, status='The barrels', spot='at5', checkpoint=5, target='st5')
+spot('at4', 3300, 4)
 trigger('trigger_tutorial', 3500, 3560, {'target': 'st4done', 'target2': 'st4retry', 'spawnflags': '2'},
         y0=-200, y1=200)
 gate('rally_checkpoint', 4000, 'cp4', number=4)
@@ -120,8 +130,9 @@ gate('rally_checkpoint', 4000, 'cp4', number=4)
 # 5 weapons: three barrels
 card('st5', 5, 'Weapons', 'Pick up the machine gun and hit the three barrels with {+attack}.', what='Barrels', count=3,
      target='st5done')
-card('st5done', 5, 'Weapons', 'Next: the finish.', 1)
-trigger('trigger_multiple', 4050, 4150, {'target': 'st5', 'wait': '-1'})
+card('st5done', 5, 'Weapons', 'Drive over a weapon to pick it up.|{+attack} fires.',
+     1, status='The finish')
+spot('at5', 4200, 5)
 ent({'classname': 'weapon_machinegun', 'origin': '4300 0 32'})
 for i, y in enumerate((-480, -330, 330)):
     ent({'classname': 'func_breakable', 'target': 'st5', 'health': '20', 'spawnflags': '8192'},
