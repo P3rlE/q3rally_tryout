@@ -291,6 +291,7 @@ qboolean isRallyRace( void ){
 }
 
 qboolean isRallyNonDMRace( void ){
+	if ( level.tutorial ) return qfalse;	/* the tutorial has a weapons station */
 	return BG_GametypeIsNonDMRace( g_gametype.integer, g_eliminationWeapons.integer ? qtrue : qfalse );
 }
 

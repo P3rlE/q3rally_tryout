@@ -493,6 +493,9 @@ static void MH_TopCentre( mhRaceLayout_t *l ) {
 	wsTextStyle_t label11, text19, mono12;
 	float y = MH_CENTER_TOP, x, textH, content, textW;
 
+	/* the tutorial's card comes first, 12 above the rest */
+	if ( l->tutorialH > 0.0f ) y += l->tutorialH + 12.0f;
+
 	/* scorebug(): a 1px border around three cells 52 high, 92 120 92 wide;
 	 * label and score side by side 10px apart, the clock over the line 2px
 	 * apart, each centred in its cell */
@@ -2516,4 +2519,247 @@ void MH_OptionsLayout( mhOptionsLayout_t *o ) {
 		o->box.h = y - top;
 		top = ( MH_DESIGN_HEIGHT - o->box.h ) * 0.5f;
 	}
+}
+
+/* -------------------------------------------------------------------------
+   the tutorial (gen.py tut_card, tut_complete)
+   ------------------------------------------------------------------------- */
+
+/* keycap(): Share Tech Mono 13, 0.08em apart, line-height 18; padding 1px 7px,
+ * border 1px (2px at the bottom), margin 0 2px; vertical-align: 1px */
+static void MH_KeyStyle( wsTextStyle_t *style ) {
+	style->font = WS_MONO;
+	style->size = 13.0f;
+	style->spacing = 0.08f * 13.0f;
+	style->uppercase = qfalse;
+	style->lineHeight = 18.0f;
+}
+
+/* the text in Barlow 17, line-height 26, with [KEY] as key caps; lines broken
+ * at spaces (a key cap is one piece); a line with a key cap is as high as it
+ * needs. Returns the block's height. */
+static float MH_TutorialBody( mhTutorialLayout_t *t, float x, float y, float w ) {
+	wsTextStyle_t body, key;
+	char piece[MH_TEXT_MAX], run[MH_TEXT_MAX];
+	const char *p = t->body ? t->body : "";
+	float lineX = 0.0f, keyTop, lineH, top = y, keyW;
+	float base = 0.0f;
+	int n, runLen = 0;
+	qboolean lineHasKey = qfalse;
+
+	MH_Text( &body, 17.0f );
+	body.lineHeight = 26.0f;
+	MH_KeyStyle( &key );
+	base = WS_Baseline( &body );
+	/* the cap's top under the line's top: the parent's baseline, 1px up, then
+	 * the cap's own baseline from its border box's top */
+	keyTop = base - 1.0f - ( 1.0f + 1.0f + WS_Baseline( &key ) );
+	t->runCount = 0;
+	run[0] = 0;
+
+#define MH_TUT_FLUSH() \
+	if ( runLen > 0 && t->runCount < MH_TUT_RUNS ) { \
+		mhText_t *r = &t->runT[t->runCount]; \
+		r->style = body; \
+		Q_strncpyz( r->text, run, sizeof( r->text ) ); \
+		r->box.x = x + lineX; r->box.y = y; \
+		r->box.w = WS_TextWidth( &body, run, runLen ); r->box.h = 26.0f; \
+		t->runKey[t->runCount++] = qfalse; \
+		lineX += r->box.w; \
+		runLen = 0; run[0] = 0; \
+	}
+
+#define MH_TUT_NEWLINE() { \
+		lineH = lineHasKey && keyTop + 23.0f > 26.0f ? keyTop + 23.0f : 26.0f; \
+		y += lineH; lineX = 0.0f; lineHasKey = qfalse; \
+	}
+
+	while ( *p ) {
+		if ( *p == '[' && strchr( p, ']' ) ) {
+			/* a key cap */
+			n = strchr( p, ']' ) - p - 1;
+			if ( n > MH_TEXT_MAX - 1 ) n = MH_TEXT_MAX - 1;
+			Q_strncpyz( piece, p + 1, n + 1 );
+			keyW = WS_TextWidth( &key, piece, n ) + 14.0f + 2.0f;
+			{
+				float pending = runLen ? WS_TextWidth( &body, run, runLen ) : 0.0f;
+				if ( lineX + pending + 2.0f + keyW + 2.0f > w + 0.01f && ( lineX + pending > 0.0f ) ) {
+					/* the stretch so far ends the line, its last space hangs */
+					MH_TUT_FLUSH();
+					MH_TUT_NEWLINE();
+				}
+			}
+			MH_TUT_FLUSH();
+			if ( t->runCount < MH_TUT_RUNS ) {
+				mhText_t *r = &t->runT[t->runCount];
+				wsRect_t *b = &t->keyBox[t->runCount];
+				b->x = x + lineX + 2.0f;
+				b->y = y + keyTop;
+				b->w = keyW;
+				b->h = 23.0f;
+				r->style = key;
+				Q_strncpyz( r->text, piece, sizeof( r->text ) );
+				r->box.x = b->x + 1.0f + 7.0f;
+				r->box.y = b->y + 1.0f + 1.0f;
+				r->box.w = keyW - 16.0f;
+				r->box.h = 18.0f;
+				t->runKey[t->runCount++] = qtrue;
+			}
+			lineX += keyW + 4.0f;
+			lineHasKey = qtrue;
+			p += n + 2;
+			continue;
+		}
+		/* a word with the spaces after it */
+		n = 0;
+		while ( p[n] == ' ' ) n++;			/* spaces before it (after a key cap) */
+		while ( p[n] && p[n] != ' ' && p[n] != '[' ) n++;
+		while ( p[n] == ' ' ) n++;
+		if ( n > MH_TEXT_MAX - 1 ) n = MH_TEXT_MAX - 1;
+		Q_strncpyz( piece, p, n + 1 );
+		{
+			int bare = n;
+			float fits;
+			while ( bare > 0 && piece[bare - 1] == ' ' ) bare--;
+			Q_strncpyz( run + runLen, piece, sizeof( run ) - runLen );
+			fits = lineX + WS_TextWidth( &body, run, runLen + bare );
+			if ( fits > w + 0.01f && ( lineX > 0.0f || runLen > 0 ) ) {
+				/* the word starts the next line */
+				run[runLen] = 0;
+				MH_TUT_FLUSH();
+				MH_TUT_NEWLINE();
+				{
+					const char *word = piece;
+					while ( *word == ' ' ) word++;
+					Q_strncpyz( run, word, sizeof( run ) );
+					runLen = strlen( run );
+				}
+			} else {
+				runLen = strlen( run );
+			}
+		}
+		p += n;
+	}
+	/* the last line: its trailing spaces do not count */
+	while ( runLen > 0 && run[runLen - 1] == ' ' ) run[--runLen] = 0;
+	MH_TUT_FLUSH();
+	lineH = lineHasKey && keyTop + 23.0f > 26.0f ? keyTop + 23.0f : 26.0f;
+	y += lineH;
+#undef MH_TUT_FLUSH
+#undef MH_TUT_NEWLINE
+	t->bodyBox.x = x;
+	t->bodyBox.y = top;
+	t->bodyBox.w = w;
+	t->bodyBox.h = y - top;
+	return y - top;
+}
+
+void MH_TutorialLayout( mhTutorialLayout_t *t ) {
+	wsTextStyle_t label12, label11, big, mono14, mono18;
+	float x, y, w, h, padX, padTop, padBottom, rowH;
+	int i;
+
+	MH_Label( &label12, 12.0f );
+	MH_Label( &label11, 11.0f );
+	MH_Mono( &mono14, 14.0f );
+	MH_Mono( &mono18, 18.0f );
+	if ( t->complete ) {
+		padX = 32.0f; padTop = 28.0f; padBottom = 26.0f;
+		t->box.w = t->w > 0.0f ? t->w : MH_TUT_COMPLETE_W;
+		t->box.x = t->w > 0.0f ? t->x : ( t->viewWidth - t->box.w ) * 0.5f;
+		t->box.y = t->w > 0.0f ? t->y : MH_TUT_COMPLETE_TOP;
+		MH_Big( &big, 56.0f );
+	} else {
+		padX = 18.0f; padTop = 14.0f; padBottom = 16.0f;
+		t->box.w = t->w > 0.0f ? t->w : MH_TUT_W;
+		t->box.x = t->w > 0.0f ? t->x : ( t->viewWidth - t->box.w ) * 0.5f;
+		t->box.y = t->w > 0.0f ? t->y : MH_CENTER_TOP;
+		MH_Big( &big, 40.0f );
+	}
+	big.uppercase = qtrue;
+	x = t->box.x + 1.0f + padX;
+	w = t->box.w - 2.0f - 2.0f * padX;
+	y = t->box.y + 2.0f + padTop;
+
+	/* the label, the steps at the right (align-items: center) */
+	MH_Set( &t->labelT, &label12, t->label );
+	MH_Fit( &t->labelT, w - 160.0f );
+	t->labelT.box.w = MH_Width( &t->labelT );
+	MH_Place( &t->labelT, x, y );
+	if ( !t->complete && t->stations > 0 ) {
+		int count = t->stations > MH_TUT_STEPS ? MH_TUT_STEPS : t->stations;
+		float sx = x + w - ( count * 14.0f + ( count - 1 ) * 4.0f );
+		for ( i = 0; i < count; i++ ) {
+			t->step[i].x = sx + i * 18.0f;
+			t->step[i].y = y + ( t->labelT.box.h - 4.0f ) * 0.5f;
+			t->step[i].w = 14.0f;
+			t->step[i].h = 4.0f;
+		}
+	}
+	y += t->labelT.box.h + ( t->complete ? 14.0f : 10.0f );
+
+	/* the title */
+	MH_Set( &t->titleT, &big, t->title );
+	MH_Fit( &t->titleT, w );
+	t->titleT.box.w = MH_Width( &t->titleT );
+	MH_Place( &t->titleT, x, y );
+	y += t->titleT.box.h + ( t->complete ? 14.0f : 10.0f );
+
+	/* the text */
+	y += MH_TutorialBody( t, x, y, w );
+
+	if ( t->complete ) {
+		/* a line, then the time at the left, the hints at the right (baselines) */
+		float above, gx;
+		y += 14.0f;
+		t->sep.x = x; t->sep.y = y; t->sep.w = w; t->sep.h = 1.0f;
+		y += 1.0f + 14.0f;
+		MH_Set( &t->timeLabelT, &label12, t->timeLabel ? t->timeLabel : "" );
+		MH_Set( &t->timeT, &mono18, t->time ? t->time : "" );
+		MH_Set( &t->hint1T, &label11, t->hint1 ? t->hint1 : "" );
+		MH_Set( &t->hint2T, &label11, t->hint2 ? t->hint2 : "" );
+		above = MH_Base( &t->timeLabelT );
+		if ( MH_Base( &t->timeT ) > above ) above = MH_Base( &t->timeT );
+		if ( MH_Base( &t->hint1T ) > above ) above = MH_Base( &t->hint1T );
+		rowH = 0.0f;
+		MH_Place( &t->timeLabelT, x, y + above - MH_Base( &t->timeLabelT ) );
+		MH_Place( &t->timeT, x + t->timeLabelT.box.w + 10.0f, y + above - MH_Base( &t->timeT ) );
+		gx = x + w - t->hint2T.box.w;
+		MH_Place( &t->hint2T, gx, y + above - MH_Base( &t->hint2T ) );
+		MH_Place( &t->hint1T, gx - 18.0f - t->hint1T.box.w, y + above - MH_Base( &t->hint1T ) );
+		for ( i = 0; i < 4; i++ ) {
+			mhText_t *e = i == 0 ? &t->timeLabelT : i == 1 ? &t->timeT : i == 2 ? &t->hint1T : &t->hint2T;
+			if ( e->box.y + e->box.h - y > rowH ) rowH = e->box.y + e->box.h - y;
+		}
+		y += rowH;
+	} else {
+		if ( t->countWhat && t->need > 0 ) {
+			int need = t->need > MH_TUT_COUNT_MAX ? MH_TUT_COUNT_MAX : t->need;
+			float segW;
+			y += 10.0f;
+			MH_Set( &t->countWhatT, &label11, t->countWhat );
+			MH_Set( &t->countT, &mono14, va( "%d / %d", t->got, t->need ) );
+			y += MH_BaselineRow( &t->countWhatT, &t->countT, x, y, w );
+			/* the segments: 6 high, 4 apart, margin-top -4 */
+			y += 10.0f - 4.0f;
+			segW = ( w - ( need - 1 ) * 4.0f ) / need;
+			for ( i = 0; i < need; i++ ) {
+				t->countSeg[i].x = x + i * ( segW + 4.0f );
+				t->countSeg[i].y = y;
+				t->countSeg[i].w = segW;
+				t->countSeg[i].h = 6.0f;
+			}
+			y += 6.0f;
+		}
+		if ( t->status && t->status[0] ) {
+			y += 10.0f;
+			MH_Set( &t->statusT, &label11, t->status );
+			MH_Fit( &t->statusT, w );
+			t->statusT.box.w = MH_Width( &t->statusT );
+			MH_Place( &t->statusT, x, y );
+			y += t->statusT.box.h;
+		}
+	}
+	h = y - ( t->box.y + 2.0f + padTop );
+	t->box.h = 2.0f + padTop + h + padBottom + 1.0f;
 }

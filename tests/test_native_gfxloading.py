@@ -426,6 +426,31 @@ int main(void) {
             printf("{\"title\":[%g,%g,%g,%g],\"titleText\":\"%s\"", m.titleT.box.x, m.titleT.box.y, m.titleT.box.w, m.titleT.box.h, m.titleT.text);
             for (i = 0; i < m.subCount; i++) printf(",\"sub%d\":[%g,%g,%g,%g]", i, m.subT[i].box.x, m.subT[i].box.y, m.subT[i].box.w, m.subT[i].box.h);
             printf(",\"size\":%g}\n", m.titleT.style.size);
+        } else if (!strcmp(command, "hudtut")) {
+            /* hudtut <view width> <x> <y> <w> <complete>, then:
+             * label|station|stations|title|body|count what|got|need|status|time label|time|hint|hint */
+            static mhTutorialLayout_t tu; static char line[2048]; char *f[13], *r; int n = 0, i, complete;
+            memset(&tu, 0, sizeof(tu));
+            scanf("%f %f %f %f %d\n", &tu.viewWidth, &tu.x, &tu.y, &tu.w, &complete);
+            fgets(line, sizeof(line), stdin); line[strcspn(line, "\n")] = 0;
+            for (r = line; n < 13; ) { f[n++] = r; r = strchr(r, '|'); if (!r) break; *r++ = 0; }
+            tu.complete = complete; tu.label = f[0]; tu.station = atoi(f[1]); tu.stations = atoi(f[2]);
+            tu.title = f[3]; tu.body = f[4]; tu.countWhat = f[5][0] ? f[5] : NULL; tu.got = atoi(f[6]); tu.need = atoi(f[7]);
+            tu.status = f[8][0] ? f[8] : NULL; tu.timeLabel = f[9]; tu.time = f[10]; tu.hint1 = f[11]; tu.hint2 = f[12];
+            uis.glconfig.vidWidth = tu.viewWidth; uis.glconfig.vidHeight = 900;
+            MH_TutorialLayout(&tu);
+#define B(name, b) printf("\"%s\":[%g,%g,%g,%g],", name, (b).x, (b).y, (b).w, (b).h)
+            printf("{"); B("box", tu.box); B("label", tu.labelT.box); B("title", tu.titleT.box); B("body", tu.bodyBox);
+            B("countWhat", tu.countWhatT.box); B("count", tu.countT.box); B("status", tu.statusT.box); B("sep", tu.sep);
+            B("timeLabel", tu.timeLabelT.box); B("time", tu.timeT.box); B("hint1", tu.hint1T.box); B("hint2", tu.hint2T.box);
+            printf("\"steps\":[");
+            for (i = 0; i < tu.stations && i < MH_TUT_STEPS; i++) printf("%s[%g,%g,%g,%g]", i ? "," : "", tu.step[i].x, tu.step[i].y, tu.step[i].w, tu.step[i].h);
+            printf("],\"segs\":[");
+            for (i = 0; i < tu.need && i < MH_TUT_COUNT_MAX; i++) printf("%s[%g,%g,%g,%g]", i ? "," : "", tu.countSeg[i].x, tu.countSeg[i].y, tu.countSeg[i].w, tu.countSeg[i].h);
+            printf("],\"keys\":[");
+            for (i = 0, n = 0; i < tu.runCount; i++) if (tu.runKey[i]) printf("%s[%g,%g,%g,%g]", n++ ? "," : "", tu.keyBox[i].x, tu.keyBox[i].y, tu.keyBox[i].w, tu.keyBox[i].h);
+            printf("]}\n");
+#undef B
         } else if (!strcmp(command, "hudspec")) {
             /* hudspec <view width>, then: label|name|hint|hint */
             static mhSpectatorLayout_t sp; static char line[512]; char *f[4], *r; int n = 0;

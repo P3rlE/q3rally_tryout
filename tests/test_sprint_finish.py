@@ -21,6 +21,7 @@ static void G_RallyWarnMissedCheckpoint(gentity_t *gate,gentity_t *car) { (void)
 static void G_RallyCompleteCleanSegment(gentity_t *car) { (void)car; }
 static void G_RallyRecordSplitTime(gentity_t *car,int time) { (void)car;(void)time; }
 static void G_RallyCompleteLap(gentity_t *car,int time,qboolean progress) { (void)car;(void)time;(void)progress;laps++; }
+qboolean G_Tutorial_Finish(gentity_t *finish,gentity_t *car) { (void)finish;(void)car;return qfalse; }
 void G_GhostLadder_ClientFinished(gentity_t *car) { (void)car;ladder++; }
 void CalculatePlayerPositions(void) { assert(finisher->client->finishRaceTime);finisher->client->ps.stats[STAT_POSITION]=expectedPosition;recalculations++; }
 void G_Profile_RecordRacePlacement(gclient_t *client,int place) { (void)client;assert(place==expectedPosition);placements++; }

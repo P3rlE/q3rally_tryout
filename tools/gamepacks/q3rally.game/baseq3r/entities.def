@@ -1904,6 +1904,24 @@ PRIVATE : only the player that activates the target will see the message.*/
 
 //=============================================================================
 
+/*QUAKED target_tutorial (0 .7 .7) (-8 -8 -8) (8 8 8) DONE RETRY HIDE
+Tutorial maps only (worldspawn "tutorial" "1"): shows a station's card in the HUD to the player who fired it.
+-------- KEYS --------
+station : which station (1 ..) of the worldspawn's "tutorialStations" (default 8).
+title : the card's title, e.g. "Handbrake".
+text : what to do. Keys by their binding in braces become the player's own key caps: "Hold {+button14} ...". On a RETRY card {speed} and {need} are the speed trap's measured and wanted speed, in the player's unit.
+what : with count: what is counted, e.g. "Barrels". Each func_breakable that targets this counts one; the last one fires target.
+count : how many.
+status : a small line under the text, e.g. "Back to the start of the straight".
+target : fired when the card is DONE, RETRY or HIDE, or when the count is full.
+targetname : the activating trigger points to this.
+-------- SPAWNFLAGS --------
+DONE : the station is done: the card turns green; the text says what comes next.
+RETRY : it failed: the label says "Try again".
+HIDE : the card goes away.*/
+
+//=============================================================================
+
 /*QUAKED target_push (.5 .5 .5) (-8 -8 -8) (8 8 8) BOUNCEPAD
 This can be used to create jump pads and launch ramps. The direction of push can be set by the "angles" key or pointing to a target_position or info_notnull entity. Unlike trigger_push, this is NOT client side predicted and must be activated by a trigger.
 -------- KEYS --------
@@ -2216,6 +2234,20 @@ notteam : when set to 1, entity will not spawn in "Teamplay" and "CTF" modes.
 notsingle : when set to 1, entity will not spawn in Single Player mode.
 -------- NOTES --------
 To make a jump pad or launch ramp, place the target_position/info_notnull entity at the highest point of the jump and target it with this entity.*/
+
+//=============================================================================
+
+/*QUAKED trigger_tutorial (.5 .5 .5) ? STOP LIGHTS
+Tutorial maps only (worldspawn "tutorial" "1"): tests what the player did. Fires target once when it worked, target2 when it did not (at most every two seconds).
+-------- KEYS --------
+minspeed : a speed trap: the km/h the car needs when it drives in.
+maxspeed : STOP: at most this fast (km/h, default 10).
+wait : STOP: for this many seconds (default 0.5).
+target : fired when it worked.
+target2 : fired when it did not (too slow, lights off).
+-------- SPAWNFLAGS --------
+STOP : the car has to stop in it.
+LIGHTS : the headlights have to be on.*/
 
 //=============================================================================
 
@@ -2790,6 +2822,8 @@ gravity : gravity of level (default is normal gravity: 800).
 haze : Q3Rally: haze of the map (OpenGL2): r g b distance [ground_distance ground_height ground_thickness [sun_glow]], e.g. 0.62 0.68 0.76 6000. Wins over q3r_haze in the sky shader.
 colorlut : Q3Rally: colour grading look of the map (OpenGL2), e.g. gfx/luts/warm; see gfx/luts for the looks. Without it the sky shader's q3r_colorLut or gfx/luts/q3r_default is used.
 wetness : Q3Rally: how wet the ground is without rain, 0 (dry, default) to 1 (soaked). The OpenGL2 renderer makes wet ground darker and adds reflections (puddles on asphalt).
+tutorial : Q3Rally: 1 makes the map the tutorial (a sprint): its stations show cards in the HUD (target_tutorial, trigger_tutorial), the finish shows the end card and does not end the match; no bots, no time limit, weapons allowed.
+tutorialStations : Q3Rally: how many stations the tutorial's cards count (default 8).
 weather : Q3Rally: what weather the map can have: rain, snow, "rain snow" (each shower picks one) or none (default). It falls wherever the sky is above; roofs, bridges and tunnels stay dry. Servers can force it with g_weather (0 dry, 2 rain, 3 snow).
 weatherChance : Q3Rally: share of the time with rain or snow, 0 to 100 (default 40); also the chance that a race starts in the rain.
 weatherCycle : Q3Rally: how long a shower lasts, min and max in seconds (default 90 300). Dry spells last as long times (100 - chance) / chance.

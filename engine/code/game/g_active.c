@@ -1929,6 +1929,8 @@ void ClientThink_real( gentity_t *ent ) {
 	G_DragFilterCommand( ent, ucmd );
 
 	if (g_gametype.integer != GT_DRAG && !level.startRaceTime &&	(isRallyRace() || g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS)){
+		/* the tutorial: alone, ready at once */
+		if ( level.tutorial && !ent->ready && !( ent->r.svFlags & SVF_BOT ) ) ent->ready = qtrue;
 		if ( ucmd->buttons & ( BUTTON_ATTACK | BUTTON_USE_HOLDABLE ) && !ent->ready ) {
 			trap_SendServerCommand( ent->s.clientNum, "cp \"Waiting for other players...\n\"");
 			ent->ready = qtrue;

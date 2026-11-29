@@ -49,6 +49,10 @@ static const vec4_t mhTeam[MH_TEAMS_MAX] = {	/* the design's red, blue, green, y
 static const vec4_t mhOnTeam    = { 17 / 255.0f, 17 / 255.0f, 17 / 255.0f, 1.0f };	/* #111 on a team's colour */
 static const vec4_t mhTickOpen  = { 90 / 255.0f, 90 / 255.0f, 90 / 255.0f, 1.0f };	/* #5a5a5a */
 static const vec4_t mhZoneFree  = { 58 / 255.0f, 58 / 255.0f, 58 / 255.0f, 1.0f };	/* #3a3a3a: a point nobody holds */
+static const vec4_t mhGood      = { 46 / 255.0f, 224 / 255.0f, 82 / 255.0f, 1.0f };	/* #2ee052: a station done */
+
+static void MH_TutorialPrepare( mhRaceLayout_t *l, centity_t *cent );
+static void MH_DrawTutorial( void );
 
 #define MH_CHAT_INPUT_MAX	256		/* the engine's MAX_EDIT_LINE */
 static struct {
@@ -1971,7 +1975,10 @@ static void MH_Prepare( void ) {
 		l->pos = mh.pos;
 		l->of = mh.of;
 	}
-	if ( CG_IsSprintTrack() ) {
+	if ( cgs.tutorial ) {
+		/* the tutorial: the station, the time, the way along the stations */
+		MH_TutorialPrepare( l, cent );
+	} else if ( CG_IsSprintTrack() ) {
 		/* a sprint: the way to the finish instead of the lap */
 		float total = cgs.trackLength * CG_RaceLapLimit();
 		int remain = ps->stats[STAT_DISTANCE_REMAIN], ticks = MH_Checkpoints(), next = ps->stats[STAT_NEXT_CHECKPOINT];
@@ -2000,7 +2007,7 @@ static void MH_Prepare( void ) {
 		l->lapLabel = "LAP";
 		l->lapValue = mh.lap;
 	}
-	if ( cg_hudShowTimes.integer ) {
+	if ( cg_hudShowTimes.integer && !cgs.tutorial ) {
 		if ( cent->finishRaceTime ) lapTime = cent->finishRaceTime - cent->startLapTime;
 		else if ( cent->startRaceTime ) lapTime = cg.time - cent->startLapTime;
 		else lapTime = 0;
@@ -2023,6 +2030,8 @@ static void MH_Prepare( void ) {
 		Q_strncpyz( mh.kvKey[l->kvCount], "SCORE", sizeof( mh.kvKey[0] ) );
 		Com_sprintf( mh.kvValue[l->kvCount], sizeof( mh.kvValue[0] ), "%d", ps->persistant[PERS_SCORE] );
 		mh.kvColor[l->kvCount++] = mhWhite;
+	} else if ( cgs.tutorial ) {
+		/* alone: no gaps */
 	} else if ( local > 1 && at[local - 1] >= 0 ) {
 		/* the same figures as the race order: the difference of the two gaps */
 		Com_sprintf( mh.kvKey[l->kvCount], sizeof( mh.kvKey[0] ), "TO P%d", local - 1 );
@@ -2047,7 +2056,7 @@ static void MH_Prepare( void ) {
 	}
 
 	/* the standings: up to six rows around our place */
-	l->standings = cg_hudShowOpponentList.integer && last > 0 && !cg.showScores &&
+	l->standings = !cgs.tutorial && cg_hudShowOpponentList.integer && last > 0 && !cg.showScores &&
 	               cg.predictedPlayerState.pm_type != PM_INTERMISSION && !CG_IntroCam_IsActive();
 	l->orderTitle = MH_TEAMRACE() ? "Team race order" : "Race order";
 	l->orderRight = "Gap";
@@ -2689,6 +2698,7 @@ void CG_ModernHUD_Draw( void ) {
 		MH_Str( &l->bugSubT, mh.bugSubAccent ? mhAccent : mhMuted, 1.0f );
 	}
 	MH_DrawCard( l );
+	if ( cgs.tutorial ) MH_DrawTutorial();
 	if ( l->toast ) MH_DrawToast( l );
 	if ( l->jukebox ) MH_DrawJukebox( l );
 	MH_DrawVehicle( l );
@@ -2923,6 +2933,8 @@ void CG_ModernHUD_DrawAmmoWarning( const char *text, qboolean out ) {
 	t.box.h = WS_ContentHeight( &t.style );
 	t.box.x = ( mh.l.viewWidth - t.box.w ) * 0.5f;
 	t.box.y = 128.0f;
+	/* under the tutorial's card */
+	if ( mh.l.tutorialH > 0.0f && 22.0f + mh.l.tutorialH + 18.0f > t.box.y ) t.box.y = 22.0f + mh.l.tutorialH + 18.0f;
 	MH_ShadowStr( &t, out ? mhAccent : mhValue, 1.0f );
 }
 
@@ -6654,4 +6666,215 @@ void CG_ModernHUD_DrawOptions( mhOptionsLayout_t *o, const int *value, int hover
 	if ( hover == -3 ) MH_FillRect( &o->consoleBox, buttonHover, 1.0f );
 	MH_Border( &o->consoleBox, outline, 1.0f, NULL, 1.0f );
 	MH_Str( &o->consoleT, mhWhite, 1.0f );
+}
+
+/* -------------------------------------------------------------------------
+   the tutorial (gen.py tut_card, tut_complete): the server sends a station's
+   card ("tut", g_rally_tutorial.c); its text names keys by their binding,
+   "{+button14}", and they are drawn as the player's own key caps
+   ------------------------------------------------------------------------- */
+
+#define MH_TUT_ACTIVE	0
+#define MH_TUT_DONE		1
+#define MH_TUT_RETRY	2
+#define MH_TUT_COMPLETE	3
+#define MH_TUT_HIDE		4
+
+static struct {
+	qboolean			valid;
+	int					state, station, of, got, need, v1, v2;
+	int					shownAt;
+	qboolean			dismissed, leaving;
+	char				title[64], text[512], what[32], status[128];
+	char				body[640], label[48], timeText[24], cardTitle[64];
+	mhTutorialLayout_t	t;
+} mhTut;
+
+void CG_ModernHUD_TutorialReset( void ) {
+	memset( &mhTut, 0, sizeof( mhTut ) );
+}
+
+/* "tut <state> <station> <of> <got> <need> <v1> <v2> <title> <text> <what> <status>" */
+void CG_ModernHUD_TutorialCommand( void ) {
+	cgs.tutorial = qtrue;		/* also when the serverinfo has no room for g_tutorial */
+	mhTut.valid = qtrue;
+	mhTut.state = atoi( CG_Argv( 1 ) );
+	mhTut.station = atoi( CG_Argv( 2 ) );
+	mhTut.of = atoi( CG_Argv( 3 ) );
+	mhTut.got = atoi( CG_Argv( 4 ) );
+	mhTut.need = atoi( CG_Argv( 5 ) );
+	mhTut.v1 = atoi( CG_Argv( 6 ) );
+	mhTut.v2 = atoi( CG_Argv( 7 ) );
+	Q_strncpyz( mhTut.title, CG_Argv( 8 ), sizeof( mhTut.title ) );
+	Q_strncpyz( mhTut.text, CG_Argv( 9 ), sizeof( mhTut.text ) );
+	Q_strncpyz( mhTut.what, CG_Argv( 10 ), sizeof( mhTut.what ) );
+	Q_strncpyz( mhTut.status, CG_Argv( 11 ), sizeof( mhTut.status ) );
+	mhTut.shownAt = cg.time;
+	mhTut.dismissed = qfalse;
+}
+
+/* a speed the server sends in km/h, in the player's unit */
+static void MH_TutorialSpeed( int kmh, char *out, int size ) {
+	if ( cg_metricUnits.integer ) Com_sprintf( out, size, "%d km/h", kmh );
+	else Com_sprintf( out, size, "%d mph", (int)( kmh * 0.621371f + 0.5f ) );
+}
+
+/* the text with "{binding}" as "[KEY]", "{speed}" and "{need}" in the player's unit */
+static void MH_TutorialExpand( const char *in, char *out, int size ) {
+	char name[64], value[32];
+	int n = 0, len, key;
+	const char *close;
+	while ( *in && n < size - 1 ) {
+		if ( *in == '{' && ( close = strchr( in, '}' ) ) != NULL && close - in - 1 < (int)sizeof( name ) ) {
+			len = close - in - 1;
+			Q_strncpyz( name, in + 1, len + 1 );
+			if ( !Q_stricmp( name, "speed" ) ) MH_TutorialSpeed( mhTut.v1, value, sizeof( value ) );
+			else if ( !Q_stricmp( name, "need" ) ) MH_TutorialSpeed( mhTut.v2, value, sizeof( value ) );
+			else {
+				key = trap_Key_GetKey( name );
+				value[0] = '[';
+				if ( key < 0 ) Q_strncpyz( value + 1, "NOT BOUND", sizeof( value ) - 2 );
+				else MH_KeyName( key, value + 1, sizeof( value ) - 2 );
+				Q_strcat( value, sizeof( value ), "]" );
+			}
+			Q_strncpyz( out + n, value, size - n );
+			n += strlen( out + n );
+			in = close + 1;
+			continue;
+		}
+		out[n++] = *in++;
+	}
+	out[n] = 0;
+}
+
+/* the mode card: the station of how many, the time, the way along the stations */
+static void MH_TutorialPrepare( mhRaceLayout_t *l, centity_t *cent ) {
+	mhTutorialLayout_t *t = &mhTut.t;
+	int station = mhTut.valid && mhTut.station > 0 ? mhTut.station : 1;
+	int of = mhTut.valid && mhTut.of > 0 ? mhTut.of : 8;
+	int ms;
+
+	Com_sprintf( mh.title, sizeof( mh.title ), "Tutorial \xb7 %s", mh.rowName[0] );
+	Com_sprintf( mh.pos, sizeof( mh.pos ), "%d", station );
+	Com_sprintf( mh.of, sizeof( mh.of ), "/ %d", of );
+	l->pos = mh.pos;
+	l->of = mh.of;
+	l->posLabel = NULL;
+	if ( mhTut.valid && mhTut.state == MH_TUT_COMPLETE ) ms = mhTut.got;
+	else ms = cent->startRaceTime && cg.time > cent->startLapTime ? cg.time - cent->startLapTime : 0;	/* as the sprint's TIME */
+	Com_sprintf( mh.lap, sizeof( mh.lap ), "%d:%02d", ms / 60000, ( ms / 1000 ) % 60 );
+	l->lapLabel = "TIME";
+	l->lapValue = mh.lap;
+	mh.progressDone = mhTut.valid && ( mhTut.state == MH_TUT_DONE || mhTut.state == MH_TUT_COMPLETE ) ? station : station - 1;
+	if ( mh.progressDone > of - 1 && mhTut.state != MH_TUT_COMPLETE ) mh.progressDone = of - 1;
+	mh.progressFrac = WS_Clamp( 0.0f, mh.progressDone / (float)of, 1.0f );
+	Com_sprintf( mh.progressLeft, sizeof( mh.progressLeft ), "Station %d / %d", station, of );
+	Q_strncpyz( mh.progressRight, !mhTut.valid ? "" : mhTut.state == MH_TUT_COMPLETE ? "Done" : mhTut.title,
+	            sizeof( mh.progressRight ) );
+	l->progress = qtrue;
+	l->progressTicks = of - 1;
+	l->progressLeft = mh.progressLeft;
+	l->progressRight = mh.progressRight;
+
+	/* the station's card over the top centre */
+	memset( t, 0, sizeof( *t ) );
+	l->tutorialH = 0.0f;
+	if ( !mhTut.valid || mhTut.state == MH_TUT_HIDE || CG_IntroCam_IsActive() || cg.showScores ) return;
+	t->viewWidth = l->viewWidth;
+	MH_TutorialExpand( mhTut.text, mhTut.body, sizeof( mhTut.body ) );
+	t->body = mhTut.body;
+	t->title = mhTut.title;
+	if ( mhTut.state == MH_TUT_COMPLETE ) {
+		if ( mhTut.dismissed ) return;
+		t->complete = qtrue;
+		Com_sprintf( mhTut.label, sizeof( mhTut.label ), "Tutorial \xb7 %d / %d", of, of );
+		MH_Time( mhTut.got, mhTut.timeText, sizeof( mhTut.timeText ) );
+		t->timeLabel = "Your time";
+		t->time = mhTut.timeText;
+		t->hint1 = "Fire \xb7 main menu";
+		t->hint2 = "Esc \xb7 stay";
+		t->label = mhTut.label;
+		MH_TutorialLayout( t );
+		return;
+	}
+	Com_sprintf( mhTut.label, sizeof( mhTut.label ), "%s \xb7 %d / %d",
+	             mhTut.state == MH_TUT_DONE ? "Done" : mhTut.state == MH_TUT_RETRY ? "Try again" : "Tutorial", station, of );
+	t->label = mhTut.label;
+	t->station = station;
+	t->stations = of;
+	if ( mhTut.what[0] && mhTut.need > 0 && mhTut.state == MH_TUT_ACTIVE ) {
+		t->countWhat = mhTut.what;
+		t->got = mhTut.got;
+		t->need = mhTut.need;
+	}
+	if ( mhTut.status[0] ) t->status = mhTut.status;
+	MH_TutorialLayout( t );
+	l->tutorialH = t->box.h;
+}
+
+static void MH_DrawTutorial( void ) {
+	const mhTutorialLayout_t *t = &mhTut.t;
+	const float *top = mhTut.state == MH_TUT_DONE || mhTut.state == MH_TUT_COMPLETE ? mhGood : mhAccent;
+	static const vec4_t keyFill = { 26 / 255.0f, 26 / 255.0f, 26 / 255.0f, 1.0f };	/* #1a1a1a */
+	static const vec4_t keyLine = { 119 / 255.0f, 119 / 255.0f, 119 / 255.0f, 1.0f };	/* #777 */
+	static const vec4_t endFill = { 13 / 255.0f, 13 / 255.0f, 13 / 255.0f, 0.92f };
+	int i;
+
+	if ( !mhTut.valid || t->box.w <= 0.0f ) return;
+	if ( t->complete ) {
+		usercmd_t cmd;
+		/* fire: back to the menu; Esc: the card goes, the map stays */
+		if ( trap_Key_IsDown( K_ESCAPE ) ) {
+			mhTut.dismissed = qtrue;
+			return;
+		}
+		if ( cg.time - mhTut.shownAt > 1500 && !mhTut.leaving &&
+		     trap_GetUserCmd( trap_GetCurrentCmdNumber(), &cmd ) && ( cmd.buttons & BUTTON_ATTACK ) ) {
+			mhTut.leaving = qtrue;
+			trap_SendConsoleCommand( "disconnect\n" );
+			return;
+		}
+		MH_FillRect( &t->box, endFill, 1.0f );
+	} else {
+		MH_FillRect( &t->box, mhPanel, 1.0f );
+	}
+	MH_Border( &t->box, mhLine, 2.0f, top, 1.0f );
+	MH_Str( &t->labelT, mhTut.state == MH_TUT_DONE || t->complete ? mhGood : mhAccent, 1.0f );
+	for ( i = 0; i < t->stations && i < MH_TUT_STEPS; i++ ) {
+		int n = i + 1;
+		const float *c = n < t->station || ( n == t->station && mhTut.state == MH_TUT_DONE ) ? mhSoft :
+		                 n == t->station ? mhAccent : mhLine;
+		MH_FillRect( &t->step[i], c, 1.0f );
+	}
+	MH_Str( &t->titleT, mhWhite, 1.0f );
+	for ( i = 0; i < t->runCount; i++ ) {
+		if ( t->runKey[i] ) {
+			const wsRect_t *b = &t->keyBox[i];
+			MH_FillRect( b, keyFill, 1.0f );
+			/* a 1px line, 2px at the bottom */
+			MH_Fill( b->x, b->y, b->w, 1.0f, keyLine, 1.0f );
+			MH_Fill( b->x, b->y + b->h - 2.0f, b->w, 2.0f, keyLine, 1.0f );
+			MH_Fill( b->x, b->y, 1.0f, b->h, keyLine, 1.0f );
+			MH_Fill( b->x + b->w - 1.0f, b->y, 1.0f, b->h, keyLine, 1.0f );
+			MH_Str( &t->runT[i], mhWhite, 1.0f );
+		} else {
+			MH_Str( &t->runT[i], mhValue, 1.0f );
+		}
+	}
+	if ( t->complete ) {
+		MH_FillRect( &t->sep, mhLine, 1.0f );
+		MH_Str( &t->timeLabelT, mhMuted, 1.0f );
+		MH_Str( &t->timeT, mhWhite, 1.0f );
+		MH_Str( &t->hint1T, mhMuted, 1.0f );
+		MH_Str( &t->hint2T, mhMuted, 1.0f );
+		return;
+	}
+	if ( t->countWhat ) {
+		MH_Str( &t->countWhatT, mhMuted, 1.0f );
+		MH_Str( &t->countT, mhWhite, 1.0f );
+		for ( i = 0; i < t->need && i < MH_TUT_COUNT_MAX; i++ ) {
+			MH_FillRect( &t->countSeg[i], i < t->got ? mhAccent : mhTrack, 1.0f );
+		}
+	}
+	if ( t->status ) MH_Str( &t->statusT, mhLabel, 1.0f );
 }
