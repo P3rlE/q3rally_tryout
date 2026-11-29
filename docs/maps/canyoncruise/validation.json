@@ -1,0 +1,32 @@
+{
+  "original": {
+    "walls_to_clip": 144,
+    "sky_dropped": 30,
+    "caps_dropped": 15,
+    "obstacles_kept": 41
+  },
+  "canyon_area": 14343499,
+  "cliff_skipped": 159,
+  "segments": {
+    "canyon": 549,
+    "gorge": 22
+  },
+  "cliff_prisms": 12403,
+  "arch": {
+    "from_y": 3034,
+    "to_y": 3624
+  },
+  "waterfall": {
+    "x": [
+      -1468.0,
+      -1284.0
+    ],
+    "y": -1124,
+    "top": 619
+  },
+  "cacti": 8,
+  "terrain_cells": 3274,
+  "intrusions": [],
+  "intrusion_count": 0,
+  "new_brushes": 19469
+}

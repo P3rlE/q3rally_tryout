@@ -48,3 +48,4 @@ startlight
 q3r_weapons
 q3r_drag
 q3r_figure8
+q3r_canyoncruise

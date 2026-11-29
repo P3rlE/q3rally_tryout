@@ -133,6 +133,8 @@ GEN_RULES = [
     (r'^models/mapobjects/startlight/', 'tools/maptools/make_startlight.py'),
     (r'^gfx/luts/', 'tools/maptools/make_color_luts.py'),
     (r'^(textures/q3r_drag/|scripts/q3r_drag\.shader$)', 'tools/maptools/make_dragstrip.py'),
+    (r'^(textures/q3r_canyoncruise/|scripts/q3r_canyoncruise\.shader$)', 'tools/maptools/make_canyoncruise.py'),
+    (r'^(models/mapobjects/q3r_figure8/|scripts/q3r_figure8\.shader$)', 'tools/maptools/make_figure8_models.py'),
     (r'^menu/ui/web_[^/]+\.png$', 'tools/ui_webstyle/build_ui_art.py'),
     (r'^scripts/q3r_webstyle\.shader$', 'tools/ui_webstyle'),
     (r'^menu/fonts/[^/]+\.(dat|png)$', 'tools/ui_webstyle/build_ui_fonts.py'),
