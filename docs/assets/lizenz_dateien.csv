@@ -569,10 +569,10 @@ maps/q3r_timberrun.bpd,1380,Karte q3r_timberrun,Karten,eigen (generiert),tools/m
 maps/q3r_timberrun.bsp,22650316,Karte q3r_timberrun,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_timberrun.map,20706526,Karte q3r_timberrun,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_timberrun_index.pcx,6774,Karte q3r_timberrun,Karten,eigen (generiert),tools/maptools,F
-maps/q3r_tutorial.bsp,13579024,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
-maps/q3r_tutorial.map,9640047,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+maps/q3r_tutorial.bsp,14168228,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+maps/q3r_tutorial.map,9636578,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
 maps/q3r_tutorial.prt,122077,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
-maps/q3r_tutorial.srf,399272,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
+maps/q3r_tutorial.srf,570930,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
 maps/q3r_tutorial_index.pcx,3133,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
 maps/q3r_tutorial_test.bsp,334460,Karte q3r_tutorial_test,Karten,eigen (generiert),tools/maptools,
 maps/q3r_tutorial_test.map,19156,Karte q3r_tutorial_test,Karten,eigen (generiert),tools/maptools,
@@ -1218,6 +1218,14 @@ models/mapobjects/q3r_trophy/env.jpg,2177,Eigene generierte Dateien (Modelle),Mo
 models/mapobjects/q3r_trophy/plaque.jpg,10265,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/texbuild,
 models/mapobjects/q3r_trophy/stone.jpg,109065,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/texbuild,
 models/mapobjects/q3r_trophy/trophy.md3,65156,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/texbuild,
+models/mapobjects/q3r_tutorial/buffer_stop.md3,11988,Karte q3r_tutorial,Karten,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_tutorial/lens.tga,8210,Karte q3r_tutorial,Karten,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_tutorial/roundhouse_bay.md3,9140,Karte q3r_tutorial,Karten,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_tutorial/semaphore.md3,25388,Karte q3r_tutorial,Karten,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_tutorial/station.md3,56924,Karte q3r_tutorial,Karten,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_tutorial/trim.tga,16402,Karte q3r_tutorial,Karten,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_tutorial/water_tower.md3,45316,Karte q3r_tutorial,Karten,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_tutorial/window.tga,65554,Karte q3r_tutorial,Karten,eigen (generiert),tools/mapobjects,
 models/mapobjects/q3rlogo/logo.md3,18356,Modelle mapobjects/q3rlogo,Modelle,unbekannt,,F
 models/mapobjects/redish/lightspot_white.ase,23917,OpenArena-Dateien (Modelle),Modelle,OpenArena,,B
 models/mapobjects/roadblock/roadblock.jpg,5639,Modelle mapobjects/roadblock,Modelle,unbekannt,,F

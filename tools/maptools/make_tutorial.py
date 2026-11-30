@@ -22,7 +22,10 @@ checkpoint; when it is done the car starts at the next station (target_position
 The ground is one height field (desert dunes, two mesas, the course and the
 railway flat) with the q3r_canyonrush ground layers and shaders (run
 make_canyonrush.py first), collision as closed triangular detail brushes on a
-128/256 grid. Rails and wagons are the q3r_rail models of Industrial Crossfire.
+128/256 grid. Rails and wagons are the q3r_rail models of Industrial Crossfire;
+the depot, water tower, semaphore, buffer stop and roundhouse stalls are the
+q3r_tutorial models (tools/mapobjects/make_tutorial_models.py), each with an
+invisible solid brush.
 Writes the .map, index map, shader script, the generated textures, an
 overview image and docs/maps/tutorial/validation.json.
 Run with Python 3 + Pillow.
@@ -647,9 +650,15 @@ def signal(i):
     """The semaphore signal at the speed trap, beside the road."""
     x, y = at(i, -HW - 120)
     z = ground(x, y)
-    cylinder(x, y, 10, z - 8, z + 520, OWN + "steel", sides=8)
-    t = (TAN[i][0], TAN[i][1])
-    obox(x - t[0] * 4, y - t[1] * 4, t, 6, 60, z + 440, z + 470, OWN + "signal_arm", solid=False)
+    model("semaphore", x, y, z, heading(i))
+    cylinder(x, y, 30, z - 8, z + 520, IND + "propclip", sides=8)
+
+
+def model(name, x, y, z, angle, scale=1, **keys):
+    """A q3r_tutorial model (make_tutorial_models.py), lightmapped."""
+    extra = {"modelscale": str(scale)} if scale != 1 else {}
+    entity("misc_model", x, y, z, model=f"models/mapobjects/q3r_tutorial/{name}.md3", angle=f"{angle:.2f}",
+           spawnflags="4", **extra, **keys)
 
 
 def railway():
@@ -680,7 +689,8 @@ def railway():
     track(*BRANCH)
     # the buffer stop at the end of the spur
     bx, by = P(*SPUR[1])
-    box((bx - 50, by - 120, 0), (bx, by + 120, 90), OWN + "buffer")
+    model("buffer_stop", bx, by, 0, 0)
+    box((bx - 10, by - 120, 0), (bx + 40, by + 120, 90), IND + "propclip")
     # wagons in the yard (q3r_rail models, invisible collision)
     (ax, ay), (bx, by) = YARD
     for k, name in enumerate(("boxcar_red", "tankcar", "boxcar_brown", "flatcar", "boxcar_grey")):
@@ -691,20 +701,18 @@ def railway():
     # passenger platform and station building north of the main line
     x0, x1 = P(280, 0)[0], P(700, 0)[0]
     box((x0, RAIL_Y + 90, -20), (x1, RAIL_Y + 300, 40), OWN + "platform_edge", top=OWN + "platform")
-    hx0, hx1 = P(330, 0)[0], P(540, 0)[0]
-    box((hx0, RAIL_Y + 300, -20), (hx1, RAIL_Y + 640, 300), OWN + "station_wall", top=OWN + "roof")
-    box((hx0 - 40, RAIL_Y + 260, 300), (hx1 + 40, RAIL_Y + 680, 324), OWN + "roof")
-    sx = (hx0 + hx1) / 2
-    banner(sx, RAIL_Y + 646, (0, 1), 260, 210, 340, OWN + "sign_station", OWN + "wood")
+    sx, sy = P(435, 0)[0], RAIL_Y + 510          # the depot: 1800 x 420, the canopy over the platform
+    model("station", sx, sy, 0, 0, scale=2)
+    box((sx - 905, sy - 215, -8), (sx + 905, sy + 215, 400), IND + "propclip")
 
 
 def water_tower():
     x, y = TOWER
     z = ground(x, y)
-    for dx, dy in ((-110, -110), (110, -110), (110, 110), (-110, 110)):
-        cylinder(x + dx, y + dy, 14, z - 10, z + 420, OWN + "wood", sides=6, taper=0.03)
-    cylinder(x, y, 190, z + 400, z + 640, OWN + "tank", sides=16, top=OWN + "wood")
-    cylinder(x, y, 200, z + 640, z + 700, OWN + "roof", sides=16, taper=0.9)
+    model("water_tower", x, y, z, 0, scale=2)
+    for dx, dy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+        cylinder(x + dx * 140, y + dy * 140, 16, z - 10, z + 200, IND + "propclip", sides=6)
+    cylinder(x, y, 175, z + 420, z + 720, IND + "propclip", sides=12)
 
 
 def tunnel():
@@ -750,13 +758,15 @@ def roundhouse():
         mx, my = cx + t[0] * (r0 + r1) / 2, cy + t[1] * (r0 + r1) / 2
         n = (-t[1], t[0])
         half = (r1 - r0) / 2
+        # the stall (roundhouse_bay.md3, door at r0) and its collision: side walls, back, the piers
+        model("roundhouse_bay", cx + t[0] * r0, cy + t[1] * r0, z, math.degrees(a), scale=2,
+              _remap=f"textures/q3r_tutorial/sign_racing;textures/q3r_tutorial/sign_{sign}")
         for side in (-1, 1):
-            wx, wy = mx + n[0] * side * 170, my + n[1] * side * 170
-            obox(wx, wy, t, half, 16, z - 20, z + 330, OWN + "brick")
-        obox(cx + t[0] * (r1 - 16), cy + t[1] * (r1 - 16), t, 16, 186, z - 20, z + 330, OWN + "brick")
-        obox(mx, my, t, half + 30, 200, z + 330, z + 360, OWN + "roof")
-        banner(cx + t[0] * (r0 + 6), cy + t[1] * (r0 + 6), t, 160, z + 250, z + 330, OWN + "sign_" + sign,
-               OWN + "wood")
+            wx, wy = mx + n[0] * side * 190, my + n[1] * side * 190
+            obox(wx, wy, t, half, 16, z - 20, z + 340, IND + "propclip")
+            px, py = cx + t[0] * (r0 + 20) + n[0] * side * 175, cy + t[1] * (r0 + 20) + n[1] * side * 175
+            obox(px, py, t, 20, 35, z - 20, z + 340, IND + "propclip")
+        obox(cx + t[0] * (r1 - 16), cy + t[1] * (r1 - 16), t, 16, 206, z - 20, z + 340, IND + "propclip")
         entity("light", cx + t[0] * (r0 - 60), cy + t[1] * (r0 - 60), z + 380, light="350", _color="1 0.85 0.6")
         body = []
         obox(cx + t[0] * (r0 + 160), cy + t[1] * (r0 + 160), t, 140, 150, z - 40, z + 300, "common/trigger",
