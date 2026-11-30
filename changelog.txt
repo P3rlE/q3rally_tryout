@@ -857,6 +857,21 @@ Changed:
   without it, as such a line). They still go into the console. Listings of
   more than two lines keep the old notify lines.
 
+- q3r_sk1 (Canyon Cruise): jagged, angular rock instead of the flat wooden
+  walls. The track drives as before: the tall walls stay as invisible clip,
+  the low wooden blocks and barriers on the road, the water ditch, the foot
+  bridge, checkpoints, spawns, both track lengths and the AAS are unchanged;
+  below the clip lid no rock comes in front of the old wall line. The rock
+  has ledges, fissures, scree at the foot and leans out only up high. The
+  map grows as backdrop: a plateau behind the rim, the inner blocks as
+  stepped mesas, buttes in the rain haze. New: an overhang over the start
+  grid, a slot canyon after the start, a rock needle on the roundabout
+  island, a gorge under the foot bridge, a natural arch over the top
+  straight, scree cones in the top right loop, a waterfall into the water
+  ditch, boulders and more cacti in the long valley. Own generated rock
+  textures (textures/q3r_canyoncruise). Generator
+  tools/maptools/make_canyoncruise.py, docs/maps/canyoncruise/.
+
 - q3r_dd_02 (Figure of 8) rebuilt: the stadium stays (stands, crowd, press
   box, the truss rig, the skyline), the field is new. The eight used to be
   painted on a flat field; now it is a real track (asphalt with red and white

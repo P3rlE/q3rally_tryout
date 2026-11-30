@@ -555,10 +555,10 @@ maps/q3r_rooftop.aas,151276,Karte q3r_rooftop,Karten,eigen (generiert),tools/map
 maps/q3r_rooftop.bsp,6024416,Karte q3r_rooftop,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_rooftop.map,352726,Karte q3r_rooftop,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_sk1.aas,340560,Karte q3r_sk1,Karten,unbekannt,,F
-maps/q3r_sk1.bsp,3480704,Karte q3r_sk1,Karten,unbekannt,,F
-maps/q3r_sk1.map,483029,Karte q3r_sk1,Karten,unbekannt,,F
-maps/q3r_sk1.prt,1815880,Karte q3r_sk1,Karten,unbekannt,,F
-maps/q3r_sk1.srf,215590,Karte q3r_sk1,Karten,unbekannt,,F
+maps/q3r_sk1.bsp,25991760,Karte q3r_sk1,Karten,unbekannt,,F
+maps/q3r_sk1.map,11062215,Karte q3r_sk1,Karten,unbekannt,,F
+maps/q3r_sk1.prt,580589,Karte q3r_sk1,Karten,unbekannt,,F
+maps/q3r_sk1.srf,1135433,Karte q3r_sk1,Karten,unbekannt,,F
 maps/q3r_sk1_tl0.bpd,926,Karte q3r_sk1,Karten,unbekannt,,F
 maps/q3r_sk1_tl1.bpd,927,Karte q3r_sk1,Karten,unbekannt,,F
 maps/q3r_sundown.aas,207308,Karte q3r_sundown,Karten,unbekannt,,F
@@ -3298,6 +3298,7 @@ scripts/powerups.shader,22487,"Skripte, Shader, Konfiguration",Text/Code,unbekan
 scripts/q3r_arenas.txt,0,"Skripte, Shader, Konfiguration",Text/Code,OpenArena,,A
 scripts/q3r_babel.arena,544,Karte q3r_babel,Karten,unbekannt,,F
 scripts/q3r_battlecanyon.arena,538,Karte q3r_battlecanyon,Karten,unbekannt,,F
+scripts/q3r_canyoncruise.shader,2535,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/maptools/make_canyoncruise.py,
 scripts/q3r_canyonrush.arena,196,Karte q3r_canyonrush,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_canyonrush.shader,12150,Karte q3r_canyonrush,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_citydom.arena,516,Karte q3r_citydom,Karten,unbekannt,,F
@@ -3357,7 +3358,7 @@ scripts/q3r_trophy.shader,588,"Skripte, Shader, Konfiguration",Text/Code,eigen (
 scripts/q3r_valley.arena,627,Karte q3r_valley,Karten,unbekannt,,F
 scripts/q3r_weapons.shader,6093,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/carbuild/weapons,F
 scripts/q3r_webstyle.shader,899,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/ui_webstyle,
-scripts/shaderlist.txt,536,"Skripte, Shader, Konfiguration",Text/Code,eigen (alter Name),,E
+scripts/shaderlist.txt,553,"Skripte, Shader, Konfiguration",Text/Code,eigen (alter Name),,E
 scripts/skies.shader,8156,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/sprites.shader,1869,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/startlight.shader,1246,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
@@ -4036,6 +4037,9 @@ textures/q3r_building/windows8.jpg,14089,Texturen q3r_* (Projekt-Sets),Texturen,
 textures/q3r_building/windows8A.jpg,39889,Texturen q3r_* (Projekt-Sets),Texturen,unbekannt,,F
 textures/q3r_building/wood02.jpg,99829,Texturen q3r_* (Projekt-Sets),Texturen,unbekannt,,F
 textures/q3r_building/wood03.jpg,101765,Texturen q3r_* (Projekt-Sets),Texturen,unbekannt,,F
+textures/q3r_canyoncruise/ledge.jpg,60884,Eigene generierte Dateien (Texturen),Texturen,eigen (generiert),tools/maptools/make_canyoncruise.py,
+textures/q3r_canyoncruise/rock.jpg,49273,Eigene generierte Dateien (Texturen),Texturen,eigen (generiert),tools/maptools/make_canyoncruise.py,
+textures/q3r_canyoncruise/rock_wet.jpg,32821,Eigene generierte Dateien (Texturen),Texturen,eigen (generiert),tools/maptools/make_canyoncruise.py,
 textures/q3r_canyonrush/macro.jpg,22065,Karte q3r_canyonrush,Karten,eigen (generiert),tools/maptools,F
 textures/q3r_canyonrush/strata.jpg,65339,Karte q3r_canyonrush,Karten,eigen (generiert),tools/maptools,F
 textures/q3r_citydom/alu.jpg,19140,Karte q3r_citydom,Karten,unbekannt,,F
