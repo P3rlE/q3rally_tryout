@@ -47,6 +47,8 @@ static int	numTraces;
 #define PM_CLEAN_WALL_IMPACT_THRESHOLD 180.0f
 #define PM_CLEAN_WALL_NORMAL_Z_MAX    0.5f
 #define PM_MIN_WHEEL_SUPPORT_Z        0.3f
+#define PM_WHEEL_CONTACT_SLOP         0.3125f
+#define PM_SUSPENSION_STOP_SLOP       0.03125f
 
 #ifdef QAGAME
 #define PM_BREAKABLE_IMPACT_THRESHOLD 400.0f
@@ -2357,6 +2359,73 @@ static void PM_ConstrainCarBodyToWorld( car_t *car ) {
 	}
 }
 
+static void PM_CarPointTraceBounds( const carPoint_t *point, int index, vec3_t mins, vec3_t maxs ) {
+	VectorSet( mins, -point->radius, -point->radius, -point->radius );
+	VectorSet( maxs,  point->radius,  point->radius,  point->radius );
+	if ( index >= LAST_FRAME_POINT ) {
+		/* Flatten chassis traces near the top and bottom edges. */
+		mins[2] /= 1.5f;
+		maxs[2] /= 1.5f;
+	}
+}
+
+static void PM_ConstrainSuspensionToRoad( car_t *car ) {
+	carBody_t *body = &car->tBody;
+	carPoint_t *points = car->tPoints;
+	vec3_t delta, mins, maxs, end;
+	float depth, into, lift = 0.0f;
+	qboolean movedWheel = qfalse;
+	int i;
+
+	for ( i = 0; i < FIRST_FRAME_POINT; i++ ) {
+		carPoint_t *wheel = &points[i];
+		if ( !wheel->onGround )
+			continue;
+
+		/* The sweep's patch includes the trace margin. Leave a small contact
+		 * tolerance so a wheel at rest can find the road on the next sweep. */
+		VectorSubtract( wheel->r, wheel->roadContact, delta );
+		depth = wheel->radius - DotProduct( delta, wheel->normals[0] ) - PM_WHEEL_CONTACT_SLOP;
+		if ( depth > 0.0f ) {
+			VectorMA( wheel->r, depth, wheel->normals[0], wheel->r );
+			into = DotProduct( wheel->v, wheel->normals[0] );
+			if ( into < 0.0f )
+				VectorMA( wheel->v, -into, wheel->normals[0], wheel->v );
+			VectorSubtract( points[i + FIRST_FRAME_POINT].r, wheel->r, delta );
+			body->curSpringLengths[i] = DotProduct( delta, body->up );
+			movedWheel = qtrue;
+		}
+
+		/* Lift only an upright chassis. Leave a small compression so the
+		 * stop can still resolve the impact velocity on the next step. */
+		if ( DotProduct( body->up, wheel->normals[0] ) > 0.5f ) {
+			lift = MAX( lift, car->springMinLength - PM_SUSPENSION_STOP_SLOP -
+				body->curSpringLengths[i] );
+		}
+	}
+
+	/* Limit any upward chassis correction by the existing chassis hulls.
+	 * Keep the supported wheel centres fixed while moving the frame. */
+	for ( i = LAST_FRAME_POINT; i < NUM_CAR_POINTS && lift > 0.0f; i++ ) {
+		trace_t trace;
+		PM_CarPointTraceBounds( &points[i], i, mins, maxs );
+		VectorMA( points[i].r, lift, body->up, end );
+		pm->trace( &trace, points[i].r, mins, maxs, end, pm->ps->clientNum,
+			pm->tracemask & ~CONTENTS_BODY );
+		lift *= trace.allsolid ? 0.0f : trace.fraction;
+	}
+	if ( lift > 0.0f ) {
+		VectorMA( body->r, lift, body->up, body->r );
+		for ( i = FIRST_FRAME_POINT; i < NUM_CAR_POINTS; i++ )
+			VectorMA( points[i].r, lift, body->up, points[i].r );
+		for ( i = 0; i < FIRST_FRAME_POINT; i++ )
+			body->curSpringLengths[i] += lift;
+	}
+
+	if ( movedWheel || lift > 0.0f )
+		PM_SetCoM( body, points );
+}
+
 static void PM_Trace_Points( car_t *car, carPoint_t *sPoints, carPoint_t *tPoints, float time ){
 	vec3_t	maxs, mins;
 	vec3_t	start, dest, dir;
@@ -2414,17 +2483,9 @@ static void PM_Trace_Points( car_t *car, carPoint_t *sPoints, carPoint_t *tPoint
 		worldCorrectionDepth = 0.0f;
 		VectorClear( worldOffset );
 
-		VectorSet( mins, -sPoint->radius, -sPoint->radius, -sPoint->radius );
-		VectorSet( maxs,  sPoint->radius,  sPoint->radius,  sPoint->radius );
-
-		if( i >= LAST_FRAME_POINT ) {
-			/* Body contact points: slight Z-flattening to reduce
-			 * spurious hits near the top/bottom edges of the car. */
-			mins[2] /= 1.5f;
-			maxs[2] /= 1.5f;
-		}
 		/* Equal extents turn the wheel capsule into a sphere without changing
 		 * the radius measured vertically on a flat road. */
+		PM_CarPointTraceBounds( sPoint, i, mins, maxs );
 
 /*
 		VectorSubtract( car->sBody.r, sPoints[i].r, dir);
@@ -3201,6 +3262,7 @@ void PM_DriveMove( car_t *car, float time, qboolean includeBodies )
 
 	PM_Trace_Points(car, car->sPoints, car->tPoints, time);
 	PM_ConstrainCarBodyToWorld( car );
+	PM_ConstrainSuspensionToRoad( car );
 
 	//t5 = trap_Milliseconds();
 

@@ -1079,7 +1079,7 @@ qboolean        BG_PlayerTouchesItem( playerState_t *ps, entityState_t *item, in
 // constants or anything else changes that makes previously recorded lap
 // ghosts unachievable or unfair to compare. The ladder only offers ghosts
 // recorded with the current physics version (and the same map checksum).
-#define BG_PHYSICS_VERSION      4
+#define BG_PHYSICS_VERSION      5
 
 // Q3Rally gametype classification (bg_misc.c).
 // Register new gametypes here instead of extending hard-coded lists in

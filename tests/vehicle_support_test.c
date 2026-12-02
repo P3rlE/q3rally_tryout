@@ -319,6 +319,45 @@ static float WetTrack( const vec3_t point ) {
 	return 1.0f;
 }
 
+static void CheckWheelClearanceWhileDriving( int step ) {
+	pmove_t movement;
+	playerState_t state;
+	car_t car;
+	vec3_t drawnCenter;
+	float springLength, minClearance = 0, minDrawnClearance = 0;
+	int t, wheel;
+
+	RoadSetup( &movement, &state, &car );
+	VectorSet( roadNormal, 0, sinf( DEG2RAD( 3 ) ), cosf( DEG2RAD( 3 ) ) );
+	movement.pmove_msec = step;
+	movement.weatherWetFunc = WetTrack;
+	state.origin[2] = 24;
+	state.viewangles[ROLL] = -3;
+	state.velocity[0] = 800;
+	movement.cmd.forwardmove = 80;
+
+	for ( t = step; t <= 3000; t += step ) {
+		movement.cmd.serverTime = t;
+		movement.cmd.rightmove = ( t / 500 % 2 ) ? 35 : -35;
+		Pmove( &movement );
+		for ( wheel = 0; wheel < FIRST_FRAME_POINT; wheel++ ) {
+			minClearance = fminf( minClearance,
+				DotProduct( roadNormal, car.sPoints[wheel].r ) - WHEEL_RADIUS );
+			springLength = Com_Clamp( CP_SPRING_MINLEN, CP_SPRING_MAXLEN,
+				car.sBody.curSpringLengths[wheel] );
+			VectorMA( car.sPoints[wheel + FIRST_FRAME_POINT].r, -springLength,
+				car.sBody.up, drawnCenter );
+			minDrawnClearance = fminf( minDrawnClearance,
+				DotProduct( roadNormal, drawnCenter ) - WHEEL_RADIUS );
+		}
+	}
+
+	printf( "driving wheel clearance at %d ms, physical %.3f qu, display %.3f qu\n",
+		step, minClearance, minDrawnClearance );
+	assert( minClearance > -0.2f );
+	assert( minDrawnClearance > -0.75f );
+}
+
 static void CheckSteeringStability( int step, int steering, qboolean wet ) {
 	pmove_t movement;
 	playerState_t state;
@@ -372,6 +411,9 @@ int main( void ) {
 	CheckCrest();
 	CheckBankedLanding();
 	CheckBrakingInTurn();
+	CheckWheelClearanceWhileDriving( 8 );
+	CheckWheelClearanceWhileDriving( 18 );
+	CheckWheelClearanceWhileDriving( 33 );
 	CheckSteeringStability( 8, 40, qfalse );
 	CheckSteeringStability( 8, 40, qtrue );
 	CheckSteeringStability( 18, 100, qfalse );
