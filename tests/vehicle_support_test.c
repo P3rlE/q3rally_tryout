@@ -315,6 +315,46 @@ static void CheckBrakingInTurn( void ) {
 	assert( fabsf( AngleSubtract( state.viewangles[YAW], 0 ) ) > 1 );
 }
 
+static float WetTrack( const vec3_t point ) {
+	return 1.0f;
+}
+
+static void CheckSteeringStability( int step, int steering, qboolean wet ) {
+	pmove_t movement;
+	playerState_t state;
+	car_t car;
+	float maxRoll = 0, maxHeadingError = 0;
+	int t, phase;
+
+	RoadSetup( &movement, &state, &car );
+	movement.pmove_msec = step;
+	if ( wet )
+		movement.weatherWetFunc = WetTrack;
+	state.velocity[0] = 1100;
+
+	/* Alternate acceleration, braking and coasting through repeated
+	 * steering reversals. Use real physics steps instead of move()'s 18 ms. */
+	for ( t = step; t <= 5000; t += step ) {
+		phase = t / 500 % 3;
+		movement.cmd.forwardmove = phase == 0 ? 127 : phase == 1 ? -127 : 0;
+		movement.cmd.rightmove = phase == 0 ? steering : phase == 1 ? -steering : 0;
+		movement.cmd.serverTime = t;
+		Pmove( &movement );
+
+		maxRoll = fmaxf( maxRoll, fabsf( AngleSubtract( state.viewangles[ROLL], 0 ) ) );
+		if ( VectorLengthSquared( state.velocity ) > 100.0f * 100.0f ) {
+			float travelYaw = RAD2DEG( atan2f( state.velocity[1], state.velocity[0] ) );
+			maxHeadingError = fmaxf( maxHeadingError,
+				fabsf( AngleSubtract( state.viewangles[YAW], travelYaw ) ) );
+		}
+	}
+
+	printf( "steering reversals step %d wet %d, peak roll %.1f deg, heading deviation %.1f deg\n",
+		step, wet, maxRoll, maxHeadingError );
+	assert( maxRoll < 30.0f );
+	assert( maxHeadingError < 60.0f );
+}
+
 int main( void ) {
 	float boxHit, sphereHit;
 	setvbuf( stdout, NULL, _IONBF, 0 );
@@ -332,5 +372,11 @@ int main( void ) {
 	CheckCrest();
 	CheckBankedLanding();
 	CheckBrakingInTurn();
+	CheckSteeringStability( 8, 40, qfalse );
+	CheckSteeringStability( 8, 40, qtrue );
+	CheckSteeringStability( 18, 100, qfalse );
+	CheckSteeringStability( 18, 100, qtrue );
+	CheckSteeringStability( 33, 40, qfalse );
+	CheckSteeringStability( 33, 40, qtrue );
 	return 0;
 }

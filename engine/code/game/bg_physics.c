@@ -1839,8 +1839,14 @@ static void PM_CalculateForces( car_t *car, carBody_t *body, carPoint_t *points,
 
 	for (i = 0; i < FIRST_FRAME_POINT; i++)
 	{
-		if ( points[i].onGround )
-			PM_ApplyForce( body, points[i].forces[ROAD], points[i].roadContact );
+		if ( points[i].onGround ) {
+			/* The current suspension passes steady tyre loads to the chassis
+			 * at the hub. The full ground-level lever makes the existing
+			 * rolling tyre forces overturn the body during steering changes. */
+			VectorCopy( points[i].forces[ROAD], force );
+			VectorMA( force, -DotProduct( force, body->up ), body->up, force );
+			PM_ApplyForce( body, force, points[i].r );
+		}
 		VectorScale(points[i].forces[ROAD], points[i].mass / points[i+4].mass, points[i].forces[ROAD]);
 //	}
 
