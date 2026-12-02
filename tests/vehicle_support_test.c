@@ -328,6 +328,16 @@ static void CheckBrakingInTurn( int surface, qboolean wet ) {
 
 static const float tireTestLoad = CP_GRAVITY * CP_CAR_MASS * 0.25f;
 
+static void SetLoadedTire( carPoint_t *wheel, float rollingSpeed, float peakGrip, float slidingGrip ) {
+	wheel->onGround = qtrue;
+	wheel->mass = CP_WHEEL_MASS;
+	wheel->scof = peakGrip;
+	wheel->kcof = slidingGrip;
+	wheel->normals[0][2] = 1.0f;
+	wheel->forces[GRAVITY][2] = -tireTestLoad;
+	wheel->w = -rollingSpeed / WHEEL_RADIUS;
+}
+
 static void SampleTireForce( float step, float forwardSpeed, float sideSpeed,
 		float rollingSpeed, float peakGrip, float slidingGrip, vec3_t force ) {
 	pmove_t movement;
@@ -340,13 +350,7 @@ static void SampleTireForce( float step, float forwardSpeed, float sideSpeed,
 	VectorSet( car.sBody.forward, 1, 0, 0 );
 	VectorSet( car.sBody.right, 0, -1, 0 );
 	VectorSet( car.sBody.up, 0, 0, 1 );
-	wheel->onGround = qtrue;
-	wheel->mass = CP_WHEEL_MASS;
-	wheel->scof = peakGrip;
-	wheel->kcof = slidingGrip;
-	wheel->normals[0][2] = 1.0f;
-	wheel->forces[GRAVITY][2] = -tireTestLoad;
-	wheel->w = -rollingSpeed / WHEEL_RADIUS;
+	SetLoadedTire( wheel, rollingSpeed, peakGrip, slidingGrip );
 	VectorSet( car.sPoints[FL_FRAME].v, forwardSpeed, sideSpeed, 0 );
 	PM_AddRoadForces( &car, &car.sBody, car.sPoints, step );
 	VectorCopy( wheel->forces[ROAD], force );
@@ -387,6 +391,82 @@ static void CheckCombinedTireGrip( void ) {
 	assert( dry > gravel && gravel > wet );
 	printf( "combined grip dry/wet/gravel %.3f/%.3f/%.3f times wheel load\n",
 		dry / tireTestLoad, wet / tireTestLoad, gravel / tireTestLoad );
+}
+
+static void CheckSkidEffectThreshold( void ) {
+	pmove_t movement;
+	playerState_t state;
+	car_t car;
+	carPoint_t *left = &car.sPoints[RL_WHEEL];
+	carPoint_t *right = &car.sPoints[RR_WHEEL];
+	int t;
+
+	RoadSetup( &movement, &state, &car );
+	pm = &movement;
+	VectorSet( car.sBody.forward, 1, 0, 0 );
+	VectorSet( car.sBody.right, 0, -1, 0 );
+	VectorSet( car.sBody.up, 0, 0, 1 );
+	VectorSet( car.sPoints[RL_FRAME].v, 1600, 710, 0 );
+	VectorSet( car.sPoints[RR_FRAME].v, 1600, 0, 0 );
+	SetLoadedTire( left, 1600, CP_SCOF, CP_KCOF );
+	SetLoadedTire( right, 1600, CP_SCOF, CP_KCOF );
+
+	/* Beyond peak grip, but below the threshold for audible or visible skids. */
+	for ( t = 100; t <= 280; t += 18 ) {
+		movement.cmd.serverTime = t;
+		PM_AddRoadForces( &car, &car.sBody, car.sPoints, 0.018f );
+		assert( left->slipping && !left->skidding && !right->skidding );
+	}
+
+	car.sPoints[RL_FRAME].v[1] = 0;
+	left->w = -800.0f / WHEEL_RADIUS;
+	for ( t = 300; t <= 372; t += 18 ) {
+		movement.cmd.serverTime = t;
+		PM_AddRoadForces( &car, &car.sBody, car.sPoints, 0.018f );
+		assert( left->skidding == ( t == 372 ) && !right->skidding );
+	}
+
+	left->w = -1020.0f / WHEEL_RADIUS;
+	movement.cmd.serverTime = 390;
+	PM_AddRoadForces( &car, &car.sBody, car.sPoints, 0.018f );
+	assert( left->skidding ); /* Hold through a small decrease in slip. */
+	left->forces[GRAVITY][2] = -1000;
+	movement.cmd.serverTime = 408;
+	PM_AddRoadForces( &car, &car.sBody, car.sPoints, 0.018f );
+	assert( !left->skidding ); /* An unloaded tyre leaves no marks. */
+	pm = NULL;
+}
+
+static void CheckQuietCornering( qboolean wet ) {
+	pmove_t movement;
+	playerState_t state;
+	car_t car;
+	int t, wheel;
+
+	RoadSetup( &movement, &state, &car );
+	if ( wet )
+		movement.weatherWetFunc = WetTrack;
+	state.velocity[0] = 850;
+	move( &movement, 18 );
+	car.gear = 3;
+	state.stats[STAT_GEAR] = car.gear;
+	/* Start with the tyres already rolling at road speed. Injecting only
+	 * chassis velocity at spawn would simulate four locked wheels. */
+	for ( wheel = 0; wheel < FIRST_FRAME_POINT; wheel++ ) {
+		car.sPoints[wheel].w = -state.velocity[0] / WHEEL_RADIUS;
+		car.tPoints[wheel].w = car.sPoints[wheel].w;
+	}
+	movement.cmd.forwardmove = 36;
+	for ( t = 36; t <= 540; t += 18 )
+		move( &movement, t );
+
+	movement.cmd.rightmove = 26;
+	for ( ; t <= 1800; t += 18 ) {
+		move( &movement, t );
+		for ( wheel = 0; wheel < FIRST_FRAME_POINT; wheel++ )
+			assert( !car.sPoints[wheel].skidding );
+	}
+	assert( fabsf( AngleSubtract( state.viewangles[YAW], 0 ) ) > 5.0f );
 }
 
 static void CheckWheelClearanceWhileDriving( int step ) {
@@ -481,6 +561,9 @@ int main( void ) {
 	CheckCrest();
 	CheckBankedLanding();
 	CheckCombinedTireGrip();
+	CheckSkidEffectThreshold();
+	CheckQuietCornering( qfalse );
+	CheckQuietCornering( qtrue );
 	CheckBrakingInTurn( SURF_ASPHALT, qfalse );
 	CheckBrakingInTurn( SURF_ASPHALT, qtrue );
 	CheckBrakingInTurn( SURF_GRAVEL, qfalse );

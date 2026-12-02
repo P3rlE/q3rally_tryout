@@ -1079,7 +1079,14 @@ qboolean        BG_PlayerTouchesItem( playerState_t *ps, entityState_t *item, in
 // constants or anything else changes that makes previously recorded lap
 // ghosts unachievable or unfair to compare. The ladder only offers ghosts
 // recorded with the current physics version (and the same map checksum).
-#define BG_PHYSICS_VERSION      6
+#define BG_PHYSICS_VERSION      7
+
+/* ET_AUXENT.generic1 carries wheel effects. Older recordings only have frame. */
+typedef enum {
+	WHEEL_SKID_LEGACY,
+	WHEEL_SKID_INACTIVE,
+	WHEEL_SKID_ACTIVE
+} wheelSkidState_t;
 
 // Q3Rally gametype classification (bg_misc.c).
 // Register new gametypes here instead of extending hard-coded lists in

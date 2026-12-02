@@ -1233,7 +1233,7 @@ void CG_PredictPlayerState( void ) {
 	cent->steeringAngle = cg_pmove.car->wheelAngle;
 	for (i = 0; i < FIRST_FRAME_POINT; i++){
 		cent->wheelSpeeds[i] = cg_pmove.car->sPoints[i].w;
-		cent->wheelSkidding[i] = cg_pmove.car->sPoints[i].slipping;
+		cent->wheelSkidding[i] = cg_pmove.car->sPoints[i].skidding;
 	}
 // END
 

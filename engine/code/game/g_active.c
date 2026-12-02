@@ -2291,6 +2291,8 @@ void ClientThink_real( gentity_t *ent ) {
 			client->carPoints[i]->s.apos.trDelta[0] = client->car.sPoints[i].w;
 			client->carPoints[i]->s.apos.trDelta[1] = client->car.wheelAngle;
 			client->carPoints[i]->s.frame = client->car.sPoints[i].slipping;
+			client->carPoints[i]->s.generic1 = client->car.sPoints[i].skidding ?
+				WHEEL_SKID_ACTIVE : WHEEL_SKID_INACTIVE;
 			VectorCopy(client->car.sPoints[i].r, client->carPoints[i]->s.pos.trBase);
 			VectorCopy(client->car.sPoints[i].r, ent->r.currentOrigin);
 			VectorCopy(client->car.sPoints[i].v, client->carPoints[i]->s.pos.trDelta);

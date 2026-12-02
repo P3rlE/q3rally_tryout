@@ -234,6 +234,8 @@ typedef struct {
 
 	qboolean	onGround; // Supporting road contact for wheels, any contact for body points.
 	qboolean	slipping;
+	qboolean	skidding; // Skid marks and tyre sounds.
+	int		skidStartTime;
 } carPoint_t;
 
 

@@ -28,6 +28,7 @@ pmove_t movement;
 pmove_t *pm = &movement;
 playerState_t state;
 float CP_M_2_QU = 35.6613f;
+float CP_CURRENT_GRAVITY = CP_GRAVITY;
 void QDECL Com_Printf(const char *fmt, ...) {}
 vec_t VectorNormalize(vec3_t v) {
     float length=VectorLength(v);
@@ -43,7 +44,7 @@ vec_t VectorNormalize(vec3_t v) {
         harness += re.search(r"(?m)^static float " + name + r"\b.*;", source).group() + "\n"
     for name in ("PM_WheelSpeedtoRPM", "PM_ClampRPM", "PM_ApplyRevLimiter", "PM_ClutchOpen",
                  "PM_UpdateFreeEngineRPM", "PM_DragCoupleLaunchRPM", "PM_UpdateRPM",
-                 "PM_DragBogFactor", "PM_TireEngineForces", "PM_GroundFrictionForces",
+                 "PM_DragBogFactor", "PM_TireEngineForces", "PM_UpdateTireSkid", "PM_GroundFrictionForces",
                  "PM_DragEngineUpdate"):
         harness += function(source, name) + "\n"
     harness += r'''

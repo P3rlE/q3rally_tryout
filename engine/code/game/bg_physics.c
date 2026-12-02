@@ -393,6 +393,8 @@ static void PM_AccelerateAndMove( car_t *car, carPoint_t *source, carPoint_t *ta
 	}
 
 	target->slipping = source->slipping;
+	target->skidding = source->skidding;
+	target->skidStartTime = source->skidStartTime;
 
 	// copy netForce and netMoment to target so we can use it during the AccelerateandMove next frame
 	VectorCopy( source->netForce, target->netForce );
@@ -475,6 +477,8 @@ static void PM_InitializeWheel( carBody_t *body, carPoint_t *points, int i, int 
 	VectorAdd( body->v, cross, points[i].v );
 
 	PM_ClearPointContact( &points[i] );
+	points[i].skidding = qfalse;
+	points[i].skidStartTime = 0;
 
 	// recalculate spring length
 	VectorSubtract( points[i+4].r, points[i].r, arm );
@@ -2892,6 +2896,10 @@ static void PM_Trace_Points( car_t *car, carPoint_t *sPoints, carPoint_t *tPoint
 				VectorAdd( tPoints[j].r, worldOffset, tPoints[j].r );
 		}
 
+		if ( i < FIRST_FRAME_POINT && !tPoint->onGround ) {
+			tPoint->skidding = qfalse;
+			tPoint->skidStartTime = 0;
+		}
 		PM_SetFluidDensity( tPoints, i );
 	}
 

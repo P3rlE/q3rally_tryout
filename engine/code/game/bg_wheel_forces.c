@@ -43,6 +43,10 @@ static float CP_GEAR_RATIOS[] = {CP_GEAR1, CP_GEAR2, CP_GEAR3, CP_GEAR4, CP_GEAR
 #define TIRE_MIN_LONG_SPEED     24.0f  /* m/s */
 #define TIRE_MIN_SIDE_SPEED     24.0f  /* m/s */
 #define TIRE_SLIDING_FALLOFF    0.25f
+#define TIRE_RALLY_GRIP_SCALE   0.95f
+#define TIRE_SKID_START_SLIP    2.0f
+#define TIRE_SKID_STOP_SLIP     1.5f
+#define TIRE_SKID_START_MSEC    60
 
 /* Drag Race launch. The launch RPM decides how cleanly the car gets away:
  * too low and the loaded engine bogs and climbs out of the cellar slowly; too
@@ -420,9 +424,25 @@ static void PM_AirFrictionForces( car_t *car, carBody_t *body, carPoint_t *point
 
 /*
 ================================================================================
-PM_GroundFrictionForces
+Ground contact forces and effects
 ================================================================================
 */
+static void PM_UpdateTireSkid( carPoint_t *wheel, float load, float demandSquared ) {
+	float threshold = wheel->skidding ? TIRE_SKID_STOP_SLIP : TIRE_SKID_START_SLIP;
+
+	/* Skid effects need sustained sliding on a loaded tyre. The clock
+	 * counts distinct movement times even when a collision splits a step. */
+	if ( load < wheel->mass * CP_CURRENT_GRAVITY ||
+		demandSquared < threshold * threshold ) {
+		wheel->skidStartTime = 0;
+		wheel->skidding = qfalse;
+	} else if ( !wheel->skidStartTime ) {
+		wheel->skidStartTime = pm->cmd.serverTime;
+	} else if ( pm->cmd.serverTime - wheel->skidStartTime >= TIRE_SKID_START_MSEC ) {
+		wheel->skidding = qtrue;
+	}
+}
+
 static void PM_GroundFrictionForces( const car_t *car, carPoint_t *points, int i, vec3_t forward,
 		vec3_t right, vec3_t up ) {
 	carPoint_t *wheel = &points[i];
@@ -433,8 +453,10 @@ static void PM_GroundFrictionForces( const car_t *car, carPoint_t *points, int i
 
 	wheel->slipping = qfalse;
 	load = DotProduct( wheel->forces[NORMAL], up );
-	if ( load < 0.01f || wheel->scof <= 0.0f )
+	if ( load < 0.01f || wheel->scof <= 0.0f ) {
+		PM_UpdateTireSkid( wheel, 0.0f, 0.0f );
 		return;
+	}
 
 	forwardSpeed = DotProduct( velocity, forward );
 	rollingSpeed = -wheel->w * WHEEL_RADIUS;
@@ -459,6 +481,10 @@ static void PM_GroundFrictionForces( const car_t *car, carPoint_t *points, int i
 			( 1.0f + TIRE_SLIDING_FALLOFF * excess * excess ) ) / demand;
 		wheel->slipping = qtrue;
 	}
+	PM_UpdateTireSkid( wheel, load, demandSquared );
+
+	if ( !pm->dragRace )
+		gain *= TIRE_RALLY_GRIP_SCALE;
 
 	forwardForce = load * gain * longitudinal;
 	wheel->netMoment += forwardForce * WHEEL_RADIUS;
@@ -822,11 +848,8 @@ void PM_AddRoadForces(car_t *car, carBody_t *body, carPoint_t *points, float sec
 		PM_GroundFrictionForces( car, points, i, forward, right, up );
 	}
 
-	// Open differential: if either rear wheel slips, both slip.
-	// Without a locking/limited-slip diff, one rear wheel losing traction
-	// while the other grips is physically correct but looks wrong visually
-	// (skid marks only on one side). Equalising the slip flag gives the
-	// expected twin-track skid-mark behaviour at no physics cost.
+	/* Keep the rear axle's slip indicator for automatic shifting. The
+	 * independently evaluated skid effects stay with the sliding wheel. */
 	if (points[RL_WHEEL].slipping || points[RR_WHEEL].slipping) {
 		points[RL_WHEEL].slipping = qtrue;
 		points[RR_WHEEL].slipping = qtrue;
