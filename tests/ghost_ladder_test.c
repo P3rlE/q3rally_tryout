@@ -145,7 +145,8 @@ static void RunFrames( int count ) {
 	}
 }
 
-static const char *LIST_PATH = "ghosts/ladder/q3r_testtrack_tl1_rev0_p1_c-4242.list";
+#define PHYSICS_BUCKET "p" XSTRING( BG_PHYSICS_VERSION ) "_c-4242"
+static const char *LIST_PATH = "ghosts/ladder/q3r_testtrack_tl1_rev0_" PHYSICS_BUCKET ".list";
 
 static char *MakeGhost( int lapMs, int frames ) {
 	size_t size = (size_t)frames * 128 + 512;
@@ -180,8 +181,8 @@ int main( void ) {
 
 	/* Cache from an earlier session: two ghosts. */
 	WriteTestFile( LIST_PATH,
-		"ghosts/ladder/q3r_testtrack/aaaa.ghost\tq3r_testtrack.tl1_rev0.evo.p1_c-4242.p1\t60000\tevo\tAlpha\n"
-		"ghosts/ladder/q3r_testtrack/bbbb.ghost\tq3r_testtrack.tl1_rev0.evo.p1_c-4242.p2\t61000\tevo\tBeta\n" );
+		"ghosts/ladder/q3r_testtrack/aaaa.ghost\tq3r_testtrack.tl1_rev0.evo." PHYSICS_BUCKET ".p1\t60000\tevo\tAlpha\n"
+		"ghosts/ladder/q3r_testtrack/bbbb.ghost\tq3r_testtrack.tl1_rev0.evo." PHYSICS_BUCKET ".p2\t61000\tevo\tBeta\n" );
 
 	G_GhostLadder_Init();
 	assert( s_entryCount == 2 );
@@ -199,10 +200,10 @@ int main( void ) {
 
 	/* The engine stores the fresh ranking (three ghosts, one with a bad path). */
 	WriteTestFile( LIST_PATH,
-		"ghosts/ladder/q3r_testtrack/aaaa.ghost\tq3r_testtrack.tl1_rev0.evo.p1_c-4242.p1\t59000\tevo\tAlpha\n"
-		"ghosts/ladder/q3r_testtrack/cccc.ghost\tq3r_testtrack.tl1_rev0.sidepipe.p1_c-4242.p3\t59500\tsidepipe\tGamma Ray\n"
-		"maps/evil.ghost\tq3r_testtrack.tl1_rev0.evo.p1_c-4242.p4\t60000\tevo\tEvil\n"
-		"ghosts/ladder/q3r_testtrack/bbbb.ghost\tq3r_testtrack.tl1_rev0.evo.p1_c-4242.p2\t61000\tevo\tBeta\n" );
+		"ghosts/ladder/q3r_testtrack/aaaa.ghost\tq3r_testtrack.tl1_rev0.evo." PHYSICS_BUCKET ".p1\t59000\tevo\tAlpha\n"
+		"ghosts/ladder/q3r_testtrack/cccc.ghost\tq3r_testtrack.tl1_rev0.sidepipe." PHYSICS_BUCKET ".p3\t59500\tsidepipe\tGamma Ray\n"
+		"maps/evil.ghost\tq3r_testtrack.tl1_rev0.evo." PHYSICS_BUCKET ".p4\t60000\tevo\tEvil\n"
+		"ghosts/ladder/q3r_testtrack/bbbb.ghost\tq3r_testtrack.tl1_rev0.evo." PHYSICS_BUCKET ".p2\t61000\tevo\tBeta\n" );
 	snprintf( s_listStatus, sizeof( s_listStatus ), "%d ok 4", s_requests[0].requestId );
 	RunFrames( 10 );
 	assert( s_entryCount == 3 );
@@ -234,7 +235,7 @@ int main( void ) {
 		assert( s_requestCount == 2 );
 	}
 	assert( s_requests[1].kind == LADDER_FETCH_GHOST );
-	assert( !strcmp( s_requests[1].ghostId, "q3r_testtrack.tl1_rev0.sidepipe.p1_c-4242.p3" ) );
+	assert( !strcmp( s_requests[1].ghostId, "q3r_testtrack.tl1_rev0.sidepipe." PHYSICS_BUCKET ".p3" ) );
 	assert( !strcmp( s_requests[1].target, "ghosts/ladder/q3r_testtrack/cccc.ghost" ) );
 	RunFrames( 1 );
 	assert( s_commandCount == 0 );

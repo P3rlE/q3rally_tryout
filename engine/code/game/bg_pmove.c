@@ -2706,7 +2706,7 @@ void PmoveSingle (pmove_t *pmove) {
 
 		for (i = 0; i < FL_FRAME; i++)
 		{
-			if( pm->car->sPoints[i].onGround && pm->car->sPoints[i].normals[0][2] > 0.3f )
+			if( pm->car->sPoints[i].onGround )
 			{
 				pm->car->wheelOnGroundTime = pm->cmd.serverTime;
 				break;

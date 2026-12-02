@@ -224,13 +224,14 @@ typedef struct {
 
 	float	kcof;
 	float	scof;
+	int		surfaceFlags;
 
 	float	fluidDensity;
 
 	int		onGroundTime;
 	int		offGroundTime;
 
-	qboolean	onGround;
+	qboolean	onGround; // Supporting road contact for wheels, any contact for body points.
 	qboolean	slipping;
 } carPoint_t;
 

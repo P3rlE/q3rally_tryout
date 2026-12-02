@@ -423,7 +423,7 @@ static void PM_GroundFrictionForces( car_t *car, carPoint_t *points, int i, vec3
 	float	skid, slipangle, forwardForce, slipSpeed, grip;
 	//float	v, angle, n2, v2;
 
-	normalForce = VectorLength(points[i].forces[NORMAL]);
+	normalForce = DotProduct( points[i].forces[NORMAL], up );
 
 	if( normalForce < 0.01f )
 		return;
@@ -699,7 +699,8 @@ static void PM_TireBrakingForces( car_t *car, carPoint_t *points, int i, vec3_t 
 		return;
 	}
 
-	normalForce = VectorLength(points[i].forces[NORMAL]);
+	normalForce = points[i].onGround ?
+		DotProduct( points[i].forces[NORMAL], points[i].normals[0] ) : 0.0f;
 
 	if (normalForce < 0.01f) {
 		normalForce = CP_CURRENT_GRAVITY * CP_WHEEL_MASS * 0.1f;

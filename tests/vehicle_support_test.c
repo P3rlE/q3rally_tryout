@@ -1,0 +1,248 @@
+#include <assert.h>
+
+/* Use the same movement setup and clock as the existing flat-road fixture. */
+#define main DragSweepMain
+#include "../tools/drag/launch_sweep.c"
+#undef main
+
+static vec3_t roadNormal;
+static float roadEnd;
+
+static int RoadContents( const vec3_t point, int pass ) {
+	return point[0] <= roadEnd && DotProduct( roadNormal, point ) < 0 ?
+		CONTENTS_SOLID : 0;
+}
+
+static void SetContact( trace_t *trace, const vec3_t start, const vec3_t end,
+		const vec3_t normal, float fraction, int material ) {
+	vec3_t travel;
+	VectorSubtract( end, start, travel );
+	VectorMA( start, fraction, travel, trace->endpos );
+	VectorCopy( normal, trace->plane.normal );
+	trace->plane.type = PlaneTypeForNormal( normal );
+	SetPlaneSignbits( &trace->plane );
+	trace->fraction = fraction;
+	trace->surfaceFlags = material;
+	trace->contents = CONTENTS_SOLID;
+	trace->entityNum = ENTITYNUM_WORLD;
+}
+
+static void RoadTrace( trace_t *trace, const vec3_t start, const vec3_t mins,
+		const vec3_t maxs, const vec3_t end, int pass, int mask ) {
+	float offset, a, b, fraction;
+	int i;
+
+	memset( trace, 0, sizeof( *trace ) );
+	trace->fraction = 1;
+	trace->entityNum = ENTITYNUM_NONE;
+	VectorCopy( end, trace->endpos );
+	if ( start[0] > roadEnd && end[0] > roadEnd )
+		return;
+
+	/* Expand the plane by the swept box, as for a BSP brush plane. */
+	offset = 0;
+	for ( i = 0; i < 3; i++ )
+		offset += roadNormal[i] * ( roadNormal[i] >= 0 ? mins[i] : maxs[i] );
+	a = DotProduct( roadNormal, start ) + offset;
+	b = DotProduct( roadNormal, end ) + offset;
+	if ( a < -0.001f ) {
+		trace->startsolid = qtrue;
+		trace->allsolid = b < 0;
+	} else if ( b < 0 ) {
+		fraction = fmaxf( 0, ( a - 0.125f ) / ( a - b ) );
+		if ( start[0] + fraction * ( end[0] - start[0] ) <= roadEnd )
+			SetContact( trace, start, end, roadNormal, fraction, SURF_ASPHALT );
+	}
+}
+
+static qboolean MapFriction( const carPoint_t *point, float *scof, float *kcof ) {
+	return qfalse;
+}
+
+static void RoadSetup( pmove_t *movement, playerState_t *state, car_t *car ) {
+	setup( movement, state, car );
+	movement->dragRace = qfalse;
+	movement->trace = RoadTrace;
+	movement->pointcontents = RoadContents;
+	movement->frictionFunc = MapFriction;
+	VectorSet( roadNormal, 0, 0, 1 );
+	roadEnd = 1e6f;
+	state->origin[2] = 24;
+}
+
+static float SlopeTravel( float slope, int axis, qboolean brake, float frictionScale ) {
+	pmove_t movement;
+	playerState_t state;
+	car_t car;
+	float start = 0, travel;
+	int t;
+
+	RoadSetup( &movement, &state, &car );
+	roadNormal[axis] = sinf( DEG2RAD( slope ) );
+	roadNormal[2] = cosf( DEG2RAD( slope ) );
+	state.viewangles[axis == 0 ? PITCH : ROLL] = axis == 0 ? slope : -slope;
+	movement.car_friction_scale = frictionScale;
+	movement.cmd.buttons = brake ? BUTTON_HANDBRAKE : 0;
+	move( &movement, 18 );
+	car.gear = 0;
+	for ( t = 36; t <= 7200; t += 18 ) {
+		move( &movement, t );
+		if ( t == 1800 )
+			start = state.origin[axis];
+	}
+	travel = ( state.origin[axis] - start ) / QU_PER_M;
+	printf( "slope %.0f axis %d brake %d friction scale %.2f travel %.4f m\n",
+		slope, axis, brake, frictionScale, travel );
+	return travel;
+}
+
+enum { STARTSOLID_MISS, WALL_ONLY, WALL_THEN_ROAD, ROAD_ONLY };
+static int contactCase, wheelQueries;
+
+static void ScriptedTrace( trace_t *trace, const vec3_t start, const vec3_t mins,
+		const vec3_t maxs, const vec3_t end, int pass, int mask ) {
+	const vec3_t wall = { 0, 1, 0 };
+	const vec3_t ground = { 0, 0, 1 };
+	int query;
+
+	memset( trace, 0, sizeof( *trace ) );
+	trace->fraction = 1;
+	trace->entityNum = ENTITYNUM_NONE;
+	VectorCopy( end, trace->endpos );
+	if ( maxs[0] != WHEEL_RADIUS )
+		return;
+	query = wheelQueries++;
+	if ( query == 0 ) {
+		if ( contactCase == STARTSOLID_MISS )
+			trace->startsolid = qtrue;
+		else if ( contactCase == ROAD_ONLY )
+			SetContact( trace, start, end, ground, 0.25f, SURF_ASPHALT );
+		else
+			SetContact( trace, start, end, wall, 0.25f, SURF_ICE );
+	} else if ( query == 1 && contactCase == WALL_THEN_ROAD ) {
+		SetContact( trace, start, end, ground, 0.25f, SURF_ASPHALT );
+	}
+}
+
+static void CheckContactTransitions( void ) {
+	pmove_t movement;
+	playerState_t state;
+	car_t car;
+	const carPoint_t *wheel = &car.sPoints[FL_WHEEL];
+
+	RoadSetup( &movement, &state, &car );
+	movement.trace = ScriptedTrace;
+	contactCase = WALL_THEN_ROAD;
+	wheelQueries = 0;
+	move( &movement, 18 );
+	assert( wheel->onGround && wheel->normals[0][2] == 1 && wheel->normals[1][1] == 1 );
+	assert( wheel->surfaceFlags == SURF_ASPHALT );
+
+	contactCase = ROAD_ONLY;
+	wheelQueries = 0;
+	move( &movement, 36 );
+	assert( wheel->onGround && wheel->normals[0][2] == 1 );
+	assert( VectorLengthSquared( wheel->normals[1] ) == 0 );
+
+	contactCase = STARTSOLID_MISS;
+	wheelQueries = 0;
+	move( &movement, 54 );
+	assert( !wheel->onGround && wheel->surfaceFlags == 0 );
+	assert( VectorLengthSquared( wheel->normals[0] ) == 0 );
+
+	contactCase = WALL_ONLY;
+	wheelQueries = 0;
+	move( &movement, 72 );
+	assert( !wheel->onGround && wheel->surfaceFlags == 0 );
+	assert( wheel->normals[0][1] == 1 );
+}
+
+static int SupportedWheels( const car_t *car ) {
+	int i, count = 0;
+	for ( i = 0; i < FIRST_FRAME_POINT; i++ )
+		count += car->sPoints[i].onGround;
+	return count;
+}
+
+static void CheckCrest( void ) {
+	pmove_t movement;
+	playerState_t state;
+	car_t car;
+	int t, lastSupport = 0, peakSupport = 0;
+
+	RoadSetup( &movement, &state, &car );
+	roadEnd = 0;
+	VectorSet( roadNormal, -0.0871557f, 0, 0.9961947f );
+	state.viewangles[PITCH] = -5;
+	state.origin[0] = -150;
+	state.origin[2] = roadNormal[0] * 150 / roadNormal[2] + 24;
+	VectorSet( state.velocity, 540, 0, 47.24f );
+	for ( t = 18; t <= 540; t += 18 ) {
+		move( &movement, t );
+		peakSupport = MAX( peakSupport, SupportedWheels( &car ) );
+		if ( SupportedWheels( &car ) )
+			lastSupport = t;
+	}
+	printf( "crest last support %d ms, final height %.3f m\n", lastSupport, state.origin[2] / QU_PER_M );
+	assert( peakSupport == 4 && lastSupport > 0 && lastSupport < 540 );
+	assert( SupportedWheels( &car ) == 0 );
+}
+
+static void CheckBankedLanding( void ) {
+	pmove_t movement;
+	playerState_t state;
+	car_t car;
+	int t, firstSupport = 0, firstSupportCount = 0;
+
+	RoadSetup( &movement, &state, &car );
+	state.origin[2] = 65;
+	state.viewangles[ROLL] = 10;
+	VectorSet( state.velocity, 500, 0, -100 );
+	for ( t = 18; t <= 1800; t += 18 ) {
+		move( &movement, t );
+		if ( !firstSupport && SupportedWheels( &car ) ) {
+			firstSupport = t;
+			firstSupportCount = SupportedWheels( &car );
+		}
+	}
+	printf( "banked landing first support %d ms on %d wheels\n", firstSupport, firstSupportCount );
+	assert( firstSupport > 18 && firstSupportCount > 0 && firstSupportCount < 4 );
+	assert( SupportedWheels( &car ) == 4 );
+}
+
+static void CheckBrakingInTurn( void ) {
+	pmove_t movement;
+	playerState_t state;
+	car_t car;
+	int t;
+	float entrySpeed;
+
+	RoadSetup( &movement, &state, &car );
+	state.velocity[0] = 540;
+	for ( t = 18; t <= 360; t += 18 )
+		move( &movement, t );
+	entrySpeed = VectorLength( state.velocity );
+	movement.cmd.forwardmove = -127;
+	movement.cmd.rightmove = 60;
+	for ( ; t <= 900; t += 18 )
+		move( &movement, t );
+	printf( "turn braking %.2f -> %.2f m/s, yaw %.1f deg\n", entrySpeed / QU_PER_M,
+		VectorLength( state.velocity ) / QU_PER_M, state.viewangles[YAW] );
+	assert( VectorLength( state.velocity ) < entrySpeed );
+	assert( fabsf( AngleSubtract( state.viewangles[YAW], 0 ) ) > 1 );
+}
+
+int main( void ) {
+	setvbuf( stdout, NULL, _IONBF, 0 );
+	assert( fabsf( SlopeTravel( 0, 1, qtrue, 1.1f ) ) < 0.01f );
+	assert( fabsf( SlopeTravel( 3, 1, qfalse, 1.1f ) ) < 0.01f );
+	assert( fabsf( SlopeTravel( 3, 1, qtrue, 1.1f ) ) < 0.01f );
+	assert( fabsf( SlopeTravel( 5, 1, qtrue, 1.1f ) ) < 0.01f );
+	assert( SlopeTravel( 3, 0, qfalse, 1.1f ) > 0.1f );
+	assert( SlopeTravel( 3, 1, qtrue, 0.01f ) > 0.1f );
+	CheckContactTransitions();
+	CheckCrest();
+	CheckBankedLanding();
+	CheckBrakingInTurn();
+	return 0;
+}
