@@ -176,7 +176,7 @@ CG_ClipMoveToEntities
 ====================
 */
 static void CG_ClipMoveToEntities ( const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end,
-							int skipNumber, int mask, trace_t *tr ) {
+							int skipNumber, int mask, trace_t *tr, qboolean capsule ) {
 	int			i, x, zd, zu;
 	trace_t		trace;
 	entityState_t	*ent;
@@ -215,8 +215,11 @@ static void CG_ClipMoveToEntities ( const vec3_t start, const vec3_t mins, const
 		}
 
 
-		trap_CM_TransformedBoxTrace ( &trace, start, end,
-			mins, maxs, cmodel,  mask, origin, angles);
+		if ( capsule ) {
+			trap_CM_TransformedCapsuleTrace( &trace, start, end, mins, maxs, cmodel, mask, origin, angles );
+		} else {
+			trap_CM_TransformedBoxTrace( &trace, start, end, mins, maxs, cmodel, mask, origin, angles );
+		}
 
 		if (trace.allsolid || trace.fraction < tr->fraction) {
 			trace.entityNum = ent->number;
@@ -235,16 +238,30 @@ static void CG_ClipMoveToEntities ( const vec3_t start, const vec3_t mins, const
 CG_Trace
 ================
 */
-void	CG_Trace( trace_t *result, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end, 
-					 int skipNumber, int mask ) {
+static void CG_TraceShape( trace_t *result, const vec3_t start, const vec3_t mins,
+		const vec3_t maxs, const vec3_t end, int skipNumber, int mask, qboolean capsule ) {
 	trace_t	t;
 
-	trap_CM_BoxTrace ( &t, start, end, mins, maxs, 0, mask);
+	if ( capsule ) {
+		trap_CM_CapsuleTrace( &t, start, end, mins, maxs, 0, mask );
+	} else {
+		trap_CM_BoxTrace( &t, start, end, mins, maxs, 0, mask );
+	}
 	t.entityNum = t.fraction != 1.0 ? ENTITYNUM_WORLD : ENTITYNUM_NONE;
 	// check all other solid models
-	CG_ClipMoveToEntities (start, mins, maxs, end, skipNumber, mask, &t);
+	CG_ClipMoveToEntities( start, mins, maxs, end, skipNumber, mask, &t, capsule );
 
 	*result = t;
+}
+
+void CG_Trace( trace_t *result, const vec3_t start, const vec3_t mins,
+		const vec3_t maxs, const vec3_t end, int skipNumber, int mask ) {
+	CG_TraceShape( result, start, mins, maxs, end, skipNumber, mask, qfalse );
+}
+
+static void CG_TraceWheel( trace_t *result, const vec3_t start, const vec3_t mins,
+		const vec3_t maxs, const vec3_t end, int skipNumber, int mask ) {
+	CG_TraceShape( result, start, mins, maxs, end, skipNumber, mask, qtrue );
 }
 
 /*
@@ -814,6 +831,7 @@ void CG_PredictPlayerState( void ) {
 	// prepare for pmove
 	cg_pmove.ps = &cg.predictedPlayerState;
 	cg_pmove.trace = CG_Trace;
+	cg_pmove.traceWheel = CG_TraceWheel;
 	cg_pmove.pointcontents = CG_PointContents;
 	cg_pmove.frictionFunc = CG_FrictionCalc;
 	cg_pmove.weatherWetFunc = CG_AtmosphericPointWet;

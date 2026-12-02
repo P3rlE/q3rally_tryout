@@ -250,6 +250,7 @@ typedef struct {
         // callbacks to test the world
         // these will be different functions during game and cgame
         void            (*trace)( trace_t *results, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end, int passEntityNum, int contentMask );
+        void            (*traceWheel)( trace_t *results, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end, int passEntityNum, int contentMask );
         int                     (*pointcontents)( const vec3_t point, int passEntityNum );
 
 // STONELANCE
@@ -1078,7 +1079,7 @@ qboolean        BG_PlayerTouchesItem( playerState_t *ps, entityState_t *item, in
 // constants or anything else changes that makes previously recorded lap
 // ghosts unachievable or unfair to compare. The ladder only offers ghosts
 // recorded with the current physics version (and the same map checksum).
-#define BG_PHYSICS_VERSION      2
+#define BG_PHYSICS_VERSION      3
 
 // Q3Rally gametype classification (bg_misc.c).
 // Register new gametypes here instead of extending hard-coded lists in

@@ -66,6 +66,7 @@ static void move( pmove_t *m, int serverTime ) {
 static void setup( pmove_t *m, playerState_t *p, car_t *car ) {
 	memset( m, 0, sizeof( *m ) ); memset( p, 0, sizeof( *p ) ); memset( car, 0, sizeof( *car ) );
 	m->ps = p; m->car = car; m->client = qtrue; m->trace = floorTrace; m->pointcontents = contents;
+	m->traceWheel = floorTrace; /* A sphere and a box of the same radius reach the flat floor together. */
 	m->frictionFunc = friction; m->tracemask = MASK_PLAYERSOLID; m->controlMode = 1;
 	m->manualShift = qtrue; m->transmissionMode = TR_MANUAL; m->dragRace = qtrue;
 	m->pmove_fixed = 1; m->pmove_msec = 18;

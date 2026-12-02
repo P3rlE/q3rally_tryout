@@ -217,6 +217,7 @@ typedef struct {
 	float	netMoment;
 
 	vec3_t	normals[3];
+	vec3_t	roadContact; // World-space tyre contact on the supporting plane.
 						 
 	float	mass;
 	float	elasticity;

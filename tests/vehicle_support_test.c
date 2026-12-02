@@ -7,6 +7,7 @@
 
 static vec3_t roadNormal;
 static float roadEnd;
+static qboolean curbEnabled;
 
 static int RoadContents( const vec3_t point, int pass ) {
 	return point[0] <= roadEnd && DotProduct( roadNormal, point ) < 0 ?
@@ -27,8 +28,9 @@ static void SetContact( trace_t *trace, const vec3_t start, const vec3_t end,
 	trace->entityNum = ENTITYNUM_WORLD;
 }
 
-static void RoadTrace( trace_t *trace, const vec3_t start, const vec3_t mins,
-		const vec3_t maxs, const vec3_t end, int pass, int mask ) {
+static void RoadTraceShape( trace_t *trace, const vec3_t start, const vec3_t mins,
+		const vec3_t maxs, const vec3_t end, qboolean sphere ) {
+	const vec3_t curbNormal = { -0.7071068f, 0, 0.7071068f };
 	float offset, a, b, fraction;
 	int i;
 
@@ -40,9 +42,14 @@ static void RoadTrace( trace_t *trace, const vec3_t start, const vec3_t mins,
 		return;
 
 	/* Expand the plane by the swept box, as for a BSP brush plane. */
-	offset = 0;
-	for ( i = 0; i < 3; i++ )
-		offset += roadNormal[i] * ( roadNormal[i] >= 0 ? mins[i] : maxs[i] );
+	if ( sphere ) {
+		assert( maxs[0] == WHEEL_RADIUS && maxs[1] == WHEEL_RADIUS && maxs[2] == WHEEL_RADIUS );
+		offset = -WHEEL_RADIUS;
+	} else {
+		offset = 0;
+		for ( i = 0; i < 3; i++ )
+			offset += roadNormal[i] * ( roadNormal[i] >= 0 ? mins[i] : maxs[i] );
+	}
 	a = DotProduct( roadNormal, start ) + offset;
 	b = DotProduct( roadNormal, end ) + offset;
 	if ( a < -0.001f ) {
@@ -53,6 +60,28 @@ static void RoadTrace( trace_t *trace, const vec3_t start, const vec3_t mins,
 		if ( start[0] + fraction * ( end[0] - start[0] ) <= roadEnd )
 			SetContact( trace, start, end, roadNormal, fraction, SURF_ASPHALT );
 	}
+
+	/* A single bevelled curb face on the left side of the road. */
+	if ( curbEnabled && maxs[0] == WHEEL_RADIUS && end[1] > WHEEL_RADIUS ) {
+		offset = sphere ? -WHEEL_RADIUS : curbNormal[0] * maxs[0] + curbNormal[2] * mins[2];
+		a = DotProduct( curbNormal, start ) + offset;
+		b = DotProduct( curbNormal, end ) + offset;
+		if ( a >= 0 && b < 0 ) {
+			fraction = fmaxf( 0, ( a - 0.125f ) / ( a - b ) );
+			if ( fraction < trace->fraction )
+				SetContact( trace, start, end, curbNormal, fraction, SURF_METAL );
+		}
+	}
+}
+
+static void RoadTrace( trace_t *trace, const vec3_t start, const vec3_t mins,
+		const vec3_t maxs, const vec3_t end, int pass, int mask ) {
+	RoadTraceShape( trace, start, mins, maxs, end, qfalse );
+}
+
+static void RoadWheelTrace( trace_t *trace, const vec3_t start, const vec3_t mins,
+		const vec3_t maxs, const vec3_t end, int pass, int mask ) {
+	RoadTraceShape( trace, start, mins, maxs, end, qtrue );
 }
 
 static qboolean MapFriction( const carPoint_t *point, float *scof, float *kcof ) {
@@ -63,10 +92,12 @@ static void RoadSetup( pmove_t *movement, playerState_t *state, car_t *car ) {
 	setup( movement, state, car );
 	movement->dragRace = qfalse;
 	movement->trace = RoadTrace;
+	movement->traceWheel = RoadWheelTrace;
 	movement->pointcontents = RoadContents;
 	movement->frictionFunc = MapFriction;
 	VectorSet( roadNormal, 0, 0, 1 );
 	roadEnd = 1e6f;
+	curbEnabled = qfalse;
 	state->origin[2] = 24;
 }
 
@@ -131,7 +162,7 @@ static void CheckContactTransitions( void ) {
 	const carPoint_t *wheel = &car.sPoints[FL_WHEEL];
 
 	RoadSetup( &movement, &state, &car );
-	movement.trace = ScriptedTrace;
+	movement.traceWheel = ScriptedTrace;
 	contactCase = WALL_THEN_ROAD;
 	wheelQueries = 0;
 	move( &movement, 18 );
@@ -149,6 +180,7 @@ static void CheckContactTransitions( void ) {
 	move( &movement, 54 );
 	assert( !wheel->onGround && wheel->surfaceFlags == 0 );
 	assert( VectorLengthSquared( wheel->normals[0] ) == 0 );
+	assert( VectorLengthSquared( wheel->roadContact ) == 0 );
 
 	contactCase = WALL_ONLY;
 	wheelQueries = 0;
@@ -162,6 +194,49 @@ static int SupportedWheels( const car_t *car ) {
 	for ( i = 0; i < FIRST_FRAME_POINT; i++ )
 		count += car->sPoints[i].onGround;
 	return count;
+}
+
+static float FlatRideHeight( qboolean sphere ) {
+	pmove_t movement;
+	playerState_t state;
+	car_t car;
+	int t;
+
+	RoadSetup( &movement, &state, &car );
+	if ( !sphere )
+		movement.traceWheel = RoadTrace;
+	for ( t = 18; t <= 1800; t += 18 )
+		move( &movement, t );
+	assert( SupportedWheels( &car ) == 4 );
+	return state.origin[2];
+}
+
+static float CurbContactPosition( qboolean sphere ) {
+	pmove_t movement;
+	playerState_t state;
+	car_t car;
+	const carPoint_t *wheel = &car.sPoints[FL_WHEEL];
+	int t;
+
+	RoadSetup( &movement, &state, &car );
+	if ( !sphere )
+		movement.traceWheel = RoadTrace;
+	curbEnabled = qtrue;
+	state.origin[0] = -110;
+	state.velocity[0] = 260;
+	for ( t = 18; t <= 540; t += 18 ) {
+		move( &movement, t );
+		if ( wheel->onGround && wheel->surfaceFlags == SURF_METAL ) {
+			assert( car.sPoints[FR_WHEEL].surfaceFlags != SURF_METAL );
+			if ( sphere )
+				assert( fabsf( wheel->roadContact[0] - wheel->roadContact[2] ) < 0.25f );
+			printf( "curb sphere %d at x %.2f qu, patch %.2f %.2f %.2f\n", sphere,
+				state.origin[0], wheel->roadContact[0], wheel->roadContact[1], wheel->roadContact[2] );
+			return state.origin[0];
+		}
+	}
+	assert( 0 );
+	return 0;
 }
 
 static void CheckCrest( void ) {
@@ -192,21 +267,29 @@ static void CheckBankedLanding( void ) {
 	pmove_t movement;
 	playerState_t state;
 	car_t car;
-	int t, firstSupport = 0, firstSupportCount = 0;
+	int t, firstSupport = 0, firstSupportCount = 0, firstStop = 0;
 
 	RoadSetup( &movement, &state, &car );
 	state.origin[2] = 65;
 	state.viewangles[ROLL] = 10;
 	VectorSet( state.velocity, 500, 0, -100 );
 	for ( t = 18; t <= 1800; t += 18 ) {
+		movement.damage.mod = MOD_UNKNOWN;
 		move( &movement, t );
 		if ( !firstSupport && SupportedWheels( &car ) ) {
 			firstSupport = t;
 			firstSupportCount = SupportedWheels( &car );
 		}
+		if ( !firstStop && movement.damage.mod == MOD_BO_SHOCKS ) {
+			firstStop = t;
+			assert( fabsf( movement.damage.origin[2] ) < 0.25f );
+			assert( movement.damage.origin[1] < -WHEEL_RADIUS );
+		}
 	}
-	printf( "banked landing first support %d ms on %d wheels\n", firstSupport, firstSupportCount );
+	printf( "banked landing first support %d ms on %d wheels, first stop %d ms\n",
+		firstSupport, firstSupportCount, firstStop );
 	assert( firstSupport > 18 && firstSupportCount > 0 && firstSupportCount < 4 );
+	assert( firstStop > firstSupport );
 	assert( SupportedWheels( &car ) == 4 );
 }
 
@@ -233,7 +316,9 @@ static void CheckBrakingInTurn( void ) {
 }
 
 int main( void ) {
+	float boxHit, sphereHit;
 	setvbuf( stdout, NULL, _IONBF, 0 );
+	assert( fabsf( FlatRideHeight( qtrue ) - FlatRideHeight( qfalse ) ) < 0.01f );
 	assert( fabsf( SlopeTravel( 0, 1, qtrue, 1.1f ) ) < 0.01f );
 	assert( fabsf( SlopeTravel( 3, 1, qfalse, 1.1f ) ) < 0.01f );
 	assert( fabsf( SlopeTravel( 3, 1, qtrue, 1.1f ) ) < 0.01f );
@@ -241,6 +326,9 @@ int main( void ) {
 	assert( SlopeTravel( 3, 0, qfalse, 1.1f ) > 0.1f );
 	assert( SlopeTravel( 3, 1, qtrue, 0.01f ) > 0.1f );
 	CheckContactTransitions();
+	boxHit = CurbContactPosition( qfalse );
+	sphereHit = CurbContactPosition( qtrue );
+	assert( sphereHit > boxHit );
 	CheckCrest();
 	CheckBankedLanding();
 	CheckBrakingInTurn();

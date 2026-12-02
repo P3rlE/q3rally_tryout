@@ -702,6 +702,7 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 		pm.cmd = *ucmd;
 		pm.tracemask = MASK_PLAYERSOLID & ~CONTENTS_BODY;	// spectators can fly through bodies
 		pm.trace = trap_Trace;
+		pm.traceWheel = trap_TraceCapsule;
 		pm.pointcontents = trap_PointContents;
 
 		// perform a pmove
@@ -2127,6 +2128,7 @@ void ClientThink_real( gentity_t *ent ) {
 	}
 
 	pm.trace = trap_Trace;
+	pm.traceWheel = trap_TraceCapsule;
 	pm.pointcontents = trap_PointContents;
 	pm.frictionFunc = G_FrictionCalc;
 	pm.weatherWetFunc = G_WeatherPointWet;
