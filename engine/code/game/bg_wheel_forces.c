@@ -36,6 +36,14 @@ static float CP_GEAR_RATIOS[] = {CP_GEAR1, CP_GEAR2, CP_GEAR3, CP_GEAR4, CP_GEAR
 #define CP_RPM_LIMITER_CUT		CP_RPM_MAX
 #define CP_RPM_LIMITER_RESUME	( CP_RPM_MAX - 320.0f )
 
+/* Characteristic slips at peak grip. The reference speeds keep the
+ * low-speed force gradients within the limits of the wheel integrator. */
+#define TIRE_PEAK_LONG_SLIP     0.22f
+#define TIRE_PEAK_SIDE_ANGLE    DEG2RAD( 14.0f )
+#define TIRE_MIN_LONG_SPEED     24.0f  /* m/s */
+#define TIRE_MIN_SIDE_SPEED     24.0f  /* m/s */
+#define TIRE_SLIDING_FALLOFF    0.25f
+
 /* Drag Race launch. The launch RPM decides how cleanly the car gets away:
  * too low and the loaded engine bogs and climbs out of the cellar slowly; too
  * high and the clutch dump spins the rear tyres past their grip. Calibrated
@@ -415,137 +423,58 @@ static void PM_AirFrictionForces( car_t *car, carBody_t *body, carPoint_t *point
 PM_GroundFrictionForces
 ================================================================================
 */
-static void PM_GroundFrictionForces( car_t *car, carPoint_t *points, int i, vec3_t forward, vec3_t right, vec3_t up, float sec ){
-	//float	friction, dot;
-	float	normalForce, sideForce;
-	vec3_t	accel, targetV, force;
+static void PM_GroundFrictionForces( const car_t *car, carPoint_t *points, int i, vec3_t forward,
+		vec3_t right, vec3_t up ) {
+	carPoint_t *wheel = &points[i];
+	const vec_t *velocity = points[i + FIRST_FRAME_POINT].v;
+	vec3_t force;
+	float load, forwardSpeed, rollingSpeed, speedRef, slipSpeed;
+	float longitudinal, lateral, demandSquared, demand, gain, excess, forwardForce;
 
-	float	skid, slipangle, forwardForce, slipSpeed, grip;
-	//float	v, angle, n2, v2;
-
-	normalForce = DotProduct( points[i].forces[NORMAL], up );
-
-	if( normalForce < 0.01f )
+	wheel->slipping = qfalse;
+	load = DotProduct( wheel->forces[NORMAL], up );
+	if ( load < 0.01f || wheel->scof <= 0.0f )
 		return;
 
-	// we want the accel vector parallel to the ground
-	VectorScale(forward, points[i].w * WHEEL_RADIUS, targetV);
-	VectorAdd(targetV, points[i+4].v, accel);
-	VectorInverse(accel);
-	VectorMA(accel, -DotProduct(accel, up), up, accel);
-	slipSpeed = fabs( DotProduct( accel, forward ) );
+	forwardSpeed = DotProduct( velocity, forward );
+	rollingSpeed = -wheel->w * WHEEL_RADIUS;
+	slipSpeed = rollingSpeed - forwardSpeed;
+	speedRef = MAX( fabs( rollingSpeed ), fabs( forwardSpeed ) );
+	speedRef = MAX( speedRef, TIRE_MIN_LONG_SPEED * CP_M_2_QU );
+	longitudinal = slipSpeed / ( speedRef * TIRE_PEAK_LONG_SLIP );
+	lateral = -atan2( DotProduct( velocity, right ),
+		MAX( fabs( forwardSpeed ), TIRE_MIN_SIDE_SPEED * CP_M_2_QU ) ) /
+		TIRE_PEAK_SIDE_ANGLE;
 
-//	Com_Printf("Accel: %f\n", DotProduct(accel, forward));
-
-	// FIXME: check if this equation is right
-//	noSlipForce = ((2.0 / 3.0) * points[i].mass * DotProduct(accel, forward) / sec) - (points[i].netMoment / (3.0 * WHEEL_RADIUS));
-//	noSlipForce = (((1.0 / 3.0) * (points[i].mass) * DotProduct(accel, forward) / sec) - ((2.0 / 3.0) * points[i].netMoment / WHEEL_RADIUS));
-
-	// forces required to keep up with the acceleration
-	forwardForce = (1.0f / 10.0f) * points[i].mass * DotProduct(accel, forward) / sec;
-	sideForce = (1.0f / 10.0f) * points[i].mass * DotProduct(accel, right) / sec;
-
-/*
-	friction = normalForce * (!points[i].slipping ? points[i].scof : points[i].kcof);
-
-	if (pm->ps->powerups[PW_TURBO] > 0)
-		friction *= 2.0f;
-
-	sideForce = (points[i].mass + points[i+4].mass) * DotProduct(accel, right) / (sec * 4);
-
-	VectorNormalize2(accel, force);
-	VectorScale(force, friction, force);
-
-	dot = DotProduct(force, forward);
-	if ((dot < 0 && noSlipForce >= dot) || (dot > 0 && noSlipForce <= dot)){
-//		Com_Printf("static friction, noSlipForce %f\n", noSlipForce);
-//		Com_Printf("netForce forward %f\n", DotProduct(points[i].netForce, forward));
-//		Com_Printf("accel forward %f\n", DotProduct(accel, forward));
-		VectorMA(force, noSlipForce - dot, forward, force);
-//		Com_Printf("force forward %f\n", DotProduct(force, forward));
-		points[i].slipping = qfalse;
-	}
-	else if ((dot < 0 && noSlipForce < dot * 10.0f) || (dot > 0 && noSlipForce > dot * 10.0f)){
-		points[i].slipping = 2;
-	}
-	else{
-		points[i].slipping = qtrue;
+	/* Combined demand uses one grip budget. The force peaks with zero
+	 * slope, then eases down to sliding friction. The gain decreases as
+	 * either slip increases, so braking always consumes side grip. */
+	demandSquared = longitudinal * longitudinal + lateral * lateral;
+	if ( demandSquared <= 1.0f ) {
+		gain = wheel->scof * ( 1.0f + 0.25f * ( 1.0f - demandSquared * demandSquared ) );
+	} else {
+		demand = sqrt( demandSquared );
+		excess = demand - 1.0f;
+		gain = ( wheel->kcof + ( wheel->scof - wheel->kcof ) /
+			( 1.0f + TIRE_SLIDING_FALLOFF * excess * excess ) ) / demand;
+		wheel->slipping = qtrue;
 	}
 
-	// add extra side friction because the car slips too much
-	if (sideForce > normalForce * points[i].scof)
-		sideForce = normalForce * points[i].scof; // * 0.9f
-	if (sideForce < -normalForce * points[i].scof)
-		sideForce = -normalForce * points[i].scof; // * 0.9f
-	dot = DotProduct(force, right);
-	VectorMA(force, sideForce - dot, right, force);
-*/
+	forwardForce = load * gain * longitudinal;
+	wheel->netMoment += forwardForce * WHEEL_RADIUS;
 
-// test my new physics book
-	points[i].slipping = qfalse;
-	VectorClear(force);
-
-	// cornering forces
-	slipangle = 100 * sideForce / (8.0f * normalForce * points[i].scof); // tire slip at about 20% skid
-	if (fabs(slipangle) >= 30.0f)
-		points[i].slipping = qtrue;
-	else
-		sideForce = 1.3f * points[i].scof * 0.97f * normalForce * sin(1.50*atan2(.276208*slipangle-.132*atan2(.244*slipangle, 1), 1));
-
-	// accel forces
-	skid = 100 * forwardForce / (5.0f * normalForce * points[i].scof); // tire slip at about 20% skid
-	if (fabs(skid) >= 30.0f || points[i].slipping)
-		points[i].slipping = qtrue;
-	else
-		forwardForce = points[i].scof * 1.1f * normalForce * sin(1.55*atan2(.101104*skid+.432*atan2(.178*skid, 1), 1));
-
-	if (points[i].slipping)
-	{
-		VectorNormalize(accel);
-		VectorMA(force, points[i].kcof * normalForce, accel, force);
-	}
-	else
-	{
-		// accel force
-		VectorMA(force, forwardForce, forward, force);
-
-		// cornering force
-//		dot = DotProduct(force, right);
-		VectorMA(force, sideForce, right, force);
+	/* In Drag, rear wheelspin beyond the launch window reduces useful
+	 * drive. Keep the road reaction on the wheel through the burnout. */
+	if ( pm->dragRace && i >= FIRST_RW_POINT && car->throttle > 0.0f &&
+		slipSpeed > DRAG_SPIN_GRIP_START ) {
+		excess = ( slipSpeed - DRAG_SPIN_GRIP_START ) /
+			( DRAG_SPIN_GRIP_FULL - DRAG_SPIN_GRIP_START );
+		forwardForce *= 1.0f - DRAG_SPIN_GRIP_LOSS * MIN( excess, 1.0f );
 	}
 
-	points[i].netMoment += (DotProduct(force, forward) * WHEEL_RADIUS);
-
-	/* Drag only: rear tyres spun far past their grip turn part of the drive
-	 * into smoke, so a launch from too high revs pulls less. The wheel still
-	 * feels the full road reaction: the lost share heats the rubber instead of
-	 * spinning the wheel up further, which keeps the loss proportional. */
-	if ( pm->dragRace && i >= FIRST_RW_POINT && !points[i].slipping && slipSpeed > DRAG_SPIN_GRIP_START ) {
-		grip = ( slipSpeed - DRAG_SPIN_GRIP_START ) / ( DRAG_SPIN_GRIP_FULL - DRAG_SPIN_GRIP_START );
-		if ( grip > 1.0f ) grip = 1.0f;
-		grip = -DRAG_SPIN_GRIP_LOSS * grip * DotProduct( force, forward );
-		VectorMA( force, grip, forward, force );
-	}
-
-	VectorAdd(points[i].forces[ROAD], force, points[i].forces[ROAD]);
-
-	// static friction
-/*
-	if (!points[i].slipping){
-		vec3_t	down = {0, 0, -1};
-		vec3_t	normal;
-
-		dot = DotProduct(points[i].normals[0], down);
-		if (dot != -1){
-			Com_Printf("Applying static friction\n");
-
-			VectorMA(points[i].normals[0], -dot, down, normal);
-			VectorNormalize(normal); // gives vector in the direction of sliding
-
-			dot = DotProduct(normal, accel);
-		}
-	}
-*/
+	VectorScale( forward, forwardForce, force );
+	VectorMA( force, load * gain * lateral, right, force );
+	VectorAdd( wheel->forces[ROAD], force, wheel->forces[ROAD] );
 }
 
 
@@ -857,7 +786,7 @@ void PM_AddRoadForces(car_t *car, carBody_t *body, carPoint_t *points, float sec
 
 		if (!points[i].onGround) continue;
 
-		PM_GroundFrictionForces(car, points, i, forward, right, up, sec);
+		PM_GroundFrictionForces( car, points, i, forward, right, up );
 	}
 
 	for (i = FIRST_RW_POINT; i < LAST_RW_POINT; i++)
@@ -868,6 +797,7 @@ void PM_AddRoadForces(car_t *car, carBody_t *body, carPoint_t *points, float sec
 		if (points[i].onGround){
 			VectorCopy(points[i].normals[0], up);
 			CrossProduct(body->forward, up, right);
+			VectorNormalize(right);
 			CrossProduct(up, right, forward);
 		}
 		else {
@@ -889,7 +819,7 @@ void PM_AddRoadForces(car_t *car, carBody_t *body, carPoint_t *points, float sec
 			points[i].netMoment = 0;
 		}
 
-		PM_GroundFrictionForces(car, points, i, forward, right, up, sec);
+		PM_GroundFrictionForces( car, points, i, forward, right, up );
 	}
 
 	// Open differential: if either rear wheel slips, both slip.

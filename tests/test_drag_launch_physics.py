@@ -38,6 +38,7 @@ vec_t VectorNormalize(vec3_t v) {
 #define CP_RPM_LIMITER_RESUME (CP_RPM_MAX-320.0f)
 '''
     harness += _drag_defines(source)
+    harness += "\n".join(re.findall(r"(?m)^#define TIRE_.*$", source)) + "\n"
     for name in ("CP_TORQUE_SLOPE", "CP_GEAR_RATIOS"):
         harness += re.search(r"(?m)^static float " + name + r"\b.*;", source).group() + "\n"
     for name in ("PM_WheelSpeedtoRPM", "PM_ClampRPM", "PM_ApplyRevLimiter", "PM_ClutchOpen",
@@ -60,28 +61,23 @@ static float integrateFlywheel(float sec,float *finalRpm) {
     *finalRpm=car.rpm;
     return impulse;
 }
-static float rearTraction(int throttle,qboolean *slipping) {
+static float rearTraction(float speedDifference,float throttle,qboolean *slipping,float *roadTorque) {
     car_t car; carPoint_t points[NUM_CAR_POINTS];
-    float extra,demand; int i=2;
+    int i=2;
     vec3_t forward={1,0,0},right={0,1,0},up={0,0,1};
     reset(&car,points); car.gear=1;
-    car.throttle=throttle/127.0f;
-    car.rpm=CP_RPM_MIN+car.throttle*(CP_RPM_MAX-CP_RPM_MIN);
+    car.throttle=throttle;
     points[i].mass=CP_WHEEL_MASS; points[i].scof=CP_SCOF; points[i].kcof=CP_KCOF;
     points[i].forces[NORMAL][2]=CP_GRAVITY*CP_CAR_MASS*.25f;
-    extra=PM_UpdateRPM(&car,points,.008f);
-    PM_TireEngineForces(&car,points,i,forward,extra);
-    demand=-points[i].netMoment/WHEEL_RADIUS;
-    /* Present the production tyre curve with the longitudinal slip demand
-       required to balance this launch shaft torque on a loaded rear wheel. */
-    points[i].w=-demand*.008f/(.1f*points[i].mass*WHEEL_RADIUS);
-    PM_GroundFrictionForces(&car,points,i,forward,right,up,.008f);
+    points[i].w=-speedDifference/WHEEL_RADIUS;
+    PM_GroundFrictionForces(&car,points,i,forward,right,up);
     *slipping=points[i].slipping;
+    *roadTorque=points[i].netMoment;
     return points[i].forces[ROAD][0];
 }
 int main(void) {
     car_t car; carPoint_t points[NUM_CAR_POINTS];
-    float extra,rpm1,rpm2,impulse1,impulse2,middle,redline;
+    float extra,rpm1,rpm2,impulse1,impulse2,middle,redline,coasting,roadTorque,burnoutTorque;
     int i; qboolean middleSlip,redlineSlip;
     vec3_t forward={1,0,0};
     reset(&car,points);
@@ -116,14 +112,14 @@ int main(void) {
     assert(PM_DragCoupleLaunchRPM(&car,CP_RPM_MIN,1.0f)>=0);
     assert(car.rpm>=CP_RPM_MIN && car.rpm<=CP_RPM_MAX);
 
-    /* a gentle launch (about 1800 RPM) grips; the heavier Drag flywheel dumped from
-       the redline breaks the tyres loose */
-    middle=rearTraction(24,&middleSlip);
-    redline=rearTraction(127,&redlineSlip);
+    /* A clean launch grips. Excess drive slip hurts thrust while the road
+       can still slow the spinning wheel. */
+    middle=rearTraction(100.0f,1.0f,&middleSlip,&roadTorque);
+    redline=rearTraction(DRAG_SPIN_GRIP_FULL,1.0f,&redlineSlip,&burnoutTorque);
     assert(!middleSlip && redlineSlip);
-    /* high torque saturates the real tyre curve: a dump from the redline is
-       left with sliding friction only */
-    assert(fabs(redline-CP_KCOF*CP_GRAVITY*CP_CAR_MASS*.25f)<1.0f);
+    assert(middle>redline && burnoutTorque>0);
+    coasting=rearTraction(DRAG_SPIN_GRIP_FULL,0.0f,&redlineSlip,&roadTorque);
+    assert(coasting>redline && roadTorque==burnoutTorque);
     printf("middle rear force %.1f, redline %.1f; coupled RPM %.2f/%.2f\n",middle,redline,rpm1,rpm2);
 
     /* Bog: a loaded engine below DRAG_BOG_RPM loses torque towards idle. */

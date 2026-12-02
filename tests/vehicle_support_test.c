@@ -4,10 +4,12 @@
 #define main DragSweepMain
 #include "../tools/drag/launch_sweep.c"
 #undef main
+#include "game/bg_local.h"
 
 static vec3_t roadNormal;
 static float roadEnd;
 static qboolean curbEnabled;
+static int roadSurface;
 
 static int RoadContents( const vec3_t point, int pass ) {
 	return point[0] <= roadEnd && DotProduct( roadNormal, point ) < 0 ?
@@ -58,7 +60,7 @@ static void RoadTraceShape( trace_t *trace, const vec3_t start, const vec3_t min
 	} else if ( b < 0 ) {
 		fraction = fmaxf( 0, ( a - 0.125f ) / ( a - b ) );
 		if ( start[0] + fraction * ( end[0] - start[0] ) <= roadEnd )
-			SetContact( trace, start, end, roadNormal, fraction, SURF_ASPHALT );
+			SetContact( trace, start, end, roadNormal, fraction, roadSurface );
 	}
 
 	/* A single bevelled curb face on the left side of the road. */
@@ -98,6 +100,7 @@ static void RoadSetup( pmove_t *movement, playerState_t *state, car_t *car ) {
 	VectorSet( roadNormal, 0, 0, 1 );
 	roadEnd = 1e6f;
 	curbEnabled = qfalse;
+	roadSurface = SURF_ASPHALT;
 	state->origin[2] = 24;
 }
 
@@ -293,7 +296,11 @@ static void CheckBankedLanding( void ) {
 	assert( SupportedWheels( &car ) == 4 );
 }
 
-static void CheckBrakingInTurn( void ) {
+static float WetTrack( const vec3_t point ) {
+	return 1.0f;
+}
+
+static void CheckBrakingInTurn( int surface, qboolean wet ) {
 	pmove_t movement;
 	playerState_t state;
 	car_t car;
@@ -301,6 +308,9 @@ static void CheckBrakingInTurn( void ) {
 	float entrySpeed;
 
 	RoadSetup( &movement, &state, &car );
+	roadSurface = surface;
+	if ( wet )
+		movement.weatherWetFunc = WetTrack;
 	state.velocity[0] = 540;
 	for ( t = 18; t <= 360; t += 18 )
 		move( &movement, t );
@@ -309,14 +319,74 @@ static void CheckBrakingInTurn( void ) {
 	movement.cmd.rightmove = 60;
 	for ( ; t <= 900; t += 18 )
 		move( &movement, t );
-	printf( "turn braking %.2f -> %.2f m/s, yaw %.1f deg\n", entrySpeed / QU_PER_M,
+	printf( "turn braking surface 0x%x wet %d, %.2f -> %.2f m/s, yaw %.1f deg\n",
+		(unsigned int)surface, wet, entrySpeed / QU_PER_M,
 		VectorLength( state.velocity ) / QU_PER_M, state.viewangles[YAW] );
 	assert( VectorLength( state.velocity ) < entrySpeed );
 	assert( fabsf( AngleSubtract( state.viewangles[YAW], 0 ) ) > 1 );
 }
 
-static float WetTrack( const vec3_t point ) {
-	return 1.0f;
+static const float tireTestLoad = CP_GRAVITY * CP_CAR_MASS * 0.25f;
+
+static void SampleTireForce( float step, float forwardSpeed, float sideSpeed,
+		float rollingSpeed, float peakGrip, float slidingGrip, vec3_t force ) {
+	pmove_t movement;
+	playerState_t state;
+	car_t car;
+	carPoint_t *wheel = &car.sPoints[FL_WHEEL];
+
+	RoadSetup( &movement, &state, &car );
+	pm = &movement;
+	VectorSet( car.sBody.forward, 1, 0, 0 );
+	VectorSet( car.sBody.right, 0, -1, 0 );
+	VectorSet( car.sBody.up, 0, 0, 1 );
+	wheel->onGround = qtrue;
+	wheel->mass = CP_WHEEL_MASS;
+	wheel->scof = peakGrip;
+	wheel->kcof = slidingGrip;
+	wheel->normals[0][2] = 1.0f;
+	wheel->forces[GRAVITY][2] = -tireTestLoad;
+	wheel->w = -rollingSpeed / WHEEL_RADIUS;
+	VectorSet( car.sPoints[FL_FRAME].v, forwardSpeed, sideSpeed, 0 );
+	PM_AddRoadForces( &car, &car.sBody, car.sPoints, step );
+	VectorCopy( wheel->forces[ROAD], force );
+	pm = NULL;
+}
+
+static void CheckCombinedTireGrip( void ) {
+	vec3_t cornering, braking, sample, previous;
+	float ceiling = CP_SCOF * tireTestLoad * OVERCLIP;
+	float dry, wet, gravel;
+	int speed;
+
+	SampleTireForce( 0.018f, 1600, 250, 1600, CP_SCOF, CP_KCOF, cornering );
+	SampleTireForce( 0.018f, 1600, 250, 1000, CP_SCOF, CP_KCOF, braking );
+	assert( cornering[1] < braking[1] && braking[1] < 0 && braking[0] < 0 );
+	assert( VectorLength( braking ) <= ceiling + 1.0f );
+	SampleTireForce( 0.008f, 1600, 250, 1000, CP_SCOF, CP_KCOF, sample );
+	assert( VectorCompare( braking, sample ) );
+	SampleTireForce( 0.033f, 1600, 250, 1000, CP_SCOF, CP_KCOF, sample );
+	assert( VectorCompare( braking, sample ) );
+
+	/* Sweep from free rolling through peak grip to a locked wheel. */
+	VectorCopy( cornering, previous );
+	for ( speed = 1592; speed >= 0; speed -= 8 ) {
+		SampleTireForce( 0.018f, 1600, 250, (float)speed, CP_SCOF, CP_KCOF, sample );
+		assert( VectorLength( sample ) <= ceiling + 1.0f );
+		assert( Distance( sample, previous ) < 0.04f * ceiling );
+		assert( fabsf( sample[1] ) <= fabsf( previous[1] ) + 0.1f );
+		VectorCopy( sample, previous );
+	}
+
+	dry = VectorLength( braking );
+	SampleTireForce( 0.018f, 1600, 250, 1000, CP_SCOF * CP_WET_SCALE,
+		CP_KCOF * CP_WET_SCALE, sample );
+	wet = VectorLength( sample );
+	SampleTireForce( 0.018f, 1600, 250, 1000, CP_GRAVEL_SCOF, CP_GRAVEL_KCOF, sample );
+	gravel = VectorLength( sample );
+	assert( dry > gravel && gravel > wet );
+	printf( "combined grip dry/wet/gravel %.3f/%.3f/%.3f times wheel load\n",
+		dry / tireTestLoad, wet / tireTestLoad, gravel / tireTestLoad );
 }
 
 static void CheckWheelClearanceWhileDriving( int step ) {
@@ -410,7 +480,10 @@ int main( void ) {
 	assert( sphereHit > boxHit );
 	CheckCrest();
 	CheckBankedLanding();
-	CheckBrakingInTurn();
+	CheckCombinedTireGrip();
+	CheckBrakingInTurn( SURF_ASPHALT, qfalse );
+	CheckBrakingInTurn( SURF_ASPHALT, qtrue );
+	CheckBrakingInTurn( SURF_GRAVEL, qfalse );
 	CheckWheelClearanceWhileDriving( 8 );
 	CheckWheelClearanceWhileDriving( 18 );
 	CheckWheelClearanceWhileDriving( 33 );
