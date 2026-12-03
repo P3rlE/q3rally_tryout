@@ -566,6 +566,10 @@ maps/q3r_school_03.bsp,6673868,Karte q3r_school_03,Karten,eigen (generiert),tool
 maps/q3r_school_03.map,373645,Karte q3r_school_03,Karten,eigen (generiert),tools/maptools,
 maps/q3r_school_03.prt,149319,Karte q3r_school_03,Karten,eigen (generiert),tools/maptools,
 maps/q3r_school_03.srf,160655,Karte q3r_school_03,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_04.bsp,3304140,Karte q3r_school_04,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_04.map,282426,Karte q3r_school_04,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_04.prt,63569,Karte q3r_school_04,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_04.srf,116470,Karte q3r_school_04,Karten,eigen (generiert),tools/maptools,
 maps/q3r_schooltest_01.bsp,342632,Karte q3r_schooltest_01,Karten,eigen (generiert),tools/maptools,
 maps/q3r_schooltest_01.map,11971,Karte q3r_schooltest_01,Karten,eigen (generiert),tools/maptools,
 maps/q3r_schooltest_01.prt,13271,Karte q3r_schooltest_01,Karten,eigen (generiert),tools/maptools,
@@ -3376,7 +3380,8 @@ scripts/q3r_rooftop.arena,499,Karte q3r_rooftop,Karten,eigen (generiert),tools/m
 scripts/q3r_rooftop.shader,7244,Karte q3r_rooftop,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_school_01.arena,378,Karte q3r_school_01,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_school_02.arena,455,Karte q3r_school_02,Karten,eigen (generiert),tools/maptools,
-scripts/q3r_school_03.arena,420,Karte q3r_school_03,Karten,eigen (generiert),tools/maptools,
+scripts/q3r_school_03.arena,445,Karte q3r_school_03,Karten,eigen (generiert),tools/maptools,
+scripts/q3r_school_04.arena,446,Karte q3r_school_04,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_schooltest_01.arena,349,Karte q3r_schooltest_01,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_schooltest_02.arena,340,Karte q3r_schooltest_02,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_sk1.arena,605,Karte q3r_sk1,Karten,unbekannt,,F
