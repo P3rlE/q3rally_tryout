@@ -550,6 +550,30 @@ void RallyStarter_Think( gentity_t *ent ){
 		return;
 	}
 
+	/* A driving school lesson has no grid wait and no countdown: the car stands
+	   on the briefing until its Start (G_Lesson_Start), and the lesson's clock
+	   runs from there. The race runs as soon as the player is in. */
+	if ( level.lesson ) {
+		for ( i = 0; i < MAX_CLIENTS; i++ ) {
+			player = &g_entities[i];
+			if ( player->inuse && player->client && player->client->pers.connected == CON_CONNECTED &&
+			     player->client->sess.sessionTeam != TEAM_SPECTATOR && !( player->r.svFlags & SVF_BOT ) ) break;
+		}
+		if ( i == MAX_CLIENTS ) {
+			ent->nextthink = level.time + 100;
+			return;
+		}
+		level.raceState = RACE_STATE_RUNNING;
+		level.raceIntroEndTime = 0;
+		level.raceIntroFallback = qtrue;
+		level.startRaceTime = level.time;
+		G_RallyInitializeLapTimersAtRaceStart( level.startRaceTime );
+		trap_SendServerCommand( -1, va( "raceTime %i", level.startRaceTime ) );
+		ent->think = RallyRace_Think;
+		ent->nextthink = level.time + 100;
+		return;
+	}
+
 	/* Fire intro camera as early as possible -- before the 7500ms grid guard --
 	   so players see the track preview instead of sitting on the grid.
 	   raceIntroFallback is pre-set to qtrue in G_InitGame when restart=1,

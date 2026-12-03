@@ -39,6 +39,9 @@ Changed:
   began after a done card). The HUD's clock follows only the tutorial's own
   lap start, not the race's start, which could hold it at 0:00 up to the
   start line.
+- Driving school: a lesson has no grid wait and no race countdown; the race
+  runs as soon as the player is in, and the briefing's Start lets the car go
+  (the clock ran during "Starting race..." while the car still stood).
 - Driving school, lesson 1 "Driving" (q3r_school_01), grey: a slalom of ten
   counted gates of cones that come closer and narrower, then a winding road
   of about 1.3 km with three checkpoints; time medals (gold 50 s, silver 57 s).
