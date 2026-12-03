@@ -2398,6 +2398,7 @@ void CG_ModernHUD_Goal( int team, int scorer, int speed );
 void CG_ModernHUD_Eliminated( int clientNum, int remaining );
 void CG_ModernHUD_TutorialCommand( void );
 void CG_ModernHUD_LessonCommand( void );
+void CG_ModernHUD_TutorialClock( int client, int time );
 void CG_ModernHUD_LessonEnd( void );
 void CG_ModernHUD_LessonStart( void );
 void CG_ModernHUD_TutorialFrame( void );

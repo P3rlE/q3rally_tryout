@@ -484,8 +484,7 @@ void Touch_Start (gentity_t *self, gentity_t *other, trace_t *trace ){
                 G_Printf( "Client %i touched the start line.\n", other->s.clientNum );
 
         G_RallyRecordSplitTime( other, level.time );
-        other->client->lapStartTime = level.time;
-        G_Tutorial_StartLine( other );
+        other->client->lapStartTime = G_Tutorial_StartLine( other );
         other->client->lastCheckpointTime = level.time;
         other->client->cleanCheckpointSegment = qtrue;
         other->number = 1;
@@ -493,7 +492,7 @@ void Touch_Start (gentity_t *self, gentity_t *other, trace_t *trace ){
         other->client->ps.stats[STAT_FRAC_TO_NEXT_CHECKPOINT] = FLOAT2SHORT(0.1f);
 
         /* A sprint start begins the timed lap; it is not a completed lap. */
-        trap_SendServerCommand( -1, va("raceLapStart %i %i", other->s.clientNum, level.time) );
+        trap_SendServerCommand( -1, va("raceLapStart %i %i", other->s.clientNum, other->client->lapStartTime) );
 
         Rally_PlayerAnnouncerSound( self, other, G_SoundIndex("sound/rally/race/checkpoint.ogg") );
 }

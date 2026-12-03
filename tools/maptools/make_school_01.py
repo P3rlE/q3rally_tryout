@@ -56,4 +56,4 @@ s.write(arena={
     'longname': 'Driving', 'lesson': 1, 'place': 'Dry Lake Proving Ground \xb7 the cone field',
     'learn': 'Steering at speed: look where you want to go, steer early and smoothly.',
     'task': 'Ten gates of cones, then a winding road to the finish. The time gives the medal.',
-    'medal': 'time', 'gold': '50', 'silver': '57'})   # nextmap q3r_school_02 once lesson 2 is in
+    'medal': 'time', 'gold': '50', 'silver': '57', 'nextmap': 'q3r_school_02'})

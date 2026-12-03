@@ -6745,8 +6745,17 @@ static void MH_LessonValue( float v, char *out, int size ) {
 
 /* "lesson <n> <kind> <gold> <silver> <title> <next title> <next map>": a lesson begins,
  * the car stands still under the briefing (q3_ui: ui_schoolbrief) until "tutstart" */
+/* the tutorial's clock: the lap start the server sends for this player ("raceLapStart"); kept apart
+ * from the race's own start (CG_StartRace), which may come later and must not set the clock back */
+static int mhTutClock;
+
+void CG_ModernHUD_TutorialClock( int client, int time ) {
+	if ( cg.snap && client == cg.snap->ps.clientNum ) mhTutClock = time;
+}
+
 void CG_ModernHUD_LessonCommand( void ) {
 	cgs.tutorial = qtrue;
+	mhTutClock = 0;
 	memset( &mhLesson, 0, sizeof( mhLesson ) );
 	mhLesson.valid = qtrue;
 	mhLesson.n = atoi( CG_Argv( 1 ) );
@@ -6935,10 +6944,10 @@ static void MH_TutorialPrepare( mhRaceLayout_t *l, centity_t *cent ) {
 	if ( mhTut.valid && mhTut.state == MH_TUT_COMPLETE ) ms = mhTut.got;
 	else if ( mhLesson.ended ) ms = mhLesson.ms;
 	else if ( mhLesson.valid && cg.snap->ps.pm_type == PM_FREEZE && !( mhTut.valid && mhTut.state == MH_TUT_DONE ) ) ms = 0;
-	else ms = cent->startRaceTime && cg.time > cent->startLapTime ? cg.time - cent->startLapTime : 0;	/* as the sprint's TIME */
+	else ms = mhTutClock && cg.time > mhTutClock ? cg.time - mhTutClock : 0;
 	/* a station's card is up: the clock stands (the server leaves that time out) */
-	if ( mhTut.valid && mhTut.state == MH_TUT_DONE && !mhTut.dismissed && cent->startRaceTime && mhTut.shownAt > cent->startLapTime )
-		ms = mhTut.shownAt - cent->startLapTime;
+	if ( mhTut.valid && mhTut.state == MH_TUT_DONE && !mhTut.dismissed && mhTutClock && mhTut.shownAt > mhTutClock )
+		ms = mhTut.shownAt - mhTutClock;
 	Com_sprintf( mh.lap, sizeof( mh.lap ), "%d:%02d", ms / 60000, ( ms / 1000 ) % 60 );
 	l->lapLabel = "TIME";
 	l->lapValue = mh.lap;

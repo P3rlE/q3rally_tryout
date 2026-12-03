@@ -132,11 +132,15 @@ void G_Tutorial_ReadMap( void ) {
 	}
 }
 
-/* the clock starts at the start line, once */
-void G_Tutorial_StartLine( gentity_t *player ) {
-	if ( level.tutorial && player->client && !player->client->pers.tutorialStart ) {
-		player->client->pers.tutorialStart = level.time;
-	}
+/* the start line (Touch_Start): the tutorial's clock starts here, once; a lesson's runs from the
+ * briefing's Start. Returns the lap start for the HUD: the tutorial's clock, so that crossing the line
+ * (again) does not set the HUD's clock apart from the time that counts */
+int G_Tutorial_StartLine( gentity_t *player ) {
+	clientPersistant_t *pers;
+	if ( !level.tutorial || !player->client ) return level.time;
+	pers = &player->client->pers;
+	if ( !pers->tutorialStart ) pers->tutorialStart = level.time;
+	return pers->tutorialStart + pers->tutorialPausedMs;
 }
 
 /* ClientSpawn: after a station's card, at the next station's start */
