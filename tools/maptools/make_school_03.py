@@ -65,4 +65,4 @@ s.write(arena={
     'learn': 'The racing line: brake straight, turn in from the outside, the inside at the apex, run out wide.',
     'task': 'Nine gates of cones on the line through three corners, then a handling track of six corners. '
             'The time gives the medal.',
-    'medal': 'time', 'gold': '35', 'silver': '40'})
+    'medal': 'time', 'gold': '35', 'silver': '40', 'nextmap': 'q3r_school_04'})

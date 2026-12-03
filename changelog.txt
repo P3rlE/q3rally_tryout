@@ -25,6 +25,12 @@ Changed:
   starts at the station after that done card. The short race requires all
   its checkpoints in order, and the speed trap requires active NOS.
   Tutorial cards and the continue input work with the race HUD hidden.
+- Driving school, lesson 4 "Handbrake" (q3r_school_04), grey: out on one
+  lane of a road split by a low wall (above 60 km/h at the gate), a U-turn
+  around the wall's end in the 25 m before the end wall, back on the other
+  lane; then six legs of switchbacks joined by five hairpins of 8 m radius;
+  time medals (gold 45 s, silver 52 s, first guesses). Lesson 3 now leads to
+  lesson 4.
 - Driving school, lesson 3 "Corners" (q3r_school_03), grey: three 90°
   corners with nine narrow gates of cones on the racing line (turn-in,
   apex, exit; school_lib.racing_line()), then a handling track of six
