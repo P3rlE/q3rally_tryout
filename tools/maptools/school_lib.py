@@ -1,0 +1,227 @@
+"""Building blocks for the driving school's lessons (q3r_school_*), first as grey lessons.
+
+A School collects the brushes and entities of one lesson map and writes it with its arena:
+
+    s = School('q3r_school_01', stations=2)
+    road = s.road([(0, 0), (4000, 0), ...], half=400)     # a spline with curbs
+    s.gate('rally_start', road, i)                         # start, checkpoint, finish across the road
+    s.cone_gate(x, y, t, width, target='st1')              # two cones and a counting trigger_tutorial
+    s.card('st1', 1, 'Title', 'Text', what='Gates', count=10, target='st1done')
+    s.write(arena={...})
+
+Sizes come from docs/maps/school/measurements.md (1 m = 35.66 units).
+"""
+from __future__ import annotations
+
+import math
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+DETAIL = 134217728
+OWN = 'q3r_tutorial/'
+GREY_FLOOR, GREY_WALL, SKY = 'q3r_dirt_grass/darkdirt01', 'q3r_dirt_grass/dirt01road03', 'skies/hellsky'
+M = 35.66
+
+
+def num(v):
+    s = f'{v:.4f}'.rstrip('0').rstrip('.')
+    return s if s not in ('', '-0') else '0'
+
+
+def cross(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def plane(normal, point):
+    up = (1, 0, 0) if abs(normal[0]) < 1e-9 and abs(normal[1]) < 1e-9 else (0, 0, 1)
+    t1 = cross(up, normal)
+    t2 = cross(normal, t1)
+    size = max(abs(c) for c in t1 + t2)
+    return (point, tuple(p + c * 128 / size for p, c in zip(point, t2)),
+            tuple(p + c * 128 / size for p, c in zip(point, t1)))
+
+
+def face(points, material, scale=0.5, detail=True):
+    p = ' '.join('( %s )' % ' '.join(num(v) for v in xyz) for xyz in points)
+    return f'{p} {material} 0 0 0 {num(scale)} {num(scale)} {DETAIL if detail else 0} 0 0'
+
+
+def face_fit(n, p, material, x0, x1, z0, z1, tw=512, th=128):
+    """A vertical face whose texture spans x0..x1 (left to right seen from outside) and z0..z1 once."""
+    pts = plane(n, p)
+    xmajor = abs(n[0]) >= abs(n[1])
+    a, b = (x0[1], x1[1]) if xmajor else (x0[0], x1[0])
+    ss, st = (b - a) / tw, (z1 - z0) / th
+    q = ' '.join('( %s )' % ' '.join(num(v) for v in xyz) for xyz in pts)
+    return f'{q} {material} {num((-a / ss) % tw)} {num((z1 / st) % th)} 0 {num(ss)} {num(st)} {DETAIL} 0 0'
+
+
+def catmull(points, step=32.0):
+    """Samples every `step` units along a Catmull-Rom spline: (x, y, tx, ty)."""
+    pts = [points[0]] + list(points) + [points[-1]]
+    dense = []
+    for k in range(1, len(pts) - 2):
+        p0, p1, p2, p3 = pts[k - 1], pts[k], pts[k + 1], pts[k + 2]
+        n = max(2, int(math.dist(p1, p2) / 8))
+        for j in range(n):
+            t = j / n
+            t2, t3 = t * t, t * t * t
+            dense.append(tuple(0.5 * (2 * p1[i] + (-p0[i] + p2[i]) * t + (2 * p0[i] - 5 * p1[i] + 4 * p2[i] - p3[i]) * t2
+                                      + (-p0[i] + 3 * p1[i] - 3 * p2[i] + p3[i]) * t3) for i in range(2)))
+    dense.append(tuple(pts[-2]))
+    out, acc = [dense[0]], 0.0
+    for a, b in zip(dense, dense[1:]):
+        acc += math.dist(a, b)
+        if acc >= step:
+            out.append(b)
+            acc = 0.0
+    res = []
+    for i, (x, y) in enumerate(out):
+        a, b = out[max(0, i - 2)], out[min(len(out) - 1, i + 2)]
+        L = math.dist(a, b) or 1.0
+        res.append((x, y, (b[0] - a[0]) / L, (b[1] - a[1]) / L))
+    return res
+
+
+def nearest(road, x, y):
+    """The index of the road sample nearest to x, y."""
+    return min(range(len(road)), key=lambda i: (road[i][0] - x) ** 2 + (road[i][1] - y) ** 2)
+
+
+class School:
+    def __init__(self, mapname, stations, message=''):
+        self.map, self.stations, self.message = mapname, stations, message
+        self.world, self.ents, self.cards = [], [], 0
+
+    # ------------------------------------------------------------ brushes
+    def brush(self, faces):
+        self.world.append('{\n' + '\n'.join(faces) + '\n}')
+
+    def convex(self, planes, into=None, detail=True):
+        text = '{\n' + '\n'.join(face(plane(n, p), m, detail=detail) for n, p, m in planes) + '\n}'
+        (into if into is not None else self.world).append(text)
+
+    def box(self, lo, hi, mat, top=None, into=None, detail=True):
+        (ax, ay, az), (bx, by, bz) = lo, hi
+        self.convex([((0, 0, -1), (ax, ay, az), mat), ((0, 0, 1), (bx, by, bz), top or mat),
+                     ((-1, 0, 0), (ax, ay, az), mat), ((1, 0, 0), (bx, by, bz), mat),
+                     ((0, -1, 0), (ax, ay, az), mat), ((0, 1, 0), (bx, by, bz), mat)], into, detail)
+
+    def obox(self, cx, cy, t, along, across, z0, z1, mat, into=None):
+        n = (-t[1], t[0])
+        self.convex([((t[0], t[1], 0), (cx + t[0] * along, cy + t[1] * along, z0), mat),
+                     ((-t[0], -t[1], 0), (cx - t[0] * along, cy - t[1] * along, z0), mat),
+                     ((n[0], n[1], 0), (cx + n[0] * across, cy + n[1] * across, z0), mat),
+                     ((-n[0], -n[1], 0), (cx - n[0] * across, cy - n[1] * across, z0), mat),
+                     ((0, 0, 1), (cx, cy, z1), mat), ((0, 0, -1), (cx, cy, z0), mat)], into)
+
+    def cylinder(self, x, y, r, z0, z1, mat, sides=8, taper=0.0):
+        planes = [((0, 0, -1), (x, y, z0), mat), ((0, 0, 1), (x, y, z1), mat)]
+        for k in range(sides):
+            a = 2 * math.pi * (k + 0.5) / sides
+            planes.append(((math.cos(a), math.sin(a), taper), (x + r * math.cos(a), y + r * math.sin(a), z0), mat))
+        self.convex(planes)
+
+    def hall(self, x0, y0, x1, y1, h=1536):
+        """The grey ground: a flat floor, walls, a sky lid."""
+        m = 64
+        for lo, hi, mat in (((x0 - m, y0 - m, -64), (x1 + m, y1 + m, 0), GREY_FLOOR),
+                            ((x0 - m, y0 - m, h), (x1 + m, y1 + m, h + m), SKY),
+                            ((x0 - m, y0 - m, 0), (x0, y1 + m, h), GREY_WALL), ((x1, y0 - m, 0), (x1 + m, y1 + m, h), GREY_WALL),
+                            ((x0, y0 - m, 0), (x1, y0, h), GREY_WALL), ((x0, y1, 0), (x1, y1 + m, h), GREY_WALL)):
+            self.box(lo, hi, mat, detail=False)
+
+    # ------------------------------------------------------------ the course
+    def road(self, points, half, curbs=True):
+        """A road along a spline (samples every 32 units); low red/white curbs on both edges."""
+        road = catmull(points)
+        if curbs:
+            for i in range(0, len(road) - 4, 4):
+                x, y, tx, ty = road[i + 2]
+                for side in (-1, 1):
+                    cx, cy = x - ty * side * (half + 16), y + tx * side * (half + 16)
+                    self.obox(cx, cy, (tx, ty), 70, 16, -8, 22, OWN + 'buffer')
+        return road
+
+    def cone(self, x, y):
+        self.cylinder(x, y, 14, -4, 40, OWN + 'cone', sides=8, taper=0.3)
+
+    def trigger(self, classname, cx, cy, t, along, across, keys, z1=400, tex='common/trigger'):
+        body = []
+        self.obox(cx, cy, t, along, across, -64, z1, tex, into=body)
+        self.entity(classname, None, body[0], **keys)
+
+    def gate(self, classname, road, i, half, depth=128, **keys):
+        """A rally gate (start, checkpoint, finish) across the road from sample i on, with a banner."""
+        x, y, tx, ty = road[i]
+        tex = 'common/checkpoint' if classname == 'rally_checkpoint' else 'common/startfinish'
+        self.trigger(classname, x + tx * depth / 2, y + ty * depth / 2, (tx, ty), depth / 2, half + 120, keys, tex=tex)
+        name = keys.get('target')
+        if name:
+            self.entity('info_notnull', (x - tx * 96, y - ty * 96, 64), targetname=name,
+                        angle=f'{math.degrees(math.atan2(ty, tx)):.0f}')
+        label = {'rally_start': 'start', 'rally_finish': 'finish'}.get(classname, f"cp{keys.get('number', 1)}")
+        self.gantry(x + tx * 64, y + ty * 64, (tx, ty), half + 40, label)
+
+    def gantry(self, cx, cy, t, reach, label):
+        n = (-t[1], t[0])
+        for sgn in (-1, 1):
+            self.cylinder(cx + n[0] * sgn * reach, cy + n[1] * sgn * reach, 12, -10, 380, OWN + 'steel')
+        faces = []
+        for sgn in (1, -1):
+            nn = (t[0] * sgn, t[1] * sgn, 0)
+            right = (-nn[1], nn[0])
+            faces.append(face_fit(nn, (cx + nn[0] * 6, cy + nn[1] * 6, 300), OWN + 'banner_' + label,
+                                  (cx - right[0] * (reach + 12), cy - right[1] * (reach + 12)),
+                                  (cx + right[0] * (reach + 12), cy + right[1] * (reach + 12)), 300, 375))
+        for sgn in (1, -1):
+            faces.append(face(plane((n[0] * sgn, n[1] * sgn, 0), (cx + n[0] * sgn * (reach + 12), cy + n[1] * sgn * (reach + 12), 300)),
+                              OWN + 'steel'))
+        faces.append(face(plane((0, 0, 1), (cx, cy, 375)), OWN + 'steel'))
+        faces.append(face(plane((0, 0, -1), (cx, cy, 300)), OWN + 'steel'))
+        self.brush(faces)
+
+    def cone_gate(self, x, y, t, width, target):
+        """Two cones `width` apart across t, and a trigger_tutorial between them that counts on its card."""
+        n = (-t[1], t[0])
+        for sgn in (-1, 1):
+            self.cone(x + n[0] * sgn * (width / 2 + 14), y + n[1] * sgn * (width / 2 + 14))
+        self.trigger('trigger_tutorial', x, y, t, 24, width / 2, {'target': target})
+
+    def spot(self, name, road, i, checkpoint):
+        x, y, tx, ty = road[i]
+        self.entity('target_position', (x, y, 48), targetname=name, checkpoint=checkpoint,
+                    angle=f'{math.degrees(math.atan2(ty, tx)):.0f}')
+
+    def card(self, name, station, title, text, flags=0, **keys):
+        self.cards += 1
+        if flags:
+            keys['spawnflags'] = flags
+        self.entity('target_tutorial', (64 + 32 * self.cards, 64, 700), targetname=name, station=station, title=title,
+                    text=text, **keys)
+
+    # ------------------------------------------------------------ entities
+    def entity(self, classname, origin=None, brush=None, **keys):
+        kv = {'classname': classname}
+        if origin is not None:
+            kv['origin'] = ' '.join(str(round(c)) for c in origin)
+        kv.update({k: str(v) for k, v in keys.items()})
+        self.ents.append('{\n' + '\n'.join(f'"{k}" "{v}"' for k, v in kv.items()) + ('\n' + brush if brush else '') + '\n}')
+
+    def start(self, road, i):
+        x, y, tx, ty = road[i]
+        a = f'{math.degrees(math.atan2(ty, tx)):.0f}'
+        for cls in ('info_player_start', 'info_player_deathmatch'):
+            self.entity(cls, (x, y, 48), angle=a)
+        self.entity('info_player_intermission', (x - tx * 600, y - ty * 600 + 300, 500), angles=f'25 {a} 0')
+
+    def write(self, arena):
+        head = f'// Generated by tools/maptools/{Path(__import__("sys").argv[0]).name}: a driving school lesson (grey)\n'
+        world = {'classname': 'worldspawn', 'message': self.message, 'tutorialStations': str(self.stations),
+                 '_minlight': '110', '_ambient': '20'}
+        text = '{\n' + '\n'.join(f'"{k}" "{v}"' for k, v in world.items()) + '\n' + '\n'.join(self.world) + '\n}'
+        (ROOT / 'baseq3r' / 'maps' / f'{self.map}.map').write_text(head + text + '\n' + '\n'.join(self.ents) + '\n',
+                                                                    encoding='ascii')
+        lines = ['{', f'\tmap "{self.map}"', '\tauthor "Q3Rally Team"', '\ttype "school"']
+        lines += [f'\t{k} "{v}"' for k, v in arena.items()] + ['}', '']
+        (ROOT / 'baseq3r' / 'scripts' / f'{self.map}.arena').write_text('\n'.join(lines), encoding='latin-1')
