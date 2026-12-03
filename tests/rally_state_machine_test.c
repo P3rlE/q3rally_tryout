@@ -204,6 +204,15 @@ void Rally_Sound( gentity_t *ent, int event, int channel, int soundIndex ) {
     lastSoundIndex = soundIndex;
 }
 
+/* the driving school's starter (g_rally_tutorial.c): not a lesson here */
+int G_Lesson_Starter( gentity_t *starter ) {
+	(void)starter;
+	return LESSON_START_NOW;
+}
+
+void G_Lesson_RaceStart( void ) {
+}
+
 int G_SoundIndex( char *name ) {
     (void)name;
     static int next = 1;

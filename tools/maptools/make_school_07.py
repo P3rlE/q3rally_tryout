@@ -90,4 +90,4 @@ s.write(arena={
              'behind for the cars after you.',
     'task': 'Six barrels with the machine gun, three mines in the boxes, then five corners with a barrel in the '
             'way. The time gives the medal.',
-    'medal': 'time', 'gold': '50', 'silver': '58'})
+    'medal': 'time', 'gold': '50', 'silver': '58', 'nextmap': 'q3r_school_08'})

@@ -3104,6 +3104,11 @@ void CheckExitRules( void ) {
 		return;
 	}
 
+	/* a driving school lesson ends with its own card: no exit, no intermission */
+	if ( level.lesson ) {
+		return;
+	}
+
 	if ( level.intermissionQueued ) {
 #ifdef MISSIONPACK
 		int time = (g_singlePlayer.integer) ? SP_INTERMISSION_DELAY_TIME : INTERMISSION_DELAY_TIME;

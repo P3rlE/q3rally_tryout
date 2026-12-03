@@ -803,6 +803,9 @@ typedef struct {
         int                     lessonKind;           // LESSON_TIME .. LESSON_PLACE: what the medals measure
         float                   lessonGold, lessonSilver;
         char                    lessonNext[MAX_QPATH];  // the next lesson's map, "": the last one
+        char                    lessonBots[MAX_STRING_CHARS];   // a race lesson: its bots' names ("bots")
+        int                     lessonBotCount, lessonBotSkill;
+        qboolean                lessonBotsAdded;
         gentity_t               *finishEnt;     // rally_startfinish or rally_finish entity, cached in Think_StartFinish
 
         qtime_t         ladderStartTime;
@@ -906,6 +909,12 @@ void	G_Lesson_Next( gentity_t *player );
 void	G_Lesson_Again( gentity_t *player );
 void	G_Tutorial_Goto( gentity_t *player, const char *name );
 int	G_Tutorial_StartLine( gentity_t *player );
+#define LESSON_START_WAIT		0
+#define LESSON_START_NOW		1
+#define LESSON_START_COUNTDOWN	2
+int		G_Lesson_Starter( gentity_t *starter );
+void	G_Lesson_RaceStart( void );
+void	G_Lesson_RaceFinish( gentity_t *finish, gentity_t *player );
 void	G_Tutorial_RearFire( gentity_t *player );
 qboolean G_Tutorial_SpawnSpot( gentity_t *player, vec3_t origin, vec3_t angles );
 void	SP_target_tutorial( gentity_t *ent );
