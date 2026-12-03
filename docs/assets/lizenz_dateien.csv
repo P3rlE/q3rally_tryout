@@ -570,6 +570,10 @@ maps/q3r_school_04.bsp,3304140,Karte q3r_school_04,Karten,eigen (generiert),tool
 maps/q3r_school_04.map,282426,Karte q3r_school_04,Karten,eigen (generiert),tools/maptools,
 maps/q3r_school_04.prt,63569,Karte q3r_school_04,Karten,eigen (generiert),tools/maptools,
 maps/q3r_school_04.srf,116470,Karte q3r_school_04,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_05.bsp,5620548,Karte q3r_school_05,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_05.map,380919,Karte q3r_school_05,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_05.prt,122267,Karte q3r_school_05,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_05.srf,182241,Karte q3r_school_05,Karten,eigen (generiert),tools/maptools,
 maps/q3r_schooltest_01.bsp,342632,Karte q3r_schooltest_01,Karten,eigen (generiert),tools/maptools,
 maps/q3r_schooltest_01.map,11971,Karte q3r_schooltest_01,Karten,eigen (generiert),tools/maptools,
 maps/q3r_schooltest_01.prt,13271,Karte q3r_schooltest_01,Karten,eigen (generiert),tools/maptools,
@@ -3381,7 +3385,8 @@ scripts/q3r_rooftop.shader,7244,Karte q3r_rooftop,Karten,eigen (generiert),tools
 scripts/q3r_school_01.arena,378,Karte q3r_school_01,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_school_02.arena,455,Karte q3r_school_02,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_school_03.arena,445,Karte q3r_school_03,Karten,eigen (generiert),tools/maptools,
-scripts/q3r_school_04.arena,446,Karte q3r_school_04,Karten,eigen (generiert),tools/maptools,
+scripts/q3r_school_04.arena,471,Karte q3r_school_04,Karten,eigen (generiert),tools/maptools,
+scripts/q3r_school_05.arena,432,Karte q3r_school_05,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_schooltest_01.arena,349,Karte q3r_schooltest_01,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_schooltest_02.arena,340,Karte q3r_schooltest_02,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_sk1.arena,605,Karte q3r_sk1,Karten,unbekannt,,F
@@ -4258,6 +4263,7 @@ textures/q3r_rooftop/win_a.jpg,75324,Karte q3r_rooftop,Karten,eigen (generiert),
 textures/q3r_rooftop/win_b.jpg,73247,Karte q3r_rooftop,Karten,eigen (generiert),tools/maptools,F
 textures/q3r_rooftop/win_c.jpg,68966,Karte q3r_rooftop,Karten,eigen (generiert),tools/maptools,F
 textures/q3r_school/board_100.jpg,7164,Karte q3r_school_02,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_school/board_165.jpg,7374,Karte q3r_school_05,Karten,eigen (generiert),tools/maptools,F
 textures/q3r_school/board_25.jpg,6715,Karte q3r_school_02,Karten,eigen (generiert),tools/maptools,F
 textures/q3r_school/board_50.jpg,6580,Karte q3r_school_02,Karten,eigen (generiert),tools/maptools,F
 textures/q3r_signage/Bilbo_mini.jpg,45501,Texturen q3r_* (Projekt-Sets),Texturen,unbekannt,,F

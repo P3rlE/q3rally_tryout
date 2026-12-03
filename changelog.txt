@@ -25,6 +25,12 @@ Changed:
   starts at the station after that done card. The short race requires all
   its checkpoints in order, and the speed trap requires active NOS.
   Tutorial cards and the continue input work with the race HUD hidden.
+- Driving school, lesson 5 "NOS" (q3r_school_05), grey: a standing start,
+  two NOS bottles in the first 25 m and a speed trap at 200 m that takes
+  165 km/h (about 135 km/h without NOS); then a fast loop of five
+  left-handers with bottles at the start of the long straights; time
+  medals (gold 36 s, silver 41 s, first guesses). Lesson 4 now leads to
+  lesson 5.
 - Driving school, lesson 4 "Handbrake" (q3r_school_04), grey: out on one
   lane of a road split by a low wall (above 60 km/h at the gate), a U-turn
   around the wall's end in the 25 m before the end wall, back on the other
