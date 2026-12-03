@@ -4989,6 +4989,7 @@
 {
 "classname" "weapon_machinegun"
 "origin" "900 0 24"
+"count" "150"
 }
 {
 "classname" "trigger_multiple"
@@ -5201,10 +5202,12 @@
 {
 "classname" "rally_weapon_mine"
 "origin" "300 2600 24"
+"count" "10"
 }
 {
 "classname" "rally_weapon_mine"
 "origin" "900 2600 24"
+"count" "10"
 }
 {
 "classname" "target_tutorial"
@@ -5336,6 +5339,7 @@
 {
 "classname" "weapon_rocketlauncher"
 "origin" "1100 5200 24"
+"count" "20"
 }
 {
 "classname" "target_tutorial"

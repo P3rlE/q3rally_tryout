@@ -26,7 +26,7 @@ Changed:
   its checkpoints in order, and the speed trap requires active NOS.
   Tutorial cards and the continue input work with the race HUD hidden.
 - Driving school, lesson 7 "Weapons" (q3r_school_07), grey: a machine gun
-  and six barrels at the edges of a straight (all six, or back to the
+  (150 rounds) and six barrels at the edges of a straight (all six, or back to the
   start); mines and three painted boxes to drop one in each (all three, or
   back); a rocket launcher and five corners with a barrel on the inside
   where the line runs; time medals (gold 50 s, silver 58 s, first guesses).

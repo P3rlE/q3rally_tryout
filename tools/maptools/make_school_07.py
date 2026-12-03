@@ -25,7 +25,7 @@ s.gate('rally_start', part1, nearest(part1, 0, 0), HALF, target='start')
 s.spot('at1', part1, nearest(part1, 400, 0), 1)
 s.obox(-1290, 0, (1, 0), 16, HALF + 32, -8, 70, OWN + 'buffer')
 s.obox(9984, 0, (1, 0), 16, HALF + 32, -8, 70, OWN + 'buffer')
-s.entity('weapon_machinegun', (900, 0, 24))
+s.entity('weapon_machinegun', (900, 0, 24), count=150)     # 40 by default: not enough for six
 s.trigger('trigger_multiple', -500, 0, (1, 0), 300, HALF - 10, {'target': 'st1', 'wait': '-1'})
 s.card('st1', 1, 'Front gun', 'Drive over the machine gun to pick it up, then hit all six barrels with {+attack}: '
        'aim with the car.', what='Barrels', count=6, target='st1done')
@@ -47,7 +47,7 @@ s.spot('at2', part2, nearest(part2, -700, Y2), 2)
 s.obox(-1290, Y2, (1, 0), 16, HALF + 32, -8, 70, OWN + 'buffer')
 s.obox(9984, Y2, (1, 0), 16, HALF + 32, -8, 70, OWN + 'buffer')
 for x in (300, 900):
-    s.entity('rally_weapon_mine', (x, Y2, 24))
+    s.entity('rally_weapon_mine', (x, Y2, 24), count=10)
 s.card('st2', 2, 'Rear weapons', 'Pick up the mines. In each of the three painted boxes, drop one with '
        '{+button12}.', what='Boxes', count=3, target='st2done')
 s.card('st2retry', 2, 'Rear weapons', 'A box without a mine: {+button12} drops one behind the car, while you are '
@@ -71,7 +71,7 @@ P3 = [(0, 5200), (6800, 5200), (6800, 9400), (1800, 9400), (1800, 7200), (4800, 
 R3 = [900, 800, 700, 600, 600]
 part3 = s.road(P3, half=HALF, radii=R3)
 s.spot('at3', part3, 14, 3)
-s.entity('weapon_rocketlauncher', (1100, 5200, 24))
+s.entity('weapon_rocketlauncher', (1100, 5200, 24), count=20)
 s.card('st3', 3, 'Shoot and drive', 'Take the rocket launcher. A barrel stands on the inside of every corner, '
        'where the line runs: shoot it on the way in, then take the line.')
 for k in range(len(R3)):
