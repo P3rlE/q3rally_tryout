@@ -75,4 +75,4 @@ s.write(arena={
              'with manual gears.',
     'task': f'A speed trap at 200 m: {NEED} km/h with NOS. Then a fast loop with bottles on the straights. The '
             'time gives the medal.',
-    'medal': 'time', 'gold': '36', 'silver': '41'})
+    'medal': 'time', 'gold': '36', 'silver': '41', 'nextmap': 'q3r_school_06'})

@@ -25,6 +25,15 @@ Changed:
   starts at the station after that done card. The short race requires all
   its checkpoints in order, and the speed trap requires active NOS.
   Tutorial cards and the continue input work with the race HUD hidden.
+- Driving school, lesson 6 "Terrain and lights" (q3r_school_06), grey:
+  headlights on at the gate (or back to the start), then about 240 m of a
+  dark S-bending tunnel (the map is lit by the sky only); then an asphalt
+  straight over a tabletop crest, gravel, sand and a wet pad with corners,
+  asphalt to the finish; time medals (gold 38 s, silver 44 s, first
+  guesses). Lesson 5 now leads to lesson 6. school_lib.py gains bands of
+  brushes along a road (other ground, a tunnel), ramps, its own ground
+  shaders (scripts/q3r_school.shader: asphalt, gravel, sand, wet) and boards
+  with words.
 - Driving school, lesson 5 "NOS" (q3r_school_05), grey: a standing start,
   two NOS bottles in the first 25 m and a speed trap at 200 m that takes
   165 km/h (about 135 km/h without NOS); then a fast loop of five
