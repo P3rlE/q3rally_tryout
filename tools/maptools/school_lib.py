@@ -192,12 +192,21 @@ class School:
                      ((-n[0], -n[1], 0), (cx - n[0] * across, cy - n[1] * across, z0), mat),
                      ((0, 0, 1), (cx, cy, z1), mat), ((0, 0, -1), (cx, cy, z0), mat)], into)
 
-    def cylinder(self, x, y, r, z0, z1, mat, sides=8, taper=0.0):
+    def cylinder(self, x, y, r, z0, z1, mat, sides=8, taper=0.0, into=None):
         planes = [((0, 0, -1), (x, y, z0), mat), ((0, 0, 1), (x, y, z1), mat)]
         for k in range(sides):
             a = 2 * math.pi * (k + 0.5) / sides
             planes.append(((math.cos(a), math.sin(a), taper), (x + r * math.cos(a), y + r * math.sin(a), z0), mat))
-        self.convex(planes)
+        self.convex(planes, into)
+
+    def barrel(self, x, y, target=None, health=20):
+        """A barrel that bursts when shot (func_breakable, an explosion); fires `target` (a card that counts)."""
+        body = []
+        self.cylinder(x, y, 30, -8, 92, OWN + 'barrel', sides=10, into=body)
+        keys = {'health': str(health), 'spawnflags': '8192'}
+        if target:
+            keys['target'] = target
+        self.entity('func_breakable', None, body[0], **keys)
 
     def hall(self, x0, y0, x1, y1, h=1536):
         """The grey ground: a flat floor, walls, a sky lid."""

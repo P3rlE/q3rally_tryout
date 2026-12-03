@@ -25,6 +25,14 @@ Changed:
   starts at the station after that done card. The short race requires all
   its checkpoints in order, and the speed trap requires active NOS.
   Tutorial cards and the continue input work with the race HUD hidden.
+- Driving school, lesson 7 "Weapons" (q3r_school_07), grey: a machine gun
+  and six barrels at the edges of a straight (all six, or back to the
+  start); mines and three painted boxes to drop one in each (all three, or
+  back); a rocket launcher and five corners with a barrel on the inside
+  where the line runs; time medals (gold 50 s, silver 58 s, first guesses).
+  Lesson 6 now leads to lesson 7. trigger_tutorial gains REAR (spawnflag 8):
+  it fires when the player fires a rear weapon in it (G_Tutorial_RearFire).
+  school_lib.py gains barrels.
 - Driving school, lesson 6 "Terrain and lights" (q3r_school_06), grey:
   headlights on at the gate (or back to the start), then about 240 m of a
   dark S-bending tunnel (the map is lit by the sky only); then an asphalt
