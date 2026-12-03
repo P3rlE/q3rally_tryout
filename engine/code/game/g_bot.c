@@ -207,6 +207,13 @@ const char *G_GetArenaInfoByMap( const char *map ) {
 }
 
 
+/* the arena of the map on the server, loading the arenas when the bots did not */
+const char *G_GetArenaInfoForMap( const char *map ) {
+	if ( !g_numArenas ) G_LoadArenas();
+	return G_GetArenaInfoByMap( map );
+}
+
+
 /*
 =================
 PlayerIntroSound

@@ -2399,6 +2399,18 @@ void ClientCommand( int clientNum ) {
 		Cmd_Headlight_Toggle_f (ent);
 		return;
 	}
+	else if (Q_stricmp (cmd, "tutstart") == 0) {
+		G_Lesson_Start( ent );		/* a lesson: the briefing read, go */
+		return;
+	}
+	else if (Q_stricmp (cmd, "lessonnext") == 0) {
+		G_Lesson_Next( ent );
+		return;
+	}
+	else if (Q_stricmp (cmd, "lessonagain") == 0) {
+		G_Lesson_Again( ent );
+		return;
+	}
 	else if (Q_stricmp (cmd, "tutnext") == 0) {
 		G_Tutorial_Next( ent );		/* the tutorial: on from a station's card */
 		return;

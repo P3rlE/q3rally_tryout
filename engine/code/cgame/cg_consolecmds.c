@@ -687,6 +687,7 @@ static void CG_GearDown_f( void ) {
 
 static consoleCommand_t	commands[] = {
 	{ "gearUp", CG_GearUp_f },
+	{ "school_start", CG_ModernHUD_LessonStart },	/* the driving school briefing's Start (q3_ui) */
 	{ "gearDown", CG_GearDown_f },
 	{ "testgun", CG_TestGun_f },
 	{ "testmodel", CG_TestModel_f },

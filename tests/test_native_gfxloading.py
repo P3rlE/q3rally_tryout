@@ -428,16 +428,16 @@ int main(void) {
             printf(",\"size\":%g}\n", m.titleT.style.size);
         } else if (!strcmp(command, "hudtut")) {
             /* hudtut <view width> <x> <y> <w> <complete>, then:
-             * label|station|stations|title|body|count what|got|need|status|time label|time|hint|hint|ticks|next
+             * label|station|stations|title|body|count what|got|need|status|time label|time|hint|hint|ticks|next|icon
              * (body: ^ for a new line) */
-            static mhTutorialLayout_t tu; static char line[2048]; char *f[15], *r; int n = 0, i, complete;
+            static mhTutorialLayout_t tu; static char line[2048]; char *f[16], *r; int n = 0, i, complete;
             memset(&tu, 0, sizeof(tu));
             scanf("%f %f %f %f %d\n", &tu.viewWidth, &tu.x, &tu.y, &tu.w, &complete);
             fgets(line, sizeof(line), stdin); line[strcspn(line, "\n")] = 0;
-            for (r = line; n < 15; ) { f[n++] = r; r = strchr(r, '|'); if (!r) break; *r++ = 0; }
-            for (; n < 15; n++) f[n] = "";
+            for (r = line; n < 16; ) { f[n++] = r; r = strchr(r, '|'); if (!r) break; *r++ = 0; }
+            for (; n < 16; n++) f[n] = "";
             for (r = f[4]; *r; r++) if (*r == '^') *r = '\n';
-            tu.ticks = atoi(f[13]); tu.next = f[14][0] ? f[14] : NULL;
+            tu.ticks = atoi(f[13]); tu.next = f[14][0] ? f[14] : NULL; tu.icon = atof(f[15]);
             tu.complete = complete; tu.label = f[0]; tu.station = atoi(f[1]); tu.stations = atoi(f[2]);
             tu.title = f[3]; tu.body = f[4]; tu.countWhat = f[5][0] ? f[5] : NULL; tu.got = atoi(f[6]); tu.need = atoi(f[7]);
             tu.status = f[8][0] ? f[8] : NULL; tu.timeLabel = f[9]; tu.time = f[10]; tu.hint1 = f[11]; tu.hint2 = f[12];
@@ -447,6 +447,7 @@ int main(void) {
             printf("{"); B("box", tu.box); B("label", tu.labelT.box); B("title", tu.titleT.box); B("body", tu.bodyBox);
             B("countWhat", tu.countWhatT.box); B("count", tu.countT.box); B("status", tu.statusT.box); B("sep", tu.sep);
             B("timeLabel", tu.timeLabelT.box); B("time", tu.timeT.box); B("hint1", tu.hint1T.box); B("hint2", tu.hint2T.box);
+            B("icon", tu.iconBox);
             printf("\"steps\":[");
             for (i = 0; i < tu.stations && i < MH_TUT_STEPS; i++) printf("%s[%g,%g,%g,%g]", i ? "," : "", tu.step[i].x, tu.step[i].y, tu.step[i].w, tu.step[i].h);
             printf("],\"segs\":[");

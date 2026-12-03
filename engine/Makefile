@@ -3012,6 +3012,7 @@ Q3UIOBJ_ = \
   $(B)/$(BASEGAME)/ui/ui_rally_library.o \
   $(B)/$(BASEGAME)/ui/ui_rally_demoslayout.o \
   $(B)/$(BASEGAME)/ui/ui_rally_maploadlayout.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_school.o \
   $(B)/$(BASEGAME)/ui/ui_rally_offline.o \
   $(B)/$(BASEGAME)/ui/ui_rally_offlinelayout.o \
   $(B)/$(BASEGAME)/ui/ui_rally_offlinerules.o \

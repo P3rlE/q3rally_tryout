@@ -26,6 +26,7 @@ void Rally_PlayerAnnouncerSound(gentity_t *gate, gentity_t *car, int sound) {}
 static void G_RallyCompleteCleanSegment(gentity_t *car) {}
 static void G_RallyRecordSplitTime(gentity_t *car, int time) {}
 static void G_RallyWarnMissedCheckpoint(gentity_t *gate, gentity_t *car) {}
+static void G_Lesson_Measure(gentity_t *trigger, gentity_t *car, float kmh) {}
 void G_UseTargets(gentity_t *ent, gentity_t *car) { ++successes; }
 void G_UseTargets2(gentity_t *ent, gentity_t *car) {
     if (ent->touch == Touch_Checkpoint) {
@@ -112,6 +113,8 @@ static struct {
     int state, shownAt;
 } mhTut;
 static int buttons, requests;
+static struct { qboolean valid; } mhLesson;     /* the driving school: not a lesson here */
+static void MH_LessonFrame(void) {}
 
 int trap_Key_GetCatcher(void) { return 0; }
 int trap_GetCurrentCmdNumber(void) { return 0; }

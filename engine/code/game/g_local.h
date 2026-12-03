@@ -515,6 +515,8 @@ typedef struct {
 	int			tutorialPauseStart;		// a station's card is up: the car stands still
 	int			tutorialDone;			// that card's target_tutorial (entity number), 0: none
 	int			tutorialSpot;			// the next station's start for ClientSpawn, 0: none
+	float		lessonScore;			// a driving school lesson: the measured value (speed, stop)
+	qboolean	lessonScored;
 } clientPersistant_t;
 
 
@@ -797,6 +799,10 @@ typedef struct {
         qboolean                sprintTrack;          // map has a separate rally_start (A2B layout), any gametype
         qboolean                tutorial;             // worldspawn "tutorial": the tutorial map (g_rally_tutorial.c)
         int                     tutorialStations;
+        int                     lesson;               // a driving school lesson (its arena's "lesson"), 0: none
+        int                     lessonKind;           // LESSON_TIME .. LESSON_PLACE: what the medals measure
+        float                   lessonGold, lessonSilver;
+        char                    lessonNext[MAX_QPATH];  // the next lesson's map, "": the last one
         gentity_t               *finishEnt;     // rally_startfinish or rally_finish entity, cached in Think_StartFinish
 
         qtime_t         ladderStartTime;
@@ -894,6 +900,10 @@ void	G_Tutorial_ReadMap( void );
 qboolean G_Tutorial_Finish( gentity_t *finish, gentity_t *player );
 void	G_Tutorial_ClientBegin( gentity_t *player );
 void	G_Tutorial_Next( gentity_t *player );
+const char *G_GetArenaInfoForMap( const char *map );
+void	G_Lesson_Start( gentity_t *player );
+void	G_Lesson_Next( gentity_t *player );
+void	G_Lesson_Again( gentity_t *player );
 void	G_Tutorial_Goto( gentity_t *player, const char *name );
 void	G_Tutorial_StartLine( gentity_t *player );
 qboolean G_Tutorial_SpawnSpot( gentity_t *player, vec3_t origin, vec3_t angles );

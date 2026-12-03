@@ -2726,12 +2726,23 @@ void MH_TutorialLayout( mhTutorialLayout_t *t ) {
 	}
 	y += t->labelT.box.h + ( t->complete ? 14.0f : 10.0f );
 
-	/* the title */
+	/* the title; a lesson's result: the medal before it (flex, centred, gap 22) */
 	MH_Set( &t->titleT, &big, t->title );
-	MH_Fit( &t->titleT, w );
-	t->titleT.box.w = MH_Width( &t->titleT );
-	MH_Place( &t->titleT, x, y );
-	y += t->titleT.box.h + ( t->complete ? 14.0f : 10.0f );
+	if ( t->icon > 0.0f ) {
+		MH_Fit( &t->titleT, w - t->icon - 22.0f );
+		t->titleT.box.w = MH_Width( &t->titleT );
+		t->iconBox.x = x;
+		t->iconBox.y = y;
+		t->iconBox.w = t->iconBox.h = t->icon;
+		MH_Place( &t->titleT, x + t->icon + 22.0f, y + ( t->icon - t->titleT.box.h ) * 0.5f );
+		y += t->icon + 14.0f;
+	} else {
+		memset( &t->iconBox, 0, sizeof( t->iconBox ) );
+		MH_Fit( &t->titleT, w );
+		t->titleT.box.w = MH_Width( &t->titleT );
+		MH_Place( &t->titleT, x, y );
+		y += t->titleT.box.h + ( t->complete ? 14.0f : 10.0f );
+	}
 
 	/* the text */
 	y += MH_TutorialText( t, x, y, w );

@@ -1,0 +1,14 @@
+{
+	map "q3r_schooltest_01"
+	longname "Driving"
+	author "Q3Rally Team"
+	type "school"
+	lesson "1"
+	place "Grey test hall"
+	learn "Steering at speed: look where you want to go and steer early."
+	task "Through the three gates of cones, then to the finish. The time gives the medal."
+	medal "time"
+	gold "12"
+	silver "16"
+	nextmap "q3r_schooltest_02"
+}

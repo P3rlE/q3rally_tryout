@@ -1324,6 +1324,11 @@ qboolean UI_ConsoleCommand( int realTime ) {
 		return qtrue;
 	}
 
+	if ( Q_stricmp (cmd, "ui_schoolbrief") == 0 ) {
+		UI_SchoolBriefMenu();		/* a driving school lesson is in (cgame) */
+		return qtrue;
+	}
+
 	if ( Q_stricmp (cmd, "ui_cache") == 0 ) {
 		UI_Cache_f();
 		return qtrue;

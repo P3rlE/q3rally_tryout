@@ -112,6 +112,13 @@ void UI_DrawConnectScreen( qboolean overlay ) {
 	default:             Q_strncpyz( detail, "Starting race", sizeof( detail ) ); break;
 	}
 
+	/* a driving school lesson: its own screen, the briefing */
+	if ( UI_SchoolArena( map ) ) {
+		UI_DrawSchoolScreen( map, UI_SchoolArena( map ), qfalse, detail,
+		                     download[0] && total > 0 ? WS_Clamp( 0.0f, (float)count / total, 1.0f ) : -1.0f );
+		return;
+	}
+
 	/* state(): what the page shows of it */
 	UI_ConnectClean( title[0] ? title : map[0] ? map : "Preparing your race", l.name, sizeof( l.name ) );
 	if ( !Q_stricmp( cstate.servername, "localhost" ) ) Q_strncpyz( l.server, "Local race", sizeof( l.server ) );

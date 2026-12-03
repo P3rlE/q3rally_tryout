@@ -1172,6 +1172,13 @@ typedef enum {
 
 const char *UI_GetArenaInfoByNumber( int num );
 const char *UI_GetArenaInfoByMap( const char *map );
+
+//
+// ui_rally_school.c
+//
+const char *UI_SchoolArena( const char *map );
+void UI_DrawSchoolScreen( const char *map, const char *info, qboolean ready, const char *detail, float progress );
+void UI_SchoolBriefMenu( void );
 const char *UI_GetSpecialArenaInfo( const char *tag );
 int UI_GetNumArenas( void );
 int UI_GetNumSPArenas( void );
