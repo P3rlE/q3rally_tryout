@@ -77,4 +77,4 @@ s.write(arena={
              'power out as soon as it points the right way.',
     'task': 'Out to the end and back: a U-turn around the middle wall, then five hairpins. The time gives the '
             'medal.',
-    'medal': 'time', 'gold': '45', 'silver': '52'})
+    'medal': 'time', 'gold': '45', 'silver': '52', 'nextmap': 'q3r_school_05'})
