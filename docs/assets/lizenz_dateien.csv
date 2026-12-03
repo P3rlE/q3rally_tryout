@@ -574,6 +574,10 @@ maps/q3r_school_05.bsp,5620548,Karte q3r_school_05,Karten,eigen (generiert),tool
 maps/q3r_school_05.map,380919,Karte q3r_school_05,Karten,eigen (generiert),tools/maptools,
 maps/q3r_school_05.prt,122267,Karte q3r_school_05,Karten,eigen (generiert),tools/maptools,
 maps/q3r_school_05.srf,182241,Karte q3r_school_05,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_06.bsp,6069280,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_06.map,621594,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_06.prt,121037,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_06.srf,152892,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,
 maps/q3r_schooltest_01.bsp,342632,Karte q3r_schooltest_01,Karten,eigen (generiert),tools/maptools,
 maps/q3r_schooltest_01.map,11971,Karte q3r_schooltest_01,Karten,eigen (generiert),tools/maptools,
 maps/q3r_schooltest_01.prt,13271,Karte q3r_schooltest_01,Karten,eigen (generiert),tools/maptools,
@@ -3382,11 +3386,13 @@ scripts/q3r_riviera.arena,192,Karte q3r_riviera,Karten,eigen (generiert),tools/m
 scripts/q3r_riviera.shader,24925,Karte q3r_riviera,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_rooftop.arena,499,Karte q3r_rooftop,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_rooftop.shader,7244,Karte q3r_rooftop,Karten,eigen (generiert),tools/maptools,F
+scripts/q3r_school.shader,1057,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_school_01.arena,378,Karte q3r_school_01,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_school_02.arena,455,Karte q3r_school_02,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_school_03.arena,445,Karte q3r_school_03,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_school_04.arena,471,Karte q3r_school_04,Karten,eigen (generiert),tools/maptools,
-scripts/q3r_school_05.arena,432,Karte q3r_school_05,Karten,eigen (generiert),tools/maptools,
+scripts/q3r_school_05.arena,457,Karte q3r_school_05,Karten,eigen (generiert),tools/maptools,
+scripts/q3r_school_06.arena,452,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_schooltest_01.arena,349,Karte q3r_schooltest_01,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_schooltest_02.arena,340,Karte q3r_schooltest_02,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_sk1.arena,605,Karte q3r_sk1,Karten,unbekannt,,F
@@ -3400,7 +3406,7 @@ scripts/q3r_tutorial.shader,826,Karte q3r_tutorial,Karten,eigen (generiert),tool
 scripts/q3r_valley.arena,627,Karte q3r_valley,Karten,unbekannt,,F
 scripts/q3r_weapons.shader,6093,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/carbuild/weapons,F
 scripts/q3r_webstyle.shader,899,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/ui_webstyle,
-scripts/shaderlist.txt,549,"Skripte, Shader, Konfiguration",Text/Code,eigen (alter Name),,E
+scripts/shaderlist.txt,560,"Skripte, Shader, Konfiguration",Text/Code,eigen (alter Name),,E
 scripts/skies.shader,8156,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/sprites.shader,1869,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/startlight.shader,1246,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
@@ -4266,6 +4272,15 @@ textures/q3r_school/board_100.jpg,7164,Karte q3r_school_02,Karten,eigen (generie
 textures/q3r_school/board_165.jpg,7374,Karte q3r_school_05,Karten,eigen (generiert),tools/maptools,F
 textures/q3r_school/board_25.jpg,6715,Karte q3r_school_02,Karten,eigen (generiert),tools/maptools,F
 textures/q3r_school/board_50.jpg,6580,Karte q3r_school_02,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_school/board_crest.jpg,9426,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_school/board_gravel.jpg,8676,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_school/board_lights.jpg,8728,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_school/board_sand.jpg,9222,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_school/board_wet.jpg,7288,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_school/s_asphalt.jpg,10552,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_school/s_gravel.jpg,20322,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_school/s_sand.jpg,9906,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_school/s_wet.jpg,9676,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,F
 textures/q3r_signage/Bilbo_mini.jpg,45501,Texturen q3r_* (Projekt-Sets),Texturen,unbekannt,,F
 textures/q3r_signage/Bilbo_Viper.jpg,48666,Texturen q3r_* (Projekt-Sets),Texturen,unbekannt,,F
 textures/q3r_signage/cautsign01.tga,24620,Texturen q3r_* (Projekt-Sets),Texturen,unbekannt,,F
