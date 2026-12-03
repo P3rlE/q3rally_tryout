@@ -24,6 +24,10 @@ WANTED = {'note': 'hud_note', 'prev': 'hud_prev', 'play': 'hud_play', 'next': 'h
 # not design icons: shapes the game tints (the drag tree's lamps)
 SHAPES = {'hud_dot': '<circle cx="12" cy="12" r="11.5" fill="#ffffff" stroke="none"/>',
           # the tutorial's tick (gen.py tut_learned: 14 square, stroke 2), scaled to 24
+          # the driving school's medal (gen.py medal): the disc (tinted per medal) and the ribbon (accent)
+          'hud_medal': '<circle cx="12" cy="15" r="7" fill="#ffffff" stroke="none"/><circle cx="12" cy="15" r="4.6" '
+                       'fill="none" stroke="#b8b8b8" stroke-width="1.2"/>',
+          'hud_medal_ribbon': '<path d="M7 2h4l2 6h-4zM17 2h-4l-2 6h4z" fill="#ffffff" stroke="none"/>',
           'hud_tick': '<path d="M3.43 12.86l5.49 5.49L20.57 6" stroke-width="3.43" stroke-linecap="butt" '
                       'stroke-linejoin="miter"/>'}
 SIZE = 64

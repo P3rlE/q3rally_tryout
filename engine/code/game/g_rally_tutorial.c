@@ -20,6 +20,17 @@ the start of the next station ("tutnext"). The finish does not end the
 match: it shows the end card with the time (without the time on the cards),
 and the player goes back to the menu or drives on. No bots, no ladder, no
 time limit.
+
+The driving school: eight lessons, a map each (q3r_school_01 ..). A lesson's
+arena (scripts/<map>.arena) makes it one: "lesson" its number, "longname" its
+title, "place", "learn", "task" the briefing, "medal" what the medals measure
+(time: seconds, the lower the better; speed: km/h at the trigger_tutorial
+speed traps, the higher; stop: metres from the middle of the STOP box, the
+lower; place: the finish position), "gold" and "silver" the marks (bronze:
+finished), "nextmap" the next lesson. The loading screen briefs the lesson
+(q3_ui); once in, the car stands still until the player starts ("tutstart",
+the briefing menu). The finish gives the medal ("lessonend"); fire goes on
+to the next lesson ("lessonnext"), Enter drives it again ("lessonagain").
 */
 
 #include "g_local.h"
@@ -79,10 +90,38 @@ From SP_worldspawn: "tutorial" "1" makes this the tutorial, "tutorialStations"
 says how many stations its cards count (default 8).
 ================
 */
+#define LESSON_TIME		0
+#define LESSON_SPEED	1
+#define LESSON_STOP		2
+#define LESSON_PLACE	3
+
+static const char *G_Lesson_Info( void ) {
+	char map[MAX_QPATH];
+	trap_Cvar_VariableStringBuffer( "mapname", map, sizeof( map ) );
+	return G_GetArenaInfoForMap( map );
+}
+
+static void G_Lesson_Read( void ) {
+	const char *info = G_Lesson_Info(), *kind;
+	level.lesson = info ? atoi( Info_ValueForKey( info, "lesson" ) ) : 0;
+	if ( level.lesson <= 0 ) {
+		level.lesson = 0;
+		return;
+	}
+	kind = Info_ValueForKey( info, "medal" );
+	level.lessonKind = !Q_stricmp( kind, "speed" ) ? LESSON_SPEED : !Q_stricmp( kind, "stop" ) ? LESSON_STOP :
+	                   !Q_stricmp( kind, "place" ) ? LESSON_PLACE : LESSON_TIME;
+	level.lessonGold = atof( Info_ValueForKey( info, "gold" ) );
+	level.lessonSilver = atof( Info_ValueForKey( info, "silver" ) );
+	Q_strncpyz( level.lessonNext, Info_ValueForKey( info, "nextmap" ), sizeof( level.lessonNext ) );
+}
+
 void G_Tutorial_ReadMap( void ) {
 	char *s;
 	G_SpawnString( "tutorial", "0", &s );
 	level.tutorial = atoi( s ) ? qtrue : qfalse;
+	G_Lesson_Read();
+	if ( level.lesson ) level.tutorial = qtrue;
 	G_SpawnInt( "tutorialStations", "8", &level.tutorialStations );
 	if ( level.tutorialStations < 1 ) level.tutorialStations = 1;
 	trap_Cvar_Set( "g_tutorial", level.tutorial ? "1" : "0" );
@@ -189,10 +228,97 @@ void G_Tutorial_Goto( gentity_t *player, const char *name ) {
 	G_UseTargets( card, player );
 }
 
-/* a player comes in: the client learns it is the tutorial (no card yet) */
+/* a player comes in: the client learns it is the tutorial (no card yet); in a
+ * lesson, what it is about, and the car stands still on the briefing */
 void G_Tutorial_ClientBegin( gentity_t *player ) {
+	const char *info, *next;
 	if ( !level.tutorial || ( player->r.svFlags & SVF_BOT ) ) return;
 	G_Tutorial_Send( player, TUT_HIDE, 1, 0, 0, "", "", "", "" );
+	if ( !level.lesson ) return;
+	info = G_Lesson_Info();
+	next = level.lessonNext[0] ? G_GetArenaInfoForMap( level.lessonNext ) : NULL;
+	player->client->pers.tutorialPauseStart = level.time;
+	player->client->pers.tutorialDone = 0;
+	trap_SendServerCommand( player - g_entities, va( "lesson %i %i %g %g \"%s\" \"%s\" \"%s\"",
+		level.lesson, level.lessonKind, level.lessonGold, level.lessonSilver,
+		G_Tutorial_Quote( info ? Info_ValueForKey( info, "longname" ) : "" ),
+		G_Tutorial_Quote( next ? Info_ValueForKey( next, "longname" ) : "" ), level.lessonNext ) );
+}
+
+/*
+================
+G_Lesson_Start
+
+"tutstart": the briefing read. The car may go, the clock runs from now.
+================
+*/
+void G_Lesson_Start( gentity_t *player ) {
+	clientPersistant_t *pers;
+	if ( !level.lesson || !player->client ) return;
+	pers = &player->client->pers;
+	if ( !pers->tutorialPauseStart || pers->tutorialDone || pers->tutorialStart ) return;
+	pers->tutorialPauseStart = 0;
+	pers->tutorialStart = level.time;
+	pers->tutorialPausedMs = 0;
+	G_Tutorial_Clock( player );
+}
+
+/* "lessonnext": on to the next lesson (the last one: the client leaves) */
+void G_Lesson_Next( gentity_t *player ) {
+	if ( !level.lesson || !player->client || !player->client->tutorialComplete || !level.lessonNext[0] ) return;
+	trap_SendConsoleCommand( EXEC_APPEND, va( "map %s\n", level.lessonNext ) );
+}
+
+/* "lessonagain": the lesson from the start, briefing and all */
+void G_Lesson_Again( gentity_t *player ) {
+	if ( !level.lesson || !player->client ) return;
+	trap_SendConsoleCommand( EXEC_APPEND, "map_restart 0\n" );
+}
+
+/* a trigger_tutorial's test passed: what a speed or stop lesson measures */
+static void G_Lesson_Measure( gentity_t *trigger, gentity_t *player, float kmh ) {
+	clientPersistant_t *pers = &player->client->pers;
+	float value;
+	if ( !level.lesson ) return;
+	if ( level.lessonKind == LESSON_SPEED && trigger->tutorialMin > 0.0f ) {
+		value = kmh;
+		if ( !pers->lessonScored || value > pers->lessonScore ) pers->lessonScore = value;
+		pers->lessonScored = qtrue;
+	} else if ( level.lessonKind == LESSON_STOP && ( trigger->spawnflags & TUT_SF_STOP ) ) {
+		vec3_t mid, d;
+		VectorAdd( trigger->r.absmin, trigger->r.absmax, mid );
+		VectorScale( mid, 0.5f, mid );
+		VectorSubtract( player->client->ps.origin, mid, d );
+		d[2] = 0.0f;
+		value = VectorLength( d ) / CP_M_2_QU;
+		if ( !pers->lessonScored || value < pers->lessonScore ) pers->lessonScore = value;
+		pers->lessonScored = qtrue;
+	}
+}
+
+/* the lesson's finish: the medal (3 gold, 2 silver, 1 bronze) for the measured value */
+static void G_Lesson_Finish( gentity_t *player, int ms ) {
+	clientPersistant_t *pers = &player->client->pers;
+	float value;
+	qboolean higher = level.lessonKind == LESSON_SPEED;
+	int medal = 1;
+	switch ( level.lessonKind ) {
+	case LESSON_SPEED:
+	case LESSON_STOP:
+		value = pers->lessonScored ? pers->lessonScore : ( higher ? 0.0f : 9999.0f );
+		break;
+	case LESSON_PLACE:
+		value = player->client->ps.stats[STAT_POSITION];
+		break;
+	default:
+		value = ms / 1000.0f;
+		break;
+	}
+	if ( higher ? value >= level.lessonGold : value <= level.lessonGold ) medal = 3;
+	else if ( higher ? value >= level.lessonSilver : value <= level.lessonSilver ) medal = 2;
+	pers->tutorialPauseStart = level.time;
+	pers->tutorialDone = 0;
+	trap_SendServerCommand( player - g_entities, va( "lessonend %i %g %i", medal, value, ms ) );
 }
 
 /*
@@ -210,6 +336,11 @@ qboolean G_Tutorial_Finish( gentity_t *finish, gentity_t *player ) {
 	player->client->tutorialComplete = qtrue;
 	/* from the start line, without the time the station's cards were up */
 	ms = player->client->pers.tutorialStart ? level.time - player->client->pers.tutorialStart - player->client->pers.tutorialPausedMs : 0;
+	if ( level.lesson ) {
+		G_Lesson_Finish( player, ms );
+		G_UseTargets( finish, player );
+		return qtrue;
+	}
 	G_Tutorial_Send( player, TUT_COMPLETE, level.tutorialStations, ms, 0, "Tutorial complete",
 		finish->tutorialText ? finish->tutorialText :
 		"You know the basics: driving, nitro, weapons, checkpoints. Pick a mode and a track in the main menu, "
@@ -337,6 +468,7 @@ static void Touch_TriggerTutorial( gentity_t *self, gentity_t *other, trace_t *t
 	}
 	/* done: once */
 	self->touch = NULL;
+	G_Lesson_Measure( self, other, kmh );
 	G_UseTargets( self, other );
 }
 
@@ -355,6 +487,7 @@ static void Think_TriggerTutorialStop( gentity_t *self ) {
 	if ( G_Tutorial_Kmh( car ) > self->tutorialMax ) self->tutorialSince = level.time;
 	if ( level.time - self->tutorialSince >= self->wait * 1000.0f ) {
 		self->touch = NULL;
+		G_Lesson_Measure( self, car, 0.0f );
 		G_UseTargets( self, car );
 		return;
 	}

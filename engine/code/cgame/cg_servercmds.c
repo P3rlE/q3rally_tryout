@@ -2058,6 +2058,16 @@ static void CG_ServerCommand( void ) {
                 return;
         }
 
+        if ( !strcmp( cmd, "lesson" ) ) {
+                CG_ModernHUD_LessonCommand();
+                return;
+        }
+
+        if ( !strcmp( cmd, "lessonend" ) ) {
+                CG_ModernHUD_LessonEnd();
+                return;
+        }
+
         if ( !strcmp( cmd, "elim_status" ) ) {
                 CG_ParseEliminationStatus();
                 return;

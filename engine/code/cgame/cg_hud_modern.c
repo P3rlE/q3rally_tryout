@@ -107,6 +107,7 @@ static struct {
 	char			speed[16], gear[8], nos[8], fuel[8];
 	float			rpmFrac, nosFrac, fuelFrac;
 	qhandle_t		note, prev, play, next, chevron, message, gun, mine, smoke, flag, hill, dot, trophy, tick;
+	qhandle_t		medal, medalRibbon;
 	char			slotValue[MH_SLOTS_MAX][8];
 	const float		*slotColor[MH_SLOTS_MAX];
 	char			killA[MH_KILLS_MAX][32], killB[MH_KILLS_MAX][32];
@@ -1857,6 +1858,8 @@ static void MH_Register( void ) {
 	mh.dot = trap_R_RegisterShaderNoMip( "menu/art/hud_dot" );
 	mh.trophy = trap_R_RegisterShaderNoMip( "menu/art/hud_trophy" );
 	mh.tick = trap_R_RegisterShaderNoMip( "menu/art/hud_tick" );
+	mh.medal = trap_R_RegisterShaderNoMip( "menu/art/hud_medal" );
+	mh.medalRibbon = trap_R_RegisterShaderNoMip( "menu/art/hud_medal_ribbon" );
 }
 
 static qboolean MH_Views( void ) {
@@ -6680,6 +6683,27 @@ void CG_ModernHUD_DrawOptions( mhOptionsLayout_t *o, const int *value, int hover
 #define MH_TUT_RETRY	2
 #define MH_TUT_COMPLETE	3
 #define MH_TUT_HIDE		4
+#define MH_TUT_LESSON	5		/* a driving school lesson's result (cgame only) */
+
+/* the driving school (g_rally_tutorial.c): the lesson, its medal marks, the result */
+#define LESSON_TIME		0
+#define LESSON_SPEED	1
+#define LESSON_STOP		2
+#define LESSON_PLACE	3
+static const vec4_t mhMedal[4] = {
+	{ 0.23f, 0.23f, 0.23f, 1.0f },
+	{ 201 / 255.0f, 138 / 255.0f, 82 / 255.0f, 1.0f },	/* #c98a52 bronze */
+	{ 201 / 255.0f, 206 / 255.0f, 214 / 255.0f, 1.0f },	/* #c9ced6 silver */
+	{ 242 / 255.0f, 193 / 255.0f, 78 / 255.0f, 1.0f },	/* #f2c14e gold */
+};
+static struct {
+	qboolean	valid, ended;
+	int			n, kind, medal, ms, shownAt;
+	float		gold, silver, value;
+	qboolean	newBest, fireUp, leaving, started;
+	char		title[64], nextTitle[64], nextMap[64];
+	char		marks[3][24], body[256], label[64];
+} mhLesson;
 
 static struct {
 	qboolean			valid;
@@ -6694,10 +6718,134 @@ static struct {
 
 void CG_ModernHUD_TutorialReset( void ) {
 	memset( &mhTut, 0, sizeof( mhTut ) );
+	memset( &mhLesson, 0, sizeof( mhLesson ) );
+}
+
+/* a lesson's value as text: "0:41.72", "112 km/h", "0.8 m", "P2" */
+static void MH_LessonValue( float v, char *out, int size ) {
+	int ms;
+	switch ( mhLesson.kind ) {
+	case LESSON_SPEED:
+		if ( cg_metricUnits.integer ) Com_sprintf( out, size, "%d km/h", (int)( v + 0.5f ) );
+		else Com_sprintf( out, size, "%d mph", (int)( v * 0.621371f + 0.5f ) );
+		break;
+	case LESSON_STOP:
+		if ( cg_metricUnits.integer ) Com_sprintf( out, size, "%.1f m", v );
+		else Com_sprintf( out, size, "%.1f ft", v * 3.28084f );
+		break;
+	case LESSON_PLACE:
+		Com_sprintf( out, size, "P%d", (int)( v + 0.5f ) );
+		break;
+	default:
+		ms = (int)( v * 1000.0f + 0.5f );
+		Com_sprintf( out, size, "%d:%02d.%02d", ms / 60000, ( ms / 1000 ) % 60, ( ms / 10 ) % 100 );
+		break;
+	}
+}
+
+/* "lesson <n> <kind> <gold> <silver> <title> <next title> <next map>": a lesson begins,
+ * the car stands still under the briefing (q3_ui: ui_schoolbrief) until "tutstart" */
+void CG_ModernHUD_LessonCommand( void ) {
+	cgs.tutorial = qtrue;
+	memset( &mhLesson, 0, sizeof( mhLesson ) );
+	mhLesson.valid = qtrue;
+	mhLesson.n = atoi( CG_Argv( 1 ) );
+	mhLesson.kind = atoi( CG_Argv( 2 ) );
+	mhLesson.gold = atof( CG_Argv( 3 ) );
+	mhLesson.silver = atof( CG_Argv( 4 ) );
+	Q_strncpyz( mhLesson.title, CG_Argv( 5 ), sizeof( mhLesson.title ) );
+	Q_strncpyz( mhLesson.nextTitle, CG_Argv( 6 ), sizeof( mhLesson.nextTitle ) );
+	Q_strncpyz( mhLesson.nextMap, CG_Argv( 7 ), sizeof( mhLesson.nextMap ) );
+	MH_LessonValue( mhLesson.gold, mhLesson.marks[0], sizeof( mhLesson.marks[0] ) );
+	MH_LessonValue( mhLesson.silver, mhLesson.marks[1], sizeof( mhLesson.marks[1] ) );
+	if ( mhLesson.kind == LESSON_TIME ) {
+		/* the marks to a tenth, like the briefing's */
+		int i;
+		for ( i = 0; i < 2; i++ ) {
+			int ms = (int)( ( i ? mhLesson.silver : mhLesson.gold ) * 1000.0f + 0.5f );
+			Com_sprintf( mhLesson.marks[i], sizeof( mhLesson.marks[i] ), "%d:%02d.%d", ms / 60000, ( ms / 1000 ) % 60, ( ms / 100 ) % 10 );
+		}
+	}
+	Q_strncpyz( mhLesson.marks[2], "finish", sizeof( mhLesson.marks[2] ) );
+	if ( !cg.demoPlayback ) trap_SendConsoleCommand( "ui_schoolbrief\n" );
+}
+
+/* the best of a lesson, kept: "school_best<n>" "<medal> <value>" */
+static void MH_LessonBest( int *medal, float *value ) {
+	char name[32], buf[64];
+	Com_sprintf( name, sizeof( name ), "school_best%d", mhLesson.n );
+	trap_Cvar_VariableStringBuffer( name, buf, sizeof( buf ) );
+	*medal = 0;
+	*value = 0.0f;
+	if ( buf[0] ) sscanf( buf, "%d %f", medal, value );
+}
+
+/* "lessonend <medal> <value> <ms>": the finish; the result card, the best kept */
+void CG_ModernHUD_LessonEnd( void ) {
+	int bestMedal, medal = atoi( CG_Argv( 1 ) );
+	float bestValue, value = atof( CG_Argv( 2 ) );
+	qboolean higher = mhLesson.kind == LESSON_SPEED;
+	char name[32];
+	if ( !mhLesson.valid ) return;
+	mhLesson.ended = qtrue;
+	mhLesson.medal = medal < 1 ? 1 : medal > 3 ? 3 : medal;
+	mhLesson.value = value;
+	mhLesson.ms = atoi( CG_Argv( 3 ) );
+	mhLesson.shownAt = cg.time;
+	mhLesson.fireUp = qfalse;
+	mhLesson.leaving = qfalse;
+	MH_LessonBest( &bestMedal, &bestValue );
+	mhLesson.newBest = bestMedal <= 0 || mhLesson.medal > bestMedal ||
+	                   ( mhLesson.medal == bestMedal && ( higher ? value > bestValue : value < bestValue ) );
+	if ( mhLesson.newBest && !cg.demoPlayback ) {
+		Com_sprintf( name, sizeof( name ), "school_best%d", mhLesson.n );
+		trap_Cvar_Register( NULL, name, "", CVAR_ARCHIVE );
+		trap_Cvar_Set( name, va( "%d %g", mhLesson.medal, value ) );
+	}
+	mhTut.valid = qtrue;
+	mhTut.state = MH_TUT_LESSON;
+	mhTut.shownAt = cg.time;
+	mhTut.dismissed = qfalse;
+	mhTut.leaving = qfalse;
+}
+
+/* "school_start" (the briefing's Start, q3_ui): the lesson begins */
+void CG_ModernHUD_LessonStart( void ) {
+	if ( !mhLesson.valid || mhLesson.started ) return;
+	mhLesson.started = qtrue;
+	trap_SendClientCommand( "tutstart" );
+}
+
+/* the result's keys: fire, the next lesson (the last one: the menu); Enter, again */
+static void MH_LessonFrame( void ) {
+	usercmd_t cmd;
+	qboolean fire;
+	/* the briefing should be up; without it, fire starts */
+	if ( !mhLesson.started && !cg.demoPlayback && !trap_Key_GetCatcher() &&
+	     trap_GetUserCmd( trap_GetCurrentCmdNumber(), &cmd ) ) {
+		if ( !( cmd.buttons & BUTTON_ATTACK ) ) mhLesson.fireUp = qtrue;
+		else if ( mhLesson.fireUp ) CG_ModernHUD_LessonStart();
+		return;
+	}
+	if ( !mhLesson.ended || mhLesson.leaving || cg.demoPlayback || trap_Key_GetCatcher() ) return;
+	if ( !trap_GetUserCmd( trap_GetCurrentCmdNumber(), &cmd ) ) return;
+	fire = ( cmd.buttons & BUTTON_ATTACK ) != 0;
+	if ( !fire && !trap_Key_IsDown( K_ENTER ) ) mhLesson.fireUp = qtrue;
+	if ( !mhLesson.fireUp || cg.time - mhLesson.shownAt < 800 ) return;
+	if ( fire ) {
+		mhLesson.leaving = qtrue;
+		if ( mhLesson.nextMap[0] ) trap_SendClientCommand( "lessonnext" );
+		else trap_SendConsoleCommand( "disconnect\n" );
+	} else if ( trap_Key_IsDown( K_ENTER ) ) {
+		mhLesson.leaving = qtrue;
+		trap_SendClientCommand( "lessonagain" );
+	}
 }
 
 void CG_ModernHUD_TutorialFrame( void ) {
 	usercmd_t cmd;
+
+	if ( cgs.tutorial && mhLesson.valid ) MH_LessonFrame();
 
 	if ( !cgs.tutorial || !mhTut.valid || mhTut.state != MH_TUT_DONE || mhTut.leaving ||
 	     cg.demoPlayback || trap_Key_GetCatcher() ) return;
@@ -6774,13 +6922,19 @@ static void MH_TutorialPrepare( mhRaceLayout_t *l, centity_t *cent ) {
 	int of = mhTut.valid && mhTut.of > 0 ? mhTut.of : 8;
 	int ms;
 
-	Com_sprintf( mh.title, sizeof( mh.title ), "Tutorial \xb7 %s", mh.rowName[0] );
+	if ( mhLesson.valid ) {
+		Com_sprintf( mh.title, sizeof( mh.title ), "Driving school \xb7 %s", mhLesson.title );
+	} else {
+		Com_sprintf( mh.title, sizeof( mh.title ), "Tutorial \xb7 %s", mh.rowName[0] );
+	}
 	Com_sprintf( mh.pos, sizeof( mh.pos ), "%d", station );
 	Com_sprintf( mh.of, sizeof( mh.of ), "/ %d", of );
 	l->pos = mh.pos;
 	l->of = mh.of;
 	l->posLabel = NULL;
 	if ( mhTut.valid && mhTut.state == MH_TUT_COMPLETE ) ms = mhTut.got;
+	else if ( mhLesson.ended ) ms = mhLesson.ms;
+	else if ( mhLesson.valid && cg.snap->ps.pm_type == PM_FREEZE && !( mhTut.valid && mhTut.state == MH_TUT_DONE ) ) ms = 0;
 	else ms = cent->startRaceTime && cg.time > cent->startLapTime ? cg.time - cent->startLapTime : 0;	/* as the sprint's TIME */
 	/* a station's card is up: the clock stands (the server leaves that time out) */
 	if ( mhTut.valid && mhTut.state == MH_TUT_DONE && !mhTut.dismissed && cent->startRaceTime && mhTut.shownAt > cent->startLapTime )
@@ -6791,7 +6945,26 @@ static void MH_TutorialPrepare( mhRaceLayout_t *l, centity_t *cent ) {
 	mh.progressDone = mhTut.valid && ( mhTut.state == MH_TUT_DONE || mhTut.state == MH_TUT_COMPLETE ) ? station : station - 1;
 	if ( mh.progressDone > of - 1 && mhTut.state != MH_TUT_COMPLETE ) mh.progressDone = of - 1;
 	mh.progressFrac = WS_Clamp( 0.0f, mh.progressDone / (float)of, 1.0f );
-	Com_sprintf( mh.progressLeft, sizeof( mh.progressLeft ), "Station %d / %d", station, of );
+	if ( mhLesson.valid ) {
+		static const char *medals[3] = { "GOLD", "SILVER", "BRONZE" };
+		int i;
+		/* the lesson: its number over all eight, the parts as the bar, the medal marks */
+		Com_sprintf( mh.pos, sizeof( mh.pos ), "%d", mhLesson.n );
+		Q_strncpyz( mh.of, "/ 8", sizeof( mh.of ) );
+		if ( mhLesson.ended ) {
+			MH_Time( mhLesson.ms, mh.lap, sizeof( mh.lap ) );
+		}
+		for ( i = 0; i < 3; i++ ) {
+			Q_strncpyz( mh.kvKey[i], medals[i], sizeof( mh.kvKey[i] ) );
+			Q_strncpyz( mh.kvValue[i], mhLesson.marks[i], sizeof( mh.kvValue[i] ) );
+			mh.kvColor[i] = mhMedal[3 - i];
+			l->kvKey[i] = mh.kvKey[i];
+			l->kvValue[i] = mh.kvValue[i];
+			l->kvSize[i] = 15.0f;
+		}
+		l->kvCount = 3;
+	}
+	Com_sprintf( mh.progressLeft, sizeof( mh.progressLeft ), mhLesson.valid ? "Part %d / %d" : "Station %d / %d", station, of );
 	Q_strncpyz( mh.progressRight, !mhTut.valid ? "" : mhTut.state == MH_TUT_COMPLETE ? "Done" : mhTut.title,
 	            sizeof( mh.progressRight ) );
 	l->progress = qtrue;
@@ -6825,6 +6998,33 @@ static void MH_TutorialPrepare( mhRaceLayout_t *l, centity_t *cent ) {
 		MH_TutorialLayout( t );
 		return;
 	}
+	if ( mhTut.state == MH_TUT_LESSON ) {
+		static const char *names[4] = { "", "Bronze", "Silver", "Gold" };
+		char value[24];
+		if ( mhTut.dismissed ) return;
+		t->complete = qtrue;
+		t->icon = 72.0f;
+		t->w = 680.0f;
+		t->x = ( t->viewWidth - 680.0f ) * 0.5f;
+		t->y = 200.0f;
+		Com_sprintf( mhLesson.label, sizeof( mhLesson.label ), "Lesson %d / 8 \xb7 %s", mhLesson.n, mhLesson.title );
+		t->label = mhLesson.label;
+		t->title = names[mhLesson.medal];
+		MH_LessonValue( mhLesson.value, value, sizeof( value ) );
+		Com_sprintf( mhLesson.body, sizeof( mhLesson.body ), "%s %s%s%s. Gold: %s, silver: %s.",
+		             mhLesson.kind == LESSON_TIME ? "Your time:" : mhLesson.kind == LESSON_PLACE ? "You finished" :
+		             mhLesson.kind == LESSON_SPEED ? "You reached" : "You stopped",
+		             value, mhLesson.kind == LESSON_STOP ? " from the middle" : "",
+		             mhLesson.newBest ? ", a new best" : "", mhLesson.marks[0], mhLesson.marks[1] );
+		t->body = mhLesson.body;
+		t->timeLabel = mhLesson.nextMap[0] ? "Next" : "";
+		t->next = mhLesson.nextMap[0] ? mhLesson.nextTitle : NULL;
+		t->time = "";
+		t->hint1 = mhLesson.nextMap[0] ? "Fire \xb7 next lesson" : "Fire \xb7 main menu";
+		t->hint2 = "Enter \xb7 again";
+		MH_TutorialLayout( t );
+		return;
+	}
 	if ( mhTut.state == MH_TUT_COMPLETE ) {
 		if ( mhTut.dismissed ) return;
 		t->complete = qtrue;
@@ -6838,8 +7038,12 @@ static void MH_TutorialPrepare( mhRaceLayout_t *l, centity_t *cent ) {
 		MH_TutorialLayout( t );
 		return;
 	}
-	Com_sprintf( mhTut.label, sizeof( mhTut.label ), "%s \xb7 %d / %d",
-	             mhTut.state == MH_TUT_DONE ? "Done" : mhTut.state == MH_TUT_RETRY ? "Try again" : "Tutorial", station, of );
+	if ( mhLesson.valid && mhTut.state == MH_TUT_ACTIVE ) {
+		Com_sprintf( mhTut.label, sizeof( mhTut.label ), "Lesson %d \xb7 part %d / %d", mhLesson.n, station, of );
+	} else {
+		Com_sprintf( mhTut.label, sizeof( mhTut.label ), "%s \xb7 %d / %d",
+		             mhTut.state == MH_TUT_DONE ? "Done" : mhTut.state == MH_TUT_RETRY ? "Try again" : "Tutorial", station, of );
+	}
 	t->label = mhTut.label;
 	t->station = station;
 	t->stations = of;
@@ -6855,6 +7059,12 @@ static void MH_TutorialPrepare( mhRaceLayout_t *l, centity_t *cent ) {
 
 /* The tutorial cards still guide the player when the optional race HUD is off. */
 void CG_ModernHUD_DrawTutorial( void ) {
+	if ( cgs.tutorial && mhLesson.valid && !mhLesson.started && !cg.demoPlayback ) {
+		/* under the briefing: the loading screen's ground, not the waiting car */
+		static const vec4_t ground = { 11 / 255.0f, 11 / 255.0f, 11 / 255.0f, 1.0f };
+		WS_FillRect( 0, 0, cgs.glconfig.vidWidth, cgs.glconfig.vidHeight, ground );
+		return;
+	}
 	if ( !cgs.tutorial || !mhTut.valid || cg.snap->ps.pm_type == PM_INTERMISSION ||
 	     cg.snap->ps.persistant[PERS_TEAM] == TEAM_SPECTATOR ) return;
 	MH_Prepare();
@@ -6863,14 +7073,15 @@ void CG_ModernHUD_DrawTutorial( void ) {
 
 static void MH_DrawTutorial( void ) {
 	const mhTutorialLayout_t *t = &mhTut.t;
-	const float *top = mhTut.state == MH_TUT_DONE || mhTut.state == MH_TUT_COMPLETE ? mhGood : mhAccent;
+	const float *top = mhTut.state == MH_TUT_LESSON ? mhMedal[mhLesson.medal] :
+	                   mhTut.state == MH_TUT_DONE || mhTut.state == MH_TUT_COMPLETE ? mhGood : mhAccent;
 	static const vec4_t keyFill = { 26 / 255.0f, 26 / 255.0f, 26 / 255.0f, 1.0f };	/* #1a1a1a */
 	static const vec4_t keyLine = { 119 / 255.0f, 119 / 255.0f, 119 / 255.0f, 1.0f };	/* #777 */
 	static const vec4_t endFill = { 13 / 255.0f, 13 / 255.0f, 13 / 255.0f, 0.92f };
 	int i;
 
 	if ( !mhTut.valid || mhTut.dismissed || t->box.w <= 0.0f ) return;
-	if ( mhTut.state == MH_TUT_DONE ) {
+	if ( mhTut.state == MH_TUT_DONE || mhTut.state == MH_TUT_LESSON ) {
 		static const vec4_t dim = { 0.0f, 0.0f, 0.0f, 0.45f };
 		WS_FillRect( 0, 0, cgs.glconfig.vidWidth, cgs.glconfig.vidHeight, dim );
 		MH_FillRect( &t->box, endFill, 1.0f );
@@ -6892,6 +7103,21 @@ static void MH_DrawTutorial( void ) {
 		MH_FillRect( &t->box, mhPanel, 1.0f );
 	}
 	MH_Border( &t->box, mhLine, 2.0f, top, 1.0f );
+	if ( mhTut.state == MH_TUT_LESSON ) {
+		/* the medal: the disc in its colour under the ribbon */
+		wsRect_t r = t->iconBox;
+		MH_Pic( &r, 0.0f, mh.medalRibbon, mhAccent, 1.0f );
+		MH_Pic( &r, 0.0f, mh.medal, mhMedal[mhLesson.medal], 1.0f );
+		MH_Str( &t->labelT, mhMedal[mhLesson.medal], 1.0f );
+		MH_Str( &t->titleT, mhMedal[mhLesson.medal], 1.0f );
+		for ( i = 0; i < t->runCount; i++ ) MH_Str( &t->runT[i], mhValue, 1.0f );
+		MH_FillRect( &t->sep, mhLine, 1.0f );
+		MH_Str( &t->timeLabelT, mhMuted, 1.0f );
+		MH_Str( &t->timeT, mhWhite, 1.0f );
+		MH_Str( &t->hint1T, mhWhite, 1.0f );
+		MH_Str( &t->hint2T, mhMuted, 1.0f );
+		return;
+	}
 	MH_Str( &t->labelT, mhTut.state == MH_TUT_DONE || t->complete ? mhGood : mhAccent, 1.0f );
 	for ( i = 0; i < t->stations && i < MH_TUT_STEPS; i++ ) {
 		int n = i + 1;

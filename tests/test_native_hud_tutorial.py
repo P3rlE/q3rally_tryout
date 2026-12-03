@@ -35,15 +35,22 @@ DONE = ('/div:2', '0 0 0 1', f'Done {MID} 2 / 8|0|0|Brake|[S] brakes; once the c
         f'Brake before the corner, not in it.|||0||Next||Fire {MID} continue||1|Handbrake at the water tower')
 
 
+# a driving school lesson done (gen.py school_result): the card at 680 x, 200 down, the medal before the title
+RESULT = ('/div:3', '460 200 680 1', f'Lesson 2 / 8 {MID} Braking|0|0|Silver|Your time: 0:41.72, a new best. '
+          f'Gold: 0:38.0, silver: 0:44.0.|||0||Next||Fire {MID} next lesson|Enter {MID} again|0|'
+          f'Corners and the racing line|72')
+
+
 def layouts():
     lines = []
     for name in CARDS:
         _, where, fields = CARDS[name]
         lines += [f'hudtut 1600 {where}', fields]
     lines += [f'hudtut 1600 {DONE[1]}', DONE[2]]
+    lines += [f'hudtut 1600 {RESULT[1]}', RESULT[2]]
     with tempfile.TemporaryDirectory(dir=ROOT / 'tests') as directory:
         exe = compile_harness(pathlib.Path(directory))
-        return dict(zip(list(CARDS) + ['done'], [json.loads(line) for line in run(exe, lines)]))
+        return dict(zip(list(CARDS) + ['done', 'result'], [json.loads(line) for line in run(exe, lines)]))
 
 
 def test_tutorial_cards_match_the_design():
@@ -109,4 +116,27 @@ def test_station_done_card_matches_the_design():
     check('next', m['time'], root + '/div:4/div:0/div:1')
     check('hint', m['hint1'], root + '/div:4/div:1')
     assert len(m['ticks']) == 2
+    assert not problems, '\n'.join(map(str, problems))
+
+
+def test_lesson_result_card_matches_the_design():
+    els = json.loads((ROOT / 'tests/fixtures/hud_school_result_layout.json').read_text())['els']
+    m = layouts()['result']
+    root = RESULT[0]
+    problems = []
+
+    def check(what, value, path, fields=(0, 1, 2, 3)):
+        if not close([value[i] for i in fields], [els[path][i] for i in fields]):
+            problems.append((what, value, els[path]))
+
+    check('box', m['box'], root, (0, 1, 2))
+    check('label', m['label'], root + '/div:0', (0, 1, 3))
+    check('medal', m['icon'], root + '/div:1/svg:0')
+    check('title', m['title'], root + '/div:1/div:1', (0, 1, 3))
+    check('body', m['body'], root + '/div:2')
+    check('sep', m['sep'], root + '/div:3')
+    check('next label', m['timeLabel'], root + '/div:4/div:0/div:0')
+    check('next', m['time'], root + '/div:4/div:0/div:1', (0, 1, 3))
+    check('fire', m['hint1'], root + '/div:4/div:1/div:0')
+    check('enter', m['hint2'], root + '/div:4/div:1/div:1')
     assert not problems, '\n'.join(map(str, problems))

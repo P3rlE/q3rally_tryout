@@ -508,6 +508,7 @@ typedef struct {
 	float		x, y, w;			/* 0, 0, 0: at the top in the middle (the end: in the middle, 640 wide) */
 	qboolean	complete;			/* the card in the middle: a station done (ticks, next) or the end */
 	qboolean	ticks;				/* the text's lines (split by \n) each with a green tick */
+	float		icon;				/* a lesson's result: the medal, this square, before the title; 0: none */
 	const char	*next;				/* the footer's "Next" (bold text), NULL: the time (mono) */
 	const char	*label;				/* "Tutorial \xb7 3 / 8" (shown in capitals) */
 	int			station, stations;	/* the steps at the right of the label (not on the end card) */
@@ -523,6 +524,7 @@ typedef struct {
 	wsRect_t	box;
 	mhText_t	labelT, titleT;
 	wsRect_t	step[MH_TUT_STEPS];
+	wsRect_t	iconBox;
 	wsRect_t	bodyBox;
 	int			tickCount;
 	wsRect_t	tick[MH_TUT_LINES];

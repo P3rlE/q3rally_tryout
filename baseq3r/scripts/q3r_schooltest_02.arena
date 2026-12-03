@@ -1,0 +1,13 @@
+{
+	map "q3r_schooltest_02"
+	longname "Braking"
+	author "Q3Rally Team"
+	type "school"
+	lesson "2"
+	place "Grey test hall"
+	learn "How far the car needs to stop from speed: brake hard and straight."
+	task "Above 80 km/h at the gate, then stop in the box. The distance to its middle gives the medal."
+	medal "stop"
+	gold "1.0"
+	silver "3.0"
+}

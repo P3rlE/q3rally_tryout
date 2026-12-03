@@ -2143,6 +2143,139 @@ board('TutorialStates.dc.html', 'Tutorial: the card', BG['sprint'], [
     tut_complete().replace('left: 480px; top: 250px', 'left: 600px; top: 330px').replace('width: 640px', 'width: 600px'),
 ], dim=0.35)
 
+
+# Driving school (lessons q3r_school_*) -------------------------------------------------------------------
+# Eight lessons on the Dry Lake Proving Ground, one short map each. The loading screen briefs the lesson
+# (what you learn, the task, the medal marks); in the lesson the mode card holds the clock and the marks,
+# the card at the top the part's task; at the end a card in the middle gives the medal, then fire: the next
+# lesson, Enter: again, Esc: the menu.
+MEDAL = {'gold': '#f2c14e', 'silver': '#c9ced6', 'bronze': '#c98a52', 'none': '#3b3b3b'}
+
+
+def medal(kind, size=22):
+    c = MEDAL[kind]
+    rib = '#5a5a5a' if kind == 'none' else ACC
+    return (f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" aria-hidden="true" style="flex: none">'
+            f'<path d="M7 2h4l2 6h-4zM17 2h-4l-2 6h4z" fill="{rib}"/>'
+            f'<circle cx="12" cy="15" r="7" fill="{c}"/><circle cx="12" cy="15" r="4.6" fill="none" '
+            f'stroke="rgba(0,0,0,0.28)" stroke-width="1.2"/></svg>')
+
+
+def marks(rows, got=None, size=15):
+    """the medal marks: (kind, value); got: the kind reached (those and the lower ones lit)"""
+    order = ['gold', 'silver', 'bronze']
+    reached = order[order.index(got):] if got in order else []
+    out = []
+    for kind, value in rows:
+        on = got is None or kind in reached
+        out.append(f'<div style="display: flex; align-items: center; gap: 10px; opacity: {1 if on else 0.45}">'
+                   f'{medal(kind if on or got is None else kind, size + 5)}'
+                   f'{lab(kind, "#bbbbbb" if on else "#777777", 11, " width: 64px;")}'
+                   f'{mono(value, size, "#ffffff" if on else "#999999")}</div>')
+    return f'<div style="display: flex; flex-direction: column; gap: 8px">{"".join(out)}</div>'
+
+
+def school_loading(ready=False):
+    """the map loading screen for a lesson (ui_rally_maploadlayout): the briefing in the left section. Once the
+    map is in, the same screen stays (cgame draws it, the car stands still) until the player starts the lesson."""
+    shot = BG['drag'] or ''
+    h1 = (f'<div style="position: absolute; right: 99px; top: 98px; font-family: {COND}; font-weight: 700; font-size: 104px; '
+          f'line-height: 1; letter-spacing: -0.01em; white-space: nowrap">LESSON 2. <span style="font-style: italic; color: {ACC}">'
+          f'BRAKING.</span></div>')
+    left = (f'<div style="position: absolute; left: 80px; top: 264px; width: 758px; height: 600px; background: #161616; '
+            f'border: 1px solid #2c2c2c; border-top: 2px solid {ACC}; box-sizing: border-box; padding: 40px 48px; '
+            f'display: flex; flex-direction: column; gap: 18px">'
+            f'<div style="display: flex; gap: 24px">'
+            f'<img src="{shot}" alt="" style="width: 300px; height: 169px; object-fit: cover; flex: none; background: #222">'
+            f'<div style="display: flex; flex-direction: column; gap: 10px; min-width: 0">'
+            f'{lab("Driving school · 2 / 8", ACC, 13)}'
+            f'<div style="font-family: {COND}; font-weight: 700; font-size: 46px; line-height: 1; text-transform: uppercase">Braking</div>'
+            f'{text("Dry Lake Proving Ground · the runway", 16, "#bbbbbb")}</div></div>'
+            f'{sep()}'
+            f'{lab("You learn", "#999999", 11)}'
+            f'<div style="font-family: {BODY}; font-size: 18px; color: #dddddd; line-height: 28px">How far the car needs to stop from '
+            f'speed, and where to brake before a corner: brake hard and straight, then turn in.</div>'
+            f'{lab("The task", "#999999", 11)}'
+            f'<div style="font-family: {BODY}; font-size: 18px; color: #dddddd; line-height: 28px">Above 100 km/h at the first board, '
+            f'stop in the box. Then three corners with brake boards at 150, 100 and 50 m.</div>'
+            f'</div>')
+    right = (f'<div style="position: absolute; left: 869px; top: 264px; width: 632px; height: 600px; background: #161616; '
+             f'border: 1px solid #2c2c2c; border-top: 2px solid {ACC}; box-sizing: border-box; padding: 40px 48px; '
+             f'display: flex; flex-direction: column; gap: 18px">'
+             f'{lab("Lesson ready" if ready else "Connection / loading", ACC, 13)}'
+             f'<div style="font-family: {COND}; font-weight: 700; font-size: 56px; line-height: 1">'
+             f'{"READY WHEN YOU ARE" if ready else "MAPS/Q3R_SCHOOL_02.BSP"}</div>'
+             f'<div style="height: 8px; background: #3a3a3a; border: 1px solid #555; position: relative; margin-top: 12px">'
+             f'<div style="position: absolute; left: {0 if ready else 4}%; width: {100 if ready else 26}%; top: 0; bottom: 0; '
+             f'background: {ACC}"></div></div>'
+             f'{sep()}{lab("Medals", "#999999", 11)}'
+             f'{marks([("gold", "0:38.0"), ("silver", "0:44.0"), ("bronze", "finish the lesson")], size=18)}'
+             f'<div style="display: flex; align-items: center; gap: 10px; margin-top: 4px">{lab("Your best", "#999999", 11)}'
+             f'{medal("silver", 20)}{mono("0:41.72", 18)}</div>'
+             f'<div style="flex: 1"></div>'
+             + (f'<div style="font-family: {BODY}; font-size: 16px; color: #dddddd">Read the briefing, then start: the clock runs '
+                f'from the first metre.</div>'
+                f'<div style="display: flex; align-items: center; gap: 18px">'
+                f'<div style="background: {ACC}; color: #0b0b0b; font-family: {COND}; font-weight: 700; font-size: 24px; '
+                f'padding: 10px 22px; text-transform: uppercase">Start lesson</div>'
+                f'{lab("Fire · start", "#bbbbbb", 11)}{lab("Esc · menu", "#999999", 11)}</div></div>'
+                if ready else
+                f'<div style="font-family: {BODY}; font-size: 16px; color: #dddddd">The lesson waits for you once the track is '
+                f'ready.</div></div>'))
+    head = (f'<div style="position: absolute; left: 80px; top: 88px">{lab("Q3Rally / Driving school", ACC, 15)}</div>'
+            f'<div style="position: absolute; inset: 0; background: repeating-linear-gradient(135deg, rgba(255,255,255,0.018) 0 2px, transparent 2px 22px)"></div>')
+    return head + h1 + left + right
+
+
+def school_card(n, part, parts, title, body, state='active', status=None, count=None):
+    """the part's card at the top: like the tutorial's, labelled with the lesson's part"""
+    c = tut_card(part, parts, title, body, state, status, count)
+    word = {'done': 'Done', 'retry': 'Try again'}.get(state, f'Lesson {n}')
+    return c.replace({'done': f'Done · {part} / {parts}', 'retry': f'Try again · {part} / {parts}'}
+                     .get(state, f'Tutorial · {part} / {parts}'), f'{word} · part {part} / {parts}')
+
+
+def school_modecard(n, title, time, marks_rows, part, parts):
+    """the tutorial's mode card: the lesson of eight, the time, the parts as the bar, the medal marks as rows"""
+    cols = {'gold': MEDAL['gold'], 'silver': MEDAL['silver'], 'bronze': MEDAL['bronze']}
+    return modecard(f'Driving school · {title}',
+                    posline(str(n), 8, 'TIME', time) + sprint_progress((part - 1) / parts, parts - 1, part - 1)
+                    + row(lab(f'Part {part} / {parts}', '#999999'), lab(title, '#999999')) + sep()
+                    + ''.join(kv(k.upper(), v, cols[k], 15) for k, v in marks_rows))
+
+
+def school_result(n, title, kind, body, nxt):
+    """a lesson done: the tutorial's card in the middle (MH_TutorialLayout, complete) with the medal before
+    the title, everything in the medal's colour"""
+    kc = MEDAL[kind]
+    return (f'<div style="position: absolute; left: {(1600 - 680) // 2}px; top: 200px; width: 680px; background: rgba(13,13,13,0.92); '
+            f'border: 1px solid {LINE}; border-top: 2px solid {kc}; box-sizing: border-box; padding: 28px 32px 26px; '
+            f'display: flex; flex-direction: column; gap: 14px">'
+            f'{lab(f"Lesson {n} / 8 · {title}", kc, 12)}'
+            f'<div style="display: flex; align-items: center; gap: 22px">{medal(kind, 72)}{big(kind.upper(), 56, kc)}</div>'
+            f'<div style="font-family: {BODY}; font-size: 17px; color: #dddddd; line-height: 26px">{body}</div>'
+            f'{sep()}<div style="display: flex; justify-content: space-between; align-items: baseline">'
+            f'{row(lab("Next", "#999999"), text(nxt, 16, "#ffffff", 700), " gap: 10px;")}'
+            f'<div style="display: flex; gap: 18px">{lab("Fire · next lesson", "#ffffff", 11)}{lab("Enter · again", "#999999", 11)}</div>'
+            f'</div></div>')
+
+
+MARKS2 = [('gold', '0:38.0'), ('silver', '0:44.0'), ('bronze', 'finish')]
+board('SchoolLoading.dc.html', 'Driving school: loading a lesson', None, [school_loading()])
+board('SchoolReady.dc.html', 'Driving school: lesson ready', None, [school_loading(ready=True)])
+board('School.dc.html', 'Driving school: in a lesson', BG['drag'], [
+    top_center(school_card(2, 1, 2, 'Brake into the box', f'Above 100 km/h at the first board, then brake with {K("S")} '
+                           f'and stand still inside the box.')),
+    col(TL, school_modecard(2, 'Braking', '0:17', MARKS2, 1, 2), 300),
+    col(BL, vehicle(125), 300),
+    col(BR, minimap(me=(52, 160)) + cockpit('109', '4', 0.78, 0.6, 0.94), 330),
+])
+board('SchoolResult.dc.html', 'Driving school: a lesson done', BG['drag'], [
+    col(TL, school_modecard(2, 'Braking', '0:41.72', MARKS2, 2, 2), 300),
+    school_result(2, 'Braking', 'silver', 'Your time: 0:41.72, a new best. Gold: 0:38.0, silver: 0:44.0.',
+                  'Corners and the racing line'),
+], dim=0.5)
+
 ROWS = [['Main.dc.html', 'Zonen.dc.html', 'Sprint.dc.html', 'Ghost.dc.html'],
         ['Drag.dc.html', 'RacingDM.dc.html', 'Elimination.dc.html', 'LCS.dc.html'],
         ['Derby.dc.html', 'Deathmatch.dc.html', 'TeamDM.dc.html', 'CTF.dc.html'],
@@ -2152,7 +2285,8 @@ ROWS = [['Main.dc.html', 'Zonen.dc.html', 'Sprint.dc.html', 'Ghost.dc.html'],
         ['EndCTF.dc.html', 'EndDomination.dc.html', 'EndKOTH.dc.html', 'EndAutoball.dc.html'],
         ['Tourney.dc.html', 'Tourney16.dc.html', 'TourneyEnd.dc.html'],
         ['TabRacing.dc.html', 'TabTeamRacing.dc.html', 'TabDeathmatch.dc.html', 'TabCTF.dc.html'],
-        ['Tutorial.dc.html', 'TutorialStates.dc.html', 'TutorialDone.dc.html']]
+        ['Tutorial.dc.html', 'TutorialStates.dc.html', 'TutorialDone.dc.html'],
+        ['SchoolLoading.dc.html', 'SchoolReady.dc.html', 'School.dc.html', 'SchoolResult.dc.html']]
 order = [n for r in ROWS for n in r]
 titles = {'Main.dc.html': 'Rennen (Racing, Team Racing)', 'Zonen.dc.html': 'Zonen und Bausteine', 'Sprint.dc.html': 'Sprint',
           'Ghost.dc.html': 'Ghost Race', 'Drag.dc.html': 'Drag Race', 'RacingDM.dc.html': 'Racing DM (auch Team Racing DM)',
@@ -2164,9 +2298,14 @@ titles = {'Main.dc.html': 'Rennen (Racing, Team Racing)', 'Zonen.dc.html': 'Zone
           'TabDeathmatch.dc.html': 'TAB: Kampf (DM, Racing DM, Derby, Elimination, LCS)',
           'TabCTF.dc.html': 'TAB: Teams (TDM, CTF, Domination, KOTH, Autoball)',
           'Tutorial.dc.html': 'Tutorial: Station im Spiel', 'TutorialStates.dc.html': 'Tutorial: Karte (aktiv, Zähler, nochmal, fertig)',
-          'TutorialDone.dc.html': 'Tutorial: Station geschafft (Spiel steht, Feuer: weiter zur nächsten Station)'}
+          'TutorialDone.dc.html': 'Tutorial: Station geschafft (Spiel steht, Feuer: weiter zur nächsten Station)',
+          'SchoolLoading.dc.html': 'Fahrschule: Ladeschirm mit Einweisung und Medaillen',
+          'SchoolReady.dc.html': 'Fahrschule: geladen, wartet auf Start (Klick/Feuer)',
+          'School.dc.html': 'Fahrschule: in der Lektion (Uhr, Medaillen-Marken, Teilaufgabe)',
+          'SchoolResult.dc.html': 'Fahrschule: Lektion geschafft (Medaille; Feuer weiter, Enter nochmal, Esc Menü)'}
 rows_titles = ['Aufbau und Rennen', 'Drag, Waffen und Überleben', 'Derby und Arena', 'Ziele, Autoball und Einblendungen',
-               'Endbildschirme', 'Endbildschirme Kampf', 'Endbildschirme Ziele', 'Drag-Turnier', 'TAB-Tabelle', 'Tutorial']
+               'Endbildschirme', 'Endbildschirme Kampf', 'Endbildschirme Ziele', 'Drag-Turnier', 'TAB-Tabelle', 'Tutorial',
+               'Fahrschule (Dry Lake Proving Ground)']
 boards, notes = {}, {}
 for r, names in enumerate(ROWS):
     for c, n in enumerate(names):
