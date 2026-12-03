@@ -1884,6 +1884,7 @@ void CG_RaceLapStart( int client, int time ) {
 	cent = &cg_entities[client];
 	cent->lastStartLapTime = cent->startLapTime;
 	cent->startLapTime = time;
+	if ( cgs.tutorial ) CG_ModernHUD_TutorialClock( client, time );
 }
 
 void CG_FinishedRace( int client, int time ) {
