@@ -25,6 +25,10 @@ Changed:
   starts at the station after that done card. The short race requires all
   its checkpoints in order, and the speed trap requires active NOS.
   Tutorial cards and the continue input work with the race HUD hidden.
+- Driving school, lesson 1 "Driving" (q3r_school_01), grey: a slalom of ten
+  counted gates of cones that come closer and narrower, then a winding road
+  of about 1.3 km with three checkpoints; time medals (gold 50 s, silver 57 s).
+  Built with tools/maptools/school_lib.py, the lessons' building blocks.
 - Driving school, part 1 (the system): a lesson is a map whose arena has
   "lesson"; the arena also holds the briefing (place, learn, task), what the
   medals measure (time, speed, stop distance, place), the gold and silver

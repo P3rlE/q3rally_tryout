@@ -554,6 +554,10 @@ maps/q3r_riviera_index.pcx,5651,Karte q3r_riviera,Karten,eigen (generiert),tools
 maps/q3r_rooftop.aas,151276,Karte q3r_rooftop,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_rooftop.bsp,6024416,Karte q3r_rooftop,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_rooftop.map,352726,Karte q3r_rooftop,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_school_01.bsp,9409204,Karte q3r_school_01,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_01.map,571108,Karte q3r_school_01,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_01.prt,197886,Karte q3r_school_01,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_01.srf,438157,Karte q3r_school_01,Karten,eigen (generiert),tools/maptools,
 maps/q3r_schooltest_01.bsp,342632,Karte q3r_schooltest_01,Karten,eigen (generiert),tools/maptools,
 maps/q3r_schooltest_01.map,11971,Karte q3r_schooltest_01,Karten,eigen (generiert),tools/maptools,
 maps/q3r_schooltest_01.prt,13271,Karte q3r_schooltest_01,Karten,eigen (generiert),tools/maptools,
@@ -3362,6 +3366,7 @@ scripts/q3r_riviera.arena,192,Karte q3r_riviera,Karten,eigen (generiert),tools/m
 scripts/q3r_riviera.shader,24925,Karte q3r_riviera,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_rooftop.arena,499,Karte q3r_rooftop,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_rooftop.shader,7244,Karte q3r_rooftop,Karten,eigen (generiert),tools/maptools,F
+scripts/q3r_school_01.arena,353,Karte q3r_school_01,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_schooltest_01.arena,349,Karte q3r_schooltest_01,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_schooltest_02.arena,340,Karte q3r_schooltest_02,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_sk1.arena,605,Karte q3r_sk1,Karten,unbekannt,,F
