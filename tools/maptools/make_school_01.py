@@ -7,7 +7,7 @@ come closer (35 to 26 m) and narrower (5.6 to 3.8 m) and swing further out
 (4.2 to 6 m off the line). Missing one sends the car back to the start of the
 slalom. Part 2, the winding road: about 30,000 units of bends (radius 55 to
 85 m, 100 to 125 km/h) with three checkpoints to the finish. Sizes from
-docs/maps/school/measurements.md; the medal marks (time) are first guesses.
+docs/maps/school/measurements.md; the medal marks (time) from Per's first runs (1:03 with a mistake).
 """
 from school_lib import School, nearest
 
@@ -56,4 +56,4 @@ s.write(arena={
     'longname': 'Driving', 'lesson': 1, 'place': 'Dry Lake Proving Ground \xb7 the cone field',
     'learn': 'Steering at speed: look where you want to go, steer early and smoothly.',
     'task': 'Ten gates of cones, then a winding road to the finish. The time gives the medal.',
-    'medal': 'time', 'gold': '55', 'silver': '65'})   # nextmap q3r_school_02 once lesson 2 is in
+    'medal': 'time', 'gold': '50', 'silver': '57'})   # nextmap q3r_school_02 once lesson 2 is in

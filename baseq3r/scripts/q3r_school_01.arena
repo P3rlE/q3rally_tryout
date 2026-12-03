@@ -8,6 +8,6 @@
 	learn "Steering at speed: look where you want to go, steer early and smoothly."
 	task "Ten gates of cones, then a winding road to the finish. The time gives the medal."
 	medal "time"
-	gold "55"
-	silver "65"
+	gold "50"
+	silver "57"
 }
