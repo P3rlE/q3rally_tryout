@@ -76,4 +76,4 @@ s.write(arena={
              'straight, then turn in.',
     'task': 'Above 100 km/h at the gate, stop in the box. Then three corners with boards at 100, 50 and 25 m. '
             'The time gives the medal.',
-    'medal': 'time', 'gold': '46', 'silver': '54'})
+    'medal': 'time', 'gold': '46', 'silver': '54', 'nextmap': 'q3r_school_03'})
