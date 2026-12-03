@@ -85,4 +85,4 @@ s.write(arena={
     'learn': 'Headlights in the dark, and how the ground changes the grip: gravel, sand, a wet pad. Over a crest: '
              'straight and off the throttle.',
     'task': 'Lights on through a dark tunnel, then gravel, sand, a wet pad and a crest. The time gives the medal.',
-    'medal': 'time', 'gold': '38', 'silver': '44'})
+    'medal': 'time', 'gold': '38', 'silver': '44', 'nextmap': 'q3r_school_07'})

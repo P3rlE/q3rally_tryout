@@ -40,7 +40,7 @@ void G_UseTargets2(gentity_t *ent, gentity_t *car) {
     harness += "\n".join(
         line for line in (source + "\n" + mapents).splitlines()
         if line.startswith(("#define TUT_SF_STOP", "#define TUT_SF_LIGHTS",
-                            "#define TUT_SF_TURBO", "#define CHECKPOINT_"))
+                            "#define TUT_SF_TURBO", "#define TUT_SF_REAR", "#define CHECKPOINT_"))
     ) + "\n"
     for filename, marker in (
         (mapents, "void Touch_Checkpoint ("),
@@ -93,6 +93,58 @@ int main(void) {
     client.ps.velocity[0] = 95.0f * CP_M_2_QU / 3.6f;
     Touch_TriggerTutorial(&nosGate, car, NULL);
     assert(successes == 2 && retries == 2 && !nosGate.touch);
+
+    /* a REAR gate does not fire on touch */
+    nosGate.spawnflags = TUT_SF_REAR;
+    nosGate.touch = Touch_TriggerTutorial;
+    Touch_TriggerTutorial(&nosGate, car, NULL);
+    assert(successes == 2 && retries == 2 && nosGate.touch);
+    return 0;
+}
+'''
+    compile_run(harness)
+
+
+def test_rear_weapon_gate_fires_once_where_the_car_stands():
+    source = (CODE / "game/g_rally_tutorial.c").read_text()
+    harness = r'''
+#include "game/g_local.h"
+#include <assert.h>
+
+level_locals_t level;
+gentity_t g_entities[MAX_GENTITIES];
+static int fired;
+int Q_stricmp(const char *a, const char *b) { return strcmp(a, b); }
+void G_UseTargets(gentity_t *ent, gentity_t *car) { ++fired; }
+static void Touch(gentity_t *self, gentity_t *other, trace_t *trace) {}
+'''
+    harness += "\n".join(line for line in source.splitlines() if line.startswith("#define TUT_SF_REAR")) + "\n"
+    harness += function(source, "void G_Tutorial_RearFire(") + "\n"
+    harness += r'''
+int main(void) {
+    static gclient_t client;
+    gentity_t *car = &g_entities[0], *gate = &g_entities[MAX_CLIENTS], *other = &g_entities[MAX_CLIENTS + 1];
+    car->client = &client;
+    level.tutorial = qtrue;
+    level.num_entities = MAX_CLIENTS + 2;
+    gate->inuse = other->inuse = qtrue;
+    gate->classname = other->classname = "trigger_tutorial";
+    gate->spawnflags = TUT_SF_REAR;
+    other->spawnflags = 0;
+    gate->touch = other->touch = Touch;
+    VectorSet(gate->r.absmin, 0, 0, 0);
+    VectorSet(gate->r.absmax, 100, 100, 100);
+    VectorSet(other->r.absmin, 0, 0, 0);
+    VectorSet(other->r.absmax, 100, 100, 100);
+
+    VectorSet(client.ps.origin, 200, 50, 50);   /* outside: nothing */
+    G_Tutorial_RearFire(car);
+    assert(fired == 0 && gate->touch);
+    VectorSet(client.ps.origin, 50, 50, 50);    /* inside: once, and only the REAR gate */
+    G_Tutorial_RearFire(car);
+    assert(fired == 1 && !gate->touch && other->touch);
+    G_Tutorial_RearFire(car);
+    assert(fired == 1);
     return 0;
 }
 '''

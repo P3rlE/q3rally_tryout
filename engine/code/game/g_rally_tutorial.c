@@ -52,6 +52,7 @@ void InitTrigger( gentity_t *self );
 #define TUT_SF_STOP		1	/* stand still in it ("maxspeed", "wait") */
 #define TUT_SF_LIGHTS	2	/* drive through with the headlights on */
 #define TUT_SF_TURBO	4	/* drive through with NOS active */
+#define TUT_SF_REAR		8	/* fire a rear weapon (a mine, oil, ...) while in it (G_Tutorial_RearFire) */
 
 static float G_Tutorial_Kmh( gentity_t *player ) {
 	vec3_t v;
@@ -422,13 +423,14 @@ void SP_target_tutorial( gentity_t *ent ) {
 	ent->use = Use_TargetTutorial;
 }
 
-/*QUAKED trigger_tutorial (.5 .5 .5) ? STOP LIGHTS TURBO
+/*QUAKED trigger_tutorial (.5 .5 .5) ? STOP LIGHTS TURBO REAR
 Tests what the player did, in the tutorial, and fires "target" when it worked
 (once), "target2" when it did not (at most every two seconds).
 "minspeed"	km/h the car needs when it drives in (a speed trap)
 STOP: the car has to stop in it: at most "maxspeed" km/h (default 10) for "wait" seconds (default 0.5)
 LIGHTS: the headlights have to be on
 TURBO: NOS has to be active at the gate (in addition to "minspeed")
+REAR: the player has to fire a rear weapon (a mine, oil, ...) while in it; no "target2"
 */
 static void G_Tutorial_Fail( gentity_t *self, gentity_t *player ) {
 	if ( self->tutorialLast && level.time - self->tutorialLast < 2000 ) return;
@@ -441,7 +443,9 @@ static void Touch_TriggerTutorial( gentity_t *self, gentity_t *other, trace_t *t
 	if ( !other->client || !level.tutorial || other->client->ps.stats[STAT_HEALTH] <= 0 ) return;
 	kmh = G_Tutorial_Kmh( other );
 
-	if ( self->spawnflags & TUT_SF_STOP ) {
+	if ( self->spawnflags & TUT_SF_REAR ) {
+		return;		/* only a rear weapon fired in it counts (G_Tutorial_RearFire) */
+	} else if ( self->spawnflags & TUT_SF_STOP ) {
 		/* the car came in: watch it from now on (Think_TriggerTutorialStop) */
 		if ( !self->nextthink ) {
 			self->activator = other;
@@ -496,6 +500,26 @@ static void Think_TriggerTutorialStop( gentity_t *self ) {
 		return;
 	}
 	self->nextthink = level.time + FRAMETIME;
+}
+
+/* a rear weapon was fired (EV_FIRE_REARWEAPON): the REAR triggers the car stands in fire, once */
+void G_Tutorial_RearFire( gentity_t *player ) {
+	gentity_t *t;
+	vec3_t o;
+	int i, k;
+	if ( !level.tutorial || !player->client ) return;
+	VectorCopy( player->client->ps.origin, o );
+	for ( i = MAX_CLIENTS; i < level.num_entities; i++ ) {
+		t = &g_entities[i];
+		if ( !t->inuse || !t->touch || !( t->spawnflags & TUT_SF_REAR ) || Q_stricmp( t->classname, "trigger_tutorial" ) )
+			continue;
+		for ( k = 0; k < 3; k++ ) {
+			if ( o[k] < t->r.absmin[k] || o[k] > t->r.absmax[k] ) break;
+		}
+		if ( k < 3 ) continue;
+		t->touch = NULL;	/* done: once */
+		G_UseTargets( t, player );
+	}
 }
 
 void SP_trigger_tutorial( gentity_t *ent ) {

@@ -1080,6 +1080,7 @@ void ClientEvents( gentity_t *ent, int oldEventSequence ) {
 // STONELANCE
 		case EV_FIRE_REARWEAPON:
 			FireRearWeapon( ent );
+			G_Tutorial_RearFire( ent );
 			break;
 // END
 

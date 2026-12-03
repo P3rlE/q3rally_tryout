@@ -906,6 +906,7 @@ void	G_Lesson_Next( gentity_t *player );
 void	G_Lesson_Again( gentity_t *player );
 void	G_Tutorial_Goto( gentity_t *player, const char *name );
 int	G_Tutorial_StartLine( gentity_t *player );
+void	G_Tutorial_RearFire( gentity_t *player );
 qboolean G_Tutorial_SpawnSpot( gentity_t *player, vec3_t origin, vec3_t angles );
 void	SP_target_tutorial( gentity_t *ent );
 void	SP_trigger_tutorial( gentity_t *ent );
