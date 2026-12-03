@@ -124,6 +124,40 @@ def fillet(points, radii, step=32.0):
     return res
 
 
+def corner(p0, p1, p2, r):
+    """A fillet corner at p1 (radius r): the arc's start and end, its centre, the ways in and out,
+    the side it turns to (1: left, -1: right) and the unit vector from the centre to the arc's middle."""
+    u = ((p1[0] - p0[0]) / math.dist(p0, p1), (p1[1] - p0[1]) / math.dist(p0, p1))
+    v = ((p2[0] - p1[0]) / math.dist(p1, p2), (p2[1] - p1[1]) / math.dist(p1, p2))
+    turn = math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1])
+    side = 1 if turn > 0 else -1
+    L = r * math.tan(abs(turn) / 2)
+    e, x = (p1[0] - u[0] * L, p1[1] - u[1] * L), (p1[0] + v[0] * L, p1[1] + v[1] * L)
+    c = (e[0] - u[1] * side * r, e[1] + u[0] * side * r)
+    d = math.dist(c, p1)
+    m = ((p1[0] - c[0]) / d, (p1[1] - c[1]) / d)
+    return {'in': e, 'out': x, 'c': c, 'r': r, 'u': u, 'v': v, 'side': side, 'm': m}
+
+
+def racing_line(p0, p1, p2, r, inset):
+    """The classic line through a fillet corner: the widest circle that runs from the outside of the way
+    in (`inset` from the centre line) past the inside at the arc's middle to the outside of the way out.
+    Returns turn-in, apex and exit as (x, y, tx, ty)."""
+    k = corner(p0, p1, p2, r)
+    u, v, m, c, side = k['u'], k['v'], k['m'], k['c'], k['side']
+    n_in = (-u[1] * side, u[0] * side)
+    n_out = (-v[1] * side, v[0] * side)
+    a = (c[0] + m[0] * (r - inset), c[1] + m[1] * (r - inset))
+    e = k['in']
+    rho = ((a[0] - e[0]) * n_in[0] + (a[1] - e[1]) * n_in[1] + inset) / (1 + m[0] * n_in[0] + m[1] * n_in[1])
+    q = (a[0] - m[0] * rho, a[1] - m[1] * rho)
+    t_in = (q[0] - n_in[0] * rho, q[1] - n_in[1] * rho)
+    t_out = (q[0] - n_out[0] * rho, q[1] - n_out[1] * rho)
+    w = (u[0] + v[0], u[1] + v[1])
+    lw = math.hypot(*w)
+    return [(t_in[0], t_in[1], u[0], u[1]), (a[0], a[1], w[0] / lw, w[1] / lw), (t_out[0], t_out[1], v[0], v[1])]
+
+
 def nearest(road, x, y):
     """The index of the road sample nearest to x, y."""
     return min(range(len(road)), key=lambda i: (road[i][0] - x) ** 2 + (road[i][1] - y) ** 2)
@@ -270,12 +304,13 @@ class School:
         """A white line on the ground (no collision)."""
         self.obox(x, y, t, along, across, -6, 1.5, OWN + 'paint')
 
-    def cone_gate(self, x, y, t, width, target):
-        """Two cones `width` apart across t, and a trigger_tutorial between them that counts on its card."""
+    def cone_gate(self, x, y, t, width, target, inner=0):
+        """Two cones `width` apart across t, and a trigger_tutorial between them that counts on its card;
+        `inner` narrows the trigger on both sides (the car's own width: its middle must pass the gate)."""
         n = (-t[1], t[0])
         for sgn in (-1, 1):
             self.cone(x + n[0] * sgn * (width / 2 + 14), y + n[1] * sgn * (width / 2 + 14))
-        self.trigger('trigger_tutorial', x, y, t, 24, width / 2, {'target': target})
+        self.trigger('trigger_tutorial', x, y, t, 24, width / 2 - inner, {'target': target})
 
     def spot(self, name, road, i, checkpoint):
         x, y, tx, ty = road[i]
