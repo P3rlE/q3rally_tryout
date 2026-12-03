@@ -7,9 +7,9 @@ Part 1, the box: a straight run-up of about 175 m from the start (above
 100 km/h at the gate; flat out the car arrives at about 130 km/h), then
 stand still in a 13 m box that starts 39 m after the gate; from 130 km/h the
 car needs about 45 m. Too slow at the gate or past the box: back to the start.
-Part 2, brake points: three corners at the end of long straights (a 90° left,
-a tighter 90° left, a hairpin), each with boards 100, 50 and 25 m before it.
-From 130-150 km/h down to the corner's speed takes 35-55 m.
+Part 2, brake points: three corners at the end of straights of 140-170 m on
+a narrower road (12 m): a wide 90° left (radius 1,600), a tight 90° left
+(400) and a hairpin, each with boards 100, 50 and 25 m before the turn-in.
 Sizes from docs/maps/school/measurements.md; medal by time (first guesses).
 """
 from school_lib import School, nearest, board_textures, M
@@ -48,25 +48,26 @@ for side in (-1, 1):
 s.trigger('trigger_multiple', BOX1 + 300, 0, (1, 0), 32, HALF - 10, {'target': 'st1miss', 'wait': '2'})
 s.gate('rally_checkpoint', part1, nearest(part1, BOX1 + 700, 0), HALF, number=1, target='cp1')
 
-# part 2: three corners with brake boards
-C1, C2, C3 = (16000, 0), (17000, 6500), (11500, 7500)
-part2 = s.road([(9000, 0), C1, (16550, 150), (16900, 550), (17000, 1000), C2, (16850, 6950), (16450, 7350),
-                (16000, 7500), C3, (11050, 7450), (10800, 7200), (10750, 6800), (11000, 6450), (11450, 6250),
-                (12000, 6200), (14500, 6200)], half=HALF)
+# part 2: three corners with brake boards; a narrower road (from 420 to 220 over the first 1,200
+# units), true arcs: C1 radius 1,600, C2 400 (much tighter), the hairpin two 90 degree arcs of 430
+HALF2 = 220
+part2 = s.road([(9000, 0), (17000, 0), (17000, 7500), (11300, 7500), (11300, 6640), (15000, 6640)], half=HALF2,
+               radii=[1600, 400, 430, 430], half0=HALF, taper=1200)
 s.spot('at2', part2, 14, 2)
 s.card('st2', 2, 'Brake points', 'Three corners, each with boards 100, 50 and 25 m before it. Brake hard and '
        'straight before the corner, then turn in. Find your brake point.')
 labels = ['board_100', 'board_50', 'board_25']
 board_textures(labels)
-for (cx, cy), (tx, ty) in ((C1, (1, 0)), (C2, (0, 1)), (C3, (-1, 0))):
+# where each corner's arc begins (the turn-in) and the way the car comes
+for (cx, cy), (tx, ty) in (((15400, 0), (1, 0)), ((17000, 7100), (0, 1)), ((11730, 7500), (-1, 0))):
     for label, metres in zip(labels, (100, 50, 25)):
         d = metres * M
         x, y = cx - tx * d, cy - ty * d
-        s.board(x + ty * (HALF + 140), y - tx * (HALF + 140), (tx, ty), label)
+        s.board(x + ty * (HALF2 + 140), y - tx * (HALF2 + 140), (tx, ty), label)
 n = len(part2)
-s.gate('rally_checkpoint', part2, nearest(part2, 17000, 3500), HALF, number=2, target='cp2')
-s.gate('rally_checkpoint', part2, nearest(part2, 14000, 7500), HALF, number=3, target='cp3')
-s.gate('rally_finish', part2, n - 30, HALF, target='finish')
+s.gate('rally_checkpoint', part2, nearest(part2, 17000, 2500), HALF2, number=2, target='cp2')
+s.gate('rally_checkpoint', part2, nearest(part2, 16000, 7500), HALF2, number=3, target='cp3')
+s.gate('rally_finish', part2, n - 30, HALF2, target='finish')
 
 s.hall(-2500, -2500, 19000, 9500)
 s.write(arena={

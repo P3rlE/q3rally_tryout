@@ -83,6 +83,47 @@ def catmull(points, step=32.0):
     return res
 
 
+def fillet(points, radii, step=32.0):
+    """A polyline with round corners: straights and true arcs (radius radii[k] at the inner point k+1),
+    sampled every `step` units: (x, y, tx, ty). Unlike catmull() there is no overshoot when the
+    points are far apart; a hairpin is two 90 degree corners with no straight between them."""
+    pts = [tuple(map(float, p)) for p in points]
+    path = [pts[0]]
+    for k in range(1, len(pts) - 1):
+        p0, p1, p2 = pts[k - 1], pts[k], pts[k + 1]
+        u = ((p1[0] - p0[0]) / math.dist(p0, p1), (p1[1] - p0[1]) / math.dist(p0, p1))
+        v = ((p2[0] - p1[0]) / math.dist(p1, p2), (p2[1] - p1[1]) / math.dist(p1, p2))
+        turn = math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1])
+        r = radii[k - 1]
+        L = r * math.tan(abs(turn) / 2)
+        e = (p1[0] - u[0] * L, p1[1] - u[1] * L)
+        side = 1 if turn > 0 else -1
+        c = (e[0] - u[1] * side * r, e[1] + u[0] * side * r)
+        a0 = math.atan2(e[1] - c[1], e[0] - c[0])
+        path.append(e)
+        n = max(2, int(abs(turn) * r / 8))
+        for j in range(1, n + 1):
+            a = a0 + turn * j / n
+            path.append((c[0] + math.cos(a) * r, c[1] + math.sin(a) * r))
+    path.append(pts[-1])
+    dense = [path[0]]
+    for a, b in zip(path, path[1:]):
+        n = max(1, int(math.dist(a, b) / 8))
+        dense += [(a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n) for j in range(1, n + 1)]
+    out, acc = [dense[0]], 0.0
+    for a, b in zip(dense, dense[1:]):
+        acc += math.dist(a, b)
+        if acc >= step:
+            out.append(b)
+            acc = 0.0
+    res = []
+    for i, (x, y) in enumerate(out):
+        a, b = out[max(0, i - 1)], out[min(len(out) - 1, i + 1)]
+        L = math.dist(a, b) or 1.0
+        res.append((x, y, (b[0] - a[0]) / L, (b[1] - a[1]) / L))
+    return res
+
+
 def nearest(road, x, y):
     """The index of the road sample nearest to x, y."""
     return min(range(len(road)), key=lambda i: (road[i][0] - x) ** 2 + (road[i][1] - y) ** 2)
@@ -132,8 +173,16 @@ class School:
             self.box(lo, hi, mat, detail=False)
 
     # ------------------------------------------------------------ the course
-    def road(self, points, half, curbs=True):
-        """A road along a spline (samples every 32 units); low red/white curbs on both edges."""
+    def road(self, points, half, curbs=True, radii=None, half0=None, taper=0.0):
+        """A road along a spline (samples every 32 units); low red/white curbs on both edges.
+        With radii: a polyline with round corners (fillet()), the curbs follow each edge one by one
+        (also around tight corners); half0 and taper: the width goes from half0 to half over the
+        first `taper` units."""
+        if radii is not None:
+            road = fillet(points, radii)
+            if curbs:
+                self.edge_curbs(road, half, half0 if half0 is not None else half, taper)
+            return road
         road = catmull(points)
         if curbs:
             for i in range(0, len(road) - 4, 4):
@@ -142,6 +191,24 @@ class School:
                     cx, cy = x - ty * side * (half + 16), y + tx * side * (half + 16)
                     self.obox(cx, cy, (tx, ty), 70, 16, -8, 22, OWN + 'buffer')
         return road
+
+    def edge_curbs(self, road, half, half0, taper, length=140.0):
+        """Curbs end to end along both edges of a road: one every `length` units of that edge."""
+        for side in (-1, 1):
+            edge, dist = [], 0.0
+            for i, (x, y, tx, ty) in enumerate(road):
+                if i:
+                    dist += math.dist(road[i - 1][:2], (x, y))
+                h = half if dist >= taper else half0 + (half - half0) * dist / taper
+                edge.append((x - ty * side * (h + 16), y + tx * side * (h + 16)))
+            acc, start = 0.0, edge[0]
+            for a, b in zip(edge, edge[1:]):
+                acc += math.dist(a, b)
+                if acc >= length:
+                    d = math.dist(start, b) or 1.0
+                    t = ((b[0] - start[0]) / d, (b[1] - start[1]) / d)
+                    self.obox((start[0] + b[0]) / 2, (start[1] + b[1]) / 2, t, d / 2, 16, -8, 22, OWN + 'buffer')
+                    start, acc = b, 0.0
 
     def cone(self, x, y):
         self.cylinder(x, y, 14, -4, 40, OWN + 'cone', sides=8, taper=0.3)

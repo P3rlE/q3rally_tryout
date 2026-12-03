@@ -27,10 +27,16 @@ Changed:
   Tutorial cards and the continue input work with the race HUD hidden.
 - Driving school, lesson 2 "Braking" (q3r_school_02), grey: a run-up of
   about 175 m to a 100 km/h speed gate, then stand still in a box 39-52 m
-  after it; then three corners (a 90° left, a tighter 90° left, a hairpin) at
-  the end of long straights, each with brake boards at 100, 50 and 25 m;
+  after it; then, on a narrower road, three corners (a wide 90° left, a tight
+  90° left, a hairpin) at the end of 140-170 m straights, each with brake
+  boards at 100, 50 and 25 m before the turn-in;
   time medals (gold 46 s, silver 54 s, first guesses). Lesson 1 now leads to
-  lesson 2. school_lib.py gains boards, painted lines and board textures.
+  lesson 2. school_lib.py gains boards, painted lines and board textures,
+  and roads with true arcs for corners (fillet(): no curbs strewn across a
+  corner) whose curbs follow each edge.
+- Tutorial and driving school: crossing the start line no longer sets the
+  HUD's clock apart from the time that counts (the clock jumped when a part
+  began after a done card).
 - Driving school, lesson 1 "Driving" (q3r_school_01), grey: a slalom of ten
   counted gates of cones that come closer and narrower, then a winding road
   of about 1.3 km with three checkpoints; time medals (gold 50 s, silver 57 s).
