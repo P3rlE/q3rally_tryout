@@ -25,6 +25,12 @@ Changed:
   starts at the station after that done card. The short race requires all
   its checkpoints in order, and the speed trap requires active NOS.
   Tutorial cards and the continue input work with the race HUD hidden.
+- Driving school, lesson 2 "Braking" (q3r_school_02), grey: a run-up of
+  about 175 m to a 100 km/h speed gate, then stand still in a box 39-52 m
+  after it; then three corners (a 90° left, a tighter 90° left, a hairpin) at
+  the end of long straights, each with brake boards at 100, 50 and 25 m;
+  time medals (gold 46 s, silver 54 s, first guesses). Lesson 1 now leads to
+  lesson 2. school_lib.py gains boards, painted lines and board textures.
 - Driving school, lesson 1 "Driving" (q3r_school_01), grey: a slalom of ten
   counted gates of cones that come closer and narrower, then a winding road
   of about 1.3 km with three checkpoints; time medals (gold 50 s, silver 57 s).

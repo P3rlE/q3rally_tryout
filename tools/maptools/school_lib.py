@@ -181,6 +181,28 @@ class School:
         faces.append(face(plane((0, 0, -1), (cx, cy, 300)), OWN + 'steel'))
         self.brush(faces)
 
+    def board(self, x, y, t, label, w=110, z0=60, z1=170):
+        """A board on a post beside the road, facing along -t (the drivers coming along t): a texture
+        q3r_school/<label> (256 x 128) on both broad sides."""
+        n = (-t[1], t[0])
+        self.cylinder(x, y, 6, -10, z0 + 4, OWN + 'steel')
+        faces = []
+        for sgn in (-1, 1):
+            nn = (t[0] * sgn, t[1] * sgn, 0)
+            right = (-nn[1], nn[0])
+            faces.append(face_fit(nn, (x + nn[0] * 4, y + nn[1] * 4, z0), 'q3r_school/' + label,
+                                  (x - right[0] * w, y - right[1] * w), (x + right[0] * w, y + right[1] * w), z0, z1,
+                                  tw=256, th=128))
+        for sgn in (-1, 1):
+            faces.append(face(plane((n[0] * sgn, n[1] * sgn, 0), (x + n[0] * sgn * w, y + n[1] * sgn * w, z0)), OWN + 'steel'))
+        faces.append(face(plane((0, 0, 1), (x, y, z1)), OWN + 'steel'))
+        faces.append(face(plane((0, 0, -1), (x, y, z0)), OWN + 'steel'))
+        self.brush(faces)
+
+    def paint(self, x, y, t, along, across):
+        """A white line on the ground (no collision)."""
+        self.obox(x, y, t, along, across, -6, 1.5, OWN + 'paint')
+
     def cone_gate(self, x, y, t, width, target):
         """Two cones `width` apart across t, and a trigger_tutorial between them that counts on its card."""
         n = (-t[1], t[0])
@@ -225,3 +247,17 @@ class School:
         lines = ['{', f'\tmap "{self.map}"', '\tauthor "Q3Rally Team"', '\ttype "school"']
         lines += [f'\t{k} "{v}"' for k, v in arena.items()] + ['}', '']
         (ROOT / 'baseq3r' / 'scripts' / f'{self.map}.arena').write_text('\n'.join(lines), encoding='latin-1')
+
+
+def board_textures(labels):
+    """textures/q3r_school/<label>.jpg: white boards with a big black number and a red frame (256 x 128)."""
+    from PIL import Image, ImageDraw, ImageFont
+    out = ROOT / 'baseq3r' / 'textures' / 'q3r_school'
+    out.mkdir(parents=True, exist_ok=True)
+    font = ImageFont.truetype(str(ROOT / 'launcher' / 'assets' / 'fonts' / 'BarlowCondensed-Bold.ttf'), 104)
+    for label in labels:
+        im = Image.new('RGB', (256, 128), (236, 234, 228))
+        d = ImageDraw.Draw(im)
+        d.rectangle((0, 0, 255, 127), outline=(200, 30, 25), width=10)
+        d.text((128, 66), label.split('_')[-1], font=font, fill=(20, 20, 20), anchor='mm')
+        im.save(out / f'{label}.jpg', quality=92)
