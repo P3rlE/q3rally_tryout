@@ -37,7 +37,7 @@ if (!is_dir(PROFILES_DIR)) {
 // SECURITY CONFIGURATION
 // Per-server keys are managed via register.php / admin.php.
 // ─────────────────────────────────────────────────────────────────────────────
-const LADDER_VERSION        = '1.0.17';
+const LADDER_VERSION        = '1.0.18';
 const LADDER_MAX_BODY_BYTES    = 524288;  // 512 KB max POST body
 const LADDER_RATE_LIMIT_MAX    = 30;      // max POST requests per window per IP
 const LADDER_RATE_LIMIT_SERVER_MAX = 120; // max POST requests per window per approved server key
@@ -4683,9 +4683,12 @@ const RANK_NAMES = [
   'Street Racer','Semi-Pro Driver','Pro Racer','Elite Driver','Track Dominator',
   'Master of Speed','Racing Legend','Asphalt King','Grand Champion','Q3Rally Icon'
 ];
+// the game's categories in its order (bg_achievements.c); new ones are appended there
 const ACHIEVEMENT_NAMES = [
   'Distance Driven','Kills','Races Won','Sprint Wins','Flags Captured',
-  'Flag Assists','Fuel Consumed','Accuracy','Excellent','Impressive','Perfect'
+  'Flag Assists','Fuel Consumed','Accuracy','Excellent','Impressive','Perfect',
+  'Podiums','Top Speed','Drag Wins','Derby Wrecks','Last One Standing',
+  'Zone Holder','Autoball Goals','Team Wins','Nitro Burned','Driving School','Ghost Beaten'
 ];
 const ACHIEVEMENT_MAX_TIERS = 8;
 
@@ -5095,6 +5098,17 @@ async function showMatchDetails(matchId) {
 
 // ── Changelog ────────────────────────────────────────────────────────────────
 const LADDER_CHANGELOG = [
+  {
+    version: '1.0.18',
+    date: '2026-12-04',
+    changes: [
+      'Achievements: 22 categories instead of 11 (Podiums, Top Speed, Drag Wins, Derby Wrecks, Last One Standing, Zone Holder, Autoball Goals, Team Wins, Nitro Burned, Driving School, Ghost Beaten); the profile page names them',
+      'Drag Race: results and duel career awards from the Ladder, best-of matches, bots in the second lane, a minimum reaction time',
+      'Mode end rules fixed; official Ladder outcomes are kept',
+      'Rankings: filter for human drivers only',
+      'Instant Ladder registration',
+    ],
+  },
   {
     version: '1.0.17',
     date: '2026-10-21',
@@ -5815,13 +5829,6 @@ const LADDER_RANK_NAMES = [
     'Amateur Racer', 'Street Racer', 'Semi-Pro Driver', 'Pro Racer',
     'Elite Driver', 'Track Dominator', 'Master of Speed', 'Racing Legend',
     'Asphalt King', 'Grand Champion', 'Q3Rally Icon'
-];
-
-// Achievement category names mirrored from bg_achievements.c
-const LADDER_ACHIEVEMENT_NAMES = [
-    'Distance Driven', 'Kills', 'Races Won', 'Sprint Wins',
-    'Flags Captured', 'Flag Assists', 'Fuel Consumed', 'Accuracy',
-    'Excellent', 'Impressive', 'Perfect'
 ];
 
 function profile_path(string $playerId): string

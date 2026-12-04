@@ -27,6 +27,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "g_profile.h"
 #include "bg_achievements.h"
 
+/* the ladder snapshot keeps a tier count per category (bg_ladder.h) */
+typedef char ladderAchievementCountCheck[ ( LADDER_ACHIEVEMENT_CATEGORY_COUNT == BG_ACHIEVEMENT_CATEGORY_COUNT ) ? 1 : -1 ];
+
 level_locals_t	level;
 
 typedef struct {
@@ -1396,22 +1399,46 @@ static qboolean G_LadderPopulatePlayer( ladderMatchPayload_t *payload, int clien
                                         snap->autoballGoals = G_Profile_ParseIntPublic( statsBuf, "autoballGoals", 0 );
 
                                         {
-                                                double progress_table[BG_ACHIEVEMENT_CATEGORY_COUNT];
-                                                progress_table[BG_ACHIEVEMENT_DISTANCE]      = snap->distanceKm;
-                                                progress_table[BG_ACHIEVEMENT_KILLS]         = (double)snap->kills;
-                                                progress_table[BG_ACHIEVEMENT_WINS]          = (double)snap->wins;
-                                                progress_table[BG_ACHIEVEMENT_SPRINT_WINS]   = (double)snap->sprintWins;
-                                                progress_table[BG_ACHIEVEMENT_FLAG_CAPTURES] = (double)snap->flagCaptures;
-                                                progress_table[BG_ACHIEVEMENT_FLAG_ASSISTS]  = (double)snap->flagAssists;
-                                                progress_table[BG_ACHIEVEMENT_FUEL]          = snap->fuelUsed;
-                                                progress_table[BG_ACHIEVEMENT_ACCURACY]      = (double)snap->accuracyAwards;
-                                                progress_table[BG_ACHIEVEMENT_EXCELLENT]     = (double)snap->excellentAwards;
-                                                progress_table[BG_ACHIEVEMENT_IMPRESSIVE]    = (double)snap->impressiveAwards;
-                                                progress_table[BG_ACHIEVEMENT_PERFECT]       = (double)snap->perfectAwards;
+                                                /* the stats the categories count (BG_AchievementProgress) */
+                                                profile_stats_t ps;
+                                                Com_Memset( &ps, 0, sizeof( ps ) );
+                                                ps.distanceKm = snap->distanceKm;
+                                                ps.kills = snap->kills;
+                                                ps.wins = snap->wins;
+                                                ps.sprintWins = G_Profile_ParseIntPublic( statsBuf, "sprintWins", 0 );
+                                                ps.flagCaptures = snap->flagCaptures;
+                                                ps.flagAssists = snap->flagAssists;
+                                                ps.fuelUsed = snap->fuelUsed;
+                                                ps.accuracyAwards = snap->accuracyAwards;
+                                                ps.excellentAwards = snap->excellentAwards;
+                                                ps.impressiveAwards = snap->impressiveAwards;
+                                                ps.perfectAwards = snap->perfectAwards;
+                                                ps.topSpeedKph = snap->topSpeedKph;
+                                                ps.racingPodiums = snap->racingPodiums;
+                                                ps.racingDmPodiums = snap->racingDmPodiums;
+                                                ps.teamRacingPodiums = snap->teamRacingPodiums;
+                                                ps.teamRacingDmPodiums = snap->teamRacingDmPodiums;
+                                                ps.dragWins = snap->dragWins;
+                                                ps.derbyKills = snap->derbyKills;
+                                                ps.lcsWins = snap->lcsWins;
+                                                ps.eliminationWins = snap->eliminationWins;
+                                                ps.dominationZoneHoldMs = snap->dominationZoneHoldMs;
+                                                ps.kothZoneHoldMs = snap->kothZoneHoldMs;
+                                                ps.autoballGoals = snap->autoballGoals;
+                                                ps.teamWins = snap->teamWins;
+                                                ps.teamRacingWins = snap->teamRacingWins;
+                                                ps.teamRacingDmWins = snap->teamRacingDmWins;
+                                                ps.ctfWins = snap->ctfWins;
+                                                ps.ctf4Wins = snap->ctf4Wins;
+                                                ps.dominationWins = snap->dominationWins;
+                                                ps.autoballWins = snap->autoballWins;
+                                                ps.nosUsedMs = G_Profile_ParseIntPublic( statsBuf, "nosUsedMs", 0 );
+                                                ps.schoolGoldMask = G_Profile_ParseIntPublic( statsBuf, "schoolGoldMask", 0 );
+                                                ps.ghostBeaten = G_Profile_ParseIntPublic( statsBuf, "ghostBeaten", 0 );
 
                                                 for ( i = 0; i < BG_ACHIEVEMENT_CATEGORY_COUNT; ++i ) {
                                                         const bgAchievementCategoryDef_t *cat = BG_AchievementGetCategory( i );
-                                                        snap->achievementTiers[i] = BG_AchievementUnlockedTiers( cat, progress_table[i] );
+                                                        snap->achievementTiers[i] = BG_AchievementUnlockedTiers( cat, BG_AchievementProgress( i, &ps ) );
                                                 }
                                         }
                                 } else if ( fh ) {

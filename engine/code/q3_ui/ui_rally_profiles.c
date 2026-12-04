@@ -1137,6 +1137,10 @@ qboolean UI_Profile_ReadData( const char *name, profile_info_t *outInfo, profile
             outStats->autoballWins        = UI_Profile_ParseInt( buffer, "autoballWins", 0 );
             outStats->autoballCompleted   = UI_Profile_ParseInt( buffer, "autoballCompleted", 0 );
             outStats->autoballGoals       = UI_Profile_ParseInt( buffer, "autoballGoals", 0 );
+        /* ── v0.9 achievements ────────────────────────────────────────── */
+            outStats->nosUsedMs           = UI_Profile_ParseInt( buffer, "nosUsedMs", 0 );
+            outStats->schoolGoldMask      = UI_Profile_ParseInt( buffer, "schoolGoldMask", 0 ) & 0xff;
+            outStats->ghostBeaten         = UI_Profile_ParseInt( buffer, "ghostBeaten", 0 );
         }
         }
 
@@ -1424,10 +1428,17 @@ qboolean UI_Profile_WriteFile( const char *name, const profile_info_t *info, con
         if ( written < 0 || off + written >= (int)sizeof(buffer) ) return qfalse;
         off += written;
 
-        /* GT_AUTOBALL — last entry: no trailing comma */
+        /* GT_AUTOBALL */
         written = Com_sprintf( buffer + off, sizeof(buffer) - off,
             "\t\t\"autoballWins\": %d,\n\t\t\"autoballCompleted\": %d,\n\t\t\"autoballGoals\": %d,\n",
             stats->autoballWins, stats->autoballCompleted, stats->autoballGoals );
+        if ( written < 0 || off + written >= (int)sizeof(buffer) ) return qfalse;
+        off += written;
+
+        /* v0.9 achievements */
+        written = Com_sprintf( buffer + off, sizeof(buffer) - off,
+            "\t\t\"nosUsedMs\": %d,\n\t\t\"schoolGoldMask\": %d,\n\t\t\"ghostBeaten\": %d,\n",
+            stats->nosUsedMs, stats->schoolGoldMask, stats->ghostBeaten );
         if ( written < 0 || off + written >= (int)sizeof(buffer) ) return qfalse;
         off += written;
 

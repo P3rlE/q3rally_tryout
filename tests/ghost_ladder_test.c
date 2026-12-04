@@ -27,6 +27,8 @@ void QDECL Com_Error( int level, const char *fmt, ... ) { (void)level; (void)fmt
 void QDECL Com_Printf( const char *fmt, ... ) { (void)fmt; }
 void QDECL G_Printf( const char *fmt, ... ) { (void)fmt; }
 void QDECL G_LogPrintf( const char *fmt, ... ) { (void)fmt; }
+static int ghostsBeaten;
+void G_Profile_RecordGhostBeaten( gclient_t *client ) { (void)client; ghostsBeaten++; }
 
 /* ---- in-memory files ---------------------------------------------------- */
 #define TEST_FILES 8
@@ -326,9 +328,11 @@ int main( void ) {
 	s_testClients[0].bestLapMs = 59000;
 	G_GhostLadder_ClientFinished( &g_entities[0] );
 	assert( !strcmp( s_commands[0], "lghostresult 0 1 59000 59500 \"Gamma Ray\"" ) );
+	assert( ghostsBeaten == 1 );	/* the profile counts a beaten ghost */
 	s_testClients[0].bestLapMs = 60000;
 	G_GhostLadder_ClientFinished( &g_entities[0] );
 	assert( !strcmp( s_commands[1], "lghostresult 0 0 60000 59500 \"Gamma Ray\"" ) );
+	assert( ghostsBeaten == 1 );	/* not a lost one */
 	/* No ghost reported ("ghostopp 0"): no result. */
 	strcpy( s_argv1, "0" );
 	strcpy( s_argv2, "-" );

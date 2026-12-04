@@ -30,6 +30,8 @@ void G_Profile_RecordSurvivalTime( struct gclient_s *client, int survivalMs );
 void G_Profile_RecordEliminationRound( struct gclient_s *client, int roundsLasted );
 void G_Profile_RecordZoneHold( struct gclient_s *client, int zoneHoldMs );
 void G_Profile_RecordAutoballGoals( struct gclient_s *client, int goals );
+void G_Profile_RecordSchoolGold( struct gclient_s *client, int lesson );
+void G_Profile_RecordGhostBeaten( struct gclient_s *client );
 void G_Profile_RecordCtfCapture( struct gclient_s *client );
 void G_Profile_RecordWin( struct gclient_s *client );
 void G_Profile_RecordLoss( struct gclient_s *client );

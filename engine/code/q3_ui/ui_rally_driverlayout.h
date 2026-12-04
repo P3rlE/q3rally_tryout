@@ -23,9 +23,9 @@ apart from the drawing so a test can hold it against what Chrome reports.
 
 #include "ui_rally_frontpage.h"
 
-#define DRIVER_STATS		67
-#define DRIVER_GROUPS		16
-#define DRIVER_MAX_MEDALS	128
+#define DRIVER_STATS		74
+#define DRIVER_GROUPS		18
+#define DRIVER_MAX_MEDALS	192
 #define DRIVER_MAX_PROFILES	64
 #define DRIVER_AVATARS		32
 

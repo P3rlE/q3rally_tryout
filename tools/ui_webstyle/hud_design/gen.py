@@ -2609,6 +2609,139 @@ board('SchoolLookDay.dc.html', 'Driving school: one day on the dry lake', None, 
 board('SchoolLookKit.dc.html', 'Driving school: the kit', None, [look_kit()], lang='de')
 board('SchoolLookLessons.dc.html', 'Driving school: eight places', None, [look_lessons()], lang='de')
 
+# Achievements: what is there, what the new modes add, fresh medals ---------------------------------
+# A concept (text in German, for Per): the gaps per mode, eleven new categories, three directions for
+# the medals and all categories in the favoured one. achievements.py holds categories, glyphs, medals.
+import achievements as ACH
+
+MODES_ACH = [
+    # mode, stats the profile keeps, achievement today, proposal
+    ('Racing', 'Siege, Podien, Rennen, Zeit', 'Wins (alle Modi)', 'Podiums'),
+    ('Team Racing', 'Siege, Podien', 'Wins', 'Podiums, Team Wins'),
+    ('Sprint', 'Siege, Bestzeit', 'Sprint Wins', '–'),
+    ('Ghost Race', 'nur Bestrunde', '–', 'Ghost Beaten (neue Zählung)'),
+    ('Drag Race', 'Siege, Reaktion, Bestzeit', 'Wins', 'Drag Wins'),
+    ('Racing DM', 'Siege, Podien', 'Wins, Kills', 'Podiums'),
+    ('Elimination', 'Siege, überlebte Runden', 'Wins', 'Last One Standing'),
+    ('Derby', 'Siege, Wracks', 'Kills', 'Derby Wrecks'),
+    ('Last Car Standing', 'Siege, Überlebenszeit', 'Wins', 'Last One Standing'),
+    ('Deathmatch / TDM', 'Siege, Kills', 'Kills, Excellent …', 'Team Wins (TDM)'),
+    ('CTF / CTF4', 'Siege, Flaggen', 'Flag Captures, Assists', 'Team Wins'),
+    ('Domination', 'Siege, Zonenzeit', 'Wins', 'Zone Holder, Team Wins'),
+    ('King of the Hill', 'Siege, Hügelzeit', 'Wins', 'Zone Holder'),
+    ('Autoball', 'Siege, Tore', 'Wins', 'Autoball Goals, Team Wins'),
+    ('Fahrschule', 'nicht im Profil (nur school_best)', '–', 'Driving School (neue Zählung)'),
+    ('alle Modi', 'Höchstgeschwindigkeit; NOS nicht', 'Distance, Fuel', 'Top Speed, Nitro Burned (neue Zählung)'),
+]
+
+
+def ach_gaps():
+    out = look_head('Achievements · Bestand', 'WO DIE NEUEN MODI FEHLEN',
+                    'Heute 11 Kategorien zu je 8 Stufen (88). Das Profil zählt für die neuen Modi schon viel mit, '
+                    'aber kaum etwas davon wird zum Achievement. Vorschlag: 11 neue Kategorien, 8 davon aus Zahlen, '
+                    'die es schon gibt.')
+    head = ''.join(f'<div style="flex: {w}">{lab(t, "#999999", 12)}</div>'
+                   for t, w in (('Modus', 1.1), ('Das Profil zählt', 1.6), ('Achievement heute', 1.4), ('Vorschlag', 1.7)))
+    rows = [f'<div style="display: flex; gap: 16px; padding: 0 0 8px">{head}</div>{sep()}']
+    for mode, stats, today, new in MODES_ACH:
+        newc = ACC if new != '–' else '#666666'
+        rows.append(f'<div style="display: flex; gap: 16px; padding: 7px 0; border-bottom: 1px solid #222">'
+                    f'<div style="flex: 1.1">{text(mode, 16, "#ffffff", 700)}</div>'
+                    f'<div style="flex: 1.6">{text(stats, 15, "#bbbbbb")}</div>'
+                    f'<div style="flex: 1.4">{text(today, 15, "#888888" if today == "–" else "#dddddd")}</div>'
+                    f'<div style="flex: 1.7">{text(new, 15, newc, 700)}</div></div>')
+    out += f'<div style="position: absolute; left: 64px; top: 196px; width: 1472px">{"".join(rows)}</div>'
+    out += (f'<div style="position: absolute; left: 64px; top: 800px; width: 1472px; font-size: 15px; color: #999999; line-height: 22px">'
+            f'Stats-Seite dazu: Podien gesamt, NOS-Zeit, Fahrschul-Gold und besiegte Ghosts als neue Werte. Nebenbei '
+            f'aufgefallen: „Most Used Vehicle Time" zeigt 602:00.000 statt Stunden und Minuten.</div>')
+    return out
+
+
+def ach_new():
+    out = look_head('Achievements · Neu', 'ELF NEUE KATEGORIEN',
+                    'Je 8 Stufen wie bisher (88 neue Achievements, zusammen 176). Namen und Texte im Spiel englisch. '
+                    'Orange markiert: braucht eine neue Zählung im Profil.')
+    news = [c for c in ACH.CATEGORIES if c[7]]
+    for i, (key, title, gl, what, unit, th, names, new, track) in enumerate(news):
+        x, y = 64 + (i % 4) * 374, 180 + (i // 4) * 236
+        fmt = lambda v: (f'{v // 60}' if unit == 's' and v >= 60 and v < 3600 else
+                         f'{v // 3600}h' if unit == 's' and v >= 3600 else f'{v:,}'.replace(',', '.'))
+        thr = ' · '.join(fmt(v) for v in th) + (f' {"min" if unit == "s" else unit}' if unit and unit != 's' else
+                                                ' (min, dann h)' if unit == 's' else '')
+        out += (f'<div style="position: absolute; left: {x}px; top: {y}px; width: 350px; height: 214px; box-sizing: border-box; '
+                f'background: #141414; border: 1px solid #2f2f2f; border-top: 2px solid {ACC if track else "#3b3b3b"}; '
+                f'padding: 14px 16px; display: flex; flex-direction: column; gap: 6px">'
+                f'<div style="display: flex; gap: 12px; align-items: center">{ACH.medal_hex(gl, 5, 64)}'
+                f'<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">'
+                f'<div style="font-family: {COND}; font-weight: 700; font-size: 24px; text-transform: uppercase; line-height: 1">{title}</div>'
+                f'<div style="font-size: 13px; color: #aaaaaa; line-height: 17px">{what}</div></div></div>'
+                f'{lab("Stufen", "#777777", 10)}{mono(thr, 12, "#dddddd")}'
+                f'<div style="font-size: 12px; color: #888888; line-height: 16px; white-space: normal">{" · ".join(names)}</div>'
+                + (f'<div style="margin-top: auto">{lab("neue Zählung", ACC, 10)}</div>' if track else '')
+                + '</div>')
+    return out
+
+
+def ach_styles():
+    out = look_head('Achievements · Grafik', 'DREI RICHTUNGEN FÜR DIE MEDAILLEN',
+                    'Acht Stufen als acht Materialien statt grauer Zahnräder: Eisen, Stahl, Bronze, Silber, Gold, '
+                    'Platin, Carbon, Legende (orange). Gesperrt: dunkel und matt. Beispiel: Wins.')
+    dirs = [('A', 'Plakette', 'hex', 'Sechseck wie die Zonen im HUD, acht Punkte zeigen die Stufe. Liest sich klein '
+             'gut, passt zu Karten und Toast.'),
+            ('B', 'Rallye-Schild', 'plate', 'Türschild mit Materialband und römischer Stufe. Am meisten „Rallye", '
+             'aber hell und laut neben den dunklen Menüs.'),
+            ('C', 'Orden', 'order', 'Medaille am Band wie in der Fahrschule. Vertraut, aber Gold/Silber/Bronze '
+             'verwechselt man mit den Fahrschul-Medaillen.')]
+    for i, (letter, name, st, note) in enumerate(dirs):
+        y = 196 + i * 220
+        row = ''.join(f'<div style="display: flex; flex-direction: column; align-items: center; gap: 4px">'
+                      f'{ACH.STYLES[st]("wins", t, 104)}{lab("gesperrt" if t == 0 else ACH.MATERIALS[t - 1][0], "#888888", 10)}</div>'
+                      for t in range(9))
+        out += (f'<div style="position: absolute; left: 64px; top: {y}px; width: 300px; display: flex; flex-direction: column; gap: 8px">'
+                f'<div style="display: flex; gap: 10px; align-items: baseline">{mono(letter, 22, ACC)}'
+                f'<div style="font-family: {COND}; font-weight: 700; font-size: 28px; text-transform: uppercase">{name}</div></div>'
+                f'<div style="font-size: 15px; color: #bbbbbb; line-height: 22px">{note}</div></div>'
+                f'<div style="position: absolute; left: 390px; top: {y}px; display: flex; gap: 18px">{row}</div>')
+    return out
+
+
+def ach_all():
+    out = look_head('Achievements · Gesamtbild', 'ALLE 22 KATEGORIEN (RICHTUNG A)',
+                    'Jede Kategorie mit eigenem Symbol im Stil der HUD-Icons. Gezeigt in gemischten Stufen, wie ein '
+                    'Fahrerprofil nach ein paar Wochen aussehen könnte; rechts die Karte im Profil und der Toast im Spiel.')
+    tiers = [6, 5, 4, 2, 1, 0, 5, 1, 3, 0, 2, 4, 6, 1, 3, 2, 3, 2, 4, 7, 8, 1, 0]
+    cells = ''
+    for i, c in enumerate(ACH.CATEGORIES):
+        t = tiers[i % len(tiers)]
+        cells += (f'<div style="width: 136px; display: flex; flex-direction: column; align-items: center; gap: 4px">'
+                  f'{ACH.medal_hex(c[2], t, 96)}{text(c[1], 13, "#dddddd" if t else "#777777", 700, " text-align: center;")}'
+                  f'{lab(ACH.MATERIALS[t - 1][0] if t else "gesperrt", "#888888", 9)}</div>')
+    out += f'<div style="position: absolute; left: 64px; top: 200px; width: 980px; display: flex; flex-wrap: wrap; gap: 14px 4px">{cells}</div>'
+    # the card in the driver profile
+    out += (f'<div style="position: absolute; left: 1100px; top: 200px; width: 436px; box-sizing: border-box; background: #141414; '
+            f'border: 1px solid #2f2f2f; border-top: 2px solid {ACC}; padding: 16px 18px; display: flex; gap: 16px">'
+            f'{ACH.medal_hex("autoball", 5, 96)}<div style="display: flex; flex-direction: column; gap: 6px; flex: 1">'
+            f'{lab("Autoball Goals · Gold", ACC, 11)}<div style="font-family: {COND}; font-weight: 700; font-size: 26px">GOLDEN BOOT</div>'
+            f'<div style="font-size: 14px; color: #bbbbbb; line-height: 20px">Score 50 Autoball goals.</div>'
+            f'<div style="height: 4px; background: #2c2c2c"><div style="width: 100%; height: 4px; background: {ACC}"></div></div>'
+            f'{lab("Earned · next: 100 goals", "#888888", 10)}</div></div>')
+    # the toast in the game
+    out += (f'<div style="position: absolute; left: 1100px; top: 420px; width: 436px; box-sizing: border-box; background: rgba(13,13,13,0.9); '
+            f'border: 1px solid {LINE}; border-left: 3px solid {ACC}; padding: 12px 14px; display: flex; gap: 14px; align-items: center">'
+            f'{ACH.medal_hex("nos", 3, 64)}<div style="display: flex; flex-direction: column; gap: 4px">'
+            f'{lab("Achievement unlocked", ACC, 11)}<div style="font-family: {COND}; font-weight: 700; font-style: italic; font-size: 26px">BOTTLE POPPER</div>'
+            f'{text("Nitro Burned · Bronze · 15 min of NOS", 13, "#bbbbbb")}</div></div>')
+    out += (f'<div style="position: absolute; left: 1100px; top: 560px; width: 436px; font-size: 14px; color: #999999; line-height: 21px">'
+            f'Die Grafiken entstehen per Skript (SVG → PNG, 256 px) für alle Kategorien und Stufen, wie die '
+            f'HUD-Icons. Bestehende Fortschritte bleiben: neue Kategorien zählen alte Statistik mit.</div>')
+    return out
+
+
+board('AchGaps.dc.html', 'Achievements: gaps', None, [ach_gaps()], lang='de')
+board('AchNew.dc.html', 'Achievements: new categories', None, [ach_new()], lang='de')
+board('AchStyles.dc.html', 'Achievements: medal directions', None, [ach_styles()], lang='de')
+board('AchAll.dc.html', 'Achievements: all categories', None, [ach_all()], lang='de')
+
 ROWS = [['Main.dc.html', 'Zonen.dc.html', 'Sprint.dc.html', 'Ghost.dc.html'],
         ['Drag.dc.html', 'RacingDM.dc.html', 'Elimination.dc.html', 'LCS.dc.html'],
         ['Derby.dc.html', 'Deathmatch.dc.html', 'TeamDM.dc.html', 'CTF.dc.html'],
@@ -2621,7 +2754,8 @@ ROWS = [['Main.dc.html', 'Zonen.dc.html', 'Sprint.dc.html', 'Ghost.dc.html'],
         ['Tutorial.dc.html', 'TutorialStates.dc.html', 'TutorialDone.dc.html'],
         ['SchoolLoading.dc.html', 'SchoolReady.dc.html', 'School.dc.html', 'SchoolResult.dc.html'],
         ['MenuMain.dc.html', 'MenuSchoolOffer.dc.html', 'MenuSchool.dc.html', 'MenuSchoolModes.dc.html'],
-        ['SchoolLook.dc.html', 'SchoolLookDay.dc.html', 'SchoolLookKit.dc.html', 'SchoolLookLessons.dc.html']]
+        ['SchoolLook.dc.html', 'SchoolLookDay.dc.html', 'SchoolLookKit.dc.html', 'SchoolLookLessons.dc.html'],
+        ['AchGaps.dc.html', 'AchNew.dc.html', 'AchStyles.dc.html', 'AchAll.dc.html']]
 order = [n for r in ROWS for n in r]
 titles = {'Main.dc.html': 'Rennen (Racing, Team Racing)', 'Zonen.dc.html': 'Zonen und Bausteine', 'Sprint.dc.html': 'Sprint',
           'Ghost.dc.html': 'Ghost Race', 'Drag.dc.html': 'Drag Race', 'RacingDM.dc.html': 'Racing DM (auch Team Racing DM)',
@@ -2645,10 +2779,15 @@ titles = {'Main.dc.html': 'Rennen (Racing, Team Racing)', 'Zonen.dc.html': 'Zone
           'SchoolLook.dc.html': 'Fahrschule-Look: vorher / nachher (Lektion 1 als Look-Test)',
           'SchoolLookDay.dc.html': 'Fahrschule-Look: ein Tag, vier Lichter',
           'SchoolLookKit.dc.html': 'Fahrschule-Look: Himmel, Boden, Gebäude',
-          'SchoolLookLessons.dc.html': 'Fahrschule-Look: die acht Lektionen'}
+          'SchoolLookLessons.dc.html': 'Fahrschule-Look: die acht Lektionen',
+          'AchGaps.dc.html': 'Achievements: Bestand und Lücken je Modus',
+          'AchNew.dc.html': 'Achievements: elf neue Kategorien',
+          'AchStyles.dc.html': 'Achievements: drei Richtungen für die Medaillen',
+          'AchAll.dc.html': 'Achievements: alle Kategorien, Profilkarte, Toast'}
 rows_titles = ['Aufbau und Rennen', 'Drag, Waffen und Überleben', 'Derby und Arena', 'Ziele, Autoball und Einblendungen',
                'Endbildschirme', 'Endbildschirme Kampf', 'Endbildschirme Ziele', 'Drag-Turnier', 'TAB-Tabelle', 'Tutorial',
-               'Fahrschule (Dry Lake Proving Ground)', 'Fahrschule im Menü', 'Fahrschule: Look der Lektionen']
+               'Fahrschule (Dry Lake Proving Ground)', 'Fahrschule im Menü', 'Fahrschule: Look der Lektionen',
+               'Achievements und Stats']
 boards, notes = {}, {}
 for r, names in enumerate(ROWS):
     for c, n in enumerate(names):

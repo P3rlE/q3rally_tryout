@@ -560,34 +560,7 @@ static void G_Profile_UpdateRankState( void ) {
 }
 
 static double G_Profile_GetAchievementProgressForCategory( bgAchievementCategory_t category ) {
-    switch ( category ) {
-    case BG_ACHIEVEMENT_DISTANCE:
-        return s_profileState.stats.distanceKm;
-    case BG_ACHIEVEMENT_KILLS:
-        return s_profileState.stats.kills;
-    case BG_ACHIEVEMENT_WINS:
-        return s_profileState.stats.wins;
-    case BG_ACHIEVEMENT_SPRINT_WINS:
-        return s_profileState.stats.sprintWins;
-    case BG_ACHIEVEMENT_FLAG_CAPTURES:
-        return s_profileState.stats.flagCaptures;
-    case BG_ACHIEVEMENT_FLAG_ASSISTS:
-        return s_profileState.stats.flagAssists;
-    case BG_ACHIEVEMENT_FUEL:
-        return s_profileState.stats.fuelUsed;
-    case BG_ACHIEVEMENT_ACCURACY:
-        return s_profileState.stats.accuracyAwards;
-    case BG_ACHIEVEMENT_EXCELLENT:
-        return s_profileState.stats.excellentAwards;
-    case BG_ACHIEVEMENT_IMPRESSIVE:
-        return s_profileState.stats.impressiveAwards;
-    case BG_ACHIEVEMENT_PERFECT:
-        return s_profileState.stats.perfectAwards;
-    default:
-        break;
-    }
-
-    return 0.0;
+    return BG_AchievementProgress( category, &s_profileState.stats );
 }
 
 static void G_Profile_SendAchievementUnlock( gclient_t *client, bgAchievementCategory_t category, int tierIndex ) {
@@ -631,6 +604,15 @@ static void G_Profile_CheckAchievementProgress( gclient_t *client, bgAchievement
         if ( G_Profile_ShouldTrackClient( client ) && newlyUnlocked > 0 ) {
             G_Profile_AddScore( newlyUnlocked * PROFILE_SCORE_ACHIEVEMENT_TIER );
         }
+    }
+}
+
+/* every category: after a match's results, where several counters move at once */
+static void G_Profile_CheckAllAchievements( gclient_t *client ) {
+    int i;
+
+    for ( i = 0; i < BG_ACHIEVEMENT_CATEGORY_COUNT; ++i ) {
+        G_Profile_CheckAchievementProgress( client, (bgAchievementCategory_t)i );
     }
 }
 
@@ -1109,6 +1091,11 @@ static qboolean G_Profile_LoadFromDisk( void ) {
     s_profileState.stats.autoballCompleted = G_Profile_ParseInt( buffer, "autoballCompleted", 0 );
     s_profileState.stats.autoballGoals     = G_Profile_ParseInt( buffer, "autoballGoals",     0 );
 
+    /* v0.9 achievements */
+    s_profileState.stats.nosUsedMs      = G_Profile_ParseInt( buffer, "nosUsedMs",      0 );
+    s_profileState.stats.schoolGoldMask = G_Profile_ParseInt( buffer, "schoolGoldMask", 0 ) & 0xff;
+    s_profileState.stats.ghostBeaten    = G_Profile_ParseInt( buffer, "ghostBeaten",    0 );
+
     }
 
     G_Profile_ParseString( buffer, "name", s_profileState.info.name, sizeof(s_profileState.info.name), s_profileState.name );
@@ -1554,6 +1541,9 @@ static void G_Profile_WriteToDisk( void ) {
             "\t\t\"autoballWins\": %d,\n"
             "\t\t\"autoballCompleted\": %d,\n"
             "\t\t\"autoballGoals\": %d,\n"
+            "\t\t\"nosUsedMs\": %d,\n"
+            "\t\t\"schoolGoldMask\": %d,\n"
+            "\t\t\"ghostBeaten\": %d,\n"
             "\t\t\"vehicles\": %s\n"
             "\t}\n\t}\n"
             "}\n",
@@ -1581,6 +1571,9 @@ static void G_Profile_WriteToDisk( void ) {
             s_profileState.stats.autoballWins,
             s_profileState.stats.autoballCompleted,
             s_profileState.stats.autoballGoals,
+            s_profileState.stats.nosUsedMs,
+            s_profileState.stats.schoolGoldMask,
+            s_profileState.stats.ghostBeaten,
             vehicleJson );
         if ( len4 < 0 || length + len4 >= (int)sizeof( buffer ) ) {
             G_PROFILE_LOG( "G_Profile: Com_sprintf part4 failed\n" );
@@ -1831,6 +1824,14 @@ void G_Profile_UpdateClientFrame( gentity_t *ent ) {
     if ( speedKph > s_profileState.stats.topSpeedKph ) {
         s_profileState.stats.topSpeedKph = speedKph;
         s_profileState.dirty = qtrue;
+        G_Profile_CheckAchievementProgress( client, BG_ACHIEVEMENT_TOP_SPEED );
+    }
+
+    /* NOS burning: the powerup counts up to its end while the button is held */
+    if ( frameMsec > 0 && client->ps.powerups[PW_TURBO] > level.time ) {
+        s_profileState.stats.nosUsedMs += frameMsec;
+        s_profileState.dirty = qtrue;
+        G_Profile_CheckAchievementProgress( client, BG_ACHIEVEMENT_NOS );
     }
 
     // Auto-Save Check
@@ -1937,6 +1938,7 @@ void G_Profile_RecordKill( gclient_t *attacker, gclient_t *victim ) {
     G_Profile_AddScore( PROFILE_SCORE_FRAG );
 
     G_Profile_CheckAchievementProgress( attacker, BG_ACHIEVEMENT_KILLS );
+    G_Profile_CheckAchievementProgress( attacker, BG_ACHIEVEMENT_DERBY_WRECKS );
 }
 
 void G_Profile_RecordDeath( gclient_t *victim ) {
@@ -2068,6 +2070,8 @@ void G_Profile_RecordRacePlacement( gclient_t *client, int position ) {
     if ( placementScore != 0 ) {
         G_Profile_AddScore( placementScore );
     }
+
+    G_Profile_CheckAchievementProgress( client, BG_ACHIEVEMENT_PODIUMS );
 }
 
 /* Gesamte Rennzeit für Racing-Modi akkumulieren.
@@ -2147,6 +2151,7 @@ void G_Profile_RecordZoneHold( gclient_t *client, int zoneHoldMs ) {
         break;
     }
     s_profileState.dirty = qtrue;
+    G_Profile_CheckAchievementProgress( client, BG_ACHIEVEMENT_ZONE_TIME );
 }
 
 /* Autoball-Tore des Matches beim Matchabschluss aufsummieren. */
@@ -2161,6 +2166,35 @@ void G_Profile_RecordAutoballGoals( gclient_t *client, int goals ) {
 
     s_profileState.stats.autoballGoals += goals;
     s_profileState.dirty = qtrue;
+    G_Profile_CheckAchievementProgress( client, BG_ACHIEVEMENT_AUTOBALL_GOALS );
+}
+
+/* The driving school: a gold medal in a lesson (1 .. 8), once per lesson. */
+void G_Profile_RecordSchoolGold( gclient_t *client, int lesson ) {
+    int bit;
+
+    if ( !G_Profile_ShouldTrackClient( client ) || lesson < 1 || lesson > 8 ) {
+        return;
+    }
+
+    bit = 1 << ( lesson - 1 );
+    if ( s_profileState.stats.schoolGoldMask & bit ) {
+        return;
+    }
+    s_profileState.stats.schoolGoldMask |= bit;
+    s_profileState.dirty = qtrue;
+    G_Profile_CheckAchievementProgress( client, BG_ACHIEVEMENT_SCHOOL );
+}
+
+/* A Ghost Race finished faster than the ghost (G_GhostLadder_ClientFinished). */
+void G_Profile_RecordGhostBeaten( gclient_t *client ) {
+    if ( !G_Profile_ShouldTrackClient( client ) ) {
+        return;
+    }
+
+    s_profileState.stats.ghostBeaten++;
+    s_profileState.dirty = qtrue;
+    G_Profile_CheckAchievementProgress( client, BG_ACHIEVEMENT_GHOST );
 }
 
 /* CTF-Captures für den jeweiligen Modus zählen. */
@@ -2327,7 +2361,7 @@ void G_Profile_RecordWin( gclient_t *client ) {
         break;
     }
 
-    G_Profile_CheckAchievementProgress( client, BG_ACHIEVEMENT_WINS );
+    G_Profile_CheckAllAchievements( client );
 
     if ( G_Profile_ShouldTrackClient( client ) ) {
         if ( G_Profile_IsRacingGametype() ) {

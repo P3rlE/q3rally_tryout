@@ -2666,24 +2666,7 @@ static void PlayerSettings_DrawStatsModesDashboard( const profile_stats_t *stats
 }
 
 static double PlayerSettings_GetAchievementProgress( const profile_stats_t *stats, int categoryIndex ) {
-	if ( !stats ) {
-		return 0.0;
-	}
-
-	switch ( categoryIndex ) {
-	case BG_ACHIEVEMENT_DISTANCE:       return stats->distanceKm;
-	case BG_ACHIEVEMENT_KILLS:          return stats->kills;
-	case BG_ACHIEVEMENT_WINS:           return stats->wins;
-	case BG_ACHIEVEMENT_SPRINT_WINS:    return stats->sprintWins;
-	case BG_ACHIEVEMENT_FLAG_CAPTURES:  return stats->flagCaptures;
-	case BG_ACHIEVEMENT_FLAG_ASSISTS:   return stats->flagAssists;
-	case BG_ACHIEVEMENT_FUEL:           return stats->fuelUsed;
-	case BG_ACHIEVEMENT_ACCURACY:       return stats->accuracyAwards;
-	case BG_ACHIEVEMENT_EXCELLENT:      return stats->excellentAwards;
-	case BG_ACHIEVEMENT_IMPRESSIVE:     return stats->impressiveAwards;
-	case BG_ACHIEVEMENT_PERFECT:        return stats->perfectAwards;
-	default:                            return 0.0;
-	}
+	return BG_AchievementProgress( categoryIndex, stats );
 }
 
 static void PlayerSettings_DrawCareerRank( const profile_stats_t *stats, int x, int y, int width ) {
