@@ -320,6 +320,10 @@ static void MainMenu_Activate( int item ) {
         case MAIN_NAV_RIVALS:    MainMenu_ChangeMenu( ID_RIVALS ); break;
         case MAIN_NAV_DEMOS:     MainMenu_ChangeMenu( ID_DEMOS ); break;
         case MAIN_NAV_DOWNLOADS: MainMenu_ChangeMenu( ID_DOWNLOADS ); break;
+        case MAIN_NAV_SCHOOL:
+                uis.mainMenu = 0;
+                UI_SchoolMenu();
+                break;
         case MAIN_NAV_GARAGE:
         case MAIN_FOCUS_GARAGE:
                 uis.mainMenu = 0;
@@ -405,15 +409,17 @@ static void MainMenu_DrawNav( const mainLayout_t *l ) {
 
         for ( i = 0; i < MAIN_NAV_COUNT; i++ ) {
                 const wsRect_t *b = &l->nav[i];
-                qboolean secondary = i >= MAIN_NAV_PROFILE;
+                /* the driving school: dark like the secondary ones, framed and written in the accent */
+                qboolean school = i == MAIN_NAV_SCHOOL;
+                qboolean secondary = i >= MAIN_NAV_SCHOOL;
                 float x0 = WS_Round( b->x ), y0 = WS_Round( b->y );
                 float x1 = WS_Round( b->x + b->w ), y1 = WS_Round( b->y + b->h );
 
-                WS_FillRect( x0, y0, x1 - x0, y1 - y0, secondary ? wsLine : wsAccent );
+                WS_FillRect( x0, y0, x1 - x0, y1 - y0, school ? wsAccent : secondary ? wsLine : wsAccent );
                 WS_FillRect( x0 + 1, y0 + 1, x1 - x0 - 2, y1 - y0 - 2, secondary ? wsSurface : wsAccent );
                 WS_Transform( &l->navStyle, mainNavLabels[i], shown, sizeof( shown ) );
                 WS_DrawText( &l->navStyle, b->x + l->navTextX, b->y + l->navTextY, shown, strlen( shown ),
-                             secondary ? wsWhite : wsButtonText );
+                             school ? wsAccent : secondary ? wsWhite : wsButtonText );
                 if ( s_main.focus == i ) {
                         /* button:focus-visible { outline: 2px solid #fff; outline-offset: 3px } */
                         WS_FillRect( x0 - 5, y0 - 5, x1 - x0 + 10, 2, wsWhite );
@@ -455,6 +461,13 @@ static void MainMenu_DrawQuit( const mainLayout_t *l ) {
 Main_MenuDraw
 ===============
 */
+static void Main_MenuDraw( void );
+
+/* the main menu under a dialog of its own (the driving school's offer) */
+void UI_MainMenu_DrawBehind( void ) {
+        Main_MenuDraw();
+}
+
 static void Main_MenuDraw( void ) {
         mainLayout_t *l = &s_main.layout;
 
@@ -728,6 +741,17 @@ void UI_MainMenu( void ) {
                 trap_Cvar_VariableStringBuffer( "ui_onlinePreview", preview, sizeof( preview ) );
                 if ( preview[0] ) {
                         UI_ArenaServersMenu();
+                        return;
+                }
+                trap_Cvar_VariableStringBuffer( "ui_schoolPreview", preview, sizeof( preview ) );
+                if ( preview[0] ) {
+                        UI_SchoolMenu();
+                        return;
+                }
+                trap_Cvar_VariableStringBuffer( "ui_schoolOfferPreview", preview, sizeof( preview ) );
+                if ( preview[0] ) {
+                        trap_Cvar_Set( "ui_schoolOffer", "1" );
+                        UI_SchoolOfferMenu( preview );
                         return;
                 }
                 trap_Cvar_VariableStringBuffer( "ui_demosPreview", preview, sizeof( preview ) );

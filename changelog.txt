@@ -25,6 +25,14 @@ Changed:
   starts at the station after that done card. The short race requires all
   its checkpoints in order, and the speed trap requires active NOS.
   Tutorial cards and the continue input work with the race HUD hidden.
+- Driving school in the menus: the main menu has a DRIVING SCHOOL button
+  (after Downloads). Its page has two tabs: Lessons (the eight lessons with
+  the best medal and value from school_best<n>, the next one to drive, and
+  the chosen lesson's text, medal marks and Start; double-click or Enter
+  starts it) and Game modes (the 14 modes in short, grouped as racing,
+  weapons on the track, arena and objectives, with Play offline). A new
+  profile gets the offer at the end of the profile wizard: start the school,
+  later, or "Do not ask again" (ui_schoolOffer 0).
 - Driving school, lesson 8 "Race" (q3r_school_08), grey: a race against two
   bots (Emma, Dean; the arena's "bots" and "botskill") on about 1 km with a
   grid of four, brake points, a hairpin, a gravel straight over a crest, NOS

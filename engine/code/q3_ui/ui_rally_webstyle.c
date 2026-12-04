@@ -632,7 +632,7 @@ float WS_ButtonWidth( const char *label ) {
 
 void WS_DrawLines( const wsTextStyle_t *style, float x, float y, const char *text,
                    const wsLines_t *lines, const float *color ) {
-	char shown[256];
+	char shown[1024];
 	int  i;
 
 	WS_Transform( style, text, shown, sizeof( shown ) );

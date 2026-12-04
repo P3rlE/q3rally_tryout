@@ -28,6 +28,7 @@ typedef enum {
 	MAIN_NAV_RIVALS,
 	MAIN_NAV_DEMOS,
 	MAIN_NAV_DOWNLOADS,
+	MAIN_NAV_SCHOOL,		/* the driving school: dark, in the accent (not in the WebUI) */
 	MAIN_NAV_PROFILE,		/* .secondary, with the profile summary */
 	MAIN_NAV_QUIT,			/* .secondary */
 	MAIN_NAV_COUNT

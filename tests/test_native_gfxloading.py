@@ -31,6 +31,7 @@ HARNESS = r'''
 #include "q3_ui/ui_rally_driverlayout.h"
 #include "q3_ui/ui_rally_configlayout.h"
 #include "q3_ui/ui_rally_garagelayout.h"
+#include "q3_ui/ui_rally_schoollayout.h"
 #include "cgame/cg_hud_modernlayout.h"
 #include <stdio.h>
 uiStatic_t uis;
@@ -67,6 +68,7 @@ void UI_DrawVehicleWebView(float x, float y, float w, float h, playerInfo_t *pi,
 #include "q3_ui/ui_rally_driverlayout.c"
 #include "q3_ui/ui_rally_configlayout.c"
 #include "q3_ui/ui_rally_garagelayout.c"
+#include "q3_ui/ui_rally_schoollayout.c"
 #include "cgame/cg_hud_modernlayout.c"
 
 static void rect(const char *name, wsRect_t r) { printf("\"%s\":[%g,%g,%g,%g],", name, r.x, r.y, r.w, r.h); }
@@ -117,6 +119,38 @@ int main(void) {
                 printf("%s[%g,%g,%g,%g]", i ? "," : "", l.nav[i].x, l.nav[i].y, l.nav[i].w, l.nav[i].h);
             }
             printf("]}\n");
+        } else if (!strcmp(command, "school")) {
+            /* school <width> <height> <tab>: the driving school page; tab 2 is the first-start offer */
+            static schoolLayout_t l; static schoolOfferLayout_t o; float w, h; int tab, i;
+            memset(&l, 0, sizeof(l)); memset(&o, 0, sizeof(o));
+            scanf("%f %f %d", &w, &h, &tab);
+            uis.glconfig.vidWidth = w; uis.glconfig.vidHeight = h;
+            printf("{");
+            if (tab == 2) {
+                strcpy(o.welcome, "Q3RALLY / WELCOME, PER");
+                School_OfferLayout(&o, w, h);
+                rect("box", o.box); rect("go", o.go); rect("later", o.later); rect("never", o.never);
+                printf("\"tiles\":[");
+                for (i = 0; i < SCHOOL_OFFER_TILES; i++)
+                    printf("%s[%g,%g,%g,%g]", i ? "," : "", o.tile[i].x, o.tile[i].y, o.tile[i].w, o.tile[i].h);
+                printf("],\"textLines\":%d,\"noteY\":%g}\n", o.textLines.count, o.noteY);
+            } else {
+                l.tab = tab;
+                strcpy(l.learn, "Nitro: pick up the bottles, burn NOS on the straights and from low speeds, "
+                                "and shift up in time with manual gears.");
+                School_Layout(&l, w, h);
+                rect("back", l.back); rect("tab0", l.tabHit[0]); rect("tab1", l.tabHit[1]);
+                rect("left", l.left); rect("right", l.right); rect("shot", l.shot); rect("start", l.start);
+                rect("play", l.play);
+                printf("\"marks\":[%g,%g],\"learnY\":%g,\"learnW\":%g,\"learnLines\":%d,\"page\":%g,\"rows\":[",
+                    l.marksX, l.marksY, l.learnY, l.learnW, l.learnLines.count, l.pageHeight);
+                for (i = 0; i < SCHOOL_LESSONS; i++)
+                    printf("%s[%g,%g,%g,%g]", i ? "," : "", l.row[i].x, l.row[i].y, l.row[i].w, l.row[i].h);
+                printf("],\"cards\":[");
+                for (i = 0; i < SCHOOL_MODES; i++)
+                    printf("%s[%g,%g,%g,%g]", i ? "," : "", l.card[i].x, l.card[i].y, l.card[i].w, l.card[i].h);
+                printf("]}\n");
+            }
         } else if (!strcmp(command, "credits")) {
             /* credits <width> <height> <seconds> <count> <kind>... */
             static creditsLayout_t l; int kinds[CREDITS_MAX_LINES], count, i; float w, h, t;

@@ -17,7 +17,7 @@ The CSS of the WebUI's main menu, rule for rule (see the header).
 #include "ui_rally_mainlayout.h"
 
 const char *mainNavLabels[MAIN_NAV_COUNT] = {
-	"Offline", "Online", "Garage", "Config", "Rivals", "Demos", "Downloads", "Driver profile", "Quit"
+	"Offline", "Online", "Garage", "Config", "Rivals", "Demos", "Downloads", "Driving school", "Driver profile", "Quit"
 };
 const char *mainQuitLabel = "Q3RALLY / FINISH YOUR SESSION";
 const char *mainQuitTitle = "Exit game?";

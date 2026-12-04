@@ -251,6 +251,7 @@ vmCvar_t	ui_dl_state;
 vmCvar_t	ui_dl_progress;
 vmCvar_t	ui_dl_filename;
 vmCvar_t	ui_dl_error;
+vmCvar_t	ui_schoolOffer;
 // Q3RALLY DOWNLOADS END
 
 static cvarTable_t		cvarTable[] = {
@@ -372,6 +373,7 @@ static cvarTable_t		cvarTable[] = {
 // END
 
 	{ &ui_profileActive, "profile_active", "", CVAR_ARCHIVE },
+	{ &ui_schoolOffer, "ui_schoolOffer", "1", CVAR_ARCHIVE },	/* offer the driving school after the first-start wizard */
 	{ &ui_profileOverlaySeen, "ui_profileOverlaySeen", "0", CVAR_TEMP },
 	{ &ui_cdkeychecked, "ui_cdkeychecked", "0", CVAR_ROM },
 	{ &ui_ioq3, "ui_ioq3", "1", CVAR_ROM },
