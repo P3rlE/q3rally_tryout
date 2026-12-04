@@ -1,4 +1,4 @@
-"""Driving school, lesson 5 "NOS" (q3r_school_05), grey: nitro, and shifting up in time.
+"""Driving school, lesson 5 "NOS" (q3r_school_05): nitro, and shifting up in time; in the afternoon.
 
 python3 tools/maptools/make_school_05.py   writes baseq3r/maps/q3r_school_05.map, scripts/q3r_school_05.arena
                                            and textures/q3r_school/board_165.jpg
@@ -10,8 +10,13 @@ Part 2, the fast loop: five left-handers between straights of 45-250 m, NOS
 bottles at the start of the long straights; NOS pays on the straights, not in
 the corners.
 Sizes from docs/maps/school/measurements.md; medal by time (first guesses).
+
+The look: both parts on asphalt with edge lines, a steel portal over the
+speed trap (the light barrier), a NOS depot by the start (a container and
+drums), tyre barriers round the loop's corners; the site's buildings on the
+horizon.
 """
-from school_lib import School, nearest, board_textures, OWN
+from school_lib import School, corner, nearest, board_textures, OWN
 
 s = School('q3r_school_05', stations=2, message='NOS')
 DONE, RETRY = 1, 2
@@ -68,7 +73,21 @@ s.gate('rally_checkpoint', part2, nearest(part2, 9000, 5600), HALF, number=2, ta
 s.gate('rally_checkpoint', part2, nearest(part2, 1500, 6900), HALF, number=3, target='cp3')
 s.gate('rally_finish', part2, n - 30, HALF, target='finish')
 
-s.hall(-2500, -2500, 11500, 10500)
+# the look
+s.paved(part1, HALF)
+s.paved(part2, HALF)
+s.portal(TRAP, 0, (1, 0), HALF)
+s.hut(START_X + 300, -900, 420, 170)
+s.barrels(START_X + 700, -980)
+for k in range(5):
+    s.tyre_wall(corner(P2[k], P2[k + 1], P2[k + 2], [1600, 1200, 900, 700, 700][k]), HALF, length=1000)
+s.site(-2500, -2500, 11500, 10500, 'afternoon')
+s.tower(15500, 4500)
+s.hangar(16800, 8800, axis=1)
+s.hangar(16800, 200, axis=1)
+s.tanks(3500, 14500)
+s.water_tower(-6500, 6000)
+s.mast(6000, -7000)
 s.write(arena={
     'longname': 'NOS', 'lesson': 5, 'place': 'Dry Lake Proving Ground \xb7 the high-speed bowl',
     'learn': 'Nitro: pick up the bottles, burn NOS on the straights and from low speeds, and shift up in time '

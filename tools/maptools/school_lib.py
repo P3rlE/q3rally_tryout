@@ -340,6 +340,20 @@ class School:
             self.box((x0, y1 - 20, 0), (x1, y1, 340), 'q3r_building/concrete01')
             self.box((x0, y0 + step, 320), (x1, y1, 340), 'q3r_building/wellblech')
 
+    def portal(self, x, y, t, half, h=360, mat='q3r_building/plate01'):
+        """A steel portal across the road at (x, y), the road running along t: two posts and a beam
+        (a light barrier, timing, a speed trap)."""
+        n = (-t[1], t[0])
+        for sgn in (-1, 1):
+            px, py = x + n[0] * sgn * (half + 60), y + n[1] * sgn * (half + 60)
+            self.box((px - 14, py - 14, 0), (px + 14, py + 14, h), mat)
+        self.obox(x, y, t, 16, half + 74, h, h + 40, mat)
+
+    def barrels(self, x, y, n=6):
+        """A stack of drums by a depot (not breakable): a row of n on the ground."""
+        for k in range(n):
+            self.cylinder(x + (k % 3) * 64, y + (k // 3) * 64, 30, 0, 100, OWN + 'barrel', sides=10)
+
     def water_tower(self, x, y):
         for dx, dy in ((-180, -180), (180, -180), (-180, 180), (180, 180)):
             self.box((x + dx - 14, y + dy - 14, 0), (x + dx + 14, y + dy + 14, 760), 'q3r_building/plate01')

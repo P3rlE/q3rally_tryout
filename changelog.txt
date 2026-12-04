@@ -44,6 +44,9 @@ Changed:
   corner, a small grandstand by the finish, a timing container at the start.
 - Driving school look, lesson 4: the switchbacks at noon, on asphalt with
   edge lines, tyre barriers round the hairpins, containers for the marshals.
+- Driving school look, lesson 5: NOS in the afternoon, on asphalt with edge
+  lines; a steel portal over the speed trap, a NOS depot by the start (a
+  container and drums), tyre barriers round the loop's corners.
 - Driving school in the menus: the main menu has a DRIVING SCHOOL button
   (after Downloads). Its page has two tabs: Lessons (the eight lessons with
   the best medal and value from school_best<n>, the next one to drive, and
