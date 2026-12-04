@@ -106,7 +106,7 @@ Changed:
   ui_rally_school.c) that stays with Start once the map is in; the clock
   runs from Start. The mode card shows the marks; the finish gives a medal
   card (fire: next lesson, Enter: again); the best per lesson is kept
-  (school_best<n>). Two grey test lessons: q3r_schooltest_01, _02.
+  (school_best<n>).
 - Tutorial: when a station is done the car stands still and a card in the
   middle sums up what was learned and what is next; fire places the car at
   the start of the next station (keeping guns, ammo and nitro). The clock
@@ -120,8 +120,6 @@ Changed:
   stopping in a box, the headlights; func_breakable barrels count). The
   finish shows an end card with the time: fire goes back to the main
   menu, Esc stays on the map. No bots, no time limit, weapons allowed.
-  Test map q3r_tutorial_test (tools/maptools/make_tutorial_test.py); the
-  real map follows.
 - Last Car Standing: in the "Still in" list the drivers out are in the
   order they went out, the latest first, each with the match time
   ("OUT 1:12").
