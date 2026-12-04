@@ -1,4 +1,4 @@
-"""Driving school, lesson 3 "Corners" (q3r_school_03), grey: the racing line.
+"""Driving school, lesson 3 "Corners" (q3r_school_03): the racing line, at noon on the handling track.
 
 python3 tools/maptools/make_school_03.py   writes baseq3r/maps/q3r_school_03.map and scripts/q3r_school_03.arena
 
@@ -10,6 +10,10 @@ missed: back to the start.
 Part 2, the handling track: a fast sweeper, a chicane, a long left, a tight
 left and a right to the finish; a cone on the inside marks each apex.
 Medal by time (first guesses).
+
+The look: both parts on asphalt with edge lines, tyre stacks round the
+outside of every corner, a small grandstand by the finish, a timing
+container at the start; the site's buildings on the horizon.
 """
 from school_lib import School, corner, nearest, racing_line
 
@@ -59,7 +63,22 @@ s.gate('rally_checkpoint', part2, nearest(part2, 7000, 11500), HALF, number=2, t
 s.gate('rally_checkpoint', part2, nearest(part2, 1000, 9000), HALF, number=3, target='cp3')
 s.gate('rally_finish', part2, n - 30, HALF, target='finish')
 
-s.hall(-2500, -2500, 11500, 13500)
+# the look
+s.paved(part1, HALF)
+s.paved(part2, HALF)
+for k in range(3):
+    s.tyre_wall(corner(P1[k], P1[k + 1], P1[k + 2], R1[k]), HALF)
+for k in range(len(R2)):
+    s.tyre_wall(corner(P2[k], P2[k + 1], P2[k + 2], R2[k]), HALF, length=700 if R2[k] < 800 else 1100)
+s.stand(3350, 5300, 3800, 6700)
+s.hut(-200, -600)
+s.site(-2500, -2500, 11500, 13500, 'noon')
+s.tower(15500, 6000)
+s.hangar(16800, 9800, axis=1)
+s.hangar(16800, 2400, axis=1)
+s.tanks(3000, 17000)
+s.water_tower(-6000, 9500)
+s.mast(6000, -6500)
 s.write(arena={
     'longname': 'Corners', 'lesson': 3, 'place': 'Dry Lake Proving Ground \xb7 the handling track',
     'learn': 'The racing line: brake straight, turn in from the outside, the inside at the apex, run out wide.',
