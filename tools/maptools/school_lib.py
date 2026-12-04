@@ -1,4 +1,4 @@
-"""Building blocks for the driving school's lessons (q3r_school_*), first as grey lessons.
+"""Building blocks for the driving school's lessons (q3r_school_*).
 
 A School collects the brushes and entities of one lesson map and writes it with its arena:
 
@@ -7,7 +7,14 @@ A School collects the brushes and entities of one lesson map and writes it with 
     s.gate('rally_start', road, i)                         # start, checkpoint, finish across the road
     s.cone_gate(x, y, t, width, target='st1')              # two cones and a counting trigger_tutorial
     s.card('st1', 1, 'Title', 'Text', what='Gates', count=10, target='st1done')
+    s.site(x0, y0, x1, y1, 'morning')                     # Dry Lake Proving Ground (else s.hall(): grey)
     s.write(arena={...})
+
+The look (Dry Lake Proving Ground): site() puts the lesson on a dry lake that runs out to the haze under
+the sky of its time of day (TIMES; the skies from make_school_sky.py), with a safety berm and an
+invisible wall round the course; paved() lays asphalt with edge lines under a road; tower(), hangar(),
+hut(), water_tower(), tanks() and mast() are the site's buildings. The ground keeps the grip the grey
+lessons had (no surfaceparm: dry asphalt), so the medal marks stay.
 
 Sizes come from docs/maps/school/measurements.md (1 m = 35.66 units).
 """
@@ -272,6 +279,17 @@ class School:
                 self.convex([((0, 0, -1), (x, y, h), 'q3r_building/roof'), ((0, -1, 0), (x, y - ay - 40, h), 'q3r_building/roof'),
                              ((0, 1, 0), (x, y + ay + 40, h), 'q3r_building/roof'), ((-sgn, 0, 0), (x, y, h), 'q3r_building/roof'),
                              (nrm, (x + sgn * (ax + 40), y, h), 'q3r_building/roof')])
+
+    def hut(self, x, y, along=420, across=170, h=180, axis=0):
+        """A site container: corrugated walls, a band of windows, a flat roof (timing, marshals, a workshop)."""
+        ax, ay = (along / 2, across / 2) if axis == 0 else (across / 2, along / 2)
+        self.box((x - ax, y - ay, 0), (x + ax, y + ay, h * 0.5), 'q3r_building/wellblech')
+        self.box((x - ax, y - ay, h * 0.5), (x + ax, y + ay, h * 0.85), 'q3r_building/ind-windows-1')
+        self.box((x - ax - 12, y - ay - 12, h * 0.85), (x + ax + 12, y + ay + 12, h), 'q3r_building/concrete02')
+
+    def stripe(self, x, y, t, length, width=24):
+        """A painted white stripe on the asphalt, `length` along t (flat, not solid)."""
+        self.obox(x, y, t, length / 2, width / 2, 1, 1.5, 'q3r_redrock/paint_white')
 
     def water_tower(self, x, y):
         for dx, dy in ((-180, -180), (180, -180), (-180, 180), (180, 180)):
