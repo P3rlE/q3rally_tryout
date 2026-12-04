@@ -1,4 +1,5 @@
-"""Driving school, lesson 2 "Braking" (q3r_school_02), grey: how far the car needs to stop, and brake points.
+"""Driving school, lesson 2 "Braking" (q3r_school_02): how far the car needs to stop, and brake points;
+in the morning on the old runway.
 
 python3 tools/maptools/make_school_02.py   writes baseq3r/maps/q3r_school_02.map, scripts/q3r_school_02.arena
                                            and textures/q3r_school/board_*.jpg
@@ -11,6 +12,10 @@ Part 2, brake points: three corners at the end of straights of 140-170 m on
 a narrower road (12 m): a wide 90° left (radius 1,600), a tight 90° left
 (400) and a hairpin, each with boards 100, 50 and 25 m before the turn-in.
 Sizes from docs/maps/school/measurements.md; medal by time (first guesses).
+
+The look: part 1 is an old runway (threshold bars, the number 09, a dashed
+middle line), a hangar and a windsock beside it; part 2 asphalt with edge
+lines; the site's buildings on the horizon.
 """
 from school_lib import School, nearest, board_textures, M
 
@@ -69,7 +74,25 @@ s.gate('rally_checkpoint', part2, nearest(part2, 17000, 2500), HALF2, number=2, 
 s.gate('rally_checkpoint', part2, nearest(part2, 16000, 7500), HALF2, number=3, target='cp3')
 s.gate('rally_finish', part2, n - 30, HALF2, target='finish')
 
-s.hall(-2500, -2500, 19000, 9500)
+# the look: the runway, its markings, a hangar beside it
+s.paved(part1, HALF)
+for k in range(8):                                   # threshold bars before the start
+    s.stripe(-480, -HALF + 70 + k * (2 * HALF - 140) / 7, (1, 0), 380, 40)
+s.decal(-180, -150, 420, 150, 'rwy_09')
+for k in range(int((TRAP - 900) / 700)):             # dashed middle line up to the speed gate
+    s.stripe(800 + k * 700, 0, (1, 0), 360, 20)
+i_taper = nearest(part2, 10200, 0)
+s.band(part2, 0, i_taper, -HALF - 8, HALF + 8, -8, 1, 'q3r_school/asphalt')
+s.paved(part2, HALF2, i_taper - 4)
+s.hangar(3600, -4000, 2400, 1500, 900)
+s.hut(1200, -900, 420, 170)
+s.windsock(2400, 800)
+s.site(-2500, -2500, 19000, 9500, 'morning')
+s.tower(23500, 3000)
+s.hangar(25200, 6500, axis=1)
+s.tanks(9000, 12800)
+s.water_tower(-5400, 6000)
+s.mast(14000, -6000)
 s.write(arena={
     'longname': 'Braking', 'lesson': 2, 'place': 'Dry Lake Proving Ground \xb7 the runway',
     'learn': 'How far the car needs to stop from speed, and where to brake before a corner: hard and '

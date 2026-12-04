@@ -291,6 +291,24 @@ class School:
         """A painted white stripe on the asphalt, `length` along t (flat, not solid)."""
         self.obox(x, y, t, length / 2, width / 2, 1, 1.5, 'q3r_redrock/paint_white')
 
+    def decal(self, x0, y0, x1, y1, label, tw=512, th=256):
+        """A painted texture on the ground (q3r_school/<label>, alpha tested, see decal_texture()) over the
+        rectangle x0..x1, y0..y1, once: image right along +X, image down along -Y."""
+        ss, st = (x1 - x0) / tw, (y1 - y0) / th
+        planes = [face(plane((0, 0, -1), (x0, y0, 1)), 'common/nodraw'),
+                  face(plane((-1, 0, 0), (x0, y0, 1)), 'common/nodraw'), face(plane((1, 0, 0), (x1, y0, 1)), 'common/nodraw'),
+                  face(plane((0, -1, 0), (x0, y0, 1)), 'common/nodraw'), face(plane((0, 1, 0), (x0, y1, 1)), 'common/nodraw')]
+        pts = plane((0, 0, 1), (x0, y0, 1.5))
+        q = ' '.join('( %s )' % ' '.join(num(v) for v in xyz) for xyz in pts)
+        planes.append(f'{q} q3r_school/{label} {num((-x0 / ss) % tw)} {num((y1 / st) % th)} 0 {num(ss)} {num(st)} {DETAIL} 0 0')
+        self.brush(planes)
+
+    def windsock(self, x, y, a=40.0):
+        """A windsock on a pole, blowing towards the angle a (degrees)."""
+        self.box((x - 6, y - 6, 0), (x + 6, y + 6, 420), 'q3r_building/plate01')
+        t = (math.cos(math.radians(a)), math.sin(math.radians(a)))
+        self.obox(x + t[0] * 70, y + t[1] * 70, t, 64, 14, 380, 408, 'q3r_drag/windsock')
+
     def water_tower(self, x, y):
         for dx, dy in ((-180, -180), (180, -180), (-180, 180), (180, 180)):
             self.box((x + dx - 14, y + dy - 14, 0), (x + dx + 14, y + dy + 14, 760), 'q3r_building/plate01')
@@ -624,6 +642,23 @@ def normal_map(height, depth):
     return ((n * 0.5 + 0.5) * 255 + 0.5).astype('uint8')
 
 
+DECALS = {'rwy_09': '09'}      # painted on the ground: label -> text
+
+
+def decal_texture(label, txt):
+    """textures/q3r_school/<label>.tga: white painted characters with alpha, turned so that they read upright
+    for a driver going +X over a decal() (image right = +X): 512 x 256."""
+    from PIL import Image, ImageDraw, ImageFont
+    path = str(ROOT / 'launcher' / 'assets' / 'fonts' / 'BarlowCondensed-Bold.ttf')
+    im = Image.new('RGBA', (256, 512), (235, 235, 232, 0))
+    d = ImageDraw.Draw(im)
+    size = 400
+    while size > 60 and d.textlength(txt, font=ImageFont.truetype(path, size)) > 236:
+        size -= 8
+    d.text((128, 256), txt, font=ImageFont.truetype(path, size), fill=(235, 235, 232, 255), anchor='mm')
+    im.rotate(-90, expand=True).save(ROOT / 'baseq3r' / 'textures' / 'q3r_school' / f'{label}.tga')
+
+
 def look_textures():
     """The dry lake's own textures and shaders: the floor (playa), the safety berms (berm), and a sky
     shader per time of day (sky_<time>, with the sun, haze and colour grading of TIMES)."""
@@ -639,6 +674,13 @@ def look_textures():
         Image.fromarray(normal_map(np.asarray(Image.open(out / f'{name}.jpg').convert('L'), float), depth)).save(
             out / f'{name}_n.jpg', quality=92)
     shaders = []
+    for label, txt in DECALS.items():
+        decal_texture(label, txt)
+        shaders += [f'textures/q3r_school/{label}', '{', f'\tqer_editorimage textures/q3r_school/{label}.tga',
+                    '\tsurfaceparm nonsolid', '\tsurfaceparm nomarks', '\tsurfaceparm trans', '\tpolygonOffset', '\t{',
+                    f'\t\tmap textures/q3r_school/{label}.tga', '\t\talphaFunc GE128', '\t\trgbGen identity', '\t}', '\t{',
+                    '\t\tmap $lightmap', '\t\tblendFunc GL_DST_COLOR GL_ZERO', '\t\trgbGen identity', '\t\tdepthFunc equal',
+                    '\t}', '}', '']
     for name in ('playa', 'berm', 'asphalt'):
         shaders += [f'textures/q3r_school/{name}', '{', f'\tqer_editorimage textures/q3r_school/{name}.jpg', '\t{',
                     f'\t\tmap textures/q3r_school/{name}.jpg', '\t\trgbGen identity', '\t}', '\t{',

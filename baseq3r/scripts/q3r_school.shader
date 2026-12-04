@@ -60,6 +60,26 @@ textures/q3r_school/s_wet
 	}
 }
 
+textures/q3r_school/rwy_09
+{
+	qer_editorimage textures/q3r_school/rwy_09.tga
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	surfaceparm trans
+	polygonOffset
+	{
+		map textures/q3r_school/rwy_09.tga
+		alphaFunc GE128
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+		depthFunc equal
+	}
+}
+
 textures/q3r_school/playa
 {
 	qer_editorimage textures/q3r_school/playa.jpg
