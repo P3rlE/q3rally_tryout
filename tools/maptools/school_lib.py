@@ -309,6 +309,37 @@ class School:
         t = (math.cos(math.radians(a)), math.sin(math.radians(a)))
         self.obox(x + t[0] * 70, y + t[1] * 70, t, 64, 14, 380, 408, 'q3r_drag/windsock')
 
+    def tyres(self, x, y, h=3):
+        """A stack of old tyres (h of them, 16 units each), r 18."""
+        self.cylinder(x, y, 18, 0, h * 16, 'q3r_school/tyres', sides=8)
+
+    def tyre_wall(self, c, half, gap=110, length=900, rows=2):
+        """A tyre barrier round the outside of a corner (corner() of the road's points): stacks side by side
+        along the arc, `gap` beyond the road's edge, `length` long, `rows` deep."""
+        cx, cy = c['c']
+        a0 = math.atan2(c['m'][1], c['m'][0])
+        for row in range(rows):
+            r = c['r'] + half + gap + row * 34
+            n = max(2, int(length / 38))
+            for k in range(n):
+                a = a0 + (k - (n - 1) / 2) * 38 / r + row * 19 / r
+                self.tyres(cx + math.cos(a) * r, cy + math.sin(a) * r, 3 if row else 2)
+
+    def stand(self, x0, y0, x1, y1, rows=4, axis=1):
+        """A small grandstand: concrete steps rising away from the course (axis 1: they rise towards +X)."""
+        step = (x1 - x0) / rows if axis == 1 else (y1 - y0) / rows
+        for k in range(rows):
+            if axis == 1:
+                self.box((x0 + k * step, y0, 0), (x1, y1, 40 + 36 * (k + 1)), 'q3r_building/concrete02')
+            else:
+                self.box((x0, y0 + k * step, 0), (x1, y1, 40 + 36 * (k + 1)), 'q3r_building/concrete02')
+        if axis == 1:
+            self.box((x1 - 20, y0, 0), (x1, y1, 340), 'q3r_building/concrete01')
+            self.box((x0 + step, y0, 320), (x1, y1, 340), 'q3r_building/wellblech')
+        else:
+            self.box((x0, y1 - 20, 0), (x1, y1, 340), 'q3r_building/concrete01')
+            self.box((x0, y0 + step, 320), (x1, y1, 340), 'q3r_building/wellblech')
+
     def water_tower(self, x, y):
         for dx, dy in ((-180, -180), (180, -180), (-180, 180), (180, 180)):
             self.box((x + dx - 14, y + dy - 14, 0), (x + dx + 14, y + dy + 14, 760), 'q3r_building/plate01')
@@ -633,6 +664,18 @@ def asphalt_texture(size, seed):
     return np.clip(img, 0, 255).astype('uint8')
 
 
+def tyre_texture(size):
+    """Old tyres stacked: dark rubber bands (one tyre every 32 pixels), the treads lighter at the middle."""
+    rng = np.random.default_rng(5)
+    v = (np.arange(size) % 32) / 31.0
+    profile = 0.55 + 0.45 * np.sin(np.pi * v) ** 0.6           # round sidewalls, dark seams between tyres
+    img = np.full((size, size, 3), 74.0) * profile[:, None, None]
+    img *= (0.9 + 0.1 * rng.random((size, size)))[..., None]
+    tread = ((np.arange(size)[None, :] // 6) % 2) * (np.abs(v - 0.5) < 0.18)[:, None]
+    img -= tread[..., None] * 8
+    return np.clip(img, 0, 255).astype('uint8')
+
+
 def normal_map(height, depth):
     """A tangent-space normal map from a grey image (dark = low), `depth` its relief."""
     gx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) / 255 * depth
@@ -669,8 +712,9 @@ def look_textures():
     Image.fromarray(crack_texture(256, 600, 9, (184, 164, 136), (150, 132, 110), (196, 178, 152), 0.15)).save(
         out / 'berm.jpg', quality=90)
     Image.fromarray(asphalt_texture(512, 4)).save(out / 'asphalt.jpg', quality=90)
+    Image.fromarray(tyre_texture(256)).save(out / 'tyres.jpg', quality=90)
     # own normal maps, nearly flat: the renderer's made ones turn the cracks into deep cobbles
-    for name, depth in (('playa', 0.35), ('berm', 0.8), ('asphalt', 0.25)):
+    for name, depth in (('playa', 0.35), ('berm', 0.8), ('asphalt', 0.25), ('tyres', 1.2)):
         Image.fromarray(normal_map(np.asarray(Image.open(out / f'{name}.jpg').convert('L'), float), depth)).save(
             out / f'{name}_n.jpg', quality=92)
     shaders = []
@@ -681,7 +725,7 @@ def look_textures():
                     f'\t\tmap textures/q3r_school/{label}.tga', '\t\talphaFunc GE128', '\t\trgbGen identity', '\t}', '\t{',
                     '\t\tmap $lightmap', '\t\tblendFunc GL_DST_COLOR GL_ZERO', '\t\trgbGen identity', '\t\tdepthFunc equal',
                     '\t}', '}', '']
-    for name in ('playa', 'berm', 'asphalt'):
+    for name in ('playa', 'berm', 'asphalt', 'tyres'):
         shaders += [f'textures/q3r_school/{name}', '{', f'\tqer_editorimage textures/q3r_school/{name}.jpg', '\t{',
                     f'\t\tmap textures/q3r_school/{name}.jpg', '\t\trgbGen identity', '\t}', '\t{',
                     '\t\tmap $lightmap', '\t\tblendFunc GL_DST_COLOR GL_ZERO', '\t\trgbGen identity', '\t}', '}', '']

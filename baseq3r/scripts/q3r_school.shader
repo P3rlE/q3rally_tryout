@@ -122,6 +122,20 @@ textures/q3r_school/asphalt
 	}
 }
 
+textures/q3r_school/tyres
+{
+	qer_editorimage textures/q3r_school/tyres.jpg
+	{
+		map textures/q3r_school/tyres.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
 textures/q3r_school/sky_morning
 {
 	qer_editorimage env/q3r_school/morning_ft.jpg

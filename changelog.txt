@@ -39,6 +39,9 @@ Changed:
   bars, the number 09 painted on the asphalt, a dashed middle line), a
   hangar, a container and a windsock beside it; the corners on asphalt with
   edge lines. School.decal() paints alpha-tested characters on the ground.
+- Driving school look, lesson 3: the handling track at noon, on asphalt with
+  edge lines; tyre barriers (two rows of stacks) round the outside of every
+  corner, a small grandstand by the finish, a timing container at the start.
 - Driving school in the menus: the main menu has a DRIVING SCHOOL button
   (after Downloads). Its page has two tabs: Lessons (the eight lessons with
   the best medal and value from school_best<n>, the next one to drive, and
