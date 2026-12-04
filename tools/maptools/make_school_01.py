@@ -1,4 +1,4 @@
-"""Driving school, lesson 1 "Driving" (q3r_school_01), grey: steering at speed.
+"""Driving school, lesson 1 "Driving" (q3r_school_01): steering at speed, in the morning on the dry lake.
 
 python3 tools/maptools/make_school_01.py   writes baseq3r/maps/q3r_school_01.map and scripts/q3r_school_01.arena
 
@@ -51,7 +51,23 @@ for k, frac in enumerate((0.3, 0.55, 0.8)):
     s.gate('rally_checkpoint', part2, int(n * frac), 420, number=k + 2, target=f'cp{k + 2}')
 s.gate('rally_finish', part2, n - 20, 420, target='finish')
 
-s.hall(-2500, -2500, xe + 7000, 10500)
+s.paved(part1, 700)
+# the cone field's markings: a dashed middle line and a cross line every 2000 units
+for k in range(int((xe + 400) / 600)):
+    s.stripe(-300 + k * 600 + 150, 0, (1, 0), 300)
+for k in range(1, int(xe / 2000) + 1):
+    s.stripe(k * 2000, 0, (0, 1), 1300, 32)
+s.hut(-200, -1050)                                 # timing at the start
+s.hut(xe - 200, 1050, 300)                         # marshals at the end of the slalom
+s.paved(part2, 420)
+s.site(-2500, -2500, xe + 7000, 10500, 'morning')
+# the proving ground's buildings, out beyond the berm
+s.tower(xe + 10500, 1500)
+s.hangar(xe + 12500, -1800)
+s.hangar(xe + 12500, 4600)
+s.tanks(xe + 9800, 9200)
+s.water_tower(-5200, 9000)
+s.mast(6000, 14500)
 s.write(arena={
     'longname': 'Driving', 'lesson': 1, 'place': 'Dry Lake Proving Ground \xb7 the cone field',
     'learn': 'Steering at speed: look where you want to go, steer early and smoothly.',

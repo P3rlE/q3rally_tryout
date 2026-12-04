@@ -1,4 +1,4 @@
-"""Building blocks for the driving school's lessons (q3r_school_*), first as grey lessons.
+"""Building blocks for the driving school's lessons (q3r_school_*).
 
 A School collects the brushes and entities of one lesson map and writes it with its arena:
 
@@ -7,7 +7,14 @@ A School collects the brushes and entities of one lesson map and writes it with 
     s.gate('rally_start', road, i)                         # start, checkpoint, finish across the road
     s.cone_gate(x, y, t, width, target='st1')              # two cones and a counting trigger_tutorial
     s.card('st1', 1, 'Title', 'Text', what='Gates', count=10, target='st1done')
+    s.site(x0, y0, x1, y1, 'morning')                     # Dry Lake Proving Ground (else s.hall(): grey)
     s.write(arena={...})
+
+The look (Dry Lake Proving Ground): site() puts the lesson on a dry lake that runs out to the haze under
+the sky of its time of day (TIMES; the skies from make_school_sky.py), with a safety berm and an
+invisible wall round the course; paved() lays asphalt with edge lines under a road; tower(), hangar(),
+hut(), water_tower(), tanks() and mast() are the site's buildings. The ground keeps the grip the grey
+lessons had (no surfaceparm: dry asphalt), so the medal marks stay.
 
 Sizes come from docs/maps/school/measurements.md (1 m = 35.66 units).
 """
@@ -15,6 +22,8 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
+
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 DETAIL = 134217728
@@ -216,6 +225,97 @@ class School:
                             ((x0 - m, y0 - m, 0), (x0, y1 + m, h), GREY_WALL), ((x1, y0 - m, 0), (x1 + m, y1 + m, h), GREY_WALL),
                             ((x0, y0 - m, 0), (x1, y0, h), GREY_WALL), ((x0, y1, 0), (x1, y1 + m, h), GREY_WALL)):
             self.box(lo, hi, mat, detail=False)
+
+    def site(self, x0, y0, x1, y1, time, margin=24000, berm=110):
+        """Dry Lake Proving Ground instead of the grey hall: the dry lake's floor out to the haze, the sky of
+        that time of day (TIMES) all round, and a safety berm along x0..x1, y0..y1 with an invisible wall
+        on it (the course stays inside)."""
+        self.time = time
+        self.light = {'_lightmapscale': '4', 'gridsize': '256 256 256', '_blocksize': '0', **{k: v for k, v in self.light.items()
+                                                                          if k not in ('_minlight', '_ambient')}}
+        sky = 'q3r_school/sky_' + time
+        X0, Y0, X1, Y1, H, m = x0 - margin, y0 - margin, x1 + margin, y1 + margin, 8000, 64
+        self.box((X0, Y0, -64), (X1, Y1, 0), 'common/caulk', top='q3r_school/playa', detail=False)
+        for lo, hi in (((X0 - m, Y0 - m, -64 - m), (X1 + m, Y1 + m, -64)), ((X0 - m, Y0 - m, H), (X1 + m, Y1 + m, H + m)),
+                       ((X0 - m, Y0 - m, -64), (X0, Y1 + m, H)), ((X1, Y0 - m, -64), (X1 + m, Y1 + m, H)),
+                       ((X0, Y0 - m, -64), (X1, Y0, H)), ((X0, Y1, -64), (X1, Y1 + m, H))):
+            self.box(lo, hi, sky, detail=False)
+        # the berm: a long mound of earth, 3 m high, the clip on its crest
+        w, top = 300, 60
+        for (ax, ay), (bx, by) in (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0))):
+            L = math.hypot(bx - ax, by - ay)
+            t = ((bx - ax) / L, (by - ay) / L)
+            n = (t[1], -t[0])                                   # outwards (the corners run counter-clockwise)
+            cx, cy = (ax + bx) / 2, (ay + by) / 2
+            ext = L / 2 + w
+            self.convex([((t[0], t[1], 0), (cx + t[0] * ext, cy + t[1] * ext, 0), 'q3r_school/berm'),
+                         ((-t[0], -t[1], 0), (cx - t[0] * ext, cy - t[1] * ext, 0), 'q3r_school/berm'),
+                         ((0, 0, -1), (cx, cy, -8), 'q3r_school/berm'), ((0, 0, 1), (cx, cy, berm), 'q3r_school/berm'),
+                         ((n[0] * berm, n[1] * berm, w - top), (cx + n[0] * w, cy + n[1] * w, 0), 'q3r_school/berm'),
+                         ((-n[0] * berm, -n[1] * berm, w - top), (cx - n[0] * w, cy - n[1] * w, 0), 'q3r_school/berm')])
+            self.obox(cx, cy, t, L / 2 + 64, 32, berm, berm + 1200, 'common/clip')
+
+    def tower(self, x, y, h=1000):
+        """The control tower: a concrete shaft, a glazed cab, a flat roof with a mast."""
+        self.box((x - 200, y - 200, 0), (x + 200, y + 200, h), 'q3r_building/concrete01')
+        self.box((x - 330, y - 330, h), (x + 330, y + 330, h + 40), 'q3r_building/concrete02')
+        self.box((x - 300, y - 300, h + 40), (x + 300, y + 300, h + 260), 'q3r_building/ind-windows-1')
+        self.box((x - 360, y - 360, h + 260), (x + 360, y + 360, h + 300), 'q3r_building/concrete02')
+        self.box((x - 8, y - 8, h + 300), (x + 8, y + 8, h + 700), 'q3r_building/plate01')
+
+    def hangar(self, x, y, along=1800, across=1300, h=700, axis=0):
+        """A hangar of corrugated steel, the gable as two sloped roof halves."""
+        ax, ay = (along / 2, across / 2) if axis == 0 else (across / 2, along / 2)
+        self.box((x - ax, y - ay, 0), (x + ax, y + ay, h), 'q3r_building/wellblech')
+        ridge = 260
+        for sgn in (-1, 1):
+            if axis == 0:
+                nrm = (0, sgn * ridge, ay)
+                self.convex([((0, 0, -1), (x, y, h), 'q3r_building/roof'), ((-1, 0, 0), (x - ax - 40, y, h), 'q3r_building/roof'),
+                             ((1, 0, 0), (x + ax + 40, y, h), 'q3r_building/roof'), ((0, -sgn, 0), (x, y, h), 'q3r_building/roof'),
+                             (nrm, (x, y + sgn * (ay + 40), h), 'q3r_building/roof')])
+            else:
+                nrm = (sgn * ridge, 0, ax)
+                self.convex([((0, 0, -1), (x, y, h), 'q3r_building/roof'), ((0, -1, 0), (x, y - ay - 40, h), 'q3r_building/roof'),
+                             ((0, 1, 0), (x, y + ay + 40, h), 'q3r_building/roof'), ((-sgn, 0, 0), (x, y, h), 'q3r_building/roof'),
+                             (nrm, (x + sgn * (ax + 40), y, h), 'q3r_building/roof')])
+
+    def hut(self, x, y, along=420, across=170, h=180, axis=0):
+        """A site container: corrugated walls, a band of windows, a flat roof (timing, marshals, a workshop)."""
+        ax, ay = (along / 2, across / 2) if axis == 0 else (across / 2, along / 2)
+        self.box((x - ax, y - ay, 0), (x + ax, y + ay, h * 0.5), 'q3r_building/wellblech')
+        self.box((x - ax, y - ay, h * 0.5), (x + ax, y + ay, h * 0.85), 'q3r_building/ind-windows-1')
+        self.box((x - ax - 12, y - ay - 12, h * 0.85), (x + ax + 12, y + ay + 12, h), 'q3r_building/concrete02')
+
+    def stripe(self, x, y, t, length, width=24):
+        """A painted white stripe on the asphalt, `length` along t (flat, not solid)."""
+        self.obox(x, y, t, length / 2, width / 2, 1, 1.5, 'q3r_redrock/paint_white')
+
+    def water_tower(self, x, y):
+        for dx, dy in ((-180, -180), (180, -180), (-180, 180), (180, 180)):
+            self.box((x + dx - 14, y + dy - 14, 0), (x + dx + 14, y + dy + 14, 760), 'q3r_building/plate01')
+        self.cylinder(x, y, 280, 760, 1080, 'q3r_building/stucco01', sides=16)
+        self.cylinder(x, y, 280, 1080, 1180, 'q3r_building/plate01', sides=16, taper=1.6)
+
+    def tanks(self, x, y, n=3):
+        for k in range(n):
+            self.cylinder(x + k * 640, y, 260, 0, 420, 'q3r_building/stucco01', sides=16)
+
+    def mast(self, x, y, h=2600):
+        self.box((x - 20, y - 20, 0), (x + 20, y + 20, h), 'q3r_building/plate01')
+
+    def paved(self, road, half, i0=0, i1=None, lines=True, mat='q3r_school/asphalt', ext=600):
+        """Asphalt under the road from sample i0 to i1, with white edge lines; at the road's own ends the
+        asphalt runs on `ext` units (a car that starts on the first sample stands on it, not on its edge)."""
+        i1 = len(road) - 1 if i1 is None else i1
+        self.band(road, i0, i1, -half - 8, half + 8, -8, 1, mat)
+        for i, sgn in ((0, -1), (len(road) - 1, 1)):
+            if ext and (i == i0 or i == i1):
+                x, y, tx, ty = road[i]
+                self.obox(x + sgn * tx * ext / 2, y + sgn * ty * ext / 2, (tx, ty), ext / 2 + 4, half + 8, -8, 1, mat)
+        if lines:
+            for side in (-1, 1):
+                self.band(road, i0, i1, side * (half - 44), side * (half - 28), 1, 1.5, 'q3r_redrock/paint_white')
 
     # ------------------------------------------------------------ the course
     def road(self, points, half, curbs=True, radii=None, half0=None, taper=0.0):
@@ -461,5 +561,93 @@ def surface_textures():
                     f'\tsurfaceparm {parm}', '\t{', f'\t\tmap textures/q3r_school/s_{name}.jpg', '\t\trgbGen identity',
                     '\t}', '\t{', '\t\tmap $lightmap', '\t\tblendFunc GL_DST_COLOR GL_ZERO', '\t\trgbGen identity',
                     '\t}', '}', '']
+    shaders += look_textures()
     (ROOT / 'baseq3r' / 'scripts' / 'q3r_school.shader').write_text('\n'.join(shaders), encoding='ascii')
+
+
+# Dry Lake Proving Ground: one day, a lesson a little later than the one before (make_school_sky.py has the
+# skies; the sun here is the same). haze: q3r_haze, a ground haze only (a thin haze would cover the
+# sky's lowest 20 degrees and the mountains); lut: the colour grading.
+TIMES = {
+    'morning': dict(sun='1 0.96 0.88 200 160 32', sky='110 4', haze='0.80 0.80 0.78 0 26000 0 900', lut='neutral'),
+    'noon': dict(sun='1 1 0.95 230 120 66', sky='100 4', haze='0.86 0.86 0.84 0 22000 0 900', lut='vivid'),
+    'afternoon': dict(sun='1 0.86 0.64 200 -60 24', sky='110 4', haze='0.88 0.80 0.66 0 24000 0 900', lut='warm'),
+    'sunset': dict(sun='1 0.55 0.28 140 -20 3', sky='110 3', haze='0.92 0.56 0.36 0 20000 0 900', lut='dusk'),
+}
+
+
+def crack_texture(size, cells, seed, base, crack, rim, mottle=0.08):
+    """A tiling dry-lake floor: polygons of dry clay with thin cracks, lighter curled edges and a soft
+    mottling across the tile."""
+    import numpy as np
+    from scipy.spatial import cKDTree
+    rng = np.random.default_rng(seed)
+    pts = rng.random((cells, 2)) * size
+    pts = np.concatenate([pts + (dx * size, dy * size) for dx in (-1, 0, 1) for dy in (-1, 0, 1)])
+    yy, xx = np.mgrid[0:size, 0:size].astype(float)
+    d, _ = cKDTree(pts).query(np.stack([xx.ravel(), yy.ravel()], -1), k=2)
+    edge = (d[:, 1] - d[:, 0]).reshape(size, size)
+    grain = rng.random((size, size))
+    low = rng.random((8, 8))
+    k = np.kron(low, np.ones((size // 8, size // 8)))
+    for _ in range(3):                                   # soften the mottling (it tiles: roll, not pad)
+        k = (k + np.roll(k, size // 16, 0) + np.roll(k, -size // 16, 0) + np.roll(k, size // 16, 1)
+             + np.roll(k, -size // 16, 1)) / 5
+    shade = (0.96 + 0.04 * grain) * (1 - mottle + 2 * mottle * k)
+    img = np.array(base, float) * shade[..., None]
+    rim_w = np.clip(1 - np.abs(edge - 3.0) / 2.0, 0, 1)[..., None]
+    img = img * (1 - rim_w * 0.5) + np.array(rim, float) * rim_w * 0.5
+    crack_w = np.clip(1 - edge / 1.3, 0, 1)[..., None]
+    img = img * (1 - crack_w) + np.array(crack, float) * crack_w
+    return np.clip(img, 0, 255).astype('uint8')
+
+
+def asphalt_texture(size, seed):
+    """Light grey asphalt with aggregate (the school's own; the grey lessons' s_asphalt was nearly black)."""
+    import numpy as np
+    rng = np.random.default_rng(seed)
+    img = np.full((size, size, 3), 104.0) * (0.92 + 0.08 * rng.random((size, size)))[..., None]
+    n = size * size // 6
+    xs, ys = rng.integers(0, size, n), rng.integers(0, size, n)
+    tone = rng.choice([62, 78, 132, 150, 168], n)
+    img[ys, xs] = tone[:, None] * np.array([1.0, 1.0, 1.02])
+    img = (img + np.roll(img, 1, 0) + np.roll(img, 1, 1)) / 3
+    return np.clip(img, 0, 255).astype('uint8')
+
+
+def normal_map(height, depth):
+    """A tangent-space normal map from a grey image (dark = low), `depth` its relief."""
+    gx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) / 255 * depth
+    gy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) / 255 * depth
+    n = np.stack([-gx, gy, np.ones_like(gx)], -1)
+    n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    return ((n * 0.5 + 0.5) * 255 + 0.5).astype('uint8')
+
+
+def look_textures():
+    """The dry lake's own textures and shaders: the floor (playa), the safety berms (berm), and a sky
+    shader per time of day (sky_<time>, with the sun, haze and colour grading of TIMES)."""
+    from PIL import Image
+    out = ROOT / 'baseq3r' / 'textures' / 'q3r_school'
+    Image.fromarray(crack_texture(1024, 2600, 3, (212, 196, 170), (172, 154, 130), (224, 210, 186))).save(
+        out / 'playa.jpg', quality=90)
+    Image.fromarray(crack_texture(256, 600, 9, (184, 164, 136), (150, 132, 110), (196, 178, 152), 0.15)).save(
+        out / 'berm.jpg', quality=90)
+    Image.fromarray(asphalt_texture(512, 4)).save(out / 'asphalt.jpg', quality=90)
+    # own normal maps, nearly flat: the renderer's made ones turn the cracks into deep cobbles
+    for name, depth in (('playa', 0.35), ('berm', 0.8), ('asphalt', 0.25)):
+        Image.fromarray(normal_map(np.asarray(Image.open(out / f'{name}.jpg').convert('L'), float), depth)).save(
+            out / f'{name}_n.jpg', quality=92)
+    shaders = []
+    for name in ('playa', 'berm', 'asphalt'):
+        shaders += [f'textures/q3r_school/{name}', '{', f'\tqer_editorimage textures/q3r_school/{name}.jpg', '\t{',
+                    f'\t\tmap textures/q3r_school/{name}.jpg', '\t\trgbGen identity', '\t}', '\t{',
+                    '\t\tmap $lightmap', '\t\tblendFunc GL_DST_COLOR GL_ZERO', '\t\trgbGen identity', '\t}', '}', '']
+    for name, t in TIMES.items():
+        shaders += [f'textures/q3r_school/sky_{name}', '{', f'\tqer_editorimage env/q3r_school/{name}_ft.jpg',
+                    '\tsurfaceparm sky', '\tsurfaceparm noimpact', '\tsurfaceparm nolightmap', '\tq3map_globaltexture',
+                    f'\tq3map_sun {t["sun"]}', f'\tq3map_skylight {t["sky"]}',
+                    f'\tq3gl2_sun {t["sun"]} 0.5', f'\tskyparms env/q3r_school/{name} - -',
+                    f'\tq3r_haze {t["haze"]}', f'\tq3r_colorLut gfx/luts/{t["lut"]}', '}', '']
+    return shaders
 
