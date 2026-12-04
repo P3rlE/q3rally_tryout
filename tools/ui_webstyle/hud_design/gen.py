@@ -2463,6 +2463,152 @@ board('MenuSchoolOffer.dc.html', 'First start: the driving school offered', None
 board('MenuSchool.dc.html', 'Driving school: the lessons', None, [school_menu()])
 board('MenuSchoolModes.dc.html', 'Driving school: the game modes', None, [school_modes()])
 
+# Driving school: the look (Dry Lake Proving Ground) ------------------------------------------------
+# A concept for the eight lessons: in-engine shots of lesson 1 rebuilt as a look test (make_school_01.py
+# with School.site), the generated skies (make_school_sky.py) and the plan per lesson. Text in German:
+# a concept for Per, not in-game text.
+LOOK = {k: '/_blob/' + v for k, v in {
+    'grey': 'eeb16c588e2df46c2952d65aa5441fd7', 'morning': 'b1916fe6a81436de80b45445c1b6d1e9',
+    'morning_high': '01c531b14318bc6d2531cdc8d4ea11b6', 'morning_cp': '80de514580a38faa4aa6242e8d016df9',
+    'morning_tower': 'a4077dd27bb0d7d75d0dc1f895022ed9', 'noon': '4b38949476984164bbf8fbc6a1b243b5',
+    'afternoon': '46f3a23e41ad4a15ccac496e3274fdcf', 'afternoon_high': '584cda3a5e479e9adf1215a21824f54e',
+    'afternoon_cp': '0d548b8de33ebb664e5231cfadf6287c', 'afternoon_tower': '3f85847f38df5c8faed2fe20ea566a38',
+    'sunset': '644983425db18d24e7d66816868afe7b',
+    'pano_morning': 'bce35bf62bb2b15bf1e79c2d9ab31e6a', 'pano_noon': '95e0e745288378d630bef1c602a4a9b2',
+    'pano_afternoon': '93fdef70b38e342d9e9fbce0df93c5f1', 'pano_sunset': '71a15098cb7a6b0d5ec389df5b3c1753',
+    'tex_playa': '37fb6065677f7df0c49bd0e87d903167', 'tex_asphalt': 'a5e6f7130918132037ee1360aac6cd8f',
+    'tex_berm': '279c6929b42dba9091fee26a8da250ff'}.items()}
+
+
+def look_head(label, title, sub=None):
+    return (f'<div style="position: absolute; left: 64px; top: 44px; right: 64px; display: flex; flex-direction: column; gap: 8px">'
+            f'{lab(label, ACC, 14)}<div style="font-family: {COND}; font-weight: 700; font-size: 52px; line-height: 1">{title}</div>'
+            + (f'<div style="font-size: 18px; color: #bbbbbb; line-height: 27px; max-width: 1200px">{sub}</div>' if sub else '')
+            + '</div>')
+
+
+def look_shot(src, x, y, w, h, tag=None, note=None):
+    cap = ''
+    if tag or note:
+        cap = (f'<div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px; '
+               f'background: linear-gradient(transparent, rgba(0,0,0,0.78)); display: flex; align-items: baseline; gap: 14px">'
+               + (lab(tag, '#ffffff', 13) if tag else '') + (text(note, 15, '#dddddd') if note else '') + '</div>')
+    return (f'<div style="position: absolute; left: {x}px; top: {y}px; width: {w}px; height: {h}px; overflow: hidden; '
+            f'border: 1px solid {LINE}"><img src="{src}" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block">{cap}</div>')
+
+
+def look_points(items, x, y, w):
+    out = ''.join(f'<div style="display: flex; flex-direction: column; gap: 6px; flex: 1">'
+                  f'<div style="height: 2px; background: {ACC if i == 0 else "#3b3b3b"}"></div>'
+                  f'<div style="font-family: {COND}; font-weight: 700; font-size: 22px; text-transform: uppercase">{t}</div>'
+                  f'<div style="font-size: 15px; color: #bbbbbb; line-height: 23px">{d}</div></div>' for i, (t, d) in enumerate(items))
+    return f'<div style="position: absolute; left: {x}px; top: {y}px; width: {w}px; display: flex; gap: 28px">{out}</div>'
+
+
+def look_before_after():
+    return (look_head('Fahrschule · Look', 'DRY LAKE PROVING GROUND',
+                      'Statt grauer Halle mit Erdwänden ein Testgelände auf einem ausgetrockneten Salzsee: offen bis zum Horizont, '
+                      'Berge ringsum, ein Tag von morgens bis Sonnenuntergang. Lektion 1 ist schon als Look-Test so gebaut (Bilder aus dem Spiel).')
+            + look_shot(LOOK['grey'], 64, 210, 720, 405, 'Heute', 'Lektion 1 grau: Halle, Erdwände, Höllenhimmel')
+            + look_shot(LOOK['morning'], 816, 210, 720, 405, 'Neu', 'Lektion 1 am Morgen: Salzsee, Berge, Tower und Hangars hinten')
+            + look_points([('Offen statt Halle', 'Der Boden geht bis in den Dunst, dahinter Berge im eigenen Himmel. Keine Wände, kein Deckel.'),
+                           ('Ein Erdwall als Grenze', '3 m hoher Sicherheitswall um jede Lektion, oben eine unsichtbare Wand. Man sieht, warum es nicht weitergeht.'),
+                           ('Ein Gelände, acht Orte', 'Tower, Hangars, Wasserturm und Tanks stehen in jeder Lektion irgendwo am Horizont: man ist immer auf demselben Platz.'),
+                           ('Fahrgefühl bleibt', 'Salzsee und Asphalt haben den Grip von heute (Asphalt). Strecken, Medaillenzeiten und Bots bleiben gültig.')],
+                          64, 660, 1472))
+
+
+TIMES_LOOK = [('morning', '08:00 · Morgen', 'Lektion 1 und 2', 'klar und blau, ein paar kleine Wolken'),
+              ('noon', '12:00 · Mittag', 'Lektion 3 und 4', 'Sonne hoch, harte kurze Schatten, blasser Horizont'),
+              ('afternoon', '16:00 · Nachmittag', 'Lektion 5 bis 7', 'goldenes Licht von der Seite, lange Schatten'),
+              ('sunset', '19:30 · Sonnenuntergang', 'Lektion 8', 'Sonne am Horizont, Flutlicht an')]
+
+
+def look_day():
+    out = look_head('Fahrschule · Look', 'EIN TAG AUF DEM SALZSEE',
+                    'Jede Lektion etwas später am Tag: Licht und Stimmung zeigen den Fortschritt. Vier Himmel, alle aus einem Generator '
+                    '(gleiche Berge, Sonne passend zu den Schatten). Bilder: Lektion 1 zum Vergleich in allen vier Lichtern.')
+    for i, (k, tag, lessons, note) in enumerate(TIMES_LOOK):
+        x, y = 64 + (i % 2) * 752, 200 + (i // 2) * 345
+        out += look_shot(LOOK[k], x, y, 720, 300)
+        out += (f'<div style="position: absolute; left: {x}px; top: {y + 306}px; width: 720px; display: flex; align-items: baseline; gap: 14px">'
+                f'{lab(tag, ACC, 13)}{text(lessons, 16, "#ffffff", 700)}{text(note, 15, "#999999")}</div>')
+    return out
+
+
+def look_kit():
+    out = look_head('Fahrschule · Look', 'BAUKASTEN',
+                    'Alles erzeugt und in school_lib.py: neue Lektionen bekommen den Look mit einer Zeile (s.site(...)).')
+    # the skies
+    out += f'<div style="position: absolute; left: 64px; top: 176px">{lab("Himmel · 360° Rundblick (make_school_sky.py)", "#999999", 12)}</div>'
+    for i, k in enumerate(('morning', 'noon', 'afternoon', 'sunset')):
+        y = 202 + i * 92
+        out += (f'<img src="{LOOK["pano_" + k]}" alt="" style="position: absolute; left: 64px; top: {y}px; width: 760px; height: 84px; '
+                f'object-fit: cover; border: 1px solid {LINE}">'
+                f'<div style="position: absolute; left: 76px; top: {y + 8}px">{lab(TIMES_LOOK[i][1], "#ffffff", 11)}</div>')
+    # the ground
+    out += f'<div style="position: absolute; left: 64px; top: 582px">{lab("Boden · eigene Texturen mit flachen Normal-Maps", "#999999", 12)}</div>'
+    for i, (k, t, d) in enumerate((('playa', 'Salzsee', 'Trockene Tonplatten mit feinen Rissen, hell, leicht fleckig'),
+                                   ('asphalt', 'Asphalt', 'Hellgrau mit Splitt; weiße Randlinien'),
+                                   ('berm', 'Erdwall', 'Grob, dunkler: der Rand jeder Lektion'))):
+        x = 64 + i * 256
+        out += (f'<img src="{LOOK["tex_" + k]}" alt="" style="position: absolute; left: {x}px; top: 608px; width: 240px; height: 150px; '
+                f'object-fit: cover; border: 1px solid {LINE}">'
+                f'<div style="position: absolute; left: {x}px; top: 766px; width: 240px">{text(t, 16, "#ffffff", 700)}'
+                f'<div style="font-size: 13px; color: #999999; line-height: 19px">{d}</div></div>')
+    # the buildings
+    out += f'<div style="position: absolute; left: 856px; top: 176px">{lab("Gebäude am Horizont", "#999999", 12)}</div>'
+    out += look_shot(LOOK['morning_cp'], 856, 202, 680, 300, 'Morgen', 'Tower und zwei Hangars am Ende der Geraden')
+    out += look_shot(LOOK['afternoon_cp'], 856, 518, 680, 240, 'Nachmittag', 'dieselben Gebäude, anderes Licht')
+    out += (f'<div style="position: absolute; left: 856px; top: 772px; width: 680px; font-size: 14px; color: #999999; line-height: 21px">'
+            f'Tower mit Glaskanzel, Hangars aus Wellblech, Wasserturm, Tanks, Funkmast. Noch Brushwork; '
+            f'Details (Fenster, Schilder, Zäune) kommen mit den Lektionen.</div>')
+    return out
+
+
+LOOK_LESSONS = [
+    (1, 'Driving', 'Morgen', 'das Kegelfeld', 'Große Asphaltfläche mit Rastermarkierung, Kegel-Tore, Zeitnahme-Container am Start; '
+     'Tower und Hangars am Ende der Geraden.'),
+    (2, 'Braking', 'Morgen', 'die Startbahn', 'Alte Landebahn: Schwellenstreifen, Bahnnummer „27", Bremspunkt-Tafeln 100 / 50 m, '
+     'Windsack, ein Flugzeughangar daneben.'),
+    (3, 'Corners', 'Mittag', 'der Handlingkurs', 'Curbs, Reifenstapel außen in den Kurven, Kegel am Scheitelpunkt, '
+     'kleine Tribüne aus Containern.'),
+    (4, 'Handbrake', 'Mittag', 'die Serpentinen', 'Ein Erdhügel aus dem See, Kehren mit Reifenstapeln, Holzschilder, '
+     'Blick über den ganzen Platz.'),
+    (5, 'NOS', 'Nachmittag', 'die Schüssel', 'Betonsteilkurve, Lichtschranken-Portal an der Messstelle, '
+     'ein Depot mit NOS-Flaschen und Fässern.'),
+    (6, 'Terrain and lights', 'Nachmittag', 'Tunnel und Pads', 'Testtunnel aus Beton mit Lampen, Schotter-, Sand- und Nass-Pad '
+     '(Sprinklerrohre), die Kuppe als Erdwall.'),
+    (7, 'Weapons', 'später Nachmittag', 'der Schießplatz', 'Sandwälle als Kugelfang, Zielscheiben-Tafeln, Fässer, '
+     'ein Bunker; Munitionskisten an der Strecke.'),
+    (8, 'Race', 'Sonnenuntergang', 'die Teststrecke', 'Boxengasse mit Garagen, Tribüne, Startampel, Flutlichtmasten an; '
+     'der Tower direkt an der Strecke.'),
+]
+
+
+def look_lessons():
+    out = look_head('Fahrschule · Look', 'ACHT ORTE AUF DEM PLATZ',
+                    'Jede Lektion bekommt Licht und Ausstattung passend zu ihrer Aufgabe. Strecken bleiben wie sie sind.')
+    for i, (n, name, time, place, plan) in enumerate(LOOK_LESSONS):
+        x, y = 64 + (i % 4) * 374, 190 + (i // 4) * 340
+        out += (f'<div style="position: absolute; left: {x}px; top: {y}px; width: 350px; height: 316px; box-sizing: border-box; '
+                f'background: #141414; border: 1px solid #2f2f2f; border-top: 2px solid {ACC if n == 1 else "#3b3b3b"}; '
+                f'padding: 18px 20px; display: flex; flex-direction: column; gap: 10px">'
+                f'<div style="display: flex; justify-content: space-between; align-items: baseline">{mono(f"{n:02d}", 18, ACC)}'
+                f'{lab(time, "#bbbbbb", 12)}</div>'
+                f'<div style="font-family: {COND}; font-weight: 700; font-size: 30px; text-transform: uppercase; line-height: 1">{name}</div>'
+                f'{lab(place, "#999999", 12)}{sep()}'
+                f'<div style="font-size: 16px; color: #dddddd; line-height: 24px">{plan}</div>'
+                + (f'<div style="margin-top: auto">{lab("Look-Test fertig", "#2ee052", 11)}</div>' if n == 1 else '')
+                + '</div>')
+    return out
+
+
+board('SchoolLook.dc.html', 'Driving school: the look', None, [look_before_after()], lang='de')
+board('SchoolLookDay.dc.html', 'Driving school: one day on the dry lake', None, [look_day()], lang='de')
+board('SchoolLookKit.dc.html', 'Driving school: the kit', None, [look_kit()], lang='de')
+board('SchoolLookLessons.dc.html', 'Driving school: eight places', None, [look_lessons()], lang='de')
+
 ROWS = [['Main.dc.html', 'Zonen.dc.html', 'Sprint.dc.html', 'Ghost.dc.html'],
         ['Drag.dc.html', 'RacingDM.dc.html', 'Elimination.dc.html', 'LCS.dc.html'],
         ['Derby.dc.html', 'Deathmatch.dc.html', 'TeamDM.dc.html', 'CTF.dc.html'],
@@ -2474,7 +2620,8 @@ ROWS = [['Main.dc.html', 'Zonen.dc.html', 'Sprint.dc.html', 'Ghost.dc.html'],
         ['TabRacing.dc.html', 'TabTeamRacing.dc.html', 'TabDeathmatch.dc.html', 'TabCTF.dc.html'],
         ['Tutorial.dc.html', 'TutorialStates.dc.html', 'TutorialDone.dc.html'],
         ['SchoolLoading.dc.html', 'SchoolReady.dc.html', 'School.dc.html', 'SchoolResult.dc.html'],
-        ['MenuMain.dc.html', 'MenuSchoolOffer.dc.html', 'MenuSchool.dc.html', 'MenuSchoolModes.dc.html']]
+        ['MenuMain.dc.html', 'MenuSchoolOffer.dc.html', 'MenuSchool.dc.html', 'MenuSchoolModes.dc.html'],
+        ['SchoolLook.dc.html', 'SchoolLookDay.dc.html', 'SchoolLookKit.dc.html', 'SchoolLookLessons.dc.html']]
 order = [n for r in ROWS for n in r]
 titles = {'Main.dc.html': 'Rennen (Racing, Team Racing)', 'Zonen.dc.html': 'Zonen und Bausteine', 'Sprint.dc.html': 'Sprint',
           'Ghost.dc.html': 'Ghost Race', 'Drag.dc.html': 'Drag Race', 'RacingDM.dc.html': 'Racing DM (auch Team Racing DM)',
@@ -2494,10 +2641,14 @@ titles = {'Main.dc.html': 'Rennen (Racing, Team Racing)', 'Zonen.dc.html': 'Zone
           'MenuMain.dc.html': 'Hauptmenü: neuer Knopf DRIVING SCHOOL',
           'MenuSchoolOffer.dc.html': 'Erststart: Angebot am Ende des Profil-Assistenten',
           'MenuSchool.dc.html': 'Fahrschule: Lektionen (alle frei, nächste markiert, beste Medaille)',
-          'MenuSchoolModes.dc.html': 'Fahrschule: Spielmodi im Überblick'}
+          'MenuSchoolModes.dc.html': 'Fahrschule: Spielmodi im Überblick',
+          'SchoolLook.dc.html': 'Fahrschule-Look: vorher / nachher (Lektion 1 als Look-Test)',
+          'SchoolLookDay.dc.html': 'Fahrschule-Look: ein Tag, vier Lichter',
+          'SchoolLookKit.dc.html': 'Fahrschule-Look: Himmel, Boden, Gebäude',
+          'SchoolLookLessons.dc.html': 'Fahrschule-Look: die acht Lektionen'}
 rows_titles = ['Aufbau und Rennen', 'Drag, Waffen und Überleben', 'Derby und Arena', 'Ziele, Autoball und Einblendungen',
                'Endbildschirme', 'Endbildschirme Kampf', 'Endbildschirme Ziele', 'Drag-Turnier', 'TAB-Tabelle', 'Tutorial',
-               'Fahrschule (Dry Lake Proving Ground)', 'Fahrschule im Menü']
+               'Fahrschule (Dry Lake Proving Ground)', 'Fahrschule im Menü', 'Fahrschule: Look der Lektionen']
 boards, notes = {}, {}
 for r, names in enumerate(ROWS):
     for c, n in enumerate(names):

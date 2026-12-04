@@ -51,7 +51,16 @@ for k, frac in enumerate((0.3, 0.55, 0.8)):
     s.gate('rally_checkpoint', part2, int(n * frac), 420, number=k + 2, target=f'cp{k + 2}')
 s.gate('rally_finish', part2, n - 20, 420, target='finish')
 
-s.hall(-2500, -2500, xe + 7000, 10500)
+s.paved(part1, 700)
+s.paved(part2, 420)
+s.site(-2500, -2500, xe + 7000, 10500, 'morning')
+# the proving ground's buildings, out beyond the berm
+s.tower(xe + 10500, 1500)
+s.hangar(xe + 12500, -1800)
+s.hangar(xe + 12500, 4600)
+s.tanks(xe + 9800, 9200)
+s.water_tower(-5200, 9000)
+s.mast(6000, 14500)
 s.write(arena={
     'longname': 'Driving', 'lesson': 1, 'place': 'Dry Lake Proving Ground \xb7 the cone field',
     'learn': 'Steering at speed: look where you want to go, steer early and smoothly.',

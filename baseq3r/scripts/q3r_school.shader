@@ -59,3 +59,105 @@ textures/q3r_school/s_wet
 		rgbGen identity
 	}
 }
+
+textures/q3r_school/playa
+{
+	qer_editorimage textures/q3r_school/playa.jpg
+	{
+		map textures/q3r_school/playa.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_school/berm
+{
+	qer_editorimage textures/q3r_school/berm.jpg
+	{
+		map textures/q3r_school/berm.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_school/asphalt
+{
+	qer_editorimage textures/q3r_school/asphalt.jpg
+	{
+		map textures/q3r_school/asphalt.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_school/sky_morning
+{
+	qer_editorimage env/q3r_school/morning_ft.jpg
+	surfaceparm sky
+	surfaceparm noimpact
+	surfaceparm nolightmap
+	q3map_globaltexture
+	q3map_sun 1 0.96 0.88 200 160 32
+	q3map_skylight 110 4
+	q3gl2_sun 1 0.96 0.88 200 160 32 0.5
+	skyparms env/q3r_school/morning - -
+	q3r_haze 0.80 0.80 0.78 0 26000 0 900
+	q3r_colorLut gfx/luts/neutral
+}
+
+textures/q3r_school/sky_noon
+{
+	qer_editorimage env/q3r_school/noon_ft.jpg
+	surfaceparm sky
+	surfaceparm noimpact
+	surfaceparm nolightmap
+	q3map_globaltexture
+	q3map_sun 1 1 0.95 230 120 66
+	q3map_skylight 100 4
+	q3gl2_sun 1 1 0.95 230 120 66 0.5
+	skyparms env/q3r_school/noon - -
+	q3r_haze 0.86 0.86 0.84 0 22000 0 900
+	q3r_colorLut gfx/luts/vivid
+}
+
+textures/q3r_school/sky_afternoon
+{
+	qer_editorimage env/q3r_school/afternoon_ft.jpg
+	surfaceparm sky
+	surfaceparm noimpact
+	surfaceparm nolightmap
+	q3map_globaltexture
+	q3map_sun 1 0.86 0.64 200 -60 24
+	q3map_skylight 110 4
+	q3gl2_sun 1 0.86 0.64 200 -60 24 0.5
+	skyparms env/q3r_school/afternoon - -
+	q3r_haze 0.88 0.80 0.66 0 24000 0 900
+	q3r_colorLut gfx/luts/warm
+}
+
+textures/q3r_school/sky_sunset
+{
+	qer_editorimage env/q3r_school/sunset_ft.jpg
+	surfaceparm sky
+	surfaceparm noimpact
+	surfaceparm nolightmap
+	q3map_globaltexture
+	q3map_sun 1 0.55 0.28 140 -20 3
+	q3map_skylight 110 3
+	q3gl2_sun 1 0.55 0.28 140 -20 3 0.5
+	skyparms env/q3r_school/sunset - -
+	q3r_haze 0.92 0.56 0.36 0 20000 0 900
+	q3r_colorLut gfx/luts/dusk
+}
