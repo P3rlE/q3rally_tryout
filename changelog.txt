@@ -35,6 +35,10 @@ Changed:
   asphalt and the berms, with flat normal maps. Lesson 1 is the first: the
   cone field on asphalt with markings, a timing container at the start; in
   the morning. The grip stays (medal marks unchanged).
+- Driving school look, lesson 2: the old runway in the morning (threshold
+  bars, the number 09 painted on the asphalt, a dashed middle line), a
+  hangar, a container and a windsock beside it; the corners on asphalt with
+  edge lines. School.decal() paints alpha-tested characters on the ground.
 - Driving school in the menus: the main menu has a DRIVING SCHOOL button
   (after Downloads). Its page has two tabs: Lessons (the eight lessons with
   the best medal and value from school_best<n>, the next one to drive, and
