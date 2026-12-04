@@ -16,6 +16,8 @@
 # (step 1, or step 2 with ",2": scroll is then the starting grid's), or
 # "driver:tab,filter,pagescroll,dialog" (Per of tests/fixtures/profiles active)
 # or "nodriver:..." (no profile) for the driver page, or
+# "school:tab,lesson" for the driving school (tab 1: the game modes) or
+# "schooloffer:name" for its offer after the first-start wizard, or
 # "online:row,search,listscroll,pagescroll,dialog" for the server browser with
 # the favorites 127.0.0.1:27961-27963 (dedicated servers started beforehand), or
 # "config:presses[,capture]" for the settings (the setup page, then the buttons
@@ -86,6 +88,12 @@ elif [ "${3#race:}" != "$3" ]; then
     STATE=(+set vm_game 2 +set profile_active Per +set g_gametype 0 +set bot_minplayers 3 +exec race.cfg)
 elif [ "${3#offline:}" != "$3" ]; then
     STATE=(+set ui_offlinePreview "${3#offline:}")
+elif [ "${3#school:}" != "$3" ]; then
+    # with three lessons driven: gold, silver, bronze
+    STATE=(+set ui_schoolPreview "${3#school:}" +set school_best1 "3 48.92" +set school_best2 "2 49.10"
+           +set school_best3 "1 41.40")
+elif [ "${3#schooloffer:}" != "$3" ]; then
+    STATE=(+set ui_schoolOfferPreview "${3#schooloffer:}" +set ui_mainMenuPreview "Per,3,1200,0")
 elif [ "${3#rivals:}" != "$3" ]; then
     STATE=(+set ui_rivalsPreview "${3#rivals:}")
 elif [ "${3#credits:}" != "$3" ]; then

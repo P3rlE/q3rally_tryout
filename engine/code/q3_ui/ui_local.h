@@ -922,6 +922,7 @@ extern vmCvar_t	ui_dl_state;
 extern vmCvar_t	ui_dl_progress;
 extern vmCvar_t	ui_dl_filename;
 extern vmCvar_t	ui_dl_error;
+extern vmCvar_t	ui_schoolOffer;
 // Q3RALLY DOWNLOADS END
 
 void UI_ProfileOverlay_InitSession( void );
@@ -1179,6 +1180,10 @@ const char *UI_GetArenaInfoByMap( const char *map );
 const char *UI_SchoolArena( const char *map );
 void UI_DrawSchoolScreen( const char *map, const char *info, qboolean ready, const char *detail, float progress );
 void UI_SchoolBriefMenu( void );
+void UI_SchoolMenu( void );
+void UI_SchoolStartLesson( int lesson );
+void UI_SchoolOfferMenu( const char *driver );
+void UI_MainMenu_DrawBehind( void );
 const char *UI_GetSpecialArenaInfo( const char *tag );
 int UI_GetNumArenas( void );
 int UI_GetNumSPArenas( void );

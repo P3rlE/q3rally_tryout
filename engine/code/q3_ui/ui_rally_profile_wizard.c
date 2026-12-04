@@ -863,6 +863,8 @@ static void PW_MenuEvent( void *ptr, int event ) {
             break;
         case PW_PAGE_DONE:
             UI_PopMenu();
+            /* the driving school, offered to the new driver */
+            UI_SchoolOfferMenu( s_pw.profileName );
             break;
         }
         break;
