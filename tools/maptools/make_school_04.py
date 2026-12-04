@@ -1,4 +1,4 @@
-"""Driving school, lesson 4 "Handbrake" (q3r_school_04), grey: turning around with the handbrake.
+"""Driving school, lesson 4 "Handbrake" (q3r_school_04): turning around with the handbrake, at noon.
 
 python3 tools/maptools/make_school_04.py   writes baseq3r/maps/q3r_school_04.map and scripts/q3r_school_04.arena
 
@@ -9,8 +9,12 @@ around the wall's end in the 25 m before the end wall (a handbrake U-turn at
 Part 2, the switchbacks: six legs of 84-130 m joined by five hairpins of
 radius 290 (8 m) on a 12 m road, the legs 16 m apart.
 Sizes from docs/maps/school/measurements.md; medal by time (first guesses).
+
+The look: both parts on asphalt with edge lines, tyre barriers round the
+outside of the hairpins, containers for the marshals; the site's buildings
+on the horizon.
 """
-from school_lib import School, nearest, OWN
+from school_lib import School, corner, nearest, OWN
 
 s = School('q3r_school_04', stations=2, message='Handbrake')
 DONE, RETRY = 1, 2
@@ -70,7 +74,21 @@ s.gate('rally_checkpoint', part2, nearest(part2, 1160, 4500), HALF2, number=2, t
 s.gate('rally_checkpoint', part2, nearest(part2, 2320, 4500), HALF2, number=3, target='cp3')
 s.gate('rally_finish', part2, n - 30, HALF2, target='finish')
 
-s.hall(-2500, -2500, 7000, 8000)
+# the look
+s.paved(part1, HALF)
+s.paved(part2, HALF2)
+for k in range(len(P2) - 2):
+    if abs(P2[k + 1][1] - 6000) < 1 or abs(P2[k + 1][1] - 3000) < 1:
+        s.tyre_wall(corner(P2[k], P2[k + 1], P2[k + 2], R), HALF2, length=420, rows=1)
+s.hut(3400, -900)
+s.hut(1450, 7000, 300)
+s.site(-2500, -2500, 7000, 8000, 'noon')
+s.tower(11500, 2500)
+s.hangar(12800, 6200, axis=1)
+s.hangar(-6200, 4200, axis=1)
+s.tanks(2500, 12000)
+s.water_tower(-5600, -2000)
+s.mast(4200, -6500)
 s.write(arena={
     'longname': 'Handbrake', 'lesson': 4, 'place': 'Dry Lake Proving Ground \xb7 the switchbacks',
     'learn': 'The handbrake turns the car around its front: brake first, a short pull with full lock, then '
