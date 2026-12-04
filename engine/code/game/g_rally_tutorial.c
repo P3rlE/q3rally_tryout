@@ -115,6 +115,15 @@ static void G_Lesson_Read( void ) {
 	level.lessonGold = atof( Info_ValueForKey( info, "gold" ) );
 	level.lessonSilver = atof( Info_ValueForKey( info, "silver" ) );
 	Q_strncpyz( level.lessonNext, Info_ValueForKey( info, "nextmap" ), sizeof( level.lessonNext ) );
+	/* a race lesson: "bots" (names) at "botskill" (1-5, default 3) */
+	Q_strncpyz( level.lessonBots, Info_ValueForKey( info, "bots" ), sizeof( level.lessonBots ) );
+	level.lessonBotSkill = atoi( Info_ValueForKey( info, "botskill" ) );
+	if ( level.lessonBotSkill < 1 || level.lessonBotSkill > 5 ) level.lessonBotSkill = 3;
+	level.lessonBotCount = 0;
+	{
+		char *p = level.lessonBots, *name;
+		while ( *( name = COM_Parse( &p ) ) ) level.lessonBotCount++;
+	}
 }
 
 void G_Tutorial_ReadMap( void ) {
@@ -265,7 +274,70 @@ void G_Lesson_Start( gentity_t *player ) {
 	pers->tutorialPauseStart = 0;
 	pers->tutorialStart = level.time;
 	pers->tutorialPausedMs = 0;
-	G_Tutorial_Clock( player );
+	/* a race lesson: the clock runs from the countdown's GO (G_Lesson_RaceStart) */
+	if ( !level.lessonBotCount ) G_Tutorial_Clock( player );
+}
+
+/*
+================
+G_Lesson_Starter
+
+The race starter in a lesson (RallyStarter_Think). A lesson has no grid wait:
+LESSON_START_NOW once the player is in (the briefing's Start lets the car go).
+A race lesson adds its bots and returns LESSON_START_COUNTDOWN when the player
+read the briefing (and the bots are in, or 5 s later without them); until then
+LESSON_START_WAIT. A lesson without bots sends away bots left from before.
+================
+*/
+int G_Lesson_Starter( gentity_t *starter ) {
+	gentity_t *p;
+	int i, humans = 0, bots = 0, started = 0, since = 0;
+	for ( i = 0; i < level.maxclients; i++ ) {
+		p = &g_entities[i];
+		if ( !p->inuse || !p->client || p->client->pers.connected != CON_CONNECTED ||
+		     p->client->sess.sessionTeam == TEAM_SPECTATOR ) continue;
+		if ( p->r.svFlags & SVF_BOT ) {
+			bots++;
+			continue;
+		}
+		humans++;
+		if ( p->client->pers.tutorialStart ) {
+			started++;
+			if ( !since || p->client->pers.tutorialStart < since ) since = p->client->pers.tutorialStart;
+		}
+	}
+	starter->nextthink = level.time + 100;
+	if ( !humans ) return LESSON_START_WAIT;
+	if ( !level.lessonBotsAdded ) {
+		char names[MAX_STRING_CHARS], *s = names, *name;
+		level.lessonBotsAdded = qtrue;
+		Q_strncpyz( names, level.lessonBots, sizeof( names ) );
+		if ( !level.lessonBotCount && bots ) {
+			trap_SendConsoleCommand( EXEC_APPEND, "kick allbots\n" );
+		}
+		/* after a restart the bots are still in: add only the missing ones */
+		for ( i = 0; *( name = COM_Parse( &s ) ); i++ ) {
+			if ( i >= bots ) trap_SendConsoleCommand( EXEC_APPEND, va( "addbot %s %i\n", name, level.lessonBotSkill ) );
+		}
+	}
+	if ( !level.lessonBotCount ) return LESSON_START_NOW;
+	if ( !started ) return LESSON_START_WAIT;
+	if ( bots < level.lessonBotCount && level.time - since < 5000 ) return LESSON_START_WAIT;
+	return LESSON_START_COUNTDOWN;
+}
+
+/* a race lesson's GO: the players' clocks run from here */
+void G_Lesson_RaceStart( void ) {
+	gentity_t *p;
+	int i;
+	if ( !level.lesson ) return;
+	for ( i = 0; i < level.maxclients; i++ ) {
+		p = &g_entities[i];
+		if ( !p->inuse || !p->client || ( p->r.svFlags & SVF_BOT ) || !p->client->pers.tutorialStart ) continue;
+		p->client->pers.tutorialStart = level.time;
+		p->client->pers.tutorialPausedMs = 0;
+		G_Tutorial_Clock( p );
+	}
 }
 
 /* "lessonnext": on to the next lesson (the last one: the client leaves) */
@@ -337,6 +409,8 @@ card with the time. The match goes on, the car stays on the map.
 qboolean G_Tutorial_Finish( gentity_t *finish, gentity_t *player ) {
 	int ms;
 	if ( !level.tutorial ) return qfalse;
+	/* a race lesson: the race's own finish for all, the place after it (G_Lesson_RaceFinish) */
+	if ( level.lesson && level.lessonKind == LESSON_PLACE ) return qfalse;
 	if ( player->client->tutorialComplete ) return qtrue;
 	player->client->tutorialComplete = qtrue;
 	/* from the start line, without the time the station's cards were up */
@@ -352,6 +426,18 @@ qboolean G_Tutorial_Finish( gentity_t *finish, gentity_t *player ) {
 		"or drive the tutorial again any time.", "", "" );
 	G_UseTargets( finish, player );
 	return qtrue;
+}
+
+/* a race lesson's finish (Touch_Finish, after the race's own finish and the
+ * places): the player's place gives the medal */
+void G_Lesson_RaceFinish( gentity_t *finish, gentity_t *player ) {
+	clientPersistant_t *pers;
+	if ( !level.lesson || level.lessonKind != LESSON_PLACE || !player->client || ( player->r.svFlags & SVF_BOT ) ) return;
+	if ( player->client->tutorialComplete ) return;
+	player->client->tutorialComplete = qtrue;
+	pers = &player->client->pers;
+	G_Lesson_Finish( player, pers->tutorialStart ? level.time - pers->tutorialStart - pers->tutorialPausedMs : 0 );
+	G_UseTargets( finish, player );
 }
 
 /*QUAKED target_tutorial (0 .7 .7) (-8 -8 -8) (8 8 8) DONE RETRY HIDE

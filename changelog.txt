@@ -25,6 +25,18 @@ Changed:
   starts at the station after that done card. The short race requires all
   its checkpoints in order, and the speed trap requires active NOS.
   Tutorial cards and the continue input work with the race HUD hidden.
+- Driving school, lesson 8 "Race" (q3r_school_08), grey: a race against two
+  bots (Emma, Dean; the arena's "bots" and "botskill") on about 1 km with a
+  grid of four, brake points, a hairpin, a gravel straight over a crest, NOS
+  and a last right; the place gives the medal (first gold, second silver).
+  A first .bpd for the bots (one cubic per checkpoint fitted to the road's
+  middle) and an AAS file. Lesson 7 now leads to lesson 8.
+- Driving school races: a lesson with bots adds them once the player is in
+  (only the missing ones after a restart) and counts down from the
+  briefing's Start; the clock runs from GO. The race's own finish runs for
+  everyone (places), then the player's medal card; no ladder ghost and no
+  profile record from a lesson. A lesson has no exit rules (no intermission
+  when the bots finish). A lesson without bots sends away bots from before.
 - Driving school, lesson 7 "Weapons" (q3r_school_07), grey: a machine gun
   (150 rounds) and six barrels at the edges of a straight (all six, or back to the
   start); mines and three painted boxes to drop one in each (all three, or

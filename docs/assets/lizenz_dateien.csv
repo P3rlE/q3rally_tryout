@@ -582,6 +582,12 @@ maps/q3r_school_07.bsp,5662016,Karte q3r_school_07,Karten,eigen (generiert),tool
 maps/q3r_school_07.map,459375,Karte q3r_school_07,Karten,eigen (generiert),tools/maptools,
 maps/q3r_school_07.prt,113865,Karte q3r_school_07,Karten,eigen (generiert),tools/maptools,
 maps/q3r_school_07.srf,256618,Karte q3r_school_07,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_08.aas,501436,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_school_08.bpd,408,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_school_08.bsp,4237120,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_08.map,368171,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_08.prt,80801,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_08.srf,131290,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,
 maps/q3r_schooltest_01.bsp,342632,Karte q3r_schooltest_01,Karten,eigen (generiert),tools/maptools,
 maps/q3r_schooltest_01.map,11971,Karte q3r_schooltest_01,Karten,eigen (generiert),tools/maptools,
 maps/q3r_schooltest_01.prt,13271,Karte q3r_schooltest_01,Karten,eigen (generiert),tools/maptools,
@@ -3397,7 +3403,8 @@ scripts/q3r_school_03.arena,445,Karte q3r_school_03,Karten,eigen (generiert),too
 scripts/q3r_school_04.arena,471,Karte q3r_school_04,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_school_05.arena,457,Karte q3r_school_05,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_school_06.arena,477,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,
-scripts/q3r_school_07.arena,454,Karte q3r_school_07,Karten,eigen (generiert),tools/maptools,
+scripts/q3r_school_07.arena,479,Karte q3r_school_07,Karten,eigen (generiert),tools/maptools,
+scripts/q3r_school_08.arena,424,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_schooltest_01.arena,349,Karte q3r_schooltest_01,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_schooltest_02.arena,340,Karte q3r_schooltest_02,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_sk1.arena,605,Karte q3r_sk1,Karten,unbekannt,,F

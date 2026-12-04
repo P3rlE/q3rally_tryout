@@ -658,10 +658,15 @@ void Touch_Finish (gentity_t *self, gentity_t *other, trace_t *trace ){
         CalculatePlayerPositions();
 
         trap_SendServerCommand( -1, va("raceFinishTime %i %i", other->s.clientNum, other->client->finishRaceTime) );
-        G_GhostLadder_ClientFinished( other );
+        if ( !level.lesson ) G_GhostLadder_ClientFinished( other );
 
         G_RallyReportFinish( other );
 
+        if ( level.lesson ) {
+                /* a driving school race: no ladder, no profile; the medal card */
+                G_Lesson_RaceFinish( self, other );
+                return;
+        }
         G_Profile_RecordRacePlacement( other->client, other->client->ps.stats[STAT_POSITION] );
 }
 

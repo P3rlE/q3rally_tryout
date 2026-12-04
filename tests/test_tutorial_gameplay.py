@@ -199,3 +199,79 @@ int main(void) {
 }
 '''
     compile_run(harness)
+
+
+def test_race_lesson_starter_adds_bots_and_waits_for_the_briefing():
+    source = (CODE / "game/g_rally_tutorial.c").read_text()
+    harness = r'''
+#include "game/g_local.h"
+#include <assert.h>
+
+level_locals_t level;
+gentity_t g_entities[MAX_GENTITIES];
+static gclient_t clients[4];
+static char commands[1024];
+char *QDECL va(char *format, ...) {
+    static char text[256];
+    va_list args;
+    va_start(args, format);
+    vsnprintf(text, sizeof(text), format, args);
+    va_end(args);
+    return text;
+}
+void trap_SendConsoleCommand(int when, const char *text) { strcat(commands, text); }
+void Q_strncpyz(char *dest, const char *src, int destsize) { strncpy(dest, src, destsize - 1); dest[destsize - 1] = 0; }
+char *COM_Parse(char **data) {
+    static char token[64];
+    int n = 0;
+    char *p = *data;
+    while (*p == ' ') p++;
+    while (*p && *p != ' ' && n < 63) token[n++] = *p++;
+    token[n] = 0;
+    *data = p;
+    return token;
+}
+'''
+    harness += function(source, "int G_Lesson_Starter(") + "\n"
+    harness += r'''
+static void join(int i, qboolean bot) {
+    g_entities[i].inuse = qtrue;
+    g_entities[i].client = &clients[i];
+    clients[i].pers.connected = CON_CONNECTED;
+    if (bot) g_entities[i].r.svFlags |= SVF_BOT;
+}
+
+int main(void) {
+    gentity_t starter;
+    level.maxclients = 4;
+    level.time = 10000;
+    strcpy(level.lessonBots, "Emma Dean");
+    level.lessonBotCount = 2;
+    level.lessonBotSkill = 4;
+
+    assert(G_Lesson_Starter(&starter) == LESSON_START_WAIT && !commands[0]);     /* nobody in yet */
+    join(0, qfalse);
+    assert(G_Lesson_Starter(&starter) == LESSON_START_WAIT);                      /* the briefing is up */
+    assert(!strcmp(commands, "addbot Emma 4\naddbot Dean 4\n"));
+    join(1, qtrue);
+    clients[0].pers.tutorialStart = level.time;
+    assert(G_Lesson_Starter(&starter) == LESSON_START_WAIT);                      /* one bot still coming */
+    join(2, qtrue);
+    assert(G_Lesson_Starter(&starter) == LESSON_START_COUNTDOWN);
+
+    /* after a restart the bots are still in: none added */
+    commands[0] = 0;
+    level.lessonBotsAdded = qfalse;
+    clients[0].pers.tutorialStart = 0;
+    assert(G_Lesson_Starter(&starter) == LESSON_START_WAIT && !commands[0]);
+
+    /* a lesson without bots: they are sent away, the race runs at once */
+    level.lessonBotsAdded = qfalse;
+    level.lessonBots[0] = 0;
+    level.lessonBotCount = 0;
+    assert(G_Lesson_Starter(&starter) == LESSON_START_NOW);
+    assert(!strcmp(commands, "kick allbots\n"));
+    return 0;
+}
+'''
+    compile_run(harness)

@@ -550,18 +550,23 @@ void RallyStarter_Think( gentity_t *ent ){
 		return;
 	}
 
-	/* A driving school lesson has no grid wait and no countdown: the car stands
-	   on the briefing until its Start (G_Lesson_Start), and the lesson's clock
-	   runs from there. The race runs as soon as the player is in. */
-	if ( level.lesson ) {
-		for ( i = 0; i < MAX_CLIENTS; i++ ) {
-			player = &g_entities[i];
-			if ( player->inuse && player->client && player->client->pers.connected == CON_CONNECTED &&
-			     player->client->sess.sessionTeam != TEAM_SPECTATOR && !( player->r.svFlags & SVF_BOT ) ) break;
-		}
-		if ( i == MAX_CLIENTS ) {
-			ent->nextthink = level.time + 100;
+	/* A driving school lesson has no grid wait (G_Lesson_Starter): the car stands
+	   on the briefing until its Start (G_Lesson_Start). Without bots the race
+	   runs as soon as the player is in, with no countdown; a race lesson counts
+	   down from the briefing's Start. */
+	if ( level.lesson && ent->number == 0 ) {
+		int lessonStart = G_Lesson_Starter( ent );
+		if ( lessonStart == LESSON_START_WAIT ) {
 			return;
+		}
+		if ( lessonStart == LESSON_START_COUNTDOWN ) {
+			/* a race lesson: the countdown below, from the briefing's Start */
+			ent->number = 3;
+			level.raceState = RACE_STATE_COUNTDOWN;
+			level.raceIntroEndTime = 0;
+			level.raceIntroFallback = qtrue;
+			ent->pain_debounce_time = 0;
+			goto countdown;
 		}
 		level.raceState = RACE_STATE_RUNNING;
 		level.raceIntroEndTime = 0;
@@ -734,6 +739,7 @@ void RallyStarter_Think( gentity_t *ent ){
 		}
 	}
 
+countdown:
 	if ( level.raceState == RACE_STATE_INTRO_CAM ) {
 		if ( level.time < level.raceIntroEndTime ) {
 			return;
@@ -779,6 +785,7 @@ void RallyStarter_Think( gentity_t *ent ){
 			}
 		}
 		G_RallyInitializeLapTimersAtRaceStart( level.startRaceTime );
+		G_Lesson_RaceStart();
 
 		trap_SendServerCommand( -1, va("raceTime %i", level.startRaceTime) );
 		RaceCountdown("GO!", 0);
