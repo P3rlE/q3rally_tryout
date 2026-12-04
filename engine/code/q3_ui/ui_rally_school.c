@@ -117,11 +117,13 @@ unknown) or waiting for Start. The frame is the map loading screen's
 void UI_DrawSchoolScreen( const char *map, const char *info, qboolean ready, const char *detail, float progress ) {
 	mapLoadLayout_t l;
 	wsTextStyle_t label, body, h1, h1em, title, big, mono;
-	char shown[256], line[128], value[32], best[64];
-	const char *kind = Info_ValueForKey( info, "medal" );
+	char shown[256], line[128], value[32], best[64], kind[16];
 	int lesson = atoi( Info_ValueForKey( info, "lesson" ) ), i, bestMedal = 0;
 	float x, y, w, h, shotW, shotH, tx, bottom, bestValue = 0.0f;
 	qhandle_t shot;
+
+	/* a copy: Info_ValueForKey() hands out one of two static buffers, the next calls overwrite it */
+	Q_strncpyz( kind, Info_ValueForKey( info, "medal" ), sizeof( kind ) );
 
 	memset( &l, 0, sizeof( l ) );
 	Q_strncpyz( l.name, Info_ValueForKey( info, "longname" ), sizeof( l.name ) );

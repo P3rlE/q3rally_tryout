@@ -59,6 +59,11 @@ Changed:
   track on asphalt with edge lines, pit garages along the start straight, a
   grandstand opposite, floodlight masts (lit), tyre barriers round the
   corners, the control tower close by. A new AAS file for the bots.
+- Driving school: no race intro in the tutorial and the lessons (the race
+  lesson has a route for its bots; its intro camera left the screen black
+  until a restart). The race lesson's finish no longer centre-prints "You
+  won the race!" over the medal card. The briefing shows the race lesson's
+  marks as places (P1, P2), not as times.
 - Driving school in the menus: the main menu has a DRIVING SCHOOL button
   (after Downloads). Its page has two tabs: Lessons (the eight lessons with
   the best medal and value from school_best<n>, the next one to drive, and

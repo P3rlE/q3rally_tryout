@@ -606,7 +606,10 @@ static void G_RallyReportFinish( gentity_t *finisher ) {
 			trap_SendServerCommand( clientNum, "cp \"You won the elimination!\n\"" );
 		} else {
 			trap_SendServerCommand( -1, va( "print \"%s won the race!\n\"", client->pers.netname ) );
-			trap_SendServerCommand( clientNum, "cp \"You won the race!\n\"" );
+			/* a lesson: the medal card says it */
+			if ( !level.lesson ) {
+				trap_SendServerCommand( clientNum, "cp \"You won the race!\n\"" );
+			}
 		}
 		return;
 	}
