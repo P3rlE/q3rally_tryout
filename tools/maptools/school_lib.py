@@ -375,6 +375,23 @@ class School:
     def crate(self, x, y, size=48):
         self.box((x - size / 2, y - size / 2, 0), (x + size / 2, y + size / 2, size * 0.8), OWN + 'planks')
 
+    def garages(self, x0, y, n, w=480, depth=420, h=260, facing=1):
+        """A row of n pit garages along +X from x0, their doors towards the road (facing +1: towards +y)."""
+        y0, y1 = (y - depth, y) if facing > 0 else (y, y + depth)
+        door = y1 if facing > 0 else y0
+        for k in range(n):
+            x = x0 + k * w
+            self.box((x, y0, 0), (x + w - 20, y1, h), 'q3r_building/wellblech')
+            self.box((x + 40, door - (4 if facing > 0 else -4) - 2, 0), (x + w - 60, door + 2, h * 0.8),
+                     'q3r_building/garage_np')
+        self.box((x0 - 20, y0 - 20, h), (x0 + n * w, y1 + 40, h + 30), 'q3r_building/concrete02')
+
+    def floodlight(self, x, y, h=720, light='4500'):
+        """A floodlight mast with a lamp head, and the light itself (baked)."""
+        self.box((x - 16, y - 16, 0), (x + 16, y + 16, h), 'q3r_building/plate01')
+        self.box((x - 90, y - 26, h), (x + 90, y + 26, h + 70), 'q3r_drag/lamp')
+        self.entity('light', (x, y, h - 40), light=light, _color='1 0.92 0.78')
+
     def water_tower(self, x, y):
         for dx, dy in ((-180, -180), (180, -180), (-180, 180), (180, 180)):
             self.box((x + dx - 14, y + dy - 14, 0), (x + dx + 14, y + dy + 14, 760), 'q3r_building/plate01')
@@ -656,7 +673,7 @@ TIMES = {
     'morning': dict(sun='1 0.96 0.88 200 160 32', sky='110 4', haze='0.80 0.80 0.78 0 26000 0 900', lut='neutral'),
     'noon': dict(sun='1 1 0.95 230 120 66', sky='100 4', haze='0.86 0.86 0.84 0 22000 0 900', lut='vivid'),
     'afternoon': dict(sun='1 0.86 0.64 200 -60 24', sky='110 4', haze='0.88 0.80 0.66 0 24000 0 900', lut='warm'),
-    'sunset': dict(sun='1 0.55 0.28 140 -20 3', sky='110 3', haze='0.92 0.56 0.36 0 20000 0 900', lut='dusk'),
+    'sunset': dict(sun='1 0.66 0.40 210 195 4', sky='150 3', haze='0.92 0.66 0.46 0 24000 0 900', lut='warm'),
 }
 
 

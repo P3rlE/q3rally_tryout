@@ -1,4 +1,4 @@
-"""Driving school, lesson 8 "Race" (q3r_school_08), grey: a race against two bots.
+"""Driving school, lesson 8 "Race" (q3r_school_08): a race against two bots, at sunset on the test track.
 
 python3 tools/maptools/make_school_08.py   writes baseq3r/maps/q3r_school_08.map, .bpd and scripts/q3r_school_08.arena
 
@@ -12,10 +12,15 @@ The bots drive the Bezier route of maps/q3r_school_08.bpd: one record per
 checkpoint (its point and handle), each cubic between two checkpoints fitted to
 the road's middle (fit_handles()). The AAS file comes from bspc:
   bspc -forcesidesvisible -optimize -bsp2aas baseq3r/maps/q3r_school_08.bsp
+
+The look: the track on asphalt with edge lines (the gravel straight and its
+crest as before), pit garages along the start straight, a grandstand
+opposite, floodlight masts (lit, baked), tyre barriers round the corners,
+the control tower close by; the sunset behind the start straight.
 """
 import math
 
-from school_lib import ROOT, School, nearest, board_textures, OWN
+from school_lib import ROOT, School, corner, nearest, board_textures, OWN
 
 s = School('q3r_school_08', stations=1, message='Race')
 HALF = 320
@@ -108,7 +113,22 @@ s.trigger('trigger_multiple', 500, 0, (1, 0), 32, HALF - 10, {'target': 'st1', '
 s.card('st1', 1, 'The race', 'Two cars against you, everything you learned on one track: brake points, the line, '
        'the hairpin, gravel and NOS. Your place gives the medal.')
 
-s.hall(-3000, -2000, 11000, 7500)
+# the look
+s.paved(road, HALF, 0, g0 + 2)
+s.paved(road, HALF, g1 - 2, n - 1)
+s.garages(-1400, -900, 8, facing=1)
+s.stand(0, 700, 2400, 1250, axis=0)
+for x, y in ((500, -650), (3500, -650), (6500, -650), (8700, 1800), (1300, 4000), (5800, 6700), (10200, 4200)):
+    s.floodlight(x, y)
+for k in range(len(R)):
+    s.tyre_wall(corner(P[k], P[k + 1], P[k + 2], R[k]), HALF, length=700 if R[k] < 800 else 1000, rows=1)
+s.site(-3000, -2000, 11000, 7500, 'sunset')
+s.tower(3500, -3400)
+s.hangar(14500, 2200, axis=1)
+s.hangar(-6000, 3000, axis=1)
+s.tanks(5000, 11000)
+s.water_tower(13500, 8000)
+s.mast(-5000, -5000)
 s.write(arena={
     'longname': 'Race', 'lesson': 8, 'place': 'Dry Lake Proving Ground \xb7 the test track',
     'learn': 'Everything together against two cars: the start, brake points, the line, the hairpin, gravel and '

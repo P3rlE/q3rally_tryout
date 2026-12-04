@@ -172,12 +172,12 @@ env/q3r_school/noon_ft.jpg,41196,Skybox q3r_school,Himmel,eigen (generiert),tool
 env/q3r_school/noon_lf.jpg,43967,Skybox q3r_school,Himmel,eigen (generiert),tools/maptools,F
 env/q3r_school/noon_rt.jpg,44131,Skybox q3r_school,Himmel,eigen (generiert),tools/maptools,F
 env/q3r_school/noon_up.jpg,37590,Skybox q3r_school,Himmel,eigen (generiert),tools/maptools,F
-env/q3r_school/sunset_bk.jpg,45437,Skybox q3r_school,Himmel,eigen (generiert),tools/maptools,F
-env/q3r_school/sunset_dn.jpg,17634,Skybox q3r_school,Himmel,eigen (generiert),tools/maptools,F
-env/q3r_school/sunset_ft.jpg,46638,Skybox q3r_school,Himmel,eigen (generiert),tools/maptools,F
-env/q3r_school/sunset_lf.jpg,48906,Skybox q3r_school,Himmel,eigen (generiert),tools/maptools,F
-env/q3r_school/sunset_rt.jpg,51159,Skybox q3r_school,Himmel,eigen (generiert),tools/maptools,F
-env/q3r_school/sunset_up.jpg,43680,Skybox q3r_school,Himmel,eigen (generiert),tools/maptools,F
+env/q3r_school/sunset_bk.jpg,43698,Skybox q3r_school,Himmel,eigen (generiert),tools/maptools,F
+env/q3r_school/sunset_dn.jpg,17491,Skybox q3r_school,Himmel,eigen (generiert),tools/maptools,F
+env/q3r_school/sunset_ft.jpg,44390,Skybox q3r_school,Himmel,eigen (generiert),tools/maptools,F
+env/q3r_school/sunset_lf.jpg,48582,Skybox q3r_school,Himmel,eigen (generiert),tools/maptools,F
+env/q3r_school/sunset_rt.jpg,46589,Skybox q3r_school,Himmel,eigen (generiert),tools/maptools,F
+env/q3r_school/sunset_up.jpg,39747,Skybox q3r_school,Himmel,eigen (generiert),tools/maptools,F
 env/q3r_timberrun/q3r_timberrun_bk.jpg,9965,Skybox q3r_timberrun,Himmel,unbekannt,,F
 env/q3r_timberrun/q3r_timberrun_dn.jpg,4725,Skybox q3r_timberrun,Himmel,unbekannt,,F
 env/q3r_timberrun/q3r_timberrun_ft.jpg,11016,Skybox q3r_timberrun,Himmel,unbekannt,,F
@@ -606,12 +606,12 @@ maps/q3r_school_07.bsp,10657236,Karte q3r_school_07,Karten,eigen (generiert),too
 maps/q3r_school_07.map,1436297,Karte q3r_school_07,Karten,eigen (generiert),tools/maptools,
 maps/q3r_school_07.prt,509,Karte q3r_school_07,Karten,eigen (generiert),tools/maptools,
 maps/q3r_school_07.srf,660452,Karte q3r_school_07,Karten,eigen (generiert),tools/maptools,
-maps/q3r_school_08.aas,501436,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_school_08.aas,1360536,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_school_08.bpd,408,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,F
-maps/q3r_school_08.bsp,4237120,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,
-maps/q3r_school_08.map,368171,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,
-maps/q3r_school_08.prt,80801,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,
-maps/q3r_school_08.srf,131290,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_08.bsp,10163596,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_08.map,1120275,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_08.prt,509,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_08.srf,454734,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,
 maps/q3r_sk1.aas,340560,Karte q3r_sk1,Karten,unbekannt,,F
 maps/q3r_sk1.bsp,3480704,Karte q3r_sk1,Karten,unbekannt,,F
 maps/q3r_sk1.map,483029,Karte q3r_sk1,Karten,unbekannt,,F
