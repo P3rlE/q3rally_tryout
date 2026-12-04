@@ -64,6 +64,8 @@ Changed:
   until a restart). The race lesson's finish no longer centre-prints "You
   won the race!" over the medal card. The briefing shows the race lesson's
   marks as places (P1, P2), not as times.
+- Driving school: levelshots for the eight lessons (levelshots/q3r_school_*):
+  the lesson list in the menu and the loading screen show them.
 - Driving school in the menus: the main menu has a DRIVING SCHOOL button
   (after Downloads). Its page has two tabs: Lessons (the eight lessons with
   the best medal and value from school_best<n>, the next one to drive, and
