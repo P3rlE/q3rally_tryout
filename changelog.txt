@@ -50,6 +50,10 @@ Changed:
 - Driving school look, lesson 6: terrain and lights in the afternoon; a
   concrete test tunnel (still without lamps: dark), the asphalt and the crest
   in the new asphalt with edge lines, sprinkler posts along the wet pad.
+- Driving school look, lesson 7: the range in the late afternoon, on asphalt
+  with edge lines; earth backstops beside the barrel straight with target
+  boards, a concrete bunker and ammo crates by the start, tyre barriers
+  round the corners of part 3.
 - Driving school in the menus: the main menu has a DRIVING SCHOOL button
   (after Downloads). Its page has two tabs: Lessons (the eight lessons with
   the best medal and value from school_best<n>, the next one to drive, and
