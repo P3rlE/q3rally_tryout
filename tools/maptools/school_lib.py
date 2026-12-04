@@ -304,10 +304,15 @@ class School:
     def mast(self, x, y, h=2600):
         self.box((x - 20, y - 20, 0), (x + 20, y + 20, h), 'q3r_building/plate01')
 
-    def paved(self, road, half, i0=0, i1=None, lines=True, mat='q3r_school/asphalt'):
-        """Asphalt under the road from sample i0 to i1, with white edge lines."""
+    def paved(self, road, half, i0=0, i1=None, lines=True, mat='q3r_school/asphalt', ext=600):
+        """Asphalt under the road from sample i0 to i1, with white edge lines; at the road's own ends the
+        asphalt runs on `ext` units (a car that starts on the first sample stands on it, not on its edge)."""
         i1 = len(road) - 1 if i1 is None else i1
         self.band(road, i0, i1, -half - 8, half + 8, -8, 1, mat)
+        for i, sgn in ((0, -1), (len(road) - 1, 1)):
+            if ext and (i == i0 or i == i1):
+                x, y, tx, ty = road[i]
+                self.obox(x + sgn * tx * ext / 2, y + sgn * ty * ext / 2, (tx, ty), ext / 2 + 4, half + 8, -8, 1, mat)
         if lines:
             for side in (-1, 1):
                 self.band(road, i0, i1, side * (half - 44), side * (half - 28), 1, 1.5, 'q3r_redrock/paint_white')
