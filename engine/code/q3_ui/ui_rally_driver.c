@@ -22,6 +22,7 @@ ui_webdriver_payload, as the page did.
 #include "ui_rally_driverlayout.h"
 #include "ui_rally_library.h"
 #include "ui_rally_rivalslayout.h"
+#include "../game/bg_achievements.h"
 
 #define DRIVER_KEY_MOST_USED	18	/* driverStatKeys: "mostUsedVehicle" */
 
@@ -93,6 +94,13 @@ static double Driver_StatNumber( const profile_stats_t *s, int key ) {
 	case 64: return s->autoballWins;
 	case 65: return s->autoballCompleted;
 	case 66: return s->autoballGoals;
+	case 67: return s->dragWins;
+	case 68: return s->dragCompleted;
+	case 69: return s->dragBestElapsedMs;
+	case 70: return s->dragBestReactionMs;
+	case 71: return s->nosUsedMs;
+	case 72: return BG_AchievementSchoolGolds( s->schoolGoldMask );
+	case 73: return s->ghostBeaten;
 	}
 	return 0.0;
 }
@@ -248,7 +256,7 @@ static struct {
 	qboolean		medalEarned[DRIVER_MAX_MEDALS];
 	float			medalProgress[DRIVER_MAX_MEDALS];
 	int				categories;
-	char			categoryTitle[16][40];
+	char			categoryTitle[BG_ACHIEVEMENT_CATEGORY_COUNT][40];
 	char			count[48];
 	char			available[DRIVER_MAX_PROFILES][64], profileText[DRIVER_MAX_PROFILES][80];
 	int				profiles;
@@ -311,6 +319,8 @@ static void Driver_Stat( const profile_stats_t *stats, int key, char *out, int s
 	} else if ( length > 2 && !strcmp( name + length - 2, "Ms" ) ) {
 		int ms = value > 0.0 ? (int)value : 0;
 		if ( !ms ) Q_strncpyz( out, DRIVER_EMDASH, size );
+		/* totals of an hour or more in hours and minutes (a lap time stays m:ss.mmm) */
+		else if ( ms >= 3600000 ) Com_sprintf( out, size, "%d h %02d min", ms / 3600000, ( ms / 60000 ) % 60 );
 		else Com_sprintf( out, size, "%d:%02d.%03d", ms / 60000, ( ms / 1000 ) % 60, ms % 1000 );
 	} else {
 		char number[32];
@@ -377,7 +387,7 @@ static void Driver_Load( void ) {
 	/* the achievements */
 	s_driver.medals = s_driver.earnedCount = 0;
 	s_driver.categories = UI_WebDriverValue( 4, 0 );
-	if ( s_driver.categories > 16 ) s_driver.categories = 16;
+	if ( s_driver.categories > BG_ACHIEVEMENT_CATEGORY_COUNT ) s_driver.categories = BG_ACHIEVEMENT_CATEGORY_COUNT;
 	Q_strncpyz( s_driver.filterText, "All achievements", sizeof( s_driver.filterText ) );
 	for ( i = 0; i < s_driver.categories; i++ ) {
 		Driver_AchievementText( i, -1, 0, s_driver.categoryTitle[i], sizeof( s_driver.categoryTitle[i] ) );

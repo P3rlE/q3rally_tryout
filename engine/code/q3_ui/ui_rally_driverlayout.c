@@ -22,8 +22,8 @@ The CSS of the WebUI's driver page, rule for rule (see the header).
 #define LU		WS_LU
 
 /* the Stats tab, as driver.js groups it */
-const char *driverGroups[] = { "General", "Racing", "Racing deathmatch", "Sprint", "Elimination", "Last car standing", "Derby", "Deathmatch", "Capture the flag", "Four-team CTF", "Team deathmatch", "Team racing", "Team racing deathmatch", "Domination", "King of the hill", "Autoball" };
-const int driverGroupSize[] = { 20, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 };
+const char *driverGroups[] = { "General", "Racing", "Racing deathmatch", "Sprint", "Elimination", "Last car standing", "Derby", "Deathmatch", "Capture the flag", "Four-team CTF", "Team deathmatch", "Team racing", "Team racing deathmatch", "Domination", "King of the hill", "Autoball", "Drag race", "Nitro, school and ghosts" };
+const int driverGroupSize[] = { 20, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 3 };
 const char *driverStatKeys[] = {
 	"gamesPlayed", "wins", "losses", "playerScore", "distanceKm", "fuelUsed", "topSpeedKph", "bestLapMs", "kills", "deaths", "damageDealt", "damageTaken", "flagCaptures", "flagAssists", "accuracyAwards", "excellentAwards", "impressiveAwards", "perfectAwards", "mostUsedVehicle", "mostUsedVehicleTimeMs",
 	"racingWins", "racingPodiums", "racingCompleted", "racingTotalMs",
@@ -40,7 +40,9 @@ const char *driverStatKeys[] = {
 	"teamRacingDmWins", "teamRacingDmCompleted", "teamRacingDmPodiums",
 	"dominationWins", "dominationCompleted", "dominationZoneHoldMs",
 	"kothWins", "kothCompleted", "kothZoneHoldMs",
-	"autoballWins", "autoballCompleted", "autoballGoals"
+	"autoballWins", "autoballCompleted", "autoballGoals",
+	"dragWins", "dragCompleted", "dragBestElapsedMs", "dragBestReactionMs",
+	"nosUsedMs", "schoolGolds", "ghostBeaten"
 };
 /* key.replace(/([A-Z])/g, " $1").replace(/ Ms$/, "") with a capital first letter */
 const char *driverStatLabels[] = {
@@ -59,7 +61,9 @@ const char *driverStatLabels[] = {
 	"Team Racing Dm Wins", "Team Racing Dm Completed", "Team Racing Dm Podiums",
 	"Domination Wins", "Domination Completed", "Domination Zone Hold",
 	"Koth Wins", "Koth Completed", "Koth Zone Hold",
-	"Autoball Wins", "Autoball Completed", "Autoball Goals"
+	"Autoball Wins", "Autoball Completed", "Autoball Goals",
+	"Drag Wins", "Drag Completed", "Drag Best Run", "Drag Best Reaction",
+	"NOS Burned", "Driving School Golds", "Ghosts Beaten"
 };
 
 

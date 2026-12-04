@@ -34,6 +34,7 @@ to the next lesson ("lessonnext"), Enter drives it again ("lessonagain").
 */
 
 #include "g_local.h"
+#include "g_profile.h"
 
 void InitTrigger( gentity_t *self );
 
@@ -396,6 +397,9 @@ static void G_Lesson_Finish( gentity_t *player, int ms ) {
 	pers->tutorialPauseStart = level.time;
 	pers->tutorialDone = 0;
 	trap_SendServerCommand( player - g_entities, va( "lessonend %i %g %i", medal, value, ms ) );
+	if ( medal == 3 ) {
+		G_Profile_RecordSchoolGold( player->client, level.lesson );
+	}
 }
 
 /*

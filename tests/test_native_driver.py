@@ -37,6 +37,9 @@ STAT_KEYS = [
     'teamRacingDmWins', 'teamRacingDmCompleted', 'teamRacingDmPodiums', 'dominationWins',
     'dominationCompleted', 'dominationZoneHoldMs', 'kothWins', 'kothCompleted', 'kothZoneHoldMs',
     'autoballWins', 'autoballCompleted', 'autoballGoals']
+# the native page's own groups after the WebUI's: Drag race; nitro, school and ghosts (v0.9)
+NATIVE_KEYS = ['dragWins', 'dragCompleted', 'dragBestElapsedMs', 'dragBestReactionMs',
+               'nosUsedMs', 'schoolGolds', 'ghostBeaten']
 
 
 def fmt(value):
@@ -52,6 +55,8 @@ def stat(stats, key):
         return value or 'None yet'
     if key.endswith('Ms'):
         ms = max(0, int(value or 0))
+        if ms >= 3600000:
+            return f'{ms // 3600000} h {ms // 60000 % 60:02d} min'
         return f'{ms // 60000}:{ms // 1000 % 60:02d}.{ms % 1000:03d}' if ms else '\x97'
     return fmt(value) + {'distanceKm': ' km', 'fuelUsed': ' l', 'topSpeedKph': ' km/h'}.get(key, '')
 
@@ -84,7 +89,7 @@ def commands(key):
             '|'.join([name, ranked, country, progress, 'All achievements', f'{earned} / {total} achievements earned',
                       'Profile: ' + (profile['identity']['name'] if profile else ''), '']),
             '|'.join([fmt(stats.get('playerScore')), fmt(stats.get('gamesPlayed')), fmt(stats.get('wins')), fmt(stats.get('distanceKm')) + ' km']),
-            '|'.join(stat(stats, k) for k in STAT_KEYS), '|'.join(medals), profiles]
+            '|'.join(stat(stats, k) for k in STAT_KEYS + NATIVE_KEYS), '|'.join(medals), profiles]
 
 
 def get(els, pattern):
@@ -112,7 +117,11 @@ def test_native_driver_page_matches_the_webui_at_every_size():
         check('back', mine['back'], get(els, r'^/header:0/button\.secondary:1$')[0])
         for index in range(3):
             check(f'tab {index}', mine['tabs'][index], get(els, rf'button#driver-tab-{index}:{index}$')[0])
-        if state not in ('edit', 'switch'):
+        if state == 'stats':
+            # two groups more than the WebUI had: the page is longer by them, the rest matches
+            last = mine['groups'][15]
+            assert mine['groups'][16][1] > last[1] + last[3] and mine['page'] > FIXTURE[key]['height'], key
+        elif state not in ('edit', 'switch'):
             check('page', [mine['page']], [FIXTURE[key]['height']])
         if STATES[state][1] == 0:
             check('identity', mine['identity'], get(els, r'section\.driver-identity:0$')[0])

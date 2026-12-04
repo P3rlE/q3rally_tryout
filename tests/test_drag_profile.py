@@ -22,7 +22,12 @@ static struct {
 } s_profileState;
 static int achievementChecks;
 static void G_Profile_CheckAchievementProgress(gclient_t *client,bgAchievementCategory_t category) {
-    assert(category==BG_ACHIEVEMENT_WINS || category==BG_ACHIEVEMENT_SPRINT_WINS);
+    /* the counters' own categories (Podiums ...) are checked on the way; a win counts via
+       G_Profile_CheckAllAchievements */
+    if (category==BG_ACHIEVEMENT_SPRINT_WINS) achievementChecks++;
+}
+/* a win: every category at once (Wins, Drag Wins, Team Wins, Last One Standing ...) */
+static void G_Profile_CheckAllAchievements(gclient_t *client) {
     achievementChecks++;
 }
 static void G_Profile_UpdateRankState(void) {}

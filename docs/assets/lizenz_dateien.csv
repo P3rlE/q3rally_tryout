@@ -649,116 +649,226 @@ maps/q3r_watertest.map,10437,Karte q3r_watertest,Karten,unbekannt,,F
 maps/test.aas,7952,Karte test,Karten,unbekannt,,F
 maps/test.bsp,461600,Karte test,Karten,unbekannt,,F
 maps/test.map,67607,Karte test,Karten,unbekannt,,F
-menu/achievements/medal_accuracy_locked.png,22896,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_accuracy_t1.png,25861,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_accuracy_t2.png,26132,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_accuracy_t3.png,26503,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_accuracy_t4.png,26109,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_accuracy_t5.png,24881,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_accuracy_t6.png,24300,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_accuracy_t7.png,23644,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_accuracy_t8.png,22970,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_accuracy_unlocked.png,22970,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_assists_locked.png,29899,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_assists_t1.png,31528,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_assists_t2.png,32422,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_assists_t3.png,33049,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_assists_t4.png,32567,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_assists_t5.png,31313,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_assists_t6.png,30990,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_assists_t7.png,30381,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_assists_t8.png,29684,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_assists_unlocked.png,29684,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_driven_locked.png,24386,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_driven_t1.png,26477,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_driven_t2.png,26460,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_driven_t3.png,27217,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_driven_t4.png,26879,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_driven_t5.png,25478,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_driven_t6.png,24787,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_driven_t7.png,24355,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_driven_t8.png,23953,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_driven_unlocked.png,23953,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_excellent_locked.png,27891,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_excellent_t1.png,29781,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_excellent_t2.png,29876,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_excellent_t3.png,30655,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_excellent_t4.png,30145,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_excellent_t5.png,28891,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_excellent_t6.png,28344,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_excellent_t7.png,27734,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_excellent_t8.png,27255,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_excellent_unlocked.png,27255,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_flags_locked.png,31437,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_flags_t1.png,33549,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_flags_t2.png,34037,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_flags_t3.png,34830,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_flags_t4.png,34219,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_flags_t5.png,33120,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_flags_t6.png,32870,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_flags_t7.png,32197,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_flags_t8.png,31553,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_flags_unlocked.png,31553,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_fuel_locked.png,21878,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_fuel_t1.png,23950,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_fuel_t2.png,23982,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_fuel_t3.png,24711,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_fuel_t4.png,24376,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_fuel_t5.png,23055,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_fuel_t6.png,22476,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_fuel_t7.png,21868,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_fuel_t8.png,21359,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_fuel_unlocked.png,21359,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_impressive_locked.png,25981,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_impressive_t1.png,27564,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_impressive_t2.png,27768,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_impressive_t3.png,28569,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_impressive_t4.png,28134,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_impressive_t5.png,26872,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_impressive_t6.png,26329,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_impressive_t7.png,25862,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_impressive_t8.png,25351,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_impressive_unlocked.png,25351,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_kills_locked.png,31360,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_kills_t1.png,33101,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_kills_t2.png,33445,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_kills_t3.png,34443,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_kills_t4.png,34122,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_kills_t5.png,32795,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_kills_t6.png,32680,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_kills_t7.png,32090,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_kills_t8.png,31440,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_kills_unlocked.png,31440,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_perfect_locked.png,26898,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_perfect_t1.png,29753,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_perfect_t2.png,29864,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_perfect_t3.png,30562,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_perfect_t4.png,30028,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_perfect_t5.png,28723,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_perfect_t6.png,28088,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_perfect_t7.png,27462,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_perfect_t8.png,26691,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_perfect_unlocked.png,26691,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_sprint_locked.png,23497,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_sprint_t1.png,25679,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_sprint_t2.png,25699,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_sprint_t3.png,26475,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_sprint_t4.png,26105,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_sprint_t5.png,24831,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_sprint_t6.png,24203,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_sprint_t7.png,23612,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_sprint_t8.png,23079,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_sprint_unlocked.png,23079,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_wins_locked.png,28679,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_wins_t1.png,31181,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_wins_t2.png,31589,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_wins_t3.png,32254,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_wins_t4.png,31712,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_wins_t5.png,30623,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_wins_t6.png,30125,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_wins_t7.png,29495,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_wins_t8.png,28679,Oberfläche menu,Oberfläche,unbekannt,,F
-menu/achievements/medal_wins_unlocked.png,28679,Oberfläche menu,Oberfläche,unbekannt,,F
+menu/achievements/medal_accuracy_locked.png,9827,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_accuracy_t1.png,14728,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_accuracy_t2.png,14783,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_accuracy_t3.png,15955,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_accuracy_t4.png,16001,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_accuracy_t5.png,16505,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_accuracy_t6.png,16197,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_accuracy_t7.png,11935,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_accuracy_t8.png,17272,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_accuracy_unlocked.png,14150,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_assists_locked.png,9586,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_assists_t1.png,14480,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_assists_t2.png,14478,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_assists_t3.png,15739,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_assists_t4.png,15776,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_assists_t5.png,16285,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_assists_t6.png,15948,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_assists_t7.png,11635,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_assists_t8.png,17028,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_assists_unlocked.png,13937,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_autoball_locked.png,10319,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_autoball_t1.png,15417,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_autoball_t2.png,15434,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_autoball_t3.png,16674,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_autoball_t4.png,16730,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_autoball_t5.png,17196,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_autoball_t6.png,16905,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_autoball_t7.png,12691,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_autoball_t8.png,18086,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_autoball_unlocked.png,14897,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_derby_locked.png,10528,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_derby_t1.png,15632,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_derby_t2.png,15680,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_derby_t3.png,16916,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_derby_t4.png,16966,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_derby_t5.png,17461,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_derby_t6.png,17151,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_derby_t7.png,12949,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_derby_t8.png,18290,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_derby_unlocked.png,15190,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_drag_locked.png,9410,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_drag_t1.png,14255,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_drag_t2.png,14284,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_drag_t3.png,15478,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_drag_t4.png,15499,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_drag_t5.png,16020,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_drag_t6.png,15727,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_drag_t7.png,11341,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_drag_t8.png,16811,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_drag_unlocked.png,13659,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_driven_locked.png,8678,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_driven_t1.png,13119,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_driven_t2.png,13186,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_driven_t3.png,14401,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_driven_t4.png,14494,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_driven_t5.png,14953,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_driven_t6.png,14603,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_driven_t7.png,10252,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_driven_t8.png,15833,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_driven_unlocked.png,12577,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_excellent_locked.png,8346,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_excellent_t1.png,12632,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_excellent_t2.png,12792,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_excellent_t3.png,13936,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_excellent_t4.png,14030,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_excellent_t5.png,14476,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_excellent_t6.png,14164,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_excellent_t7.png,9902,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_excellent_t8.png,15329,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_excellent_unlocked.png,12158,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_flags_locked.png,8061,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_flags_t1.png,12290,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_flags_t2.png,12429,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_flags_t3.png,13552,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_flags_t4.png,13649,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_flags_t5.png,14080,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_flags_t6.png,13791,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_flags_t7.png,9483,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_flags_t8.png,14931,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_flags_unlocked.png,11724,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_fuel_locked.png,8492,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_fuel_t1.png,12960,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_fuel_t2.png,13063,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_fuel_t3.png,14252,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_fuel_t4.png,14312,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_fuel_t5.png,14805,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_fuel_t6.png,14467,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_fuel_t7.png,10094,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_fuel_t8.png,15644,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_fuel_unlocked.png,12427,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_ghost_locked.png,9534,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_ghost_t1.png,14348,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_ghost_t2.png,14390,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_ghost_t3.png,15556,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_ghost_t4.png,15593,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_ghost_t5.png,16073,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_ghost_t6.png,15742,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_ghost_t7.png,11463,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_ghost_t8.png,16912,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_ghost_unlocked.png,13781,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_impressive_locked.png,8504,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_impressive_t1.png,12901,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_impressive_t2.png,13041,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_impressive_t3.png,14215,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_impressive_t4.png,14280,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_impressive_t5.png,14725,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_impressive_t6.png,14474,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_impressive_t7.png,10160,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_impressive_t8.png,15611,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_impressive_unlocked.png,12313,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_kills_locked.png,9203,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_kills_t1.png,13937,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_kills_t2.png,14041,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_kills_t3.png,15169,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_kills_t4.png,15232,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_kills_t5.png,15708,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_kills_t6.png,15387,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_kills_t7.png,11109,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_kills_t8.png,16582,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_kills_unlocked.png,13347,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_nos_locked.png,8330,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_nos_t1.png,12636,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_nos_t2.png,12812,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_nos_t3.png,13899,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_nos_t4.png,13996,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_nos_t5.png,14397,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_nos_t6.png,14132,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_nos_t7.png,9893,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_nos_t8.png,15283,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_nos_unlocked.png,12056,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_perfect_locked.png,9966,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_perfect_t1.png,15039,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_perfect_t2.png,15058,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_perfect_t3.png,16322,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_perfect_t4.png,16334,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_perfect_t5.png,16853,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_perfect_t6.png,16543,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_perfect_t7.png,12208,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_perfect_t8.png,17590,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_perfect_unlocked.png,14504,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_podium_locked.png,7905,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_podium_t1.png,12020,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_podium_t2.png,12166,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_podium_t3.png,13295,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_podium_t4.png,13373,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_podium_t5.png,13781,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_podium_t6.png,13499,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_podium_t7.png,9242,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_podium_t8.png,14649,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_podium_unlocked.png,11412,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_school_locked.png,8376,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_school_t1.png,12713,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_school_t2.png,12831,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_school_t3.png,13987,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_school_t4.png,14100,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_school_t5.png,14501,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_school_t6.png,14228,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_school_t7.png,9938,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_school_t8.png,15406,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_school_unlocked.png,12123,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_speed_locked.png,9077,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_speed_t1.png,13605,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_speed_t2.png,13719,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_speed_t3.png,14867,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_speed_t4.png,14950,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_speed_t5.png,15386,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_speed_t6.png,15158,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_speed_t7.png,10911,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_speed_t8.png,16257,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_speed_unlocked.png,13085,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_sprint_locked.png,8928,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_sprint_t1.png,13433,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_sprint_t2.png,13476,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_sprint_t3.png,14648,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_sprint_t4.png,14685,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_sprint_t5.png,15169,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_sprint_t6.png,14877,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_sprint_t7.png,10691,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_sprint_t8.png,16001,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_sprint_unlocked.png,12817,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_survivor_locked.png,8825,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_survivor_t1.png,13319,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_survivor_t2.png,13422,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_survivor_t3.png,14552,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_survivor_t4.png,14655,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_survivor_t5.png,15063,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_survivor_t6.png,14814,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_survivor_t7.png,10493,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_survivor_t8.png,16012,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_survivor_unlocked.png,12762,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_team_locked.png,10435,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_team_t1.png,15589,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_team_t2.png,15616,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_team_t3.png,16877,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_team_t4.png,16837,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_team_t5.png,17371,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_team_t6.png,17014,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_team_t7.png,12687,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_team_t8.png,18155,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_team_unlocked.png,15076,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_wins_locked.png,7997,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_wins_t1.png,12145,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_wins_t2.png,12323,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_wins_t3.png,13425,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_wins_t4.png,13548,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_wins_t5.png,13927,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_wins_t6.png,13646,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_wins_t7.png,9374,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_wins_t8.png,14795,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_wins_unlocked.png,11582,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_zones_locked.png,9954,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_zones_t1.png,14930,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_zones_t2.png,14931,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_zones_t3.png,16127,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_zones_t4.png,16201,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_zones_t5.png,16709,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_zones_t6.png,16341,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_zones_t7.png,12043,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_zones_t8.png,17443,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_zones_unlocked.png,14357,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
 menu/art/3_cursor2.tga,66075,Oberfläche menu,Oberfläche,eigen (alter Name),,E
 menu/art/addbotframe.tga,1049115,Oberfläche menu,Oberfläche,eigen (alter Name),,E
 menu/art/arrow_l0.tga,262162,Oberfläche menu,Oberfläche,unbekannt,,F

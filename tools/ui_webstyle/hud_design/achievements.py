@@ -133,10 +133,12 @@ def glyph(key, color, width=1.8):
             f'stroke-linejoin="round">{GLYPHS[key]}</g>')
 
 
-def medal_hex(key, tier, size=120):
+def medal_hex(key, tier, size=120, badge=False):
     """Direction A, the plaque: a hexagon, its ring the tier's material, the glyph on a dark field and
-    eight pips for the tiers. tier 0: locked."""
+    eight pips for the tiers. tier 0: locked; badge: the category's own medal (an accent ring, no pips)."""
     g = _id('g')
+    if badge:
+        tier = 8
     pts = lambda r: ' '.join(f'{50 + r * x:.2f},{50 + r * y:.2f}' for x, y in
                              ((0, -1), (0.866, -0.5), (0.866, 0.5), (0, 1), (-0.866, 0.5), (-0.866, -0.5)))
     if tier == 0:
@@ -154,7 +156,11 @@ def medal_hex(key, tier, size=120):
         glow = (f'<polygon points="{pts(49)}" fill="none" stroke="#ff5500" stroke-opacity="0.45" stroke-width="3"/>'
                 if tier == 8 else '')
     inner = f'<polygon points="{pts(37)}" fill="{field}" stroke="#000" stroke-opacity="0.5" stroke-width="1"/>'
-    pips = ''.join(f'<rect x="{30.5 + k * 5:.1f}" y="70" width="3.6" height="3.6" '
+    if badge:
+        ring = (f'<defs><linearGradient id="{g}" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#ff8a3d"/>'
+                f'<stop offset="1" stop-color="#c23f00"/></linearGradient></defs><polygon points="{pts(46)}" fill="url(#{g})"/>')
+        glow, gl = '', '#ffffff'
+    pips = '' if badge else ''.join(f'<rect x="{30.5 + k * 5:.1f}" y="70" width="3.6" height="3.6" '
                    f'fill="{pip_on if k < tier else "#2c2c2c"}"/>' for k in range(8))
     icon = f'<g transform="translate(32 26) scale(1.5)">{glyph(key, gl, 1.6)}</g>'
     return (f'<svg width="{size}" height="{size}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">'
