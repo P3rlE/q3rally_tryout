@@ -1,4 +1,5 @@
-"""Driving school, lesson 7 "Weapons" (q3r_school_07), grey: the front gun, rear weapons, shooting on the move.
+"""Driving school, lesson 7 "Weapons" (q3r_school_07): the front gun, rear weapons, shooting on the move;
+late afternoon on the range.
 
 python3 tools/maptools/make_school_07.py   writes baseq3r/maps/q3r_school_07.map and scripts/q3r_school_07.arena
                                            and the boards
@@ -10,6 +11,11 @@ each (trigger_tutorial REAR, G_Tutorial_RearFire); all three, or back.
 Part 3, shoot and drive: a rocket launcher, then five corners with a barrel
 on the inside of each, where the line runs: shoot it, then take the line.
 Medal by time (first guesses).
+
+The look: the roads on asphalt with edge lines, earth backstops beside the
+barrel straight with target boards on them, a concrete bunker and ammo
+crates by the start, tyre barriers round the corners of part 3; the site's
+buildings on the horizon.
 """
 from school_lib import School, corner, nearest, board_textures, OWN
 
@@ -83,7 +89,26 @@ s.gate('rally_checkpoint', part3, nearest(part3, 6800, 7300), HALF, number=3, ta
 s.gate('rally_checkpoint', part3, nearest(part3, 1800, 8300), HALF, number=4, target='cp4')
 s.gate('rally_finish', part3, n - 30, HALF, target='finish')
 
-s.hall(-2500, -2500, 11000, 10500)
+# the look
+s.paved(part1, HALF)
+s.paved(part2, HALF)
+s.paved(part3, HALF)
+for side in (-1, 1):                                   # backstops beside the barrel straight
+    s.mound(5000, side * (HALF + 520), (1, 0), 3200, w=200 if side > 0 else 260)
+for x in (2700, 4900, 7100):
+    s.board(x, -(HALF + 760), (0, 1), 'board_target', w=120, z0=130, z1=250)
+s.bunker(-400, -1000)
+for k in range(4):
+    s.crate(300 + k * 70, -(HALF + 120))
+for k in range(len(R3)):
+    s.tyre_wall(corner(P3[k], P3[k + 1], P3[k + 2], R3[k]), HALF, length=800)
+s.site(-2500, -2500, 11000, 10500, 'afternoon')
+s.tower(15000, 5200)
+s.hangar(16300, 9200, axis=1)
+s.hangar(16300, 1200, axis=1)
+s.tanks(3500, 14500)
+s.water_tower(-6200, 8000)
+s.mast(6500, -6800)
 s.write(arena={
     'longname': 'Weapons', 'lesson': 7, 'place': 'Dry Lake Proving Ground \xb7 the range',
     'learn': 'Weapons: pick up by driving over them, the front gun aims where the car points, rear weapons stay '

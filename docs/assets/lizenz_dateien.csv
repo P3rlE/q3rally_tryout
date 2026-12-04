@@ -602,10 +602,10 @@ maps/q3r_school_06.bsp,9497340,Karte q3r_school_06,Karten,eigen (generiert),tool
 maps/q3r_school_06.map,998025,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,
 maps/q3r_school_06.prt,509,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,
 maps/q3r_school_06.srf,256826,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,
-maps/q3r_school_07.bsp,5662016,Karte q3r_school_07,Karten,eigen (generiert),tools/maptools,
-maps/q3r_school_07.map,459375,Karte q3r_school_07,Karten,eigen (generiert),tools/maptools,
-maps/q3r_school_07.prt,113865,Karte q3r_school_07,Karten,eigen (generiert),tools/maptools,
-maps/q3r_school_07.srf,256618,Karte q3r_school_07,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_07.bsp,10657236,Karte q3r_school_07,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_07.map,1436297,Karte q3r_school_07,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_07.prt,509,Karte q3r_school_07,Karten,eigen (generiert),tools/maptools,
+maps/q3r_school_07.srf,660452,Karte q3r_school_07,Karten,eigen (generiert),tools/maptools,
 maps/q3r_school_08.aas,501436,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_school_08.bpd,408,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_school_08.bsp,4237120,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,
@@ -4303,6 +4303,7 @@ textures/q3r_school/board_gravel.jpg,8676,Karte q3r_school_06,Karten,eigen (gene
 textures/q3r_school/board_lights.jpg,8728,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,F
 textures/q3r_school/board_mines.jpg,9013,Karte q3r_school_07,Karten,eigen (generiert),tools/maptools,F
 textures/q3r_school/board_sand.jpg,9222,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_school/board_target.jpg,18946,Karte q3r_school_07,Karten,eigen (generiert),tools/maptools,F
 textures/q3r_school/board_wet.jpg,7288,Karte q3r_school_06,Karten,eigen (generiert),tools/maptools,F
 textures/q3r_school/playa.jpg,275358,Karte q3r_school_01,Karten,eigen (generiert),tools/maptools,F
 textures/q3r_school/playa_n.jpg,97030,Karte q3r_school_01,Karten,eigen (generiert),tools/maptools,F

@@ -354,6 +354,27 @@ class School:
         for k in range(n):
             self.cylinder(x + (k % 3) * 64, y + (k // 3) * 64, 30, 0, 100, OWN + 'barrel', sides=10)
 
+    def mound(self, cx, cy, t, length, h=130, w=260, top=50):
+        """A long mound of earth along t (a backstop on the range, a berm): base 2w wide, top 2*top."""
+        n = (-t[1], t[0])
+        m = 'q3r_school/berm'
+        self.convex([((t[0], t[1], 0), (cx + t[0] * length, cy + t[1] * length, 0), m),
+                     ((-t[0], -t[1], 0), (cx - t[0] * length, cy - t[1] * length, 0), m),
+                     ((0, 0, -1), (cx, cy, -8), m), ((0, 0, 1), (cx, cy, h), m),
+                     ((n[0] * h, n[1] * h, w - top), (cx + n[0] * w, cy + n[1] * w, 0), m),
+                     ((-n[0] * h, -n[1] * h, w - top), (cx - n[0] * w, cy - n[1] * w, 0), m)])
+
+    def bunker(self, x, y, along=520, across=360, h=170):
+        """A low concrete bunker with a dark slit towards -y (the range)."""
+        self.box((x - along / 2, y - across / 2, 0), (x + along / 2, y + across / 2, h), 'q3r_building/concrete01')
+        self.box((x - along / 2 + 60, y - across / 2 - 2, h * 0.55), (x + along / 2 - 60, y - across / 2, h * 0.7),
+                 'q3r_building/ind-windows-1')
+        self.box((x - along / 2 - 30, y - across / 2 - 30, h), (x + along / 2 + 30, y + across / 2 + 30, h + 30),
+                 'q3r_building/concrete02')
+
+    def crate(self, x, y, size=48):
+        self.box((x - size / 2, y - size / 2, 0), (x + size / 2, y + size / 2, size * 0.8), OWN + 'planks')
+
     def water_tower(self, x, y):
         for dx, dy in ((-180, -180), (180, -180), (-180, 180), (180, 180)):
             self.box((x + dx - 14, y + dy - 14, 0), (x + dx + 14, y + dy + 14, 760), 'q3r_building/plate01')
@@ -678,6 +699,19 @@ def asphalt_texture(size, seed):
     return np.clip(img, 0, 255).astype('uint8')
 
 
+def target_texture(path):
+    """A target board for the range (256 x 128): two sets of rings, red and black on white."""
+    from PIL import Image, ImageDraw
+    im = Image.new('RGB', (256, 128), (236, 234, 228))
+    d = ImageDraw.Draw(im)
+    for cx in (64, 192):
+        for k, r in enumerate((54, 42, 30, 18, 7)):
+            d.ellipse((cx - r, 64 - r, cx + r, 64 + r), fill=((200, 30, 25) if k % 2 else (24, 24, 24)) if k < 4
+                      else (200, 30, 25), outline=(236, 234, 228), width=3)
+    d.rectangle((0, 0, 255, 127), outline=(60, 60, 60), width=6)
+    im.save(path, quality=92)
+
+
 def tyre_texture(size):
     """Old tyres stacked: dark rubber bands (one tyre every 32 pixels), the treads lighter at the middle."""
     rng = np.random.default_rng(5)
@@ -727,6 +761,7 @@ def look_textures():
         out / 'berm.jpg', quality=90)
     Image.fromarray(asphalt_texture(512, 4)).save(out / 'asphalt.jpg', quality=90)
     Image.fromarray(tyre_texture(256)).save(out / 'tyres.jpg', quality=90)
+    target_texture(out / 'board_target.jpg')
     # own normal maps, nearly flat: the renderer's made ones turn the cracks into deep cobbles
     for name, depth in (('playa', 0.35), ('berm', 0.8), ('asphalt', 0.25), ('tyres', 1.2)):
         Image.fromarray(normal_map(np.asarray(Image.open(out / f'{name}.jpg').convert('L'), float), depth)).save(
