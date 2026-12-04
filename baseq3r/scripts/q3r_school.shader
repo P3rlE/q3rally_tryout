@@ -188,10 +188,10 @@ textures/q3r_school/sky_sunset
 	surfaceparm noimpact
 	surfaceparm nolightmap
 	q3map_globaltexture
-	q3map_sun 1 0.55 0.28 140 -20 3
-	q3map_skylight 110 3
-	q3gl2_sun 1 0.55 0.28 140 -20 3 0.5
+	q3map_sun 1 0.66 0.40 210 195 4
+	q3map_skylight 150 3
+	q3gl2_sun 1 0.66 0.40 210 195 4 0.5
 	skyparms env/q3r_school/sunset - -
-	q3r_haze 0.92 0.56 0.36 0 20000 0 900
-	q3r_colorLut gfx/luts/dusk
+	q3r_haze 0.92 0.66 0.46 0 24000 0 900
+	q3r_colorLut gfx/luts/warm
 }

@@ -40,8 +40,8 @@ SKIES = {
     'afternoon': dict(sun=(-60, 24), zenith=(0.24, 0.43, 0.76), horizon=(0.94, 0.86, 0.70),
                       glow=(1.0, 0.82, 0.52), suncol=(1.0, 0.88, 0.66), floor=(0.86, 0.76, 0.62), clouds=0.26,
                       cloudcol=(1.0, 0.92, 0.80), haze=0.55),
-    'sunset': dict(sun=(-20, 2.5), zenith=(0.22, 0.22, 0.45), horizon=(1.0, 0.55, 0.32), glow=(1.0, 0.42, 0.16),
-                   suncol=(1.0, 0.55, 0.25), floor=(0.62, 0.44, 0.36), clouds=0.34, cloudcol=(1.0, 0.50, 0.38),
+    'sunset': dict(sun=(195, 4), zenith=(0.30, 0.34, 0.58), horizon=(1.0, 0.66, 0.42), glow=(1.0, 0.50, 0.22),
+                   suncol=(1.0, 0.62, 0.32), floor=(0.80, 0.62, 0.50), clouds=0.30, cloudcol=(1.0, 0.62, 0.46),
                    haze=0.50),
 }
 
