@@ -12,7 +12,7 @@ const LADDER_CHANGELOG = [
     '1.0.18' => [
         'date'    => '2026-12-04',
         'changes' => [
-            'Achievements: 22 categories instead of 11 (Podiums, Top Speed, Drag Wins, Derby Wrecks, Last One Standing, Zone Holder, Autoball Goals, Team Wins, Nitro Burned, Driving School, Ghost Beaten); the profile page names them. achievementTiers keeps any length: older games send 11 tiers, newer 22, in the same order',
+            'Achievements: 22 categories. Older clients still send 11 tiers. Valid earned tiers are preserved across uploads, and the Ladder awards tiers from recorded career results, including dedicated matches.',
             'Drag Race: results and duel career awards from the Ladder, best-of matches, bots in the second lane, a minimum reaction time',
             'Mode end rules fixed; official Ladder outcomes are kept',
             'Rankings: filter for human drivers only',

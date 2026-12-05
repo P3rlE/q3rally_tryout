@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "server.h"
+#include "ladder_registration_stubs.h"
 
 cvar_t *sv_ladderUrl = NULL;
 cvar_t *sv_ladderApiKey = NULL;

@@ -370,7 +370,7 @@ double BG_AchievementProgress( int categoryIndex, const profile_stats_t *s ) {
     case BG_ACHIEVEMENT_AUTOBALL_GOALS: return s->autoballGoals;
     case BG_ACHIEVEMENT_TEAM_WINS:
         return s->teamWins + s->teamRacingWins + s->teamRacingDmWins + s->ctfWins + s->ctf4Wins
-             + s->dominationWins + s->autoballWins;
+             + s->dominationWins + s->kothWins + s->autoballWins;
     case BG_ACHIEVEMENT_NOS:            return s->nosUsedMs / 1000.0;
     case BG_ACHIEVEMENT_SCHOOL:         return BG_AchievementSchoolGolds( s->schoolGoldMask );
     case BG_ACHIEVEMENT_GHOST:          return s->ghostBeaten;
