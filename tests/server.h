@@ -144,7 +144,7 @@ typedef struct ladderProfileSnapshot_s {
         float           fuelUsed;
         char            mostUsedVehicle[64];
         int             gamesPlayed;
-        int             achievementTiers[11];
+        int             achievementTiers[22]; /* bg_ladder.h */
         int             racingWins, racingPodiums, racingCompleted, racingTotalMs;
         int             racingDmWins, racingDmPodiums, racingDmCompleted, racingDmTotalMs;
         int             sprintWins, sprintCompleted, sprintBestMs;

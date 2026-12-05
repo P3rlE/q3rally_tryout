@@ -47,6 +47,7 @@ const LADDER_RATE_FILE_PREFIX  = 'rl_';   // rate-limit state file prefix
 
 require_once __DIR__ . '/keys.php';
 require_once __DIR__ . '/ghosts.php';
+require_once __DIR__ . '/achievements.php';
 
 // Move a key file from the old, web-reachable location data/server_keys.json
 // into data/private/ on the first request after an update.
@@ -5103,6 +5104,7 @@ const LADDER_CHANGELOG = [
     date: '2026-12-04',
     changes: [
       'Achievements: 22 categories instead of 11 (Podiums, Top Speed, Drag Wins, Derby Wrecks, Last One Standing, Zone Holder, Autoball Goals, Team Wins, Nitro Burned, Driving School, Ghost Beaten); the profile page names them',
+      'Achievement tiers survive uploads from older clients. Dedicated match results contribute to career achievements.',
       'Drag Race: results and duel career awards from the Ladder, best-of matches, bots in the second lane, a minimum reaction time',
       'Mode end rules fixed; official Ladder outcomes are kept',
       'Rankings: filter for human drivers only',
@@ -6124,6 +6126,10 @@ function profile_upsert_from_payload(array $payload): void
         return;
     }
 
+    $ingestKeyId = $payload['ingestKeyId'] ?? null;
+    $reporter = is_string($ingestKeyId) && preg_match('/^[a-f0-9]{16}$/D', $ingestKeyId)
+        ? 'key-' . $ingestKeyId
+        : null;
     $mode = $payload['mode'] ?? '';
     $teamModes = ['GT_TEAM', 'GT_TEAM_RACING', 'GT_TEAM_RACING_DM', 'GT_CTF', 'GT_CTF4', 'GT_DOMINATION', 'GT_KOTH', 'GT_AUTOBALL'];
     $isTeamMode = in_array($mode, $teamModes, true);
@@ -6244,7 +6250,12 @@ function profile_upsert_from_payload(array $payload): void
             : gmdate('c');
         $processedMatchIds = profile_normalize_processed_match_ids($existing);
         $alreadyCounted = $matchId !== '' && in_array($matchId, $processedMatchIds, true);
-        $lastServerMatchSeq = profile_last_server_match_seq($existing);
+        // A server or offline reporter has its own sequence. A different
+        // reporter's higher sequence does not make this match stale.
+        $seqByReporter = (array)($existing['_matchSeqByReporter'] ?? []);
+        $lastServerMatchSeq = $reporter !== null
+            ? ladder_parse_server_match_seq($seqByReporter[$reporter] ?? null)
+            : profile_last_server_match_seq($existing);
         $isOutdatedBySeq = $serverMatchSeq !== null &&
                            $lastServerMatchSeq !== null &&
                            $serverMatchSeq < $lastServerMatchSeq;
@@ -6757,7 +6768,6 @@ function profile_upsert_from_payload(array $payload): void
             'autoballCompleted' => $pickCareer('autoballCompleted', $careerDeltas['autoballCompletedDelta']),
             'autoballGoals'     => $mergeCareerCountField('autoballGoals', $careerDeltas['autoballGoalsDelta']),
 
-            'achievementTiers' => (array)($snap['achievementTiers'] ?? $existing['achievementTiers'] ?? []),
             'lastSeen'         => $receivedAt,
             'vehicle'          => $mostUsed,
             'registeredAt'     => $existing['registeredAt'] ?? $receivedAt,
@@ -6798,6 +6808,17 @@ function profile_upsert_from_payload(array $payload): void
             ],
         ];
 
+        $profile['achievementTiers'] = ladder_achievement_tiers(
+            $profile,
+            $existing['achievementTiers'] ?? null,
+            $countThisMatch ? ($snap['achievementTiers'] ?? null) : null,
+        );
+        if ($reporter !== null && $serverMatchSeq !== null && $countThisMatch) {
+            $seqByReporter[$reporter] = $serverMatchSeq;
+        }
+        if ($seqByReporter) {
+            $profile['_matchSeqByReporter'] = $seqByReporter;
+        }
         profile_save($playerId, $profile);
     }
 }
@@ -7201,14 +7222,14 @@ function index_extract_entry(array $payload): array
             'achievementTiers' => (function() use ($p): array {
                 // Prefer inline profile snapshot (present in recent matches)
                 if (isset($p['profile']['achievementTiers']) && is_array($p['profile']['achievementTiers'])) {
-                    return array_map('intval', $p['profile']['achievementTiers']);
+                    return ladder_achievement_tiers([], $p['profile']['achievementTiers']);
                 }
                 // Fallback: load from stored profile file (covers old matches on rebuild)
                 $playerId = (string)($p['playerId'] ?? '');
                 if ($playerId !== '') {
                     $stored = profile_load($playerId);
-                    if ($stored && isset($stored['achievementTiers']) && is_array($stored['achievementTiers'])) {
-                        return array_map('intval', $stored['achievementTiers']);
+                    if ($stored) {
+                        return ladder_achievement_tiers($stored, $stored['achievementTiers'] ?? null);
                     }
                 }
                 return [];
@@ -7839,6 +7860,8 @@ function handle_get(array $segments): void
             send_error(404, 'Player not found.');
         }
         $profile = profile_hydrate_ingest_metadata($profile);
+        $profile['achievementTiers'] = ladder_achievement_tiers($profile, $profile['achievementTiers'] ?? null);
+        unset($profile['_matchSeqByReporter']);
         header('Content-Type: application/json');
         header('Cache-Control: public, max-age=60');
         echo json_encode($profile, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
