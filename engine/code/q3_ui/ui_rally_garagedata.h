@@ -32,7 +32,6 @@ typedef struct {
 	char	key[GARAGE_KEY];
 	char	name[GARAGE_NAME];
 	int		rank;
-	char	ext[5];			/* the plate's file type */
 } garageOption_t;
 
 typedef struct {
@@ -50,11 +49,14 @@ typedef struct {
 	garageOption_t	wheel[GARAGE_MAX_WHEELS];
 	garageOption_t	head[GARAGE_MAX_HEADS];
 	garageOption_t	plate[GARAGE_MAX_PLATES];
+	char			plateFile[GARAGE_MAX_PLATES][GARAGE_KEY + 8];
+	float			plateAspect[GARAGE_MAX_PLATES];
 } garageCatalog_t;
 
 extern garageCatalog_t garageCatalog;
 
 void		Garage_LoadCatalog( void );
+int		Garage_AddPaintshop( garageVehicle_t *vehicle, const char *key );
 /* "Rookie Driver" ... (game/profile_shared.h) */
 const char	*Garage_RankName( int rank );
 void		Garage_TitleCase( const char *key, char *out, int size );
@@ -63,5 +65,6 @@ int			Garage_FindOption( const garageOption_t *options, int count, const char *k
 /* the picture of an option: icon_<key> beside its skin, the plate itself */
 void		Garage_PaintIcon( int vehicle, int paint, char *out, int size );
 void		Garage_OptionIcon( const char *folder, const garageOption_t *option, char *out, int size );
+void		Garage_PlatePath( int plate, char *out, int size );
 
 #endif

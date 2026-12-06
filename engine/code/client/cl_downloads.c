@@ -42,6 +42,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "client.h"
 #include "../qcommon/json.h"
+#ifdef USE_CURL
+#include "../qcommon/unzip.h"
+#endif
 
 #include <errno.h>
 #include <stdio.h>
@@ -136,7 +139,8 @@ typedef enum {
     CLREQ_PREVIEW,      // fetch a preview image
     CLREQ_PROFILE_LINK,
     CLREQ_PROFILE_SETUP,
-    CLREQ_PROFILE_FAVORITE
+    CLREQ_PROFILE_FAVORITE,
+    CLREQ_PROFILE_PAINT
 } clDlRequestType_t;
 
 typedef struct {
@@ -165,6 +169,8 @@ typedef struct {
     char                profileUuid[37];
     char                profileBody[768];
     char                profileVehicle[49];
+    char                profileSetup[256];
+    char                profileChecksum[9];
     struct curl_slist   *profileConnect;
 #endif
 } clDlRequest_t;
@@ -530,7 +536,16 @@ static qboolean CL_DL_StartIndexFetch( clDlRequest_t *req ) {
     return qtrue;
 }
 
+#ifndef PROFILE_URL
 #define PROFILE_URL "https://www.q3rally.com/api/profile.php"
+#endif
+#define PAINTSHOP_BODY_BYTES (18 + 512 * 512 * 3)
+#define PAINTSHOP_ICON_BYTES (18 + 128 * 128 * 3)
+#define PAINTSHOP_MAX_LAYERS 4
+#define PAINTSHOP_SKIN_BYTES 4096
+
+typedef struct clPaintshopVehicle_s clPaintshopVehicle_t;
+static const clPaintshopVehicle_t *CL_PaintshopVehicle( const char *vehicle );
 
 static qboolean CL_ProfileHex( const char *value, int length ) {
     int i;
@@ -557,8 +572,7 @@ static qboolean CL_ProfileUuid( char uuid[37] ) {
     return qtrue;
 }
 
-static qboolean CL_ProfileToken( const char *uuid, char token[65], qboolean save ) {
-    char path[MAX_OSPATH];
+static qboolean CL_ProfileWrite( char *path, const void *data, size_t size ) {
     char temp[MAX_OSPATH];
     FILE *file;
     qboolean ok;
@@ -566,17 +580,7 @@ static qboolean CL_ProfileToken( const char *uuid, char token[65], qboolean save
     int fd;
 #endif
 
-    Q_strncpyz( path, FS_BuildOSPath( Cvar_VariableString( "fs_homepath" ),
-                                    "q3rally-profile-devices", va( "%s.key", uuid ) ), sizeof( path ) );
-    if ( !save ) {
-        file = fopen( path, "rb" );
-        if ( !file ) return qfalse;
-        ok = fread( token, 1, 64, file ) == 64 && fgetc( file ) == EOF && !ferror( file );
-        fclose( file );
-        token[64] = '\0';
-        return ok && CL_ProfileHex( token, 64 );
-    }
-    if ( FS_CreatePath( path ) ) return qfalse;
+    if ( strlen( path ) + 4 >= sizeof( temp ) || FS_CreatePath( path ) ) return qfalse;
     Com_sprintf( temp, sizeof( temp ), "%s.tmp", path );
 #ifdef _WIN32
     file = fopen( temp, "wb" );
@@ -591,7 +595,7 @@ static qboolean CL_ProfileToken( const char *uuid, char token[65], qboolean save
     }
 #endif
     if ( !file ) return qfalse;
-    ok = fwrite( token, 1, 64, file ) == 64;
+    ok = fwrite( data, 1, size, file ) == size;
     if ( fclose( file ) != 0 ) ok = qfalse;
     if ( ok ) {
 #ifdef _WIN32
@@ -605,6 +609,22 @@ static qboolean CL_ProfileToken( const char *uuid, char token[65], qboolean save
     return ok;
 }
 
+static qboolean CL_ProfileToken( const char *uuid, char token[65], qboolean save ) {
+    char path[MAX_OSPATH];
+    FILE *file;
+    qboolean ok;
+
+    Q_strncpyz( path, FS_BuildOSPath( Cvar_VariableString( "fs_homepath" ),
+                                    "q3rally-profile-devices", va( "%s.key", uuid ) ), sizeof( path ) );
+    if ( save ) return CL_ProfileWrite( path, token, 64 );
+    file = fopen( path, "rb" );
+    if ( !file ) return qfalse;
+    ok = fread( token, 1, 64, file ) == 64 && fgetc( file ) == EOF && !ferror( file );
+    fclose( file );
+    token[64] = '\0';
+    return ok && CL_ProfileHex( token, 64 );
+}
+
 static void CL_ProfileStatus( const char *status ) {
     Cvar_Set( "ui_webprofile_status", status );
 }
@@ -614,12 +634,67 @@ static qboolean CL_ProfileAssetId( const char *id ) {
            id[strspn( id, "abcdefghijklmnopqrstuvwxyz0123456789_-" )] == '\0';
 }
 
+static size_t CL_ProfileWritePaint( void *ptr, size_t size, size_t nmemb, void *userdata ) {
+    clDlRequest_t *req = userdata;
+    size_t bytes = size * nmemb;
+
+    if ( bytes > req->bufCap - req->bufLen ) return 0;
+    Com_Memcpy( req->buf + req->bufLen, ptr, bytes );
+    req->bufLen += bytes;
+    return bytes;
+}
+
+static void CL_ProfileStart( clDlRequest_t *req ) {
+    CURLcode result;
+    qboolean paint = req->type == CLREQ_PROFILE_PAINT;
+
+    req->easy = cl_curl_easy_init();
+    req->headers = cl_curl_slist_append( NULL, "Content-Type: application/json" );
+    if ( !paint ) req->bufCap = 1024;
+    req->buf = malloc( req->bufCap );
+    if ( !req->easy || !req->headers || !req->buf ) {
+        CL_DL_FreeRequest( req );
+        CL_ProfileStatus( "Could not start web profile request" );
+        return;
+    }
+    req->buf[0] = '\0';
+    result  = cl_curl_easy_setopt( req->easy, CURLOPT_URL, PROFILE_URL );
+    result |= cl_curl_easy_setopt( req->easy, CURLOPT_HTTPHEADER, req->headers );
+    result |= cl_curl_easy_setopt( req->easy, CURLOPT_POSTFIELDS, req->profileBody );
+    result |= cl_curl_easy_setopt( req->easy, CURLOPT_WRITEFUNCTION, paint ? CL_ProfileWritePaint : CL_DL_WriteIndex );
+    result |= cl_curl_easy_setopt( req->easy, CURLOPT_WRITEDATA, req );
+    result |= cl_curl_easy_setopt( req->easy, CURLOPT_PRIVATE, req );
+    result |= cl_curl_easy_setopt( req->easy, CURLOPT_NOSIGNAL, 1L );
+    result |= cl_curl_easy_setopt( req->easy, CURLOPT_CONNECTTIMEOUT, 8L );
+    result |= cl_curl_easy_setopt( req->easy, CURLOPT_TIMEOUT, 15L );
+    result |= cl_curl_easy_setopt( req->easy, CURLOPT_USERAGENT, Q3_VERSION );
+
+    if ( getenv( "Q3RALLY_PROFILE_TEST_TUNNEL" ) ) {
+        req->profileConnect = cl_curl_slist_append( NULL, "www.q3rally.com:443:127.0.0.1:8443" );
+        if ( !req->profileConnect ) {
+            CL_DL_FreeRequest( req );
+            CL_ProfileStatus( "Could not configure the local test tunnel" );
+            return;
+        }
+        result |= cl_curl_easy_setopt( req->easy, CURLOPT_CONNECT_TO, req->profileConnect );
+        result |= cl_curl_easy_setopt( req->easy, CURLOPT_PROXY, "" );
+    }
+
+    if ( result != CURLE_OK || cl_curl_multi_add_handle( cl_dl.multi, req->easy ) != CURLM_OK ) {
+        CL_DL_FreeRequest( req );
+        CL_ProfileStatus( "Could not start web profile request" );
+        return;
+    }
+    Cvar_Set( "ui_webprofile_setup", "" );
+    cl_dl.active = req;
+    CL_ProfileStatus( paint ? "Downloading Paintshop design..." : "Contacting q3rally.com..." );
+}
+
 static void CL_ProfileAction( const char *action ) {
     clDlRequest_t *req;
     char uuid[37], token[65], favorite[320], fields[5][50];
     int slot = -1, field;
     char *cursor;
-    CURLcode result;
     qboolean link = !strcmp( action, "link" );
 
     qboolean saving = !Q_strncmp( action, "favorite:", 9 );
@@ -631,6 +706,7 @@ static void CL_ProfileAction( const char *action ) {
         if ( slot < 0 || slot > 3 ) return;
         for ( field = 0; field < 5; field++ ) {
             Q_strncpyz( fields[field], COM_Parse( &cursor ), sizeof( fields[field] ) );
+            Q_strlwr( fields[field] );
             if ( !CL_ProfileAssetId( fields[field] ) ) return;
         }
         vehicle = fields[0];
@@ -677,49 +753,10 @@ static void CL_ProfileAction( const char *action ) {
     } else {
         Q_strncpyz( req->profileVehicle, vehicle, sizeof( req->profileVehicle ) );
         Com_sprintf( req->profileBody, sizeof( req->profileBody ),
-                     "{\"action\":\"device_setup\",\"token\":\"%s\",\"vehicle\":\"%s\"}", token, vehicle );
+                     "{\"action\":\"device_setup\",\"token\":\"%s\",\"vehicle\":\"%s\",\"paintshop\":%d}",
+                     token, vehicle, CL_PaintshopVehicle( vehicle ) ? 4 : 0 );
     }
-
-    req->easy = cl_curl_easy_init();
-    req->headers = cl_curl_slist_append( NULL, "Content-Type: application/json" );
-    req->buf = malloc( 1024 );
-    req->bufCap = 1024;
-    if ( !req->easy || !req->headers || !req->buf ) {
-        CL_DL_FreeRequest( req );
-        CL_ProfileStatus( "Could not start web profile request" );
-        return;
-    }
-    req->buf[0] = '\0';
-    result  = cl_curl_easy_setopt( req->easy, CURLOPT_URL, PROFILE_URL );
-    result |= cl_curl_easy_setopt( req->easy, CURLOPT_HTTPHEADER, req->headers );
-    result |= cl_curl_easy_setopt( req->easy, CURLOPT_POSTFIELDS, req->profileBody );
-    result |= cl_curl_easy_setopt( req->easy, CURLOPT_WRITEFUNCTION, CL_DL_WriteIndex );
-    result |= cl_curl_easy_setopt( req->easy, CURLOPT_WRITEDATA, req );
-    result |= cl_curl_easy_setopt( req->easy, CURLOPT_PRIVATE, req );
-    result |= cl_curl_easy_setopt( req->easy, CURLOPT_NOSIGNAL, 1L );
-    result |= cl_curl_easy_setopt( req->easy, CURLOPT_CONNECTTIMEOUT, 8L );
-    result |= cl_curl_easy_setopt( req->easy, CURLOPT_TIMEOUT, 15L );
-    result |= cl_curl_easy_setopt( req->easy, CURLOPT_USERAGENT, Q3_VERSION );
-
-    if ( getenv( "Q3RALLY_PROFILE_TEST_TUNNEL" ) ) {
-        req->profileConnect = cl_curl_slist_append( NULL, "www.q3rally.com:443:127.0.0.1:8443" );
-        if ( !req->profileConnect ) {
-            CL_DL_FreeRequest( req );
-            CL_ProfileStatus( "Could not configure the local test tunnel" );
-            return;
-        }
-        result |= cl_curl_easy_setopt( req->easy, CURLOPT_CONNECT_TO, req->profileConnect );
-        result |= cl_curl_easy_setopt( req->easy, CURLOPT_PROXY, "" );
-    }
-
-    if ( result != CURLE_OK || cl_curl_multi_add_handle( cl_dl.multi, req->easy ) != CURLM_OK ) {
-        CL_DL_FreeRequest( req );
-        CL_ProfileStatus( "Could not start web profile request" );
-        return;
-    }
-    Cvar_Set( "ui_webprofile_setup", "" );
-    cl_dl.active = req;
-    CL_ProfileStatus( "Contacting q3rally.com..." );
+    CL_ProfileStart( req );
 }
 
 static void CL_ProfileReceiveFavorites( clDlRequest_t *req, const char *uuid ) {
@@ -755,8 +792,251 @@ static void CL_ProfileReceiveFavorites( clDlRequest_t *req, const char *uuid ) {
     Cvar_Set( "ui_webprofile_favorites", payload );
 }
 
+struct clPaintshopVehicle_s {
+    const char *vehicle;
+    const char *stockPaint;
+    const char *stockBody[PAINTSHOP_MAX_LAYERS];
+};
+
+static const clPaintshopVehicle_t paintshopVehicles[] = {
+    { "alpine", "blue", { "models/players/alpine/blue.tga" } },
+    { "bountyhunter", "highway", { "models/players/bountyhunter/highway_main.tga" } },
+    { "camaro", "blue", { "models/players/camaro/body_blue.tga", "models/players/camaro/lines1_blue.tga",
+                          "models/players/camaro/lines2_blue.tga", "models/players/camaro/mirror_blue.tga" } },
+    { "cobra", "blue", { "models/players/cobra/blue_main.tga" } },
+    { "cutlass", "blue", { "models/players/cutlass/blue_main.tga" } },
+    { "db12", "blue", { "models/players/db12/blue_main.tga" } },
+    { "gravelord", "blue", { "models/players/gravelord/blue.tga" } },
+    { "gremlin", "blue", { "models/players/gremlin/blue.tga" } },
+    { "gt500", "blue", { "models/players/gt500/blue_main.tga" } },
+    { "gtr", "blue", { "models/players/gtr/blue_main.tga" } },
+    { "macdaddy", "blue", { "models/players/macdaddy/blue_main.tga" } },
+    { "mini", "green", { "models/players/mini/main_green.tga", "models/players/mini/roof.tga" } },
+    { "murcielago", "blue", { "models/players/murcielago/blue_main.tga", "models/players/murcielago/blue_under.tga" } },
+    { "mustang", "blue", { "models/players/mustang/blue_main.tga" } },
+    { "raptor", "blue", { "models/players/raptor/blue.tga", "models/players/raptor/blue_parts.tga" } },
+    { "reaper", "blue", { "models/players/reaper/main_blue.tga" } },
+    { "ridgeback", "blue", { "models/players/ridgeback/blue_main.tga" } },
+    { "roadster", "blue", { "models/players/slingshot/blue_main.tga" } },
+    { "sidepipe", "blue", { "models/players/sidepipe/blue.tga" } },
+    { "skyline", "blue", { "models/players/skyline/blue_main.tga" } },
+    { "slingshot", "blue", { "models/players/slingshot/blue_main.tga", "models/players/slingshot/roof.tga" } },
+    { "viper", "blue", { "models/players/viper/blue.tga" } }
+};
+
+static const clPaintshopVehicle_t *CL_PaintshopVehicle( const char *vehicle ) {
+    int i;
+    for ( i = 0; i < ARRAY_LEN( paintshopVehicles ); i++ ) {
+        if ( !strcmp( vehicle, paintshopVehicles[i].vehicle ) ) return &paintshopVehicles[i];
+    }
+    return NULL;
+}
+
+static int CL_PaintshopLayerCount( const clPaintshopVehicle_t *config ) {
+    int count = 0;
+    while ( count < PAINTSHOP_MAX_LAYERS && config->stockBody[count] ) count++;
+    return count;
+}
+
+static void CL_PaintshopLayerName( char path[MAX_QPATH], const char *vehicle, const char *paint, int layer ) {
+    if ( layer ) Com_sprintf( path, MAX_QPATH, "models/players/%s/%s_%d.tga", vehicle, paint, layer + 1 );
+    else Com_sprintf( path, MAX_QPATH, "models/players/%s/%s.tga", vehicle, paint );
+}
+
+static void CL_PaintshopLayerPath( char path[MAX_OSPATH], const char *vehicle, const char *paint, int layer ) {
+    char relative[MAX_QPATH];
+    CL_PaintshopLayerName( relative, vehicle, paint, layer );
+    Q_strncpyz( path, FS_BuildOSPath( Cvar_VariableString( "fs_homepath" ), FS_GetCurrentGameDir(), relative ), MAX_OSPATH );
+}
+
+static void CL_PaintshopPath( char path[MAX_OSPATH], const char *vehicle, const char *paint, const char *prefix, const char *extension ) {
+    Q_strncpyz( path, FS_BuildOSPath( Cvar_VariableString( "fs_homepath" ), FS_GetCurrentGameDir(),
+                                    va( "models/players/%s/%s%s.%s", vehicle, prefix, paint, extension ) ), MAX_OSPATH );
+}
+
+static int CL_PaintshopSkin( const clPaintshopVehicle_t *config, const char *paint, char *skin, size_t capacity ) {
+    char body[PAINTSHOP_MAX_LAYERS][MAX_QPATH], *stock;
+    const char *line, *next, *end, *separator, *image;
+    size_t used = 0;
+    int layer, count = CL_PaintshopLayerCount( config );
+    unsigned int replaced = 0;
+
+    if ( FS_ReadFile( va( "models/players/%s/%s.skin", config->vehicle, config->stockPaint ), (void **)&stock ) < 0 ) return 0;
+    for ( layer = 0; layer < count; layer++ ) CL_PaintshopLayerName( body[layer], config->vehicle, paint, layer );
+    for ( line = stock; *line; line = next ) {
+        size_t prefix, imageLength;
+        end = strchr( line, '\n' );
+        next = end ? end + 1 : line + strlen( line );
+        if ( !end ) end = next;
+        if ( end > line && end[-1] == '\r' ) end--;
+        separator = memchr( line, ',', end - line );
+        if ( !separator || separator + 1 == end ) continue; /* tags have no image */
+        image = separator + 1;
+        imageLength = end - image;
+        prefix = image - line;
+        for ( layer = 0; layer < count; layer++ ) {
+            const char *original = config->stockBody[layer];
+            if ( imageLength == strlen( original ) && !Q_stricmpn( image, original, imageLength ) ) {
+                image = body[layer];
+                imageLength = strlen( image );
+                replaced |= 1U << layer;
+                break;
+            }
+        }
+        if ( used + prefix + imageLength + 1 > capacity ) {
+            replaced = 0;
+            break;
+        }
+        Com_Memcpy( skin + used, line, prefix );
+        used += prefix;
+        Com_Memcpy( skin + used, image, imageLength );
+        used += imageLength;
+        skin[used++] = '\n';
+    }
+    FS_FreeFile( stock );
+    return replaced == ( 1U << count ) - 1 ? (int)used : 0;
+}
+
+static qboolean CL_PaintshopCRC( const char *path, size_t length, uLong *checksum ) {
+    byte buf[4096];
+    FILE *file = fopen( path, "rb" );
+    qboolean ok;
+
+    if ( !file ) return qfalse;
+    while ( length ) {
+        size_t count = length < sizeof( buf ) ? length : sizeof( buf );
+        if ( fread( buf, 1, count, file ) != count ) {
+            fclose( file );
+            return qfalse;
+        }
+        *checksum = crc32( *checksum, buf, (uInt)count );
+        length -= count;
+    }
+    ok = fgetc( file ) == EOF && !ferror( file );
+    fclose( file );
+    return ok;
+}
+
+static qboolean CL_PaintshopInstalled( const clPaintshopVehicle_t *config, const char *paint, const char *expected ) {
+    char path[MAX_OSPATH], skin[PAINTSHOP_SKIN_BYTES], actual[PAINTSHOP_SKIN_BYTES];
+    int length = CL_PaintshopSkin( config, paint, skin, sizeof( skin ) );
+    int layer, count = CL_PaintshopLayerCount( config );
+    uLong checksum = crc32( 0, Z_NULL, 0 );
+    FILE *file;
+    qboolean ok;
+
+    if ( !length ) return qfalse;
+    CL_PaintshopPath( path, config->vehicle, paint, "", "skin" );
+    file = fopen( path, "rb" );
+    if ( !file ) return qfalse;
+    ok = fread( actual, 1, length, file ) == (size_t)length &&
+         !memcmp( actual, skin, length ) && fgetc( file ) == EOF && !ferror( file );
+    fclose( file );
+    if ( !ok ) return qfalse;
+    for ( layer = 0; layer < count; layer++ ) {
+        CL_PaintshopLayerPath( path, config->vehicle, paint, layer );
+        if ( !CL_PaintshopCRC( path, PAINTSHOP_BODY_BYTES, &checksum ) ) return qfalse;
+    }
+    CL_PaintshopPath( path, config->vehicle, paint, "icon_", "tga" );
+    return CL_PaintshopCRC( path, PAINTSHOP_ICON_BYTES, &checksum ) &&
+           checksum == strtoul( expected, NULL, 16 );
+}
+
+static void CL_PaintshopComplete( clDlRequest_t *req, long httpCode ) {
+    static const byte bodyHeader[18] = { 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2, 24, 0 };
+    static const byte iconHeader[18] = { 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 0, 128, 0, 24, 0 };
+    const clPaintshopVehicle_t *config = CL_PaintshopVehicle( req->profileVehicle );
+    char path[MAX_OSPATH], skin[PAINTSHOP_SKIN_BYTES];
+    int length, layer, count;
+    size_t iconOffset;
+
+    if ( httpCode != 200 ) {
+        CL_ProfileStatus( "Paintshop design unavailable. Sync your setup again." );
+        return;
+    }
+    if ( clc.state != CA_DISCONNECTED ) {
+        CL_ProfileStatus( "Open the garage from the main menu to install this design" );
+        return;
+    }
+    if ( !config ) return;
+    count = CL_PaintshopLayerCount( config );
+    iconOffset = count * PAINTSHOP_BODY_BYTES;
+    if ( req->bufLen != iconOffset + PAINTSHOP_ICON_BYTES ||
+         memcmp( req->buf + iconOffset, iconHeader, sizeof( iconHeader ) ) ||
+         crc32( 0, (const Bytef *)req->buf, req->bufLen ) != strtoul( req->profileChecksum, NULL, 16 ) ) {
+        CL_ProfileStatus( "Invalid Paintshop texture data" );
+        return;
+    }
+    for ( layer = 0; layer < count; layer++ ) {
+        if ( memcmp( req->buf + layer * PAINTSHOP_BODY_BYTES, bodyHeader, sizeof( bodyHeader ) ) ) {
+            CL_ProfileStatus( "Invalid Paintshop texture data" );
+            return;
+        }
+    }
+
+    length = CL_PaintshopSkin( config, req->id, skin, sizeof( skin ) );
+    if ( !length ) {
+        CL_ProfileStatus( "Stock skin for this vehicle is unavailable" );
+        return;
+    }
+    for ( layer = 0; layer < count; layer++ ) {
+        CL_PaintshopLayerPath( path, req->profileVehicle, req->id, layer );
+        if ( !CL_ProfileWrite( path, req->buf + layer * PAINTSHOP_BODY_BYTES, PAINTSHOP_BODY_BYTES ) ) goto writeFailed;
+    }
+    CL_PaintshopPath( path, req->profileVehicle, req->id, "icon_", "tga" );
+    if ( !CL_ProfileWrite( path, req->buf + iconOffset, PAINTSHOP_ICON_BYTES ) ) goto writeFailed;
+    /* Publish the skin after its images have been installed. */
+    CL_PaintshopPath( path, req->profileVehicle, req->id, "", "skin" );
+    if ( !CL_ProfileWrite( path, skin, length ) ) goto writeFailed;
+
+    Cvar_Set( "ui_webprofile_setup", req->profileSetup );
+    CL_ProfileStatus( "Paintshop design installed" );
+    return;
+
+writeFailed:
+    CL_ProfileStatus( "Could not install Paintshop design" );
+}
+
+static void CL_PaintshopSync( const char *uuid, const char *vehicle, const char *paint, const char *checksum, const char *setup ) {
+    const clPaintshopVehicle_t *config = CL_PaintshopVehicle( vehicle );
+    clDlRequest_t *download;
+    char token[65];
+
+    if ( clc.state != CA_DISCONNECTED ) {
+        CL_ProfileStatus( "Open the garage from the main menu to install this design" );
+        return;
+    }
+    if ( !config ) return;
+    if ( CL_PaintshopInstalled( config, paint, checksum ) ) {
+        Cvar_Set( "ui_webprofile_setup", setup );
+        CL_ProfileStatus( "Paintshop design ready" );
+        return;
+    }
+    if ( !CL_ProfileToken( uuid, token, qfalse ) ) {
+        CL_ProfileStatus( "Link your web profile again" );
+        return;
+    }
+    download = CL_DL_AllocRequest();
+    if ( !download ) {
+        CL_ProfileStatus( "Could not start Paintshop download" );
+        return;
+    }
+    download->type = CLREQ_PROFILE_PAINT;
+    download->bufCap = CL_PaintshopLayerCount( config ) * PAINTSHOP_BODY_BYTES + PAINTSHOP_ICON_BYTES;
+    Q_strncpyz( download->id, paint, sizeof( download->id ) );
+    Q_strncpyz( download->profileUuid, uuid, sizeof( download->profileUuid ) );
+    Q_strncpyz( download->profileVehicle, vehicle, sizeof( download->profileVehicle ) );
+    Q_strncpyz( download->profileSetup, setup, sizeof( download->profileSetup ) );
+    Q_strncpyz( download->profileChecksum, checksum, sizeof( download->profileChecksum ) );
+    Com_sprintf( download->profileBody, sizeof( download->profileBody ),
+                 "{\"action\":\"device_paintshop\",\"token\":\"%s\",\"vehicle\":\"%s\",\"paint\":\"%s\",\"checksum\":\"%s\"}",
+                 token, vehicle, paint, checksum );
+    CL_ProfileStart( download );
+}
+
 static void CL_ProfileComplete( clDlRequest_t *req, CURLcode result, long httpCode ) {
     char uuid[37], code[12], token[65], paint[50], wheels[50], vehicle[50], head[50], plate[50];
+    char payload[256], checksum[9];
     const char *end = req->buf + req->bufLen;
     const char *setup;
     const char *value;
@@ -767,6 +1047,10 @@ static void CL_ProfileComplete( clDlRequest_t *req, CURLcode result, long httpCo
     }
     if ( result != CURLE_OK ) {
         CL_ProfileStatus( "Could not reach q3rally.com" );
+        return;
+    }
+    if ( req->type == CLREQ_PROFILE_PAINT ) {
+        CL_PaintshopComplete( req, httpCode );
         return;
     }
     if ( httpCode == 202 ) {
@@ -843,7 +1127,19 @@ static void CL_ProfileComplete( clDlRequest_t *req, CURLcode result, long httpCo
     if ( value && (!JSON_ValueGetString( value, end, plate, sizeof( plate ) ) || !CL_ProfileAssetId( plate )) ) {
         CL_ProfileStatus( "Invalid web plate" ); return;
     }
-    Cvar_Set( "ui_webprofile_setup", va( "%s %s %s %s %s %s", uuid, vehicle, paint, wheels, head, plate ) );
+    Com_sprintf( payload, sizeof( payload ), "%s %s %s %s %s %s", uuid, vehicle, paint, wheels, head, plate );
+    value = JSON_ObjectGetNamedValue( setup, end, "paintshopChecksum" );
+    if ( value ) {
+        if ( !CL_PaintshopVehicle( vehicle ) || strncmp( paint, "paintshop_", 10 ) ||
+             !CL_ProfileHex( paint + 10, 16 ) ||
+             !JSON_ValueGetString( value, end, checksum, sizeof( checksum ) ) || !CL_ProfileHex( checksum, 8 ) ) {
+            CL_ProfileStatus( "Invalid Paintshop design" );
+            return;
+        }
+        CL_PaintshopSync( uuid, vehicle, paint, checksum, payload );
+        return;
+    }
+    Cvar_Set( "ui_webprofile_setup", payload );
     CL_ProfileStatus( "Web setup received" );
 }
 
@@ -1637,7 +1933,8 @@ void CL_DL_Frame( void ) {
                 if ( cl_dl.active == req ) {
                     cl_dl.active = NULL;
                 }
-                if ( req->type == CLREQ_PROFILE_LINK || req->type == CLREQ_PROFILE_SETUP || req->type == CLREQ_PROFILE_FAVORITE ) {
+                if ( req->type == CLREQ_PROFILE_LINK || req->type == CLREQ_PROFILE_SETUP ||
+                     req->type == CLREQ_PROFILE_FAVORITE || req->type == CLREQ_PROFILE_PAINT ) {
                     CL_ProfileComplete( req, msg->data.result, httpCode );
                     CL_DL_FreeRequest( req );
                 } else {

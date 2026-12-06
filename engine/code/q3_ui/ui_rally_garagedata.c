@@ -15,6 +15,7 @@ The garage's catalog (see the header).
 
 #include "ui_local.h"
 #include "ui_rally_garagedata.h"
+#include "ui_rally_offline.h"
 #include "ui_rally_garage_labels.h"
 #include "ui_rally_frontpage.h"
 #include "../game/garage_unlocks.h"
@@ -116,6 +117,23 @@ static int Garage_Skins( const char *where, garageOption_t *options, int max ) {
 	return found;
 }
 
+int Garage_AddPaintshop( garageVehicle_t *vehicle, const char *key ) {
+	garageOption_t *option;
+	int index = vehicle->paints;
+
+	if ( index >= GARAGE_MAX_PAINTS || !Garage_ValidKey( key ) ||
+	     !Garage_Exists( va( "models/players/%s/%s.skin", vehicle->key, key ) ) ||
+	     !Garage_Image( va( "models/players/%s/icon_%s", vehicle->key, key ), NULL, 0 ) ) {
+		return -1;
+	}
+	option = &vehicle->paint[index];
+	memset( option, 0, sizeof( *option ) );
+	Q_strncpyz( option->key, key, sizeof( option->key ) );
+	Garage_TitleCase( key, option->name, sizeof( option->name ) );
+	vehicle->paints++;
+	return index;
+}
+
 void Garage_LoadCatalog( void ) {
 	static char names[256][GARAGE_KEY + 8];
 	garageCatalog_t *c = &garageCatalog;
@@ -168,7 +186,9 @@ void Garage_LoadCatalog( void ) {
 		if ( Garage_FindOption( c->plate, c->plates, key ) >= 0 ) continue;
 		memset( &c->plate[c->plates], 0, sizeof( c->plate[0] ) );
 		Q_strncpyz( c->plate[c->plates].key, key, GARAGE_KEY );
-		Q_strncpyz( c->plate[c->plates].ext, ext + 1, sizeof( c->plate[0].ext ) );
+		Q_strncpyz( c->plateFile[c->plates], names[i], sizeof( c->plateFile[0] ) );
+		COM_StripExtension( names[i], key, sizeof( key ) );
+		c->plateAspect[c->plates] = Offline_AssetAspect( va( "models/players/plates/%s", key ) );
 		Garage_TitleCase( key, c->plate[c->plates].name, GARAGE_NAME );
 		c->plates++;
 	}
@@ -195,6 +215,11 @@ void Garage_PaintIcon( int vehicle, int paint, char *out, int size ) {
 }
 
 void Garage_OptionIcon( const char *folder, const garageOption_t *option, char *out, int size ) {
-	if ( option->ext[0] ) Com_sprintf( out, size, "models/players/plates/%s.%s", option->key, option->ext );
-	else Com_sprintf( out, size, "models/players/%s/icon_%s", folder, option->key );
+	Com_sprintf( out, size, "models/players/%s/icon_%s", folder, option->key );
+}
+
+void Garage_PlatePath( int plate, char *out, int size ) {
+	/* The filesystem strips the leading slash. The renderer keeps it in the shader name,
+	   so the 2D preview uses the raw texture instead of the model's lightingdiffuse shader. */
+	Com_sprintf( out, size, "/models/players/plates/%s", garageCatalog.plateFile[plate] );
 }

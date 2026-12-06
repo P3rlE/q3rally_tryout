@@ -23,6 +23,7 @@ from the drawing so a test can hold it against what Chrome reports.
 #include "ui_rally_frontpage.h"
 
 #define GARAGE_PICKERS		5		/* vehicle, paint, wheels, driver, license plate */
+#define GARAGE_PLATE		4
 #define GARAGE_SLOTS		4
 
 extern const char *garagePickerLabel[GARAGE_PICKERS];

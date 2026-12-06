@@ -159,15 +159,17 @@ static const char *Offline_Trimmed( const char *text ) {
 
 /* the levelshot's size from its file header: object-fit cover needs the
  * picture's own aspect (most are 16:9, a few are square) */
-float Offline_ImageAspect( const char *name ) {
+float Offline_AssetAspect( const char *path ) {
 	static byte data[65536];
 	static const char *extensions[3] = { "jpg", "tga", "png" };
 	fileHandle_t f;
+	char filename[MAX_QPATH];
 	int length, i, e;
 	int w = 0, h = 0;
 
 	for ( e = 0; e < 3 && !w; e++ ) {
-		length = trap_FS_FOpenFile( va( "levelshots/%s.%s", name, extensions[e] ), &f, FS_READ );
+		Com_sprintf( filename, sizeof( filename ), "%s.%s", path, extensions[e] );
+		length = trap_FS_FOpenFile( filename, &f, FS_READ );
 		if ( !f ) continue;
 		if ( length > (int)sizeof( data ) ) length = sizeof( data );
 		trap_FS_Read( data, length, f );
@@ -195,6 +197,10 @@ float Offline_ImageAspect( const char *name ) {
 		}
 	}
 	return w > 0 && h > 0 ? (float)w / h : 1.0f;
+}
+
+float Offline_ImageAspect( const char *name ) {
+	return Offline_AssetAspect( va( "levelshots/%s", name ) );
 }
 
 static qhandle_t Offline_Shot( int map ) {

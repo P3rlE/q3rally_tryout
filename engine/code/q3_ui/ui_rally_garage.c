@@ -182,12 +182,12 @@ static qboolean Garage_FileExists( const char *path ) {
 /* what the client checked before it applied or saved a setup */
 static qboolean Garage_SetupFiles( const garageSetup_t *s ) {
 	const garageVehicle_t *v = &garageCatalog.vehicle[s_garage.vehicle];
-	const garageOption_t *plate = &garageCatalog.plate[s->plate];
+	char plate[MAX_QPATH];
+	Garage_PlatePath( s->plate, plate, sizeof( plate ) );
 	return Garage_FileExists( va( "models/players/%s/%s.skin", v->key, v->paint[s->paint].key ) ) &&
 	       Garage_FileExists( va( "models/players/wheels/%s.skin", garageCatalog.wheel[s->wheel].key ) ) &&
 	       Garage_FileExists( va( "models/players/heads/%s.md3", garageCatalog.head[s->head].key ) ) &&
-	       ( Garage_FileExists( va( "models/players/plates/%s.tga", plate->key ) ) ||
-	         Garage_FileExists( va( "models/players/plates/%s.jpg", plate->key ) ) );
+	       Garage_FileExists( plate );
 }
 
 /* submitSetup(): Apply (slot -1) or Save here */
@@ -281,6 +281,13 @@ static void Garage_WebProfile( void ) {
 		if ( !Q_stricmp( uuid, current ) && !strcmp( fields[0], garageCatalog.vehicle[s_garage.vehicle].key ) ) {
 			garageSetup_t *s = Garage_Setup( s_garage.vehicle );
 			paint = Garage_FindOption( garageCatalog.vehicle[s_garage.vehicle].paint, garageCatalog.vehicle[s_garage.vehicle].paints, fields[1] );
+			if ( paint < 0 && !Q_strncmp( fields[1], "paintshop_", 10 ) ) {
+				/* The engine installed the texture while this garage was open. Keep existing indices. */
+				paint = Garage_AddPaintshop( &garageCatalog.vehicle[s_garage.vehicle], fields[1] );
+				if ( paint < 0 ) {
+					Q_strncpyz( s_garage.status, "Could not add the Paintshop design to the garage.", sizeof( s_garage.status ) );
+				}
+			}
 			wheel = Garage_FindOption( garageCatalog.wheel, garageCatalog.wheels, fields[2] );
 			if ( paint >= 0 && wheel >= 0 ) {
 				s->paint = paint;
@@ -288,7 +295,9 @@ static void Garage_WebProfile( void ) {
 				if ( ( option = Garage_FindOption( garageCatalog.head, garageCatalog.heads, fields[3] ) ) >= 0 ) s->head = option;
 				if ( ( option = Garage_FindOption( garageCatalog.plate, garageCatalog.plates, fields[4] ) ) >= 0 ) s->plate = option;
 				Garage_Select( s_garage.vehicle );
-				Q_strncpyz( s_garage.status, "Web setup loaded for preview. Apply setup to use it in Q3Rally.", sizeof( s_garage.status ) );
+				if ( !Garage_SetupLocked() ) {
+					Q_strncpyz( s_garage.status, "Web setup loaded for preview. Apply setup to use it in Q3Rally.", sizeof( s_garage.status ) );
+				}
 			}
 		}
 	}
@@ -349,7 +358,7 @@ static const char *Garage_Entry( int picker, int index, qboolean *locked, char *
 		if ( icon ) Garage_OptionIcon( "heads", &garageCatalog.head[index], icon, size );
 		return garageCatalog.head[index].name;
 	default:
-		if ( icon ) Garage_OptionIcon( "plates", &garageCatalog.plate[index], icon, size );
+		if ( icon ) Garage_PlatePath( index, icon, size );
 		return garageCatalog.plate[index].name;
 	}
 }
@@ -407,12 +416,12 @@ static wsRect_t Garage_Moved( const wsRect_t *r ) {
 }
 
 /* an <img> with object-fit: contain, at an opacity */
-static void Garage_DrawImage( const char *name, const wsRect_t *box, float alpha, qboolean shadow ) {
+static void Garage_DrawImage( const char *name, const wsRect_t *box, float alpha, float aspect, qboolean shadow ) {
 	qhandle_t shader = trap_R_RegisterShaderNoMip( name );
-	float aspect = Offline_ImageAspect( name ), w = box->w, h = box->h, x, y;
+	float w = box->w, h = box->h, x, y;
 	vec4_t color = { 1.0f, 1.0f, 1.0f, 1.0f };
 	if ( !shader || box->w <= 0.0f || box->h <= 0.0f ) return;
-	if ( aspect <= 0.0f ) aspect = 1.0f;
+	if ( aspect <= 0.0f ) aspect = Offline_ImageAspect( name );
 	if ( w / h > aspect ) w = h * aspect;
 	else h = w / aspect;
 	x = box->x + ( box->w - w ) * 0.5f;
@@ -477,7 +486,7 @@ static void Garage_DrawCard( int picker, int slot, const garageCard_t *c, int in
 		WS_FillRect( x0, y0, x1 - x0, y1 - y0 - 2, garageCurrent );
 		WS_FillRect( x0, y1 - 2, x1 - x0, 2, wsAccent );
 	}
-	Garage_DrawImage( icon, &c->image, alpha, qfalse );
+	Garage_DrawImage( icon, &c->image, alpha, picker == GARAGE_PLATE ? garageCatalog.plateAspect[index] : 0.0f, qfalse );
 	WS_BodyStyle( &name );
 	name.size = slot == 1 ? 0.95f * WS_REM : 0.7f * WS_REM;
 	name.lineHeight = WS_LU( 1.5f * name.size );
@@ -602,7 +611,7 @@ static void Garage_Draw( void ) {
 		UI_DrawVehicleWebView( view.x, view.y, view.w, view.h, &s_garage.car, uis.realtime, s_garage.yaw, s_garage.elevation, s_garage.distance );
 	} else {
 		Garage_PaintIcon( s_garage.vehicle, Garage_Setup( s_garage.vehicle )->paint, icon, sizeof( icon ) );
-		Garage_DrawImage( icon, &l->image, 1.0f, qtrue );
+		Garage_DrawImage( icon, &l->image, 1.0f, 0.0f, qtrue );
 	}
 	{
 		wsRect_t toggle = Garage_Moved( &l->toggle );
@@ -662,7 +671,7 @@ static void Garage_Draw( void ) {
 		WS_DrawText( &body, s->box.x, s->labelY + garageDY, label, strlen( label ), wsWhite );
 		if ( s->image ) {
 			Garage_PaintIcon( s_garage.favorite[i][0], s_garage.favorite[i][1], icon, sizeof( icon ) );
-			Garage_DrawImage( icon, &s->picture, 1.0f, qfalse );
+			Garage_DrawImage( icon, &s->picture, 1.0f, 0.0f, qfalse );
 		}
 		Garage_DrawWide( &s->loadButton, s->load, &s->loadLines, qtrue, !s->used );
 		WS_StyledWrap( &body, "Save here", 1.0e6f, &one );
