@@ -253,7 +253,7 @@ def paths():
 def carousel():
     prism(ngon(0, 0, 280, 24), 0, 40, "boards", "carousel_skirt")
     prism(ngon(0, 0, 48, 12), 40, 230, "brass")
-    brush_entity("func_rotating", speed="14", origin="0 0 120")
+    brush_entity("func_rotating", speed="14")   # the origin brush sets the pivot
     box(-8, -8, 112, 8, 8, 128, "common/origin")
     for x, y in ngon(0, 0, 230, 12, math.pi / 12):
         prism(ngon(x, y, 6, 6), 40, 232, "brass")
@@ -308,7 +308,7 @@ def ferris_wheel():
         beam((sx * 400, wy - 240, 140), (sx * 400, wy + 240, 140), 24, "steel_white")
     beam((0, wy - 140, wz), (0, wy + 140, wz), 48, "steel_white")
     # the wheel turns about y (spawnflags 8: Y_AXIS)
-    brush_entity("func_rotating", spawnflags="8", speed="5", origin=f"{num(wx)} {num(wy)} {num(wz)}")
+    brush_entity("func_rotating", spawnflags="8", speed="5")   # pivot: the origin brush
     box(wx - 8, wy - 8, wz - 8, wx + 8, wy + 8, wz + 8, "common/origin")
     n = 32
     for y in (wy - 48, wy + 48):
@@ -480,7 +480,7 @@ def ghost_train():
 
 def shooting_gallery():
     x0, x1, y0, y1 = -1500.0, -900.0, -1520.0, -1180.0
-    box(x0, y0, 0, x1, y0 + 24, 200, "wood", "targets")                       # back wall
+    box(x0, y0, 0, x1, y0 + 24, 200, "wood")                                  # back wall
     box(x0, y0 + 24, 0, x0 + 24, y1, 200, "wood")
     box(x1 - 24, y0 + 24, 0, x1, y1, 200, "wood")
     box(x0 + 24, y1 - 24, 0, x1 - 24, y1, 56, "counter", "wood")
@@ -512,7 +512,7 @@ def players():
            (650, 1980, 0, 180), (-650, 1980, 0, 0), (1250, -800, 0, 270), (-1700, -1800, 0, 0)]
     for x, y, z, yaw in out:
         entity("info_player_deathmatch", x, y, z + 40, angle=str(yaw))
-    entity("info_player_intermission", -1100, -1100, 900, angles="22 50 0")
+    entity("info_player_intermission", -1700, -2250, 720, angles="12 48 0")
 
 
 def items():
@@ -520,11 +520,11 @@ def items():
     xm = (COASTER_X[0] + COASTER_X[1]) / 2
     put = [
         ("weapon_railgun", xm, 0, DECK), ("ammo_slugs", xm, -380, DECK), ("ammo_slugs", xm, 380, DECK),
-        ("item_armor_combat", xm, 0, 0),
+        ("item_armor_yellow", xm, 0, 0),
         ("weapon_rocketlauncher", cx, cy, -BOWL_D), ("ammo_rockets", cx, cy + BOWL_H + 120, 0),
         ("ammo_rockets", cx + BOWL_H + 120, cy, 0),
         ("weapon_shotgun", -1380, 300, 4), ("ammo_shells", -1700, -300, 4), ("ammo_shells", -1100, -360, 4),
-        ("weapon_plasmagun", -1200, -1050, 0), ("ammo_cells", -780, -1350, 0), ("ammo_cells", -1650, -1000, 0),
+        ("weapon_plasmagun", -1200, -1050, 0), ("ammo_cells", -780, -1100, 0), ("ammo_cells", -1650, -1000, 0),
         ("weapon_flamethrower", 1150, -1050, 0), ("ammo_flame", 700, -1300, 0), ("ammo_flame", 1500, -1450, 0),
         ("rally_item_quad", (GHOST[0] + GHOST[1]) / 2, GHOST[3] - 140, 2),
         ("item_health_mega", 0, WHEEL[1], 2),
@@ -596,6 +596,14 @@ def write_textures():
                            (6, (30, 30, 30))):
                 d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=col)
     weathered(img, 18).save(out / "targets.jpg", quality=90)
+    # brighter ground: the park's paving, the painted flume and pool concrete
+    src = ROOT / "baseq3r" / "textures" / "q3r_road"
+    for name, base, gain in (("paving", "concrete2.jpg", (1.55, 1.50, 1.45)),
+                             ("flume", "concrete.jpg", (1.05, 1.40, 1.62)),
+                             ("pool", "concrete.jpg", (0.95, 1.32, 1.66))):
+        im = Image.open(src / base).convert("RGB")
+        im = Image.merge("RGB", [ch.point(lambda v, g=g: min(255, int(v * g))) for ch, g in zip(im.split(), gain)])
+        im.save(out / f"{name}.jpg", quality=90)
 
 
 def write_shader():
@@ -632,20 +640,20 @@ def write_shader():
            "// Written by tools/maptools/make_funland.py. Compile with -custinfoparms.", ""]
     out += [T + "sky", "{", "\tqer_editorimage env/ely_sunset/sunset_ft.tga", "\tsurfaceparm noimpact",
             "\tsurfaceparm nolightmap", "\tsurfaceparm sky", "\tq3map_globaltexture",
-            f"\tq3map_sun 1 0.64 0.40 160 {SUN_YAW} {SUN_ELEV}", "\tq3map_skylight 75 4",
+            f"\tq3map_sun 1 0.66 0.44 260 {SUN_YAW} {SUN_ELEV}", "\tq3map_skylight 130 4",
             f"\tq3gl2_sun 1 0.64 0.40 115 {SUN_YAW} {SUN_ELEV} 0.6", "\tskyparms env/ely_sunset/sunset - -",
             "\tq3r_haze 0.62 0.46 0.40 6500\t// Q3Rally: warm evening haze over the park",
             "\tq3r_colorLut gfx/luts/dusk", "}", ""]
-    out += world("paving", "textures/q3r_road/concrete2.jpg", 256, asph, (0.78, 0.74, 0.70))
-    out += world("asphalt", "textures/q3r_road/asph02.jpg", 256, asph, (0.62, 0.60, 0.62))
+    out += world("paving", f"textures/{TEX}paving.jpg", 256, asph)
+    out += world("asphalt", "textures/q3r_road/asph02.jpg", 256, asph, (0.92, 0.90, 0.92))
     out += world("cobbles", "textures/q3r_road/cobbles01.jpg", 192, asph)
-    out += world("grass", "textures/q3r_dirt_grass/grass07.tga", 256, ("\tsurfaceparm SURF_GRASS",), (0.85, 0.80, 0.62))
-    out += world("flume", "textures/q3r_road/concrete.jpg", 192, asph, (0.52, 0.70, 0.78))
+    out += world("grass", "textures/q3r_dirt_grass/grass07.tga", 256, ("\tsurfaceparm SURF_GRASS",))
+    out += world("flume", f"textures/{TEX}flume.jpg", 192, asph)
     out += lit("flume_wall", "textures/q3r_building/concrete02.jpg")
     out += world("outside", "textures/q3r_dirt_grass/grass07.tga", 384, (), (0.50, 0.48, 0.36))
-    out += world("pool", "textures/q3r_road/concrete.jpg", 160, asph, (0.46, 0.66, 0.80))
-    out += world("pool_floor", "textures/q3r_road/concrete.jpg", 160, asph, (0.38, 0.56, 0.70))
-    out += world("coping", "textures/q3r_road/concrete2.jpg", 128, asph)
+    out += world("pool", f"textures/{TEX}pool.jpg", 160, asph)
+    out += world("pool_floor", f"textures/{TEX}pool.jpg", 160, asph, (0.85, 0.85, 0.88))
+    out += world("coping", f"textures/{TEX}paving.jpg", 128, asph)
     out += world("kerb", "textures/q3r_signage/white.jpg", 64, (), (0.90, 0.72, 0.16))
     out += lit("kerbstone", "textures/q3r_road/concrete2.jpg")
     out += lit("parkwall", "textures/q3r_building/brick4.jpg")
@@ -671,7 +679,7 @@ def write_shader():
         out += tinted(f"gondola_{k}", "textures/q3r_building/wellblech.jpg", rgb, metal)
     out += lit("deck", "textures/base_floor/diamond2.jpg", metal)
     out += tinted("ramp_side", "textures/q3r_building/concrete02.jpg", (0.80, 0.78, 0.74))
-    out += world("rink", "textures/base_floor/clang_floor.jpg", 128, metal, (0.62, 0.60, 0.66))
+    out += world("rink", "textures/q3r_road/asph02.jpg", 96, metal, (0.55, 0.62, 0.78))
     out += tinted("post_red", "textures/q3r_metals/plate01.tga", (0.80, 0.20, 0.18), metal)
     out += tinted("hall_ceiling", "textures/q3r_building/wellblech.jpg", (0.30, 0.30, 0.34), metal)
     out += tinted("rail_rubber", "textures/q3r_metals/plate01.tga", (0.16, 0.16, 0.18))
@@ -774,7 +782,7 @@ def validate():
 
 
 def write_map():
-    fields = {"classname": "worldspawn", "message": "Funland", "_ambient": "10", "_minlight": "8",
+    fields = {"classname": "worldspawn", "message": "Funland", "_ambient": "18", "_minlight": "14",
               "gridsize": "96 96 128", "_blocksize": "1024 1024 4096", "autoExposureMinMax": "-2 1",
               "weather": "rain", "weatherChance": "20", "weatherCycle": "120 240", "weatherStrength": "0.2 0.6",
               "weatherWind": "15 200"}

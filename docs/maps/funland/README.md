@@ -4,8 +4,8 @@ Deathmatch und Team Deathmatch in einem verlassenen Freizeitpark bei Sonnenunter
 Erzeugt von `tools/maptools/make_funland.py` (Python 3 + numpy + scipy + Pillow).
 
 Stand: **Stufe 1**, der spielbare Grundriss. Alles ist Brushwork mit dem eigenen Shader
-`scripts/q3r_funland.shader` und drei generierten Texturen (`textures/q3r_funland/`:
-rot-weiße und blau-gelbe Streifen, Zielscheiben). Props, Schilder und Lichterketten
+`scripts/q3r_funland.shader` und eigenen Texturen (`textures/q3r_funland/`:
+rot-weiße und blau-gelbe Streifen, Zielscheiben, helles Pflaster, Rinne, Becken). Props, Schilder und Lichterketten
 folgen in Stufe 2.
 
 ![Grundriss](funland_layout.png)
@@ -45,6 +45,7 @@ folgen in Stufe 2.
 - **Schießbude** (Südwesten) mit Zielscheibenwand, daneben ein Kassenhäuschen am Tor.
 - **Imbissmeile** (Südosten): drei Buden, niedrige Tische (28 hoch), ein Sonnenschirm.
 - **Licht:** Sonne von Westsüdwest (Yaw 200, 22° hoch), warmer Dunst, LUT `dusk`.
+  Pflaster, Rinne und Becken haben eigene, aufgehellte Texturen (aus `q3r_road`).
   Lampen am Platz, in den Buden, in Halle, Station und Geisterbahn. Regen zu 20 %.
 
 ## Items
@@ -52,7 +53,7 @@ folgen in Stufe 2.
 | Item | Ort |
 |---|---|
 | Railgun, 2 × Slugs | Achterbahn-Deck |
-| Combat-Rüstung | unter dem Deck |
+| gelbe Rüstung | unter dem Deck |
 | Raketenwerfer | Boden des Splash-Beckens; 2 × Raketen am Rand |
 | Shotgun, 2 × Schrot | Autoscooter-Halle |
 | Plasma, 2 × Zellen | Schießbude |
@@ -87,6 +88,18 @@ Spur unter dem Riesenrad, der Weg unter dem Deck, das Deck mit beiden Rampen, de
 Beckenboden, das U der Geisterbahn und die Einfahrt in die Halle. Die drehenden Teile
 (Karussell, Riesenrad) zählt die Prüfung nicht mit, ihre Höhen stehen oben.
 
-Testweise kompiliert mit q3map2 aus NetRadiant Custom 20241217 (BSP, Vis, Licht mit den
-Befehlen oben): kein Leak, keine überlappenden Flächen, 2,6 MB. Noch ohne AAS, nicht im
-Spiel getestet, noch kein Levelshot.
+Gebaut mit q3map2 aus NetRadiant Custom 20241217 und bspc von TTimo.
+
+## Geprüft
+
+- **Kompilieren:** kein Leak, keine überlappenden Flächen; BSP 2,7 MB.
+- **AAS:** 1.479 Areas, lädt ohne Fehler. Alle 12 Startpunkte und alle 33 Pickups
+  liegen in Areas, die von den Startpunkten aus erreichbar sind (Railgun auf dem
+  Deck, Raketenwerfer im Becken, Quad in der Geisterbahn, Items in den Senken).
+- **Bots ohne Bildschirm** (`dedicated 1`, `g_gametype 6`, 6 Bots, Stufe 4): Die Bots
+  fahren, kämpfen und sammeln ein, auch in der Rinne und im Becken. Nach etwa einer
+  Minute lässt die Aktivität stark nach. Das passiert genauso auf Figure of 8
+  (`q3r_dd_02`), mit und ohne Treibstoff; es liegt also nicht an dieser Map.
+- **Levelshot:** `levelshots/q3r_funland.jpg`, mit der Linux-Engine unter Xvfb
+  aufgenommen. Das ist auch der Blick in der Intermission: aus dem Südwesten über die
+  Schießbude und die Allee auf Karussell, Riesenrad, Geisterbahn und Achterbahn.
