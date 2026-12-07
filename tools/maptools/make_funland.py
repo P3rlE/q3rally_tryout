@@ -88,9 +88,9 @@ def num(v):
     return s if s not in ("", "-0") else "0"
 
 
-def face(points, material, detail=True):
+def face(points, material, detail=True, tex="0 0 0 0.5 0.5"):
     p = " ".join("( %s )" % " ".join(num(v) for v in xyz) for xyz in points)
-    return f"{p} {material} 0 0 0 0.5 0.5 {DETAIL if detail else 0} 0 0"
+    return f"{p} {material} {tex} {DETAIL if detail else 0} 0 0"
 
 
 def hull(points, top, side=None, bot="common/caulk", detail=True, solid=True):
@@ -257,8 +257,7 @@ def carousel():
     box(-8, -8, 112, 8, 8, 128, "common/origin")
     for x, y in ngon(0, 0, 230, 12, math.pi / 12):
         prism(ngon(x, y, 6, 6), 40, 232, "brass")
-        # a horse: a block on the pole
-        box(x - 12, y - 12, 84, x + 12, y + 12, 112, "horse", detail=True)
+        horse(x, y)
     prism(ngon(0, 0, 300, 24), 232, 248, "stripes_rw", "stripes_rw", "carousel_under")
     hull([(x, y, 248) for x, y in ngon(0, 0, 300, 24)] + [(0, 0, 340)], "stripes_rw", "stripes_rw", "carousel_under")
     end_entity()
@@ -291,7 +290,7 @@ def avenue():
     for sx in (-1, 1):
         box(sx * 288 - 32, -2032, 0, sx * 288 + 32, -1968, 400, "gatepost", "gatepost")
         light(sx * 288, -1940, 380, 160, (1, 0.8, 0.55))
-    box(-352, -2040, 400, 352, -1960, 472, "stripes_rw", "gate_sign")
+    sign(-352, -2016, 392, 352, -1984, 512, "funland", (1024, 176), faces="-y+y")
     # lamp posts round the plaza
     for x, y in ngon(0, 0, 580, 4, math.pi / 4):
         prism(ngon(x, y, 8, 8), 2, 220, "lamppost")
@@ -542,6 +541,190 @@ def items():
         entity(cls, x, y, z + 24)
 
 
+
+# ---------------------------------------------------------------- stage 2: signs, lights, props, backdrop
+
+SIGNS = {   # name: (text, letter colour, board colour)
+    "funland": ("FUNLAND", (255, 214, 64), (150, 22, 26)),
+    "autoscooter": ("AUTOSCOOTER", (255, 236, 120), (24, 52, 120)),
+    "geisterbahn": ("GEISTERBAHN", (170, 255, 120), (40, 14, 52)),
+    "schiessbude": ("SCHIESSBUDE", (255, 230, 150), (110, 30, 22)),
+    "imbiss": ("IMBISS", (255, 244, 200), (22, 90, 54)),
+}
+SIGN_SIZE = {}
+
+
+def sign(x0, y0, z0, x1, y1, z1, name, size, faces="-y"):
+    """Sign board; the faces named in faces ("-y", "+x", ...) carry the sign,
+    fitted to the face and readable from outside; the rest is its frame."""
+    SIGN_SIZE[name] = size
+    W, H = size
+    mat = f"{TEX}sign_{name}"
+    frame = f"{TEX}sign_frame"
+    lines = []
+    for n, p in (((0, 0, 1), (x0, y0, z1)), ((0, 0, -1), (x0, y0, z0)), ((1, 0, 0), (x1, y0, z0)),
+                 ((-1, 0, 0), (x0, y0, z0)), ((0, 1, 0), (x0, y1, z0)), ((0, -1, 0), (x0, y0, z0))):
+        key = ("+" if sum(n) > 0 else "-") + "xyz"[[abs(c) for c in n].index(1)]
+        if key in faces and n[2] == 0:
+            if n[0]:
+                a, b = (y0, y1) if n[0] > 0 else (y1, y0)
+            else:
+                a, b = (x0, x1) if n[1] < 0 else (x1, x0)
+            xs = (b - a) / W
+            ys = (z1 - z0) / H
+            tex = f"{num(-a / xs)} {num(z1 / ys)} 0 {num(xs)} {num(ys)}"
+            lines.append(face(plane(n, p), mat, True, tex))
+        elif n[2] == 0 and (key[0] == "+" and "-" + key[1] in faces or key[0] == "-" and "+" + key[1] in faces):
+            lines.append(face(plane(n, p), f"{TEX}stripes_rw"))       # painted back of the board
+        else:
+            lines.append(face(plane(n, p), frame))
+    OUT.append("{\n" + "\n".join(lines) + "\n}")
+
+
+def signs():
+    x0, x1, y0, y1 = HALL
+    sign(x1 - 8, -420, 344, x1 + 24, 420, 456, "autoscooter", (1024, 128), faces="+x")
+    gx0, gx1, gy0, _ = GHOST
+    sign(gx0 + 40, gy0 - 40, 190, gx1 - 40, gy0 - 16, 280, "geisterbahn", (1024, 128), faces="-y")
+    sign(-1470, -1164, 216, -930, -1148, 296, "schiessbude", (1024, 152), faces="+y")
+    sign(1000, -1586, 140, 1400, -1570, 206, "imbiss", (512, 84), faces="+y")
+    # posts and frames carrying the signs
+    for x in (-1440, -960):
+        box(x - 6, -1170, 200, x + 6, -1156, 216, "lamppost", solid=False)
+
+
+def horse(px, py):
+    """Carousel horse on its pole, galloping along the turn (anticlockwise)."""
+    r = math.hypot(px, py)
+    t = (-py / r, px / r)                     # tangent = forward
+    q = (px / r, py / r)                      # outward
+
+    def P(u, v, z):
+        return (px + t[0] * u + q[0] * v, py + t[1] * u + q[1] * v, z)
+
+    def part(pts, mat="horse"):
+        hull([P(*c) for c in pts], mat)
+
+    def blk(u0, u1, v0, v1, z0, z1, mat="horse"):
+        part([(u, v, z) for u in (u0, u1) for v in (v0, v1) for z in (z0, z1)], mat)
+    blk(-17, 15, -6, 6, 86, 100)                                        # body
+    part([(9, -4, 96), (15, -4, 96), (9, 4, 96), (15, 4, 96),           # neck up and forward
+          (16, -3, 114), (22, -3, 114), (16, 3, 114), (22, 3, 114)])
+    part([(16, -4, 110), (30, -3, 106), (16, 4, 110), (30, 3, 106),     # head, nose down
+          (16, -4, 118), (30, -3, 112), (16, 4, 118), (30, 3, 112)])
+    blk(14, 18, -2, 2, 112, 122, "horse_mane")                          # mane tuft
+    blk(-8, 6, -7, 7, 99, 103, "horse_saddle")                          # saddle
+    for u, v, fwd in ((11, -4, 1), (11, 4, 1), (-13, -4, -1), (-13, 4, -1)):   # legs: forward and back
+        part([(u - 2, v - 2, 88), (u + 2, v - 2, 88), (u - 2, v + 2, 88), (u + 2, v + 2, 88),
+              (u + fwd * 10 - 2, v - 2, 68), (u + fwd * 10 + 2, v - 2, 68),
+              (u + fwd * 10 - 2, v + 2, 68), (u + fwd * 10 + 2, v + 2, 68)])
+    part([(-17, -2, 98), (-17, 2, 98), (-17, -2, 94), (-17, 2, 94),     # tail
+          (-26, -2, 84), (-26, 2, 84), (-24, -2, 80), (-24, 2, 80)], "horse_mane")
+
+
+def string(a, b, sag, n, colours=("warm", "red", "warm", "green", "warm", "blue")):
+    """A string of bulbs hanging from a to b (sag at the middle); not solid."""
+    pts = []
+    for k in range(n + 1):
+        f = k / n
+        p = [a[i] + (b[i] - a[i]) * f for i in range(3)]
+        p[2] -= sag * 4 * f * (1 - f)
+        pts.append(p)
+    for k in range(n):
+        beam(pts[k], pts[k + 1], 1.5, "wire", solid=False)
+    for k in range(1, n):
+        x, y, z = pts[k]
+        box(x - 3, y - 3, z - 9, x + 3, y + 3, z - 2, "bulb_" + colours[k % len(colours)], solid=False)
+
+
+def string_lights():
+    for y in (-1700, -1250, -800):
+        string((-330, y - 100, 140), (330, y + 100, 140), 46, 15)   # odd: no bulb where they cross
+        string((-330, y + 100, 140), (330, y - 100, 140), 46, 15)
+    for y0, y1 in ((-1700, -1250), (-1250, -800)):          # along the stall fronts
+        for x in (-340, 340):
+            string((x, y0 + 100, 140), (x, y1 - 100, 140), 24, 6)
+    for sx in (-1, 1):                                       # gate to the first stalls
+        string((sx * 300, -1990, 392), (sx * 330, -1800, 140), 30, 8)
+    posts = ngon(0, 0, 580, 4, math.pi / 4)                  # round the plaza, lamp to lamp
+    for k in range(4):
+        (ax, ay), (bx, by) = posts[k], posts[(k + 1) % 4]
+        string((ax, ay, 226), (bx, by, 226), 70, 16)
+    gx0, gx1, gy0, _ = GHOST                                 # spooky: green and purple at the ghost train
+    string((gx0, gy0 - 8, 288), (gx1, gy0 - 8, 288), 40, 18, ("green", "purple"))
+    x0, x1, y0, y1 = HALL                                    # the hall's eaves
+    for y in (y0 - 40, y1 + 40):
+        string((x0, y, 316), (x1, y, 316), 30, 20, ("warm", "red", "blue", "warm", "green"))
+
+
+BUMPERCARS = ((-1760, -420, 30, "red"), (-1620, -260, 120, "blue"), (-1720, 380, 300, "yellow"),
+              (-1080, 430, 200, "green"), (-1010, -140, 160, "red"), (-1160, -430, 60, "yellow"),
+              (-1560, 440, 250, "green"), (-1240, -300, 10, "blue"))
+
+
+def bumper_cars():
+    """Bumper cars as physics objects: cars can shove them round the rink."""
+    for x, y, yaw, colour in BUMPERCARS:
+        entity("rally_scripted_object", x, y, 4 + 14 + 1,
+               model=f"models/mapobjects/q3r_funland/bumpercar_{colour}.md3", physics="dynamic",
+               angle=str(yaw), mins="-36 -24 -14", maxs="36 24 14", mass="140", health="0",
+               elasticity="0.7", friction="0.8", rolling_friction="0.15", spinning_friction="0.05",
+               vehicle_impact_scale="0.6", collision_shape="box", inertia_shape="box")
+
+
+def hill_heights(side, s):
+    """Height of the hills beyond the wall at s along a side: near (300 out) and far."""
+    k = "SNWE".index(side)
+    near = 90 + 50 * math.sin(s / 410 + k) + 30 * math.sin(s / 170 + 2 * k)
+    far = 520 + 170 * math.sin(s / 900 + 1.7 * k) + 90 * math.sin(s / 330 + k * 0.6)
+    return near, far
+
+
+def hills():
+    d0, d1, d2 = FO + WALL_T, FO + WALL_T + 420, SKY
+    cuts = list(np.linspace(-d0, d0, 17))
+    for side in "SNWE":
+        for s0, s1 in zip(cuts, cuts[1:]):
+            n0, f0 = hill_heights(side, s0)
+            n1, f1 = hill_heights(side, s1)
+            for (da, za0, za1), (db, zb0, zb1) in (((d0, -8, -8), (d1, n0, n1)), ((d1, n0, n1), (d2, f0, f1))):
+                pts = []
+                for s, za, zb in ((s0, za0, zb0), (s1, za1, zb1)):
+                    for d, z in ((da, za), (db, zb)):
+                        x, y = side_xy(side, s, d)
+                        pts += [(x, y, BASE), (x, y, z)]
+                hull(pts, "outside", "outside", solid=False)
+    for sx in (-1, 1):                                    # the four corners
+        for sy in (-1, 1):
+            ca = hill_heights("E" if sx > 0 else "W", sy * d0 * (1 if sx > 0 else -1))
+            cb = hill_heights("N" if sy > 0 else "S", sx * d0 * (-1 if sy > 0 else 1))
+            pts = [(sx * d0, sy * d0, -8), (sx * d2, sy * d0, ca[1]), (sx * d0, sy * d2, cb[1]),
+                   (sx * d2, sy * d2, max(ca[1], cb[1])), (sx * d1, sy * d0, ca[0]), (sx * d0, sy * d1, cb[0])]
+            hull(pts + [(x, y, BASE) for x, y, _ in pts], "outside", "outside", solid=False)
+    # trees: full models in the first row behind the wall, cheap crossed sprites behind them
+    rnd = random.Random(23)
+    for side in "SNWE":
+        s = -d0 + 120
+        while s < d0 - 60:
+            d = d0 + 150 + rnd.uniform(-40, 60)
+            x, y = side_xy(side, s, d)
+            near, _ = hill_heights(side, s)
+            z = -8 + near * (d - d0) / (d1 - d0) - 10
+            kind = rnd.choice(("GR_trees/tree4.md3", "oak/oak2.md3", "GR_trees/tree4.md3"))
+            entity("misc_model", x, y, z, model="models/mapobjects/" + kind,
+                   modelscale=f"{rnd.uniform(2.0, 2.6):.2f}", angle=str(rnd.randrange(360)))
+            s += rnd.uniform(230, 330)
+        s = -d0 + 60
+        while s < d0:
+            d = d1 + rnd.uniform(60, SKY - 90 - d1)          # stay inside the sky box
+            x, y = side_xy(side, s, d)
+            near, far = hill_heights(side, s)
+            z = near + (far - near) * (d - d1) / (d2 - d1) - 16
+            kind = rnd.choice(("oak", "beech_g", "spruce", "beech_g"))
+            entity("misc_model", x, y, z, model=f"models/mapobjects/q3r_timberrun/cross_{kind}.md3",
+                   modelscale=f"{rnd.uniform(2.2, 3.2):.2f}", angle=str(rnd.randrange(90)))
+            s += rnd.uniform(140, 220)
+
 # ---------------------------------------------------------------- shell
 
 def shell():
@@ -553,12 +736,7 @@ def shell():
                    ((-SKY, SKY, BASE - 64), (SKY, SKY + m, SKY_TOP)),
                    ((-SKY - m, -SKY - m, SKY_TOP), (SKY + m, SKY + m, SKY_TOP + m))):
         box(*lo, *hi, "sky", "sky", "sky", detail=False, solid=False)
-    # outside the wall: a strip of ground with trees as a backdrop line (stage 2: models)
-    for side in "SNWE":
-        e = SKY if side in "SN" else FO + WALL_T
-        a, b = side_xy(side, -e, FO + WALL_T), side_xy(side, e, SKY)
-        box(min(a[0], b[0]), min(a[1], b[1]), BASE, max(a[0], b[0]), max(a[1], b[1]), -8, "outside", "outside",
-            detail=False, solid=False)
+    hills()
     # an invisible lid over the wall keeps cars in the park
     for side in "SNWE":
         e = FO + WALL_T if side in "SN" else FO
@@ -596,6 +774,36 @@ def write_textures():
                            (6, (30, 30, 30))):
                 d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=col)
     weathered(img, 18).save(out / "targets.jpg", quality=90)
+    # marquee signs: painted board, bulbs round the edge; *_glow.jpg lights letters and bulbs
+    from PIL import ImageFont
+    font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    for name, (text, letter, board) in SIGNS.items():
+        W, H = SIGN_SIZE[name]
+        base = Image.new("RGB", (W, H), board)
+        glow_im = Image.new("RGB", (W, H), (0, 0, 0))
+        db, dg = ImageDraw.Draw(base), ImageDraw.Draw(glow_im)
+        m = max(10, H // 9)
+        db.rectangle([m // 2, m // 2, W - m // 2, H - m // 2], outline=(214, 170, 60), width=max(3, m // 3))
+        size = int(H * 0.62)
+        font = ImageFont.truetype(font_path, size)
+        while font.getlength(text) > W - 5 * m and size > 10:
+            size -= 2
+            font = ImageFont.truetype(font_path, size)
+        tw = font.getlength(text)
+        x, y = (W - tw) / 2, (H - size) / 2 - size * 0.12
+        db.text((x + 4, y + 4), text, font=font, fill=(20, 12, 8))
+        db.text((x, y), text, font=font, fill=letter)
+        dg.text((x, y), text, font=font, fill=tuple(int(c * 0.9) for c in letter))
+        step = 2.2 * m
+        k = 0
+        for bx in np.arange(m, W - m / 2, step):
+            for by in (m, H - m):
+                on = (255, 236, 170) if k % 3 else (255, 120, 90)
+                db.ellipse([bx - m / 2.6, by - m / 2.6, bx + m / 2.6, by + m / 2.6], fill=on)
+                dg.ellipse([bx - m / 2.6, by - m / 2.6, bx + m / 2.6, by + m / 2.6], fill=on)
+                k += 1
+        weathered(base, 14).save(out / f"sign_{name}.jpg", quality=92)
+        glow_im.filter(ImageFilter.GaussianBlur(1.2)).save(out / f"sign_{name}_glow.jpg", quality=92)
     # brighter ground: the park's paving, the painted flume and pool concrete
     src = ROOT / "baseq3r" / "textures" / "q3r_road"
     for name, base, gain in (("paving", "concrete2.jpg", (1.55, 1.50, 1.45)),
@@ -626,6 +834,7 @@ def write_shader():
 
     def glow(name, rgb, value):
         return [T + name, "{", "\tqer_editorimage textures/q3r_signage/white.jpg", "\tsurfaceparm nomarks",
+                "\tsurfaceparm nonsolid", "\tsurfaceparm trans",
                 "\tsurfaceparm nolightmap", f"\tq3map_surfacelight {value}",
                 f"\tq3map_lightRGB {rgb[0]} {rgb[1]} {rgb[2]}", "\t{", "\t\tmap textures/q3r_signage/white.jpg",
                 f"\t\trgbGen const ( {rgb[0]} {rgb[1]} {rgb[2]} )", "\t}", "}", ""]
@@ -694,6 +903,21 @@ def write_shader():
     out += glow("bulb_red", (1.0, 0.12, 0.10), 600)
     out += glow("bulb_green", (0.15, 1.0, 0.35), 600)
     out += glow("bulb_purple", (0.65, 0.20, 1.0), 600)
+    out += glow("bulb_blue", (0.25, 0.45, 1.0), 600)
+    for name in SIGNS:
+        img, gl = f"textures/{TEX}sign_{name}.jpg", f"textures/{TEX}sign_{name}_glow.jpg"
+        out += [T + f"sign_{name}", "{", f"\tqer_editorimage {img}", "\tsurfaceparm nomarks",
+                "\tq3map_surfacelight 180", f"\tq3map_lightImage {gl}",
+                "\t{", f"\t\tmap {img}", "\t\trgbGen identity", "\t}",
+                "\t{", "\t\tmap $lightmap", "\t\tblendFunc GL_DST_COLOR GL_ZERO", "\t\trgbGen identity", "\t}",
+                "\t{", f"\t\tmap {gl}", "\t\tblendFunc GL_ONE GL_ONE", "\t\trgbGen wave sin 0.9 0.1 0 0.6", "\t}",
+                "}", ""]
+    out += tinted("sign_frame", "textures/q3r_metals/plate01.tga", (0.22, 0.18, 0.16), metal)
+    out += [T + "wire", "{", "\tqer_editorimage textures/q3r_signage/white.jpg", "\tsurfaceparm nonsolid",
+            "\tsurfaceparm trans", "\tsurfaceparm nomarks", "\tsurfaceparm nolightmap", "\t{",
+            "\t\tmap textures/q3r_signage/white.jpg", "\t\trgbGen const ( 0.06 0.06 0.06 )", "\t}", "}", ""]
+    out += tinted("horse_mane", "textures/q3r_building/stucco01.jpg", (0.55, 0.36, 0.20))
+    out += tinted("horse_saddle", "textures/q3r_building/stucco01.jpg", (0.80, 0.16, 0.14))
     out += invisible("boundary", "invisible but SOLID (Bullet only takes solid brushes); keeps cars in the park",
                      ("\tsurfaceparm noimpact",))
     path = ROOT / "baseq3r" / "scripts" / f"{NAME}.shader"
@@ -722,7 +946,7 @@ def clear(x, y, z, r=40, h=20):
 
 def validate():
     starts = [e for e in ENTITIES if e["classname"] == "info_player_deathmatch"]
-    pickups = [e for e in ENTITIES if e["classname"].startswith(("item_", "ammo_", "weapon_", "rally_"))]
+    pickups = [e for e in ENTITIES if e["classname"].startswith(("item_", "ammo_", "weapon_", "rally_")) and e["classname"] != "rally_scripted_object"]
     bad = []
     for e in starts:
         x, y, z = map(float, e["origin"].split())
@@ -858,6 +1082,9 @@ def main():
     ghost_train()
     shooting_gallery()
     food_court()
+    signs()
+    string_lights()
+    bumper_cars()
     shell()
     players()
     items()

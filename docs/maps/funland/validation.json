@@ -39,8 +39,8 @@
     "ghost_train": true,
     "hall_way_in": true
   },
-  "brushes_world": 245,
-  "brushes_movers": 173,
+  "brushes_world": 864,
+  "brushes_movers": 281,
   "pickups": {
     "ammo_cells": 2,
     "ammo_flame": 2,

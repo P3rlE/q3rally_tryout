@@ -759,6 +759,8 @@ textures/q3r_funland/bulb_warm
 {
 	qer_editorimage textures/q3r_signage/white.jpg
 	surfaceparm nomarks
+	surfaceparm nonsolid
+	surfaceparm trans
 	surfaceparm nolightmap
 	q3map_surfacelight 1200
 	q3map_lightRGB 1.0 0.82 0.52
@@ -772,6 +774,8 @@ textures/q3r_funland/bulb_cold
 {
 	qer_editorimage textures/q3r_signage/white.jpg
 	surfaceparm nomarks
+	surfaceparm nonsolid
+	surfaceparm trans
 	surfaceparm nolightmap
 	q3map_surfacelight 900
 	q3map_lightRGB 0.88 0.92 1.0
@@ -785,6 +789,8 @@ textures/q3r_funland/bulb_red
 {
 	qer_editorimage textures/q3r_signage/white.jpg
 	surfaceparm nomarks
+	surfaceparm nonsolid
+	surfaceparm trans
 	surfaceparm nolightmap
 	q3map_surfacelight 600
 	q3map_lightRGB 1.0 0.12 0.1
@@ -798,6 +804,8 @@ textures/q3r_funland/bulb_green
 {
 	qer_editorimage textures/q3r_signage/white.jpg
 	surfaceparm nomarks
+	surfaceparm nonsolid
+	surfaceparm trans
 	surfaceparm nolightmap
 	q3map_surfacelight 600
 	q3map_lightRGB 0.15 1.0 0.35
@@ -811,12 +819,198 @@ textures/q3r_funland/bulb_purple
 {
 	qer_editorimage textures/q3r_signage/white.jpg
 	surfaceparm nomarks
+	surfaceparm nonsolid
+	surfaceparm trans
 	surfaceparm nolightmap
 	q3map_surfacelight 600
 	q3map_lightRGB 0.65 0.2 1.0
 	{
 		map textures/q3r_signage/white.jpg
 		rgbGen const ( 0.65 0.2 1.0 )
+	}
+}
+
+textures/q3r_funland/bulb_blue
+{
+	qer_editorimage textures/q3r_signage/white.jpg
+	surfaceparm nomarks
+	surfaceparm nonsolid
+	surfaceparm trans
+	surfaceparm nolightmap
+	q3map_surfacelight 600
+	q3map_lightRGB 0.25 0.45 1.0
+	{
+		map textures/q3r_signage/white.jpg
+		rgbGen const ( 0.25 0.45 1.0 )
+	}
+}
+
+textures/q3r_funland/sign_funland
+{
+	qer_editorimage textures/q3r_funland/sign_funland.jpg
+	surfaceparm nomarks
+	q3map_surfacelight 180
+	q3map_lightImage textures/q3r_funland/sign_funland_glow.jpg
+	{
+		map textures/q3r_funland/sign_funland.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_funland/sign_funland_glow.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen wave sin 0.9 0.1 0 0.6
+	}
+}
+
+textures/q3r_funland/sign_autoscooter
+{
+	qer_editorimage textures/q3r_funland/sign_autoscooter.jpg
+	surfaceparm nomarks
+	q3map_surfacelight 180
+	q3map_lightImage textures/q3r_funland/sign_autoscooter_glow.jpg
+	{
+		map textures/q3r_funland/sign_autoscooter.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_funland/sign_autoscooter_glow.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen wave sin 0.9 0.1 0 0.6
+	}
+}
+
+textures/q3r_funland/sign_geisterbahn
+{
+	qer_editorimage textures/q3r_funland/sign_geisterbahn.jpg
+	surfaceparm nomarks
+	q3map_surfacelight 180
+	q3map_lightImage textures/q3r_funland/sign_geisterbahn_glow.jpg
+	{
+		map textures/q3r_funland/sign_geisterbahn.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_funland/sign_geisterbahn_glow.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen wave sin 0.9 0.1 0 0.6
+	}
+}
+
+textures/q3r_funland/sign_schiessbude
+{
+	qer_editorimage textures/q3r_funland/sign_schiessbude.jpg
+	surfaceparm nomarks
+	q3map_surfacelight 180
+	q3map_lightImage textures/q3r_funland/sign_schiessbude_glow.jpg
+	{
+		map textures/q3r_funland/sign_schiessbude.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_funland/sign_schiessbude_glow.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen wave sin 0.9 0.1 0 0.6
+	}
+}
+
+textures/q3r_funland/sign_imbiss
+{
+	qer_editorimage textures/q3r_funland/sign_imbiss.jpg
+	surfaceparm nomarks
+	q3map_surfacelight 180
+	q3map_lightImage textures/q3r_funland/sign_imbiss_glow.jpg
+	{
+		map textures/q3r_funland/sign_imbiss.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_funland/sign_imbiss_glow.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen wave sin 0.9 0.1 0 0.6
+	}
+}
+
+textures/q3r_funland/sign_frame
+{
+	qer_editorimage textures/q3r_metals/plate01.tga
+	surfaceparm SURF_METAL
+	{
+		map textures/q3r_metals/plate01.tga
+		rgbGen const ( 0.22 0.18 0.16 )
+
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_funland/wire
+{
+	qer_editorimage textures/q3r_signage/white.jpg
+	surfaceparm nonsolid
+	surfaceparm trans
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	{
+		map textures/q3r_signage/white.jpg
+		rgbGen const ( 0.06 0.06 0.06 )
+	}
+}
+
+textures/q3r_funland/horse_mane
+{
+	qer_editorimage textures/q3r_building/stucco01.jpg
+	{
+		map textures/q3r_building/stucco01.jpg
+		rgbGen const ( 0.55 0.36 0.20 )
+
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_funland/horse_saddle
+{
+	qer_editorimage textures/q3r_building/stucco01.jpg
+	{
+		map textures/q3r_building/stucco01.jpg
+		rgbGen const ( 0.80 0.16 0.14 )
+
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
 	}
 }
 
