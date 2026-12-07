@@ -3,10 +3,9 @@
 Deathmatch und Team Deathmatch in einem verlassenen Freizeitpark bei Sonnenuntergang.
 Erzeugt von `tools/maptools/make_funland.py` (Python 3 + numpy + scipy + Pillow).
 
-Stand: **Stufe 1**, der spielbare Grundriss. Alles ist Brushwork mit dem eigenen Shader
+Stand: **Stufe 2** (Details). Stufe 1 war der spielbare Grundriss: Brushwork mit dem eigenen Shader
 `scripts/q3r_funland.shader` und eigenen Texturen (`textures/q3r_funland/`:
-rot-weiße und blau-gelbe Streifen, Zielscheiben, helles Pflaster, Rinne, Becken). Props, Schilder und Lichterketten
-folgen in Stufe 2.
+rot-weiße und blau-gelbe Streifen, Zielscheiben, helles Pflaster, Rinne, Becken).
 
 ![Grundriss](funland_layout.png)
 
@@ -48,6 +47,27 @@ folgen in Stufe 2.
   Pflaster, Rinne und Becken haben eigene, aufgehellte Texturen (aus `q3r_road`).
   Lampen am Platz, in den Buden, in Halle, Station und Geisterbahn. Regen zu 20 %.
 
+## Stufe 2: Details
+
+- **Leuchtschilder** (Texturen generiert, Schrift DejaVu Sans Bold, Glühbirnen-Rand; eine
+  zweite Textur `*_glow` leuchtet additiv und flackert leicht, `q3map_surfacelight`
+  wirft farbiges Licht): FUNLAND über dem Tor (beidseitig), AUTOSCOOTER auf dem
+  Hallendach (zum Platz), GEISTERBAHN über den Einfahrten, SCHIESSBUDE, IMBISS.
+  Rückseiten rot-weiß gestreift.
+- **Lichterketten** (nicht fest, Glühbirnen in Warmweiß, Rot, Grün, Blau): über der
+  Allee über Kreuz von Bude zu Bude und an den Budenfronten entlang, vom Tor zu den
+  ersten Buden, rund um den Platz von Laterne zu Laterne, grün-violett an der
+  Geisterbahn, bunt an den Dachkanten der Halle.
+- **Karussellpferde** aus Brushes (Körper, Hals, Kopf, Mähne, Sattel, Beine im Galopp,
+  Schweif), drehen sich mit dem Dach.
+- **Autoscooter:** 8 Stück in der Halle als `rally_scripted_object` mit `physics
+  dynamic` (Masse 140, Kollision als Box 72 × 48 × 28), Autos schieben sie herum.
+  Modelle aus `tools/maptools/make_funland_models.py`
+  (`models/mapobjects/q3r_funland/bumpercar_<farbe>.md3`, rot, blau, gelb, grün).
+- **Kulisse:** Hügel rund um den Park hinter der Mauer (nah 40–140 hoch, hinten bis
+  etwa 780), davor eine Reihe 3D-Bäume (Buche, Eiche), dahinter Kreuz-Sprites aus Timber
+  Run. Der schwarze Streifen am Horizont ist damit verdeckt.
+
 ## Items
 
 | Item | Ort |
@@ -75,6 +95,7 @@ der Wege. Mindestabstand 732.
 ## Bauen
 
 ```text
+python tools/maptools/make_funland_models.py
 python tools/maptools/make_funland.py
 q3map2 -game quake3 -fs_basegame baseq3r -fs_basepath <repo> -meta -custinfoparms -keeplights baseq3r/maps/q3r_funland.map
 q3map2 -game quake3 -fs_basegame baseq3r -fs_basepath <repo> -vis -saveprt baseq3r/maps/q3r_funland.map
@@ -92,14 +113,19 @@ Gebaut mit q3map2 aus NetRadiant Custom 20241217 und bspc von TTimo.
 
 ## Geprüft
 
-- **Kompilieren:** kein Leak, keine überlappenden Flächen; BSP 2,7 MB.
-- **AAS:** 1.479 Areas, lädt ohne Fehler. Alle 12 Startpunkte und alle 33 Pickups
+- **Kompilieren:** kein Leak, keine überlappenden Flächen; BSP 5,8 MB (Stufe 2).
+- **AAS:** 1.807 Areas, lädt ohne Fehler. Alle 12 Startpunkte und alle 33 Pickups
   liegen in Areas, die von den Startpunkten aus erreichbar sind (Railgun auf dem
   Deck, Raketenwerfer im Becken, Quad in der Geisterbahn, Items in den Senken).
 - **Bots ohne Bildschirm** (`dedicated 1`, `g_gametype 6`, 6 Bots, Stufe 4): Die Bots
   fahren, kämpfen und sammeln ein, auch in der Rinne und im Becken. Nach etwa einer
   Minute lässt die Aktivität stark nach. Das passiert genauso auf Figure of 8
-  (`q3r_dd_02`), mit und ohne Treibstoff; es liegt also nicht an dieser Map.
+  (`q3r_dd_02`), mit und ohne Treibstoff; es lag nicht an dieser Map, sondern an einem
+  Absturz durch den Flammenwerfer und an Bots, die an Wänden stehen blieben (beides in
+  PR #1626 behoben). Mit Stufe 2 und dem Fix: 26 Frags, 64 Items in 3 Minuten, 3,7 %
+  Standzeit, kein Absturz.
+- **Autoscooter:** spawnen als dynamische Objekte; ein Auto, das durch die Osteinfahrt
+  fährt, schiebt den roten quer durch die Halle (`rally_bullet: impact` im Log).
 - **Levelshot:** `levelshots/q3r_funland.jpg`, mit der Linux-Engine unter Xvfb
   aufgenommen. Das ist auch der Blick in der Intermission: aus dem Südwesten über die
   Schießbude und die Allee auf Karussell, Riesenrad, Geisterbahn und Achterbahn.
