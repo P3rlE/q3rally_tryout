@@ -8,8 +8,8 @@ textures/q3r_funland/sky
 	surfaceparm nolightmap
 	surfaceparm sky
 	q3map_globaltexture
-	q3map_sun 1 0.64 0.40 160 200 22
-	q3map_skylight 75 4
+	q3map_sun 1 0.66 0.44 260 200 22
+	q3map_skylight 130 4
 	q3gl2_sun 1 0.64 0.40 115 200 22 0.6
 	skyparms env/ely_sunset/sunset - -
 	q3r_haze 0.62 0.46 0.40 6500	// Q3Rally: warm evening haze over the park
@@ -18,14 +18,13 @@ textures/q3r_funland/sky
 
 textures/q3r_funland/paving
 {
-	qer_editorimage textures/q3r_road/concrete2.jpg
+	qer_editorimage textures/q3r_funland/paving.jpg
 	q3map_nonplanar
 	surfaceparm SURF_ASPHALT
 	{
-		map textures/q3r_road/concrete2.jpg
+		map textures/q3r_funland/paving.jpg
 		tcGen vector ( 0.003906 0 0 ) ( 0 0.003906 0 )
-		rgbGen const ( 0.78 0.74 0.70 )
-
+		rgbGen identity
 	}
 	{
 		map $lightmap
@@ -42,7 +41,7 @@ textures/q3r_funland/asphalt
 	{
 		map textures/q3r_road/asph02.jpg
 		tcGen vector ( 0.003906 0 0 ) ( 0 0.003906 0 )
-		rgbGen const ( 0.62 0.60 0.62 )
+		rgbGen const ( 0.92 0.90 0.92 )
 
 	}
 	{
@@ -77,8 +76,7 @@ textures/q3r_funland/grass
 	{
 		map textures/q3r_dirt_grass/grass07.tga
 		tcGen vector ( 0.003906 0 0 ) ( 0 0.003906 0 )
-		rgbGen const ( 0.85 0.80 0.62 )
-
+		rgbGen identity
 	}
 	{
 		map $lightmap
@@ -89,14 +87,13 @@ textures/q3r_funland/grass
 
 textures/q3r_funland/flume
 {
-	qer_editorimage textures/q3r_road/concrete.jpg
+	qer_editorimage textures/q3r_funland/flume.jpg
 	q3map_nonplanar
 	surfaceparm SURF_ASPHALT
 	{
-		map textures/q3r_road/concrete.jpg
+		map textures/q3r_funland/flume.jpg
 		tcGen vector ( 0.005208 0 0 ) ( 0 0.005208 0 )
-		rgbGen const ( 0.52 0.70 0.78 )
-
+		rgbGen identity
 	}
 	{
 		map $lightmap
@@ -138,14 +135,13 @@ textures/q3r_funland/outside
 
 textures/q3r_funland/pool
 {
-	qer_editorimage textures/q3r_road/concrete.jpg
+	qer_editorimage textures/q3r_funland/pool.jpg
 	q3map_nonplanar
 	surfaceparm SURF_ASPHALT
 	{
-		map textures/q3r_road/concrete.jpg
+		map textures/q3r_funland/pool.jpg
 		tcGen vector ( 0.006250 0 0 ) ( 0 0.006250 0 )
-		rgbGen const ( 0.46 0.66 0.80 )
-
+		rgbGen identity
 	}
 	{
 		map $lightmap
@@ -156,13 +152,13 @@ textures/q3r_funland/pool
 
 textures/q3r_funland/pool_floor
 {
-	qer_editorimage textures/q3r_road/concrete.jpg
+	qer_editorimage textures/q3r_funland/pool.jpg
 	q3map_nonplanar
 	surfaceparm SURF_ASPHALT
 	{
-		map textures/q3r_road/concrete.jpg
+		map textures/q3r_funland/pool.jpg
 		tcGen vector ( 0.006250 0 0 ) ( 0 0.006250 0 )
-		rgbGen const ( 0.38 0.56 0.70 )
+		rgbGen const ( 0.85 0.85 0.88 )
 
 	}
 	{
@@ -174,11 +170,11 @@ textures/q3r_funland/pool_floor
 
 textures/q3r_funland/coping
 {
-	qer_editorimage textures/q3r_road/concrete2.jpg
+	qer_editorimage textures/q3r_funland/paving.jpg
 	q3map_nonplanar
 	surfaceparm SURF_ASPHALT
 	{
-		map textures/q3r_road/concrete2.jpg
+		map textures/q3r_funland/paving.jpg
 		tcGen vector ( 0.007812 0 0 ) ( 0 0.007812 0 )
 		rgbGen identity
 	}
@@ -603,13 +599,13 @@ textures/q3r_funland/ramp_side
 
 textures/q3r_funland/rink
 {
-	qer_editorimage textures/base_floor/clang_floor.jpg
+	qer_editorimage textures/q3r_road/asph02.jpg
 	q3map_nonplanar
 	surfaceparm SURF_METAL
 	{
-		map textures/base_floor/clang_floor.jpg
-		tcGen vector ( 0.007812 0 0 ) ( 0 0.007812 0 )
-		rgbGen const ( 0.62 0.60 0.66 )
+		map textures/q3r_road/asph02.jpg
+		tcGen vector ( 0.010417 0 0 ) ( 0 0.010417 0 )
+		rgbGen const ( 0.55 0.62 0.78 )
 
 	}
 	{
