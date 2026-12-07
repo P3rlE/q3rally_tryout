@@ -20,7 +20,7 @@
   "ferris_wheel": {
     "radius": 560.0,
     "axle": 820.0,
-    "lowest_gondola": 160,
+    "lowest_gondola": 126,
     "drive_under": "x -380..380"
   },
   "splash_pool": {
@@ -40,7 +40,7 @@
     "hall_way_in": true
   },
   "brushes_world": 864,
-  "brushes_movers": 281,
+  "brushes_movers": 135,
   "pickups": {
     "ammo_cells": 2,
     "ammo_flame": 2,

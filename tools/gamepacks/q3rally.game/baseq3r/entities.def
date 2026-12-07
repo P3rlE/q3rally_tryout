@@ -2680,6 +2680,33 @@ To check the lamps in the editor's test map: devmap, then
 cg_startLightPreview 1, 2 or 3 (red lamps) or 4 (green), 0 = off.
 */
 
+/*QUAKED misc_ferris_wheel (1 .5 .8) (-16 -16 -16) (16 16 16)
+Turning ferris wheel whose gondolas hang straight down from their pivots
+and swing a little (more in the wind of the weather). Purely client side,
+like rally_startlight: drawn from the game time, so every player sees the
+same angle; no collision. Build the frame (legs, axle) with brushes and keep
+the wheel out of the cars' reach.
+Wheel model: turns about its x axis, middle at the origin. Gondola model:
+hangs from its origin, pointing down -z. MD3 only reaches +-512 units: build
+a big wheel smaller and use modelscale.
+
+-------- KEYS --------
+"origin"	middle of the axle
+"angle"	yaw the axle points along (default 0)
+"model"	wheel model
+"model2"	gondola model; a * is replaced by 1..variants round the wheel
+"variants"	number of gondola models for * (default 1)
+"count"	number of gondolas (default 16)
+"radius"	axle to gondola pivot in world units (default 560)
+"modelscale"	scale of the wheel model (default 1)
+"speed"	degrees per second, negative turns the other way (default 5)
+"sway"	gondola swing in degrees, wind adds to it (default 2.5)
+"range"	not drawn beyond this view distance (default 12000)
+
+Funland's wheel: models/mapobjects/q3r_funland/ferris_wheel.md3 (modelscale
+2, radius 560) and ferris_gondola_*.md3 (variants 4).
+*/
+
 /*QUAKED item_armor_green (0 .7 0) (-16 -16 -16) (16 16 16) SUSPENDED
 */
 
