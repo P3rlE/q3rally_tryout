@@ -87,4 +87,6 @@ Spur unter dem Riesenrad, der Weg unter dem Deck, das Deck mit beiden Rampen, de
 Beckenboden, das U der Geisterbahn und die Einfahrt in die Halle. Die drehenden Teile
 (Karussell, Riesenrad) zählt die Prüfung nicht mit, ihre Höhen stehen oben.
 
-Noch nicht kompiliert und nicht im Spiel getestet. Es gibt noch keinen Levelshot.
+Testweise kompiliert mit q3map2 aus NetRadiant Custom 20241217 (BSP, Vis, Licht mit den
+Befehlen oben): kein Leak, keine überlappenden Flächen, 2,6 MB. Noch ohne AAS, nicht im
+Spiel getestet, noch kein Levelshot.

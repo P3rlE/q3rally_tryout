@@ -223,7 +223,8 @@ def ground():
             hull(pts, "flume", "flume_wall", detail=False)
     # park wall
     for side in "SNWE":
-        a, b = side_xy(side, -FO - WALL_T, FO), side_xy(side, FO + WALL_T, FO + WALL_T)
+        e = FO + WALL_T if side in "SN" else FO
+        a, b = side_xy(side, -e, FO), side_xy(side, e, FO + WALL_T)
         box(min(a[0], b[0]), min(a[1], b[1]), BASE, max(a[0], b[0]), max(a[1], b[1]), WALL_H, "wallcap", "parkwall",
             detail=False)
     # flume edge: a yellow kerb on the inner edge where it drops
@@ -275,8 +276,8 @@ def stall(cx, cy, facing, w=200.0, d=150.0, roof="stripes_rw"):
     def block(u0, u1, v0, v1, z0, z1, top, side):
         prism([P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)], z0, z1, top, side)
     block(-d / 2, -d / 2 + 12, -w / 2, w / 2, 0, 128, "wood", "wood")
-    block(-d / 2, d / 2, -w / 2, -w / 2 + 12, 0, 128, "wood", "wood")
-    block(-d / 2, d / 2, w / 2 - 12, w / 2, 0, 128, "wood", "wood")
+    block(-d / 2 + 12, d / 2, -w / 2, -w / 2 + 12, 0, 128, "wood", "wood")
+    block(-d / 2 + 12, d / 2, w / 2 - 12, w / 2, 0, 128, "wood", "wood")
     block(d / 2 - 16, d / 2, -w / 2 + 12, w / 2 - 12, 0, 52, "counter", "wood")
     block(-d / 2 - 8, d / 2 + 32, -w / 2 - 12, w / 2 + 12, 128, 140, roof, roof)
     light(*P(0, 0), 112, 90, (1, 0.75, 0.5))
@@ -369,9 +370,9 @@ def bumper_hall():
     for (a, b) in ((i0, gap_ns[0]), (gap_ns[1], i1)):
         box(a, j0, 4, b, j0 + 24, 44, "rail_rubber")
         box(a, j1 - 24, 4, b, j1, 44, "rail_rubber")
-    box(i0, j0, 4, i0 + 24, j1, 44, "rail_rubber")
-    box(i1 - 24, j0, 4, i1, gap_e[0], 44, "rail_rubber")
-    box(i1 - 24, gap_e[1], 4, i1, j1, 44, "rail_rubber")
+    box(i0, j0 + 24, 4, i0 + 24, j1 - 24, 44, "rail_rubber")
+    box(i1 - 24, j0 + 24, 4, i1, gap_e[0], 44, "rail_rubber")
+    box(i1 - 24, gap_e[1], 4, i1, j1 - 24, 44, "rail_rubber")
     # the cash booth in the middle of the rink
     box(-1476, -96, 4, -1284, 96, 112, "booth_top", "booth")
     box(-1492, -112, 112, -1268, 112, 128, "stripes_rw")
@@ -453,8 +454,8 @@ def ghost_train():
     xm = (x0 + x1) / 2
     gw, ge = (x0 + 40, xm - 52), (xm + 52, x1 - 40)      # the two ways in on the south face
     box(x0, y0, 0, x1, y1, 2, "ghost_floor", solid=False)
-    box(x0, y0 + t, 2, x0 + t, y1, h, "ghost_wall", "ghost_facade")
-    box(x1 - t, y0 + t, 2, x1, y1, h, "ghost_wall", "ghost_facade")
+    box(x0, y0 + t, 2, x0 + t, y1 - t, h, "ghost_wall", "ghost_facade")
+    box(x1 - t, y0 + t, 2, x1, y1 - t, h, "ghost_wall", "ghost_facade")
     box(x0, y1 - t, 2, x1, y1, h, "ghost_wall", "ghost_facade")
     for a, b in ((x0, gw[0]), (gw[1], ge[0]), (ge[1], x1)):
         box(a, y0, 0, b, y0 + t, h, "ghost_wall", "ghost_facade")
@@ -480,8 +481,8 @@ def ghost_train():
 def shooting_gallery():
     x0, x1, y0, y1 = -1500.0, -900.0, -1520.0, -1180.0
     box(x0, y0, 0, x1, y0 + 24, 200, "wood", "targets")                       # back wall
-    box(x0, y0, 0, x0 + 24, y1, 200, "wood")
-    box(x1 - 24, y0, 0, x1, y1, 200, "wood")
+    box(x0, y0 + 24, 0, x0 + 24, y1, 200, "wood")
+    box(x1 - 24, y0 + 24, 0, x1, y1, 200, "wood")
     box(x0 + 24, y1 - 24, 0, x1 - 24, y1, 56, "counter", "wood")
     box(x0 - 16, y0 - 16, 200, x1 + 16, y1 + 48, 216, "stripes_by")
     box(x0 + 40, y0 + 24, 100, x1 - 40, y0 + 40, 180, "targets", solid=False)
@@ -554,12 +555,14 @@ def shell():
         box(*lo, *hi, "sky", "sky", "sky", detail=False, solid=False)
     # outside the wall: a strip of ground with trees as a backdrop line (stage 2: models)
     for side in "SNWE":
-        a, b = side_xy(side, -SKY, FO + WALL_T), side_xy(side, SKY, SKY)
+        e = SKY if side in "SN" else FO + WALL_T
+        a, b = side_xy(side, -e, FO + WALL_T), side_xy(side, e, SKY)
         box(min(a[0], b[0]), min(a[1], b[1]), BASE, max(a[0], b[0]), max(a[1], b[1]), -8, "outside", "outside",
             detail=False, solid=False)
     # an invisible lid over the wall keeps cars in the park
     for side in "SNWE":
-        a, b = side_xy(side, -FO - WALL_T, FO), side_xy(side, FO + WALL_T, FO + WALL_T)
+        e = FO + WALL_T if side in "SN" else FO
+        a, b = side_xy(side, -e, FO), side_xy(side, e, FO + WALL_T)
         box(min(a[0], b[0]), min(a[1], b[1]), WALL_H, max(a[0], b[0]), max(a[1], b[1]), 1400, "boundary")
 
 
