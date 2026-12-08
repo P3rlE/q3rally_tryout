@@ -9,6 +9,7 @@
 #include "ui_rally_library.h"
 #include "ui_rally_paintshop.h"
 #include "ui_rally_paintshop_gallery.h"
+#include "../qcommon/paintshop_gallery.h"
 
 static const int palette[] = {
 	0xe7e4dc, 0x777a84, 0x25242a, 0x9a6d4e, 0xffc333, 0xff681f,
@@ -74,6 +75,10 @@ static struct {
 	int hsvColor, pickDrag, pickTime;
 	qboolean pipette;
 	wsRect_t svBox, hueBar, sample, pipetteButton;
+	/* the design's own name, kept with the paint key when it is saved */
+	char designName[GALLERY_NAME_SIZE], initialName[GALLERY_NAME_SIZE];
+	qboolean editingName;
+	wsRect_t nameField;
 	float scroll, maxScroll;
 	wsRect_t back, image, tools[PAINTSHOP_TOOL_COUNT], styles[3], swatch[ARRAY_LEN( palette )], field, commit;
 	wsRect_t positions[PAINTSHOP_NUMBER_POSITION_COUNT], clearNumber, publish;
@@ -122,6 +127,115 @@ static qboolean Paintshop_ReadNumberRecipe( const char *key, paintshopRecipe_t *
 	}
 	recipe->number[i] = '\0';
 	return qtrue;
+}
+
+/* -------------------------------------------------------------------------
+   Design names: paintshop/names.txt, "vehicle/paint<TAB>name" per line
+   ------------------------------------------------------------------------- */
+
+#define PAINTSHOP_NAMES_FILE "paintshop/names.txt"
+#define PAINTSHOP_MAX_NAMES 256
+
+static struct {
+	qboolean loaded;
+	int count;
+	struct {
+		char id[MAX_QPATH];
+		char name[GALLERY_NAME_SIZE];
+	} entry[PAINTSHOP_MAX_NAMES];
+} designNames;
+
+static void Paintshop_LoadNames( void ) {
+	static char text[PAINTSHOP_MAX_NAMES * ( MAX_QPATH + GALLERY_NAME_SIZE + 2 )];
+	fileHandle_t file;
+	char *line, *next;
+	int length;
+
+	if ( designNames.loaded ) return;
+	designNames.loaded = qtrue;
+	designNames.count = 0;
+	length = trap_FS_FOpenFile( PAINTSHOP_NAMES_FILE, &file, FS_READ );
+	if ( length <= 0 ) {
+		if ( length == 0 ) trap_FS_FCloseFile( file );
+		return;
+	}
+	if ( length >= sizeof( text ) ) length = sizeof( text ) - 1;
+	trap_FS_Read( text, length, file );
+	trap_FS_FCloseFile( file );
+	text[length] = '\0';
+	for ( line = text; *line && designNames.count < PAINTSHOP_MAX_NAMES; line = next ) {
+		char *tab, *end = strchr( line, '\n' );
+		next = end ? end + 1 : line + strlen( line );
+		if ( end ) *end = '\0';
+		if ( end && end > line && end[-1] == '\r' ) end[-1] = '\0';
+		tab = strchr( line, '\t' );
+		if ( !tab || tab == line || !tab[1] ) continue;
+		*tab = '\0';
+		Q_strncpyz( designNames.entry[designNames.count].id, line, MAX_QPATH );
+		Q_strncpyz( designNames.entry[designNames.count].name, tab + 1, GALLERY_NAME_SIZE );
+		designNames.count++;
+	}
+}
+
+static int Paintshop_FindName( const char *id ) {
+	int i;
+	for ( i = 0; i < designNames.count; i++ ) {
+		if ( !Q_stricmp( designNames.entry[i].id, id ) ) return i;
+	}
+	return -1;
+}
+
+const char *UI_PaintshopDesignName( const char *vehicle, const char *paint ) {
+	int i;
+
+	if ( !vehicle || !paint ) return NULL;
+	Paintshop_LoadNames();
+	i = Paintshop_FindName( va( "%s/%s", vehicle, paint ) );
+	return i >= 0 ? designNames.entry[i].name : NULL;
+}
+
+void UI_PaintshopSetDesignName( const char *vehicle, const char *paint, const char *name ) {
+	char id[MAX_QPATH], clean[GALLERY_NAME_SIZE];
+	fileHandle_t file;
+	int i, length = 0;
+
+	if ( !vehicle || !paint || !paint[0] ) return;
+	Paintshop_LoadNames();
+	/* one line each: no tabs or line breaks, no spaces at the ends */
+	for ( ; name && *name && length < GALLERY_NAME_SIZE - 1; name++ ) {
+		if ( (unsigned char)*name < ' ' || *name == 127 ) continue;
+		if ( *name == ' ' && !length ) continue;
+		clean[length++] = *name;
+	}
+	while ( length && clean[length - 1] == ' ' ) length--;
+	clean[length] = '\0';
+	Com_sprintf( id, sizeof( id ), "%s/%s", vehicle, paint );
+	i = Paintshop_FindName( id );
+	if ( i >= 0 && !strcmp( designNames.entry[i].name, clean ) ) return;
+	if ( !clean[0] ) {
+		if ( i < 0 ) return;
+		designNames.entry[i] = designNames.entry[--designNames.count];
+	} else {
+		if ( i < 0 ) {
+			if ( designNames.count >= PAINTSHOP_MAX_NAMES ) return;
+			i = designNames.count++;
+			Q_strncpyz( designNames.entry[i].id, id, MAX_QPATH );
+		}
+		Q_strncpyz( designNames.entry[i].name, clean, GALLERY_NAME_SIZE );
+	}
+	if ( trap_FS_FOpenFile( PAINTSHOP_NAMES_FILE, &file, FS_WRITE ) < 0 ) return;
+	for ( i = 0; i < designNames.count; i++ ) {
+		const char *line = va( "%s\t%s\n", designNames.entry[i].id, designNames.entry[i].name );
+		trap_FS_Write( line, strlen( line ), file );
+	}
+	trap_FS_FCloseFile( file );
+}
+
+/* a paint the Paintshop made (a recipe key or a design with stickers) */
+qboolean UI_PaintshopCustomPaint( const char *paint ) {
+	paintshopRecipe_t recipe;
+	return UI_PaintshopRecipe( paint, &recipe ) ||
+	       !Q_strncmp( paint, PAINTSHOP_DESIGN_KEY_PREFIX, sizeof( PAINTSHOP_DESIGN_KEY_PREFIX ) - 1 );
 }
 
 qboolean UI_PaintshopRecipe( const char *paint, paintshopRecipe_t *recipe ) {
@@ -383,7 +497,7 @@ static void Paintshop_StepRow( paintshopStepRow_t *row, float x, float y, float 
 static float Paintshop_LayoutStickers( float x, float y, float width ) {
 	paintshopStickerUI_t *ui = &shop.stickers;
 	float gap = 8.0f, rowHeight = WS_BUTTON_HEIGHT + 2.0f;
-	float tile = MIN( 84.0f, ( width - 3.0f * gap ) / 4.0f );
+	float tile = MIN( 120.0f, ( width - 3.0f * gap ) / 4.0f );
 	int i, count = 0, visible = 0;
 
 	Paintshop_StepRow( &ui->categoryControl, x, y, width );
@@ -434,13 +548,24 @@ static float Paintshop_LayoutStickers( float x, float y, float width ) {
 	return y;
 }
 
+/* a square button with ‹ or › (the body faces' glyphs, as in the garage) */
+static void Paintshop_DrawArrow( const wsRect_t *r, const char *glyph, qboolean disabled ) {
+	wsTextStyle_t arrow = { WS_BODY_BOLD, 1.6f * WS_REM, 0.0f, 1.6f * WS_REM, qfalse };
+	vec4_t color = { 1.0f, 1.0f, 1.0f, 1.0f };
+
+	Library_DrawButton( r, "", qtrue, disabled );
+	if ( disabled ) color[3] = 0.45f;
+	WS_DrawText( &arrow, r->x + ( r->w - WS_TextWidth( &arrow, glyph, 1 ) ) * 0.5f, r->y + ( r->h - arrow.lineHeight ) * 0.5f,
+	             glyph, 1, color );
+}
+
 static void Paintshop_DrawStep( paintshopStepRow_t *row, const wsTextStyle_t *body, float dy, const char *label,
                                 qboolean first, qboolean last ) {
 	if ( !row->previous.w ) return;
 	row->previous.y += dy;
 	row->next.y += dy;
-	Library_DrawButton( &row->previous, "<", qtrue, first );
-	Library_DrawButton( &row->next, ">", qtrue, last );
+	Paintshop_DrawArrow( &row->previous, "\x9c", first );
+	Paintshop_DrawArrow( &row->next, "\x9d", last );
 	WS_DrawText( body, row->textX, row->textY + dy, label, strlen( label ), wsWhite );
 }
 
@@ -456,7 +581,13 @@ static void Paintshop_DrawStickers( const wsTextStyle_t *body, float dy ) {
 		float w = tile->w - 8.0f, h = tile->h - 8.0f;
 		qhandle_t shader;
 		tile->y += dy;
-		WS_FillRect( tile->x, tile->y, tile->w, tile->h, item == ui->pending ? wsAccent : wsLine );
+		{
+			static const vec4_t hoverLine = { 0x8a / 255.0f, 0x8a / 255.0f, 0x8a / 255.0f, 1.0f };
+			float mx, my;
+			Library_Cursor( &mx, &my );
+			WS_FillRect( tile->x, tile->y, tile->w, tile->h, item == ui->pending ? wsAccent :
+			             Library_Inside( tile, mx, my ) ? hoverLine : wsLine );
+		}
 		WS_FillRect( tile->x + 1, tile->y + 1, tile->w - 2, tile->h - 2, wsSurface );
 		shader = trap_R_RegisterShaderNoMip( va( PAINTSHOP_STICKER_PATH "%s.png", sticker->id ) );
 		if ( sticker->aspect >= 1.0f ) h /= sticker->aspect;
@@ -475,7 +606,7 @@ static void Paintshop_DrawStickers( const wsTextStyle_t *body, float dy ) {
 		const paintshopSticker_t *sticker = &shop.recipe.stickers[ui->selected];
 		Paintshop_DrawStep( &ui->sizeControl, body, dy, va( "Size  %d%%", sticker->size ),
 		                    sticker->size <= PAINTSHOP_STICKER_MIN_SIZE, sticker->size >= PAINTSHOP_STICKER_MAX_SIZE );
-		Paintshop_DrawStep( &ui->rotationControl, body, dy, va( "Rotation  %d deg", sticker->rotation ),
+		Paintshop_DrawStep( &ui->rotationControl, body, dy, va( "Rotation  %d\xb0", sticker->rotation ),
 		                    sticker->rotation <= -180, sticker->rotation >= 180 );
 		ui->reset.y += dy;
 		ui->remove.y += dy;
@@ -854,6 +985,26 @@ static void Paintshop_Draw( void ) {
 	shop.redoButton.x = preview.x + preview.w - page.sectionPad - shop.redoButton.w;
 	Paintshop_Rect( &shop.undoButton, shop.redoButton.x - gap - WS_ButtonWidth( "Undo" ), shop.redoButton.y,
 	                WS_ButtonWidth( "Undo" ), WS_BUTTON_HEIGHT );
+	{
+		/* the design's name, between the vehicle and Undo */
+		float left = preview.x + page.sectionPad + WS_TextWidth( &title, shop.vehicleName, strlen( shop.vehicleName ) ) + WS_REM;
+		float right = shop.undoButton.x - 1.5f * WS_REM;
+		memset( &shop.nameField, 0, sizeof( shop.nameField ) );
+		if ( right - left >= 9.0f * WS_REM ) {
+			const char *shown = shop.designName[0] || shop.editingName ? va( "%s%s", shop.designName, shop.editingName ? "_" : "" ) :
+			                    "Name this design";
+			float textW;
+			Paintshop_Rect( &shop.nameField, left, shop.undoButton.y, MIN( right - left, 22.0f * WS_REM ), WS_BUTTON_HEIGHT );
+			WS_DrawInputBox( &shop.nameField, shop.editingName );
+			textW = WS_TextWidth( &body, shown, strlen( shown ) );
+			WS_SetClipX( shop.nameField.x + 8.0f, shop.nameField.x + shop.nameField.w - 8.0f );
+			/* the end of a long name stays visible while typing */
+			WS_DrawText( &body, shop.nameField.x + 0.75f * WS_REM - MAX( 0.0f, textW - ( shop.nameField.w - 1.5f * WS_REM ) ),
+			             shop.nameField.y + ( WS_BUTTON_HEIGHT - WS_BODY_LINE ) * 0.5f, shown, strlen( shown ),
+			             shop.designName[0] || shop.editingName ? wsWhite : wsMuted );
+			WS_SetClipX( 0.0f, 0.0f );
+		}
+	}
 	Library_DrawButton( &shop.undoButton, "Undo", qtrue, !shop.undoCount && Paintshop_SameRecipe( &shop.recipe, &shop.committed ) );
 	Library_DrawButton( &shop.redoButton, "Redo", qtrue, !shop.redoCount );
 	Paintshop_Rect( &shop.image, preview.x + 1.0f, preview.y + 48.0f, preview.w - 2.0f, preview.h - 80.0f );
@@ -892,7 +1043,13 @@ static void Paintshop_Draw( void ) {
 			swatch->y += dy;
 			Paintshop_Color( palette[i], color );
 			selected = shop.recipe.color[shop.tool] == palette[i];
-			WS_FillRect( swatch->x, swatch->y, swatch->w, swatch->h, selected ? wsWhite : wsLine );
+			{
+				static const vec4_t hoverLine = { 0x8a / 255.0f, 0x8a / 255.0f, 0x8a / 255.0f, 1.0f };
+				float mx, my;
+				Library_Cursor( &mx, &my );
+				WS_FillRect( swatch->x, swatch->y, swatch->w, swatch->h, selected ? wsWhite :
+				             Library_Inside( swatch, mx, my ) ? hoverLine : wsLine );
+			}
 			WS_FillRect( swatch->x + 2.0f, swatch->y + 2.0f, swatch->w - 4.0f, swatch->h - 4.0f, color );
 		}
 		if ( shop.editing ) Com_sprintf( value, sizeof( value ), "#%s_", shop.hex );
@@ -979,7 +1136,7 @@ static qboolean Paintshop_SameRecipe( const paintshopRecipe_t *a, const paintsho
 }
 
 static qboolean Paintshop_Dirty( void ) {
-	return !Paintshop_SameRecipe( &shop.recipe, &shop.initial );
+	return !Paintshop_SameRecipe( &shop.recipe, &shop.initial ) || strcmp( shop.designName, shop.initialName );
 }
 
 /* one undo step for what changed since the last one; changes of one kind
@@ -1034,6 +1191,7 @@ static void Paintshop_Save( void ) {
 	if ( !shop.ready ) return;
 	if ( trap_Paintshop( PAINTSHOP_SAVE, saved.model, &shop.recipe, paint ) ) {
 		Q_strncpyz( saved.skin, paint, sizeof( saved.skin ) );
+		UI_PaintshopSetDesignName( saved.model, paint, shop.designName );
 		if ( shop.save( &saved ) ) {
 			UI_PopMenu();
 			return;
@@ -1045,7 +1203,8 @@ static void Paintshop_Save( void ) {
 static void Paintshop_Click( float x, float y ) {
 	int i;
 
-	shop.editing = qfalse;
+	shop.editing = shop.editingName = qfalse;
+	if ( Library_Inside( &shop.nameField, x, y ) ) { shop.editingName = qtrue; return; }
 	if ( Library_Inside( &shop.back, x, y ) ) { Paintshop_Back(); return; }
 	if ( Library_Inside( &shop.undoButton, x, y ) ) { Paintshop_Undo( qfalse ); return; }
 	if ( Library_Inside( &shop.redoButton, x, y ) ) { Paintshop_Undo( qtrue ); return; }
@@ -1054,7 +1213,7 @@ static void Paintshop_Click( float x, float y ) {
 	if ( Library_Inside( &shop.publish, x, y ) ) {
 		if ( shop.ready ) {
 			shop.repaint = qtrue;
-			UI_RallyGalleryPublish( shop.setup.model, &shop.recipe );
+			UI_RallyGalleryPublish( shop.setup.model, &shop.recipe, shop.designName );
 		}
 		return;
 	}
@@ -1155,6 +1314,27 @@ static sfxHandle_t Paintshop_Key( int key ) {
 		}
 		return 0;
 	}
+	if ( shop.editingName ) {
+		/* typing the design's name */
+		int length = strlen( shop.designName );
+		if ( key & K_CHAR_FLAG ) {
+			int c = key & ~K_CHAR_FLAG;
+			if ( length + 1 < sizeof( shop.designName ) && c >= ' ' && c < 127 && ( c != ' ' || length ) ) {
+				shop.designName[length] = c;
+				shop.designName[length + 1] = '\0';
+			}
+			return 0;
+		}
+		if ( key == K_BACKSPACE ) {
+			if ( length ) shop.designName[length - 1] = '\0';
+			return 0;
+		}
+		if ( key == K_ENTER || key == K_KP_ENTER || key == K_ESCAPE || key == K_TAB ) {
+			shop.editingName = qfalse;
+			return 0;
+		}
+		if ( key != K_MOUSE1 && key != K_MWHEELUP && key != K_MWHEELDOWN ) return 0;
+	}
 	if ( key & K_CHAR_FLAG ) {
 		int c = key & ~K_CHAR_FLAG;
 		if ( shop.editing && shop.tool == PAINTSHOP_TOOL_NUMBER ) {
@@ -1183,7 +1363,7 @@ static sfxHandle_t Paintshop_Key( int key ) {
 		}
 		return 0;
 	}
-	if ( !shop.editing && trap_Key_IsDown( K_CTRL ) && ( key == 'z' || key == 'y' ) ) {
+	if ( !shop.editing && !shop.editingName && trap_Key_IsDown( K_CTRL ) && ( key == 'z' || key == 'y' ) ) {
 		Paintshop_Undo( key == 'y' || trap_Key_IsDown( K_SHIFT ) );
 		return 0;
 	}
@@ -1289,6 +1469,10 @@ void UI_RallyPaintshopMenu( int bay, const char *vehicleName, const profile_favo
 	shop.lastPanelColor = shop.recipe.color[PAINTSHOP_PANEL_COLOR] == PAINTSHOP_FACTORY_COLOR ?
 	                      0xe7e4dc : shop.recipe.color[PAINTSHOP_PANEL_COLOR];
 	shop.initial = shop.committed = shop.recipe;
+	if ( UI_PaintshopCustomPaint( setup->skin ) && UI_PaintshopDesignName( setup->model, setup->skin ) ) {
+		Q_strncpyz( shop.designName, UI_PaintshopDesignName( setup->model, setup->skin ), sizeof( shop.designName ) );
+	}
+	Q_strncpyz( shop.initialName, shop.designName, sizeof( shop.initialName ) );
 	shop.hover = -1;
 	shop.hsvColor = -2;		/* the picker reads the first color it shows */
 	shop.yaw = WS_VIEW_AZIMUTH;
