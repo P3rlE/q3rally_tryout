@@ -2198,6 +2198,105 @@ static void UI_FloorQuad( qhandle_t shader, float x, float y, float z, float hal
 	UI_RoomQuad( shader, center, a, b, 0, 0, 1, 1, color );
 }
 
+/* a quad with a color at each corner */
+static void UI_Poly4( qhandle_t shader, const vec3_t p0, const vec3_t p1, const vec3_t p2, const vec3_t p3,
+                      const byte *c0, const byte *c1, const byte *c2, const byte *c3 ) {
+	const float *p[4];
+	const byte *c[4];
+	polyVert_t verts[4];
+	int i;
+
+	p[0] = p0; p[1] = p1; p[2] = p2; p[3] = p3;
+	c[0] = c0; c[1] = c1; c[2] = c2; c[3] = c3;
+	for ( i = 0; i < 4; i++ ) {
+		VectorCopy( p[i], verts[i].xyz );
+		verts[i].st[0] = i == 1 || i == 2;
+		verts[i].st[1] = i >= 2;
+		memcpy( verts[i].modulate, c[i], 4 );
+	}
+	trap_R_AddPolyToScene( shader, 4, verts );
+}
+
+/* a rectangle on the inside of a booth wall: along the wall from a to b
+ * (offsets from its middle), from z0 to z1, d in front of it */
+static void UI_WallPanel( qhandle_t shader, const vec3_t middle, const vec3_t along, const vec3_t inward,
+                          float a, float b, float z0, float z1, float d, const byte *bottom, const byte *top ) {
+	vec3_t p[4];
+	VectorMA( middle, a, along, p[0] );
+	VectorMA( middle, b, along, p[1] );
+	VectorCopy( p[1], p[2] );
+	VectorCopy( p[0], p[3] );
+	p[0][2] = p[1][2] = z0;
+	p[2][2] = p[3][2] = z1;
+	VectorMA( p[0], d, inward, p[0] );
+	VectorMA( p[1], d, inward, p[1] );
+	VectorMA( p[2], d, inward, p[2] );
+	VectorMA( p[3], d, inward, p[3] );
+	UI_Poly4( shader, p[0], p[1], p[2], p[3], bottom, bottom, top, top );
+}
+
+/* the paint booth around the car: grey walls lighter towards the top, tall
+ * light panels with their glow, filter grilles at the bottom, a ceiling
+ * with light panels; half is the booth's half width, height its height */
+static void UI_AddBooth( float cx, float cy, float z, float half, float height ) {
+	static const byte wallLow[4] = { 52, 55, 58, 255 }, wallHigh[4] = { 92, 96, 101, 255 };
+	static const byte grille[4] = { 30, 31, 33, 255 }, slat[4] = { 60, 63, 66, 255 };
+	static const byte panel[4] = { 236, 241, 246, 255 }, frame[4] = { 120, 124, 128, 255 };
+	static const byte ceiling[4] = { 44, 46, 49, 255 }, glowColor[4] = { 70, 74, 80, 255 };
+	qhandle_t wall = trap_R_RegisterShader( "menu/ui/room_wall" );
+	qhandle_t glow = trap_R_RegisterShader( "menu/ui/room_glow" );
+	int k, i;
+
+	for ( k = 0; k < 4; k++ ) {
+		float angle = k * M_PI * 0.5f;
+		vec3_t middle, along, inward, up = { 0, 0, 1 }, spot;
+		VectorSet( middle, cx + cos( angle ) * half, cy + sin( angle ) * half, z );
+		VectorSet( along, -sin( angle ), cos( angle ), 0 );
+		VectorSet( inward, -cos( angle ), -sin( angle ), 0 );
+		UI_WallPanel( wall, middle, along, inward, -half, half, z, z + height, 0, wallLow, wallHigh );
+		/* the filter grille along the floor */
+		UI_WallPanel( wall, middle, along, inward, -half, half, z, z + 0.12f * height, 0.2f, grille, grille );
+		for ( i = 1; i < 4; i++ ) {
+			float slatZ = z + i * 0.03f * height;
+			UI_WallPanel( wall, middle, along, inward, -half, half, slatZ, slatZ + 0.006f * height, 0.3f, slat, slat );
+		}
+		/* three tall light panels in their frames, and their glow */
+		for ( i = -1; i <= 1; i++ ) {
+			float at = i * 0.6f * half, w = 0.07f * half;
+			UI_WallPanel( wall, middle, along, inward, at - w - 1.0f, at + w + 1.0f, z + 0.2f * height - 1.0f,
+			              z + 0.8f * height + 1.0f, 0.4f, frame, frame );
+			UI_WallPanel( wall, middle, along, inward, at - w, at + w, z + 0.2f * height, z + 0.8f * height, 0.6f, panel, panel );
+			VectorMA( middle, at, along, spot );
+			VectorMA( spot, 1.0f, inward, spot );
+			spot[2] = z + 0.5f * height;
+			{
+				vec3_t a, b;
+				VectorScale( along, 0.32f * half, a );
+				VectorScale( up, 0.5f * height, b );
+				UI_RoomQuad( glow, spot, a, b, 0, 0, 1, 1, glowColor );
+			}
+		}
+	}
+	{
+		/* the ceiling and its four light panels, facing down */
+		vec3_t p[4];
+		VectorSet( p[0], cx - half, cy - half, z + height );
+		VectorSet( p[1], cx - half, cy + half, z + height );
+		VectorSet( p[2], cx + half, cy + half, z + height );
+		VectorSet( p[3], cx + half, cy - half, z + height );
+		UI_Poly4( wall, p[3], p[2], p[1], p[0], ceiling, ceiling, ceiling, ceiling );
+		for ( k = 0; k < 4; k++ ) {
+			float px = cx + ( k & 1 ? 0.45f : -0.45f ) * half, py = cy + ( k & 2 ? 0.45f : -0.45f ) * half;
+			float sx = 0.3f * half, sy = 0.16f * half, pz = z + height - 0.5f;
+			VectorSet( p[0], px - sx, py - sy, pz );
+			VectorSet( p[1], px - sx, py + sy, pz );
+			VectorSet( p[2], px + sx, py + sy, pz );
+			VectorSet( p[3], px + sx, py - sy, pz );
+			UI_Poly4( wall, p[3], p[2], p[1], p[0], panel, panel, panel, panel );
+		}
+	}
+}
+
 /* the booth's grate: a grid of quads whose outer corners fade out */
 static void UI_FloorGrate( float x, float y, float z, float half, float tile, float fade ) {
 	enum { CELLS = 6 };
@@ -2210,7 +2309,8 @@ static void UI_FloorGrate( float x, float y, float z, float half, float tile, fl
 			for ( k = 0; k < 4; k++ ) {
 				int gi = i + ( k == 1 || k == 2 ), gj = j + ( k >= 2 );
 				float u = 2.0f * gi / CELLS - 1.0f, v = 2.0f * gj / CELLS - 1.0f;
-				float r = sqrt( u * u + v * v ), alpha = Com_Clamp( 0.0f, 1.0f, 1.1f - 1.3f * r ) * fade;
+				/* a negative fade: the whole floor (the booth's), no fading edge */
+				float r = sqrt( u * u + v * v ), alpha = fade < 0.0f ? -fade : Com_Clamp( 0.0f, 1.0f, 1.1f - 1.3f * r ) * fade;
 				VectorSet( verts[k].xyz, x + u * half, y + v * half, z );
 				verts[k].st[0] = u * half / tile;
 				verts[k].st[1] = v * half / tile;
@@ -2235,13 +2335,17 @@ static void UI_AddVehicleStage( vehicleStage_t stage, const vec3_t mins, const v
 	float fade = Com_Clamp( 0.0f, 1.0f, ( elevation + 1.0f ) / 7.0f );
 	byte light[4] = { 70, 64, 58, 255 }, disc[4] = { 255, 255, 255, 255 }, shadow[4] = { 0, 0, 0, 255 };
 
-	if ( stage == VEHICLE_STAGE_NONE || fade <= 0.0f ) return;
+	if ( stage == VEHICLE_STAGE_NONE ) return;
+	/* the booth's walls stay when the camera dips below the floor */
+	if ( stage == VEHICLE_STAGE_STUDIO ) UI_AddBooth( cx, cy, z - 0.4f, 3.2f * reach, 1.5f * reach );
+	if ( fade <= 0.0f ) return;
 	light[3] = UI_RoomAlpha( fade );
 	disc[3] = UI_RoomAlpha( fade );
 	shadow[3] = UI_RoomAlpha( 0.8f * fade );
 	if ( stage == VEHICLE_STAGE_STUDIO ) {
-		/* the booth: a grate and a soft light pool around the turntable */
-		UI_FloorGrate( cx, cy, z - 0.3f, 1.9f * reach, 0.16f * reach, fade );
+		/* the booth: walls and lights round the car, a grate and a soft
+		 * light pool around the turntable */
+		UI_FloorGrate( cx, cy, z - 0.3f, 3.2f * reach, 0.16f * reach, -fade );
 		UI_FloorQuad( trap_R_RegisterShader( "menu/ui/room_glow" ), cx, cy, z - 0.2f, 1.5f * reach, 1.5f * reach, 0, light );
 	}
 	UI_FloorQuad( trap_R_RegisterShader( "menu/ui/room_turntable" ), cx, cy, z - 0.1f, 0.95f * reach, 0.95f * reach, 0, disc );
@@ -2298,14 +2402,16 @@ static void UI_GarageQuad( qhandle_t shader, float x1, float y1, float z1,
 
 static const float garageBaySpacing = 88.0f;
 
-static void UI_GarageView( refdef_t *view, float w, float h, int count ) {
+static void UI_GarageView( refdef_t *view, float w, float h, int count, float yaw ) {
 	vec3_t look, up;
 	float aspect = w / h;
 	float horizontal = count * garageBaySpacing * 0.5f + 32.0f;
+	float turn = DEG2RAD( Com_Clamp( -GARAGE_BAYS_MAX_YAW, GARAGE_BAYS_MAX_YAW, yaw ) );
 
 	memset( view, 0, sizeof( *view ) );
 	view->rdflags = RDF_NOWORLDMODEL;
-	VectorSet( view->vieworg, 294, 0, 130 );
+	/* the camera swings round the middle of the bays */
+	VectorSet( view->vieworg, 294 * cos( turn ), 294 * sin( turn ), 130 );
 	VectorSet( look, 0, 0, 12 );
 	VectorSubtract( look, view->vieworg, view->viewaxis[0] );
 	VectorNormalize( view->viewaxis[0] );
@@ -2318,27 +2424,27 @@ static void UI_GarageView( refdef_t *view, float w, float h, int count ) {
 	view->fov_y = atan2( horizontal / aspect, 317.0f ) * ( 360.0f / M_PI );
 }
 
-int UI_GarageBayAt( float x, float y, float w, float h, int count ) {
+int UI_GarageBayAt( float x, float y, float w, float h, int count, float yaw ) {
 	refdef_t view;
 	vec3_t ray;
 	float side, up, depth, back;
 	int bay;
 
-	UI_GarageView( &view, w, h, count );
+	UI_GarageView( &view, w, h, count, yaw );
 	side = ( 1.0f - 2.0f * x / w ) * tan( DEG2RAD( view.fov_x ) * 0.5f );
 	up = ( 1.0f - 2.0f * y / h ) * tan( DEG2RAD( view.fov_y ) * 0.5f );
 	VectorMA( view.viewaxis[0], side, view.viewaxis[1], ray );
 	VectorMA( ray, up, view.viewaxis[2], ray );
 	/* Project onto the parked cars' height, stopping at the back wall. */
-	back = ( -72.0f - view.vieworg[0] ) / ray[0];
+	back = ray[0] < -0.001f ? ( -72.0f - view.vieworg[0] ) / ray[0] : 1.0e6f;
 	depth = ray[2] < 0.0f ? ( 12.0f - view.vieworg[2] ) / ray[2] : back;
 	if ( depth > back ) depth = back;
-	bay = (int)floor( count * 0.5f + ray[1] * depth / garageBaySpacing );
+	bay = (int)floor( count * 0.5f + ( view.vieworg[1] + ray[1] * depth ) / garageBaySpacing );
 	if ( bay < 0 ) return 0;
 	return bay < count ? bay : count - 1;
 }
 
-void UI_DrawGarageBays( float x, float y, float w, float h, playerInfo_t *const *cars, int count,
+void UI_DrawGarageBays( float x, float y, float w, float h, float yaw, playerInfo_t *const *cars, int count,
                         int highlighted, int time ) {
 	static const byte floorColor[4] = { 132, 124, 112, 255 };
 	static const byte wall[4] = { 39, 43, 48, 255 };
@@ -2357,7 +2463,7 @@ void UI_DrawGarageBays( float x, float y, float w, float h, playerInfo_t *const 
 
 	if ( count < 1 || width < 1 || height < 1 ) return;
 
-	UI_GarageView( &refdef, width, height, count );
+	UI_GarageView( &refdef, width, height, count, yaw );
 	refdef.time = time;
 	refdef.x = (int)x;
 	refdef.y = (int)y;
@@ -2371,17 +2477,18 @@ void UI_DrawGarageBays( float x, float y, float w, float h, playerInfo_t *const 
 	shade = trap_R_RegisterShader( "menu/ui/room_shadow" );
 	numbers = trap_R_RegisterShader( "menu/ui/room_numbers" );
 	trap_R_ClearScene();
-	UI_GarageQuad( floorShader, -72, -edge - 75, 0, 135, edge + 75, 0, floorColor );
-	UI_GarageQuad( solid, -72, -edge - 75, 0, -72, edge + 75, 85, wall );
+	/* floor and wall reach far enough for the swung camera */
+	UI_GarageQuad( floorShader, -72, -edge - 260, 0, 330, edge + 260, 0, floorColor );
+	UI_GarageQuad( solid, -72, -edge - 260, 0, -72, edge + 260, 85, wall );
 	{
 		/* an orange band along the wall over the doors, and the dark where
 		 * the floor meets the wall (the shadow image from its middle out) */
 		vec3_t base, along, out;
 		byte dark[4] = { 0, 0, 0, 170 };
-		UI_GarageQuad( flat, -71.5f, -edge - 75, 48.6f, -71.5f, edge + 75, 49.8f, accent );
+		UI_GarageQuad( flat, -71.5f, -edge - 260, 48.6f, -71.5f, edge + 260, 49.8f, accent );
 		VectorSet( base, -72 + 9, 0, 0.25f );
 		VectorSet( out, 9, 0, 0 );
-		VectorSet( along, 0, edge + 75, 0 );
+		VectorSet( along, 0, edge + 260, 0 );
 		UI_RoomQuad( shade, base, out, along, 0.5f, 0.5f, 1.0f, 0.5f, dark );
 	}
 	for ( i = 0; i < count; i++ ) {

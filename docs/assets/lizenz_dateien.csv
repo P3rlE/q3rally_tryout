@@ -3553,7 +3553,7 @@ scripts/q3r_trophy.shader,588,"Skripte, Shader, Konfiguration",Text/Code,eigen (
 scripts/q3r_tutorial.shader,826,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_valley.arena,627,Karte q3r_valley,Karten,unbekannt,,F
 scripts/q3r_weapons.shader,6093,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/carbuild/weapons,F
-scripts/q3r_garage_rooms.shader,1403,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/ui_webstyle,
+scripts/q3r_garage_rooms.shader,1648,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/ui_webstyle,
 scripts/q3r_webstyle.shader,899,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/ui_webstyle,
 scripts/shaderlist.txt,560,"Skripte, Shader, Konfiguration",Text/Code,eigen (alter Name),,E
 scripts/skies.shader,8156,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F

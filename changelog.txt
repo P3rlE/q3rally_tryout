@@ -520,6 +520,18 @@ Removed:
 
 Fixed:
 
+- Paintshop: the car stands in a paint booth: grey walls with tall light
+  panels, filter grilles along the floor, light panels in the ceiling, a
+  floor grate; zoomed out, the booth opens like a cutaway. The preview fills
+  its whole frame, the name, Undo/Redo and the hint lie over it.
+- Paintshop designs color the Alpine's windshield banner and the rims of
+  its lamps too (they stayed blue): the glass shader gets the design's
+  paint in place of the stock one (skin lines "shader|stock|ours", new in
+  both renderers), the lamp rims are painted with the body color. Designs
+  saved earlier get it when they are saved again.
+- Garage: drag the bay hall to swing the camera round the bays (up to 55
+  degrees either way) and see the cars from the side; a click still opens
+  a bay.
 - Garage rooms: the cars in the showroom, on the main menu and in the
   gallery stand on a dark turntable with an orange rim and a soft shadow;
   the Paintshop puts the turntable into a booth with a floor grate and a
