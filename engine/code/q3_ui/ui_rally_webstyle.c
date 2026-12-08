@@ -572,14 +572,25 @@ void WS_DrawProgressRange( float x, float y, float w, float from, float to ) {
 	if ( b > a ) WS_ProgressPart( a, top, b - a, 4.5f, 4.5f, wsProgressFill );
 }
 
+static const vec4_t wsHoverLine    = { 0x6e / 255.0f, 0x6e / 255.0f, 0x6e / 255.0f, 1.0f };
+static const vec4_t wsHoverSurface = { 0x23 / 255.0f, 0x23 / 255.0f, 0x23 / 255.0f, 1.0f };
+static const vec4_t wsHoverAccent  = { 1.0f, 0x73 / 255.0f, 0x2e / 255.0f, 1.0f };
+
 void WS_DrawButton( const wsRect_t *box, const char *label, qboolean secondary, qboolean focused ) {
 	wsTextStyle_t style = { WS_BODY_BOLD, WS_REM, 0.0f, 24.0f, qfalse };
 	float x0 = WS_Round( box->x ), y0 = WS_Round( box->y );
 	float x1 = WS_Round( box->x + box->w ), y1 = WS_Round( box->y + box->h );
-	const float *border = secondary ? wsLine : wsAccent;
+#ifdef CGAME
+	qboolean hover = qfalse;	/* the HUD options have no menu cursor here */
+#else
+	float mx = uis.cursorx * uis.xscale + uis.bias, my = uis.cursory * uis.yscale;
+	/* button:hover: a lighter edge and face, a brighter orange */
+	qboolean hover = mx >= box->x && mx < box->x + box->w && my >= box->y && my < box->y + box->h;
+#endif
+	const float *border = secondary ? ( hover ? wsHoverLine : wsLine ) : ( hover ? wsHoverAccent : wsAccent );
 
 	WS_FillRect( x0, y0, x1 - x0, y1 - y0, border );
-	WS_FillRect( x0 + 1, y0 + 1, x1 - x0 - 2, y1 - y0 - 2, secondary ? wsSurface : wsAccent );
+	WS_FillRect( x0 + 1, y0 + 1, x1 - x0 - 2, y1 - y0 - 2, secondary ? ( hover ? wsHoverSurface : wsSurface ) : border );
 	WS_DrawText( &style, box->x + 1 + 0.85f * WS_REM, box->y + 1 + 0.65f * WS_REM, label, strlen( label ),
 		secondary ? wsWhite : wsButtonText );
 	if ( focused ) {

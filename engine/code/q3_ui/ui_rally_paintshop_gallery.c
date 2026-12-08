@@ -5,6 +5,7 @@
 #include "ui_rally_frontpage.h"
 #include "ui_rally_garagedata.h"
 #include "ui_rally_library.h"
+#include "ui_rally_paintshop.h"
 #include "ui_rally_paintshop_gallery.h"
 #include "../qcommon/paintshop_gallery.h"
 
@@ -92,7 +93,7 @@ static void Gallery_Install( void ) {
 	if ( !setup.plate[0] ) Q_strncpyz( setup.plate, "usa_california", sizeof( setup.plate ) );
 	Q_strncpyz( setup.model, entry->vehicle, sizeof( setup.model ) );
 	if ( trap_PaintshopGallery( GALLERY_INSTALL, gallery.selected, NULL, NULL, NULL, skin ) &&
-	     Garage_IncludePaint( gallery.vehicle, skin ) >= 0 ) {
+	     ( UI_PaintshopSetDesignName( entry->vehicle, skin, entry->name ), Garage_IncludePaint( gallery.vehicle, skin ) >= 0 ) ) {
 		Q_strncpyz( setup.skin, skin, sizeof( setup.skin ) );
 		if ( UI_Profile_SaveFavorite( gallery.bay, &setup ) ) {
 			Com_sprintf( gallery.notice, sizeof( gallery.notice ), "Design installed in Bay %d.", gallery.bay + 1 );
@@ -388,10 +389,11 @@ void UI_RallyGalleryMenu( void ) {
 	UI_PushMenu( &gallery.menu );
 }
 
-void UI_RallyGalleryPublish( const char *vehicle, const paintshopRecipe_t *recipe ) {
+void UI_RallyGalleryPublish( const char *vehicle, const paintshopRecipe_t *recipe, const char *title ) {
 	Gallery_Init();
 	gallery.publishing = gallery.fromPaintshop = gallery.editing = qtrue;
 	Q_strncpyz( gallery.model, vehicle, sizeof( gallery.model ) );
+	if ( title ) Q_strncpyz( gallery.title, title, sizeof( gallery.title ) );	/* the name given in the Paintshop */
 	gallery.recipe = *recipe;
 	UI_PushMenu( &gallery.menu );
 }

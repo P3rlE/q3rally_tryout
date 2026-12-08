@@ -37,6 +37,121 @@ void Garage_TitleCase( const char *key, char *out, int size ) {
 	}
 }
 
+/* -------------------------------------------------------------------------
+   Display names for keys like "usa_can_bc-1985" or "bbs_rk_ii"
+   ------------------------------------------------------------------------- */
+
+static const char *const garagePlaceWords[][2] = {
+	/* Canadian provinces and territories (usa_can_<province>-<year>) */
+	{ "alta", "Alberta" }, { "bc", "British Columbia" }, { "man", "Manitoba" }, { "nb", "New Brunswick" },
+	{ "nf", "Newfoundland" }, { "ns", "Nova Scotia" }, { "nun", "Nunavut" }, { "nwt", "Northwest Territories" },
+	{ "ont", "Ontario" }, { "pei", "P.E. Island" }, { "qbc", "Quebec" }, { "sask", "Saskatchewan" },
+	{ "yk", "Yukon" },
+	/* names written together or short */
+	{ "greatbritain", "Great Britain" }, { "slowenia", "Slovenia" }, { "britishcolumbia", "British Columbia" },
+	{ "citizenpotawatomi", "Citizen Potawatomi Nation" }, { "nj", "New Jersey" }, { "ny", "New York" },
+	{ "trilium", "Trillium" }, { "ca", "" }
+};
+
+static void Garage_Append( char *out, int size, const char *word ) {
+	if ( !word[0] ) return;
+	if ( out[0] ) Q_strcat( out, size, " " );
+	Q_strcat( out, size, word );
+}
+
+static qboolean Garage_HasVowel( const char *word ) {
+	for ( ; *word; word++ ) if ( strchr( "aeiouy", *word ) ) return qtrue;
+	return qfalse;
+}
+
+/* one word of a key: a known name, a code in capitals (BBS, RK, GT1, II),
+ * a year with a letter ("1997 B"), or a capitalised word */
+static void Garage_Word( const char *word, qboolean first, qboolean several, char *out, int size ) {
+	char shown[64];
+	int i, letters = 0, digits = 0, length = strlen( word );
+
+	for ( i = 0; i < ARRAY_LEN( garagePlaceWords ); i++ ) {
+		if ( !strcmp( word, garagePlaceWords[i][0] ) ) {
+			Garage_Append( out, size, garagePlaceWords[i][1] );
+			return;
+		}
+	}
+	for ( i = 0; i < length; i++ ) {
+		if ( isdigit( (unsigned char)word[i] ) ) digits++;
+		else letters++;
+	}
+	if ( length > 3 && length < 64 && !strcmp( word + length - 2, "pc" ) && isdigit( (unsigned char)word[length - 3] ) && letters > 2 ) {
+		/* "aero2pc": the rim's name and "2PC" (pieces) */
+		char head[64];
+		Q_strncpyz( head, word, length - 2 );
+		Garage_Word( head, first, several, out, size );
+		Garage_Append( out, size, va( "%cPC", word[length - 3] ) );
+		return;
+	}
+	Q_strncpyz( shown, word, sizeof( shown ) );
+	if ( digits && letters == 1 && isalpha( (unsigned char)word[length - 1] ) && length > 2 ) {
+		/* 1997a */
+		shown[length - 1] = '\0';
+		Garage_Append( out, size, shown );
+		Garage_Append( out, size, va( "%c", toupper( (unsigned char)word[length - 1] ) ) );
+		return;
+	}
+	if ( ( first && several && length <= 3 && !digits ) || ( digits && letters && length <= 4 ) ||
+	     ( letters && !digits && !Garage_HasVowel( word ) ) || !strcmp( word, "ii" ) || length == 1 ) {
+		for ( i = 0; shown[i]; i++ ) shown[i] = toupper( (unsigned char)shown[i] );
+	} else {
+		shown[0] = toupper( (unsigned char)shown[0] );
+	}
+	Garage_Append( out, size, shown );
+}
+
+static void Garage_Words( const char *key, qboolean brandFirst, char *out, int size ) {
+	char words[GARAGE_KEY + 8], *word, *next;
+	qboolean first = qtrue, several;
+
+	Q_strncpyz( words, key, sizeof( words ) );
+	for ( word = words; *word; word++ ) {
+		if ( *word == '-' ) *word = '_';
+		*word = tolower( (unsigned char)*word );
+	}
+	several = strchr( words, '_' ) != NULL;
+	for ( word = words; word && *word; word = next ) {
+		next = strchr( word, '_' );
+		if ( next ) *next++ = '\0';
+		if ( *word ) Garage_Word( word, first && brandFirst, several, out, size );
+		first = qfalse;
+	}
+}
+
+/* plates: "usa_can_bc-1985" British Columbia 1985, "eu_france" France (EU),
+ * "usa_russia" Russia (US) */
+static void Garage_PlateName( const char *key, char *out, int size ) {
+	static const char *const usCountries[] = { "belarus", "kazakhstan", "russia", "ukraine" };
+	const char *suffix = "";
+	int i;
+
+	out[0] = '\0';
+	if ( !Q_stricmp( key, "plate_eu" ) ) { Q_strncpyz( out, "Blank EU plate", size ); return; }
+	if ( !Q_stricmp( key, "plate_usa" ) ) { Q_strncpyz( out, "Blank US plate", size ); return; }
+	if ( !Q_stricmpn( key, "eu_", 3 ) ) {
+		key += 3;
+		suffix = " (EU)";
+	} else if ( !Q_stricmpn( key, "usa_can_", 8 ) ) {
+		key += 8;
+	} else if ( !Q_stricmpn( key, "usa_", 4 ) ) {
+		key += 4;
+		for ( i = 0; i < ARRAY_LEN( usCountries ); i++ ) if ( !Q_stricmp( key, usCountries[i] ) ) suffix = " (US)";
+	}
+	Garage_Words( key, qfalse, out, size );
+	Q_strcat( out, size, suffix );
+}
+
+/* wheels: the maker's short name in capitals, "bbs_rk_ii" BBS RK II */
+static void Garage_WheelName( const char *key, char *out, int size ) {
+	out[0] = '\0';
+	Garage_Words( key, qtrue, out, size );
+}
+
 const char *Garage_RankName( int rank ) {
 #define GARAGE_RANK_NAME( name, points ) name,
 	static const char *names[] = { PROFILE_RANK_TABLE( GARAGE_RANK_NAME ) };
@@ -98,9 +213,14 @@ static int Garage_List( const char *path, const char *extension, char names[][GA
 	return found;
 }
 
-static void Garage_PaintLabel( const char *key, char *name ) {
+static void Garage_PaintLabel( const char *vehicle, const char *key, char *name ) {
 	paintshopRecipe_t recipe;
-	if ( UI_PaintshopRecipe( key, &recipe ) ) {
+	const char *given = UI_PaintshopCustomPaint( key ) ? UI_PaintshopDesignName( vehicle, key ) : NULL;
+
+	if ( given && given[0] ) {
+		/* the name given in the Paintshop or the gallery's */
+		Q_strncpyz( name, given, GARAGE_NAME );
+	} else if ( UI_PaintshopRecipe( key, &recipe ) ) {
 		if ( recipe.number[0] ) {
 			Com_sprintf( name, GARAGE_NAME, "Custom #%06X / No. %s", recipe.color[PAINTSHOP_BODY_COLOR], recipe.number );
 		} else if ( recipe.color[PAINTSHOP_PANEL_COLOR] != PAINTSHOP_FACTORY_COLOR ) {
@@ -132,7 +252,7 @@ static int Garage_Skins( const char *where, garageOption_t *options, int max ) {
 		if ( !Garage_ValidKey( key ) || !Garage_Image( icon, NULL, 0 ) ) continue;
 		memset( &options[found], 0, sizeof( options[found] ) );
 		Q_strncpyz( options[found].key, key, GARAGE_KEY );
-		Garage_PaintLabel( key, options[found].name );
+		Garage_PaintLabel( !Q_stricmpn( folder, "models/players/", 15 ) ? folder + 15 : folder, key, options[found].name );
 		found++;
 	}
 	return found;
@@ -143,7 +263,11 @@ int Garage_IncludePaint( int vehicle, const char *key ) {
 	garageOption_t *option;
 	int i = Garage_FindOption( v->paint, v->paints, key );
 
-	if ( i >= 0 ) return i;
+	if ( i >= 0 ) {
+		/* a design saved again may have a new name */
+		if ( UI_PaintshopCustomPaint( key ) ) Garage_PaintLabel( v->key, key, v->paint[i].name );
+		return i;
+	}
 	if ( v->paints >= GARAGE_MAX_PAINTS || !Garage_ValidKey( key ) ||
 	     !Garage_Exists( va( "models/players/%s/%s.skin", v->key, key ) ) ||
 	     !Garage_Image( va( "models/players/%s/icon_%s", v->key, key ), NULL, 0 ) ) return -1;
@@ -152,7 +276,7 @@ int Garage_IncludePaint( int vehicle, const char *key ) {
 	option = &v->paint[i];
 	memset( option, 0, sizeof( *option ) );
 	Q_strncpyz( option->key, key, sizeof( option->key ) );
-	Garage_PaintLabel( key, option->name );
+	Garage_PaintLabel( v->key, key, option->name );
 	return i;
 }
 
@@ -190,6 +314,7 @@ void Garage_LoadCatalog( void ) {
 
 	c->wheels = Garage_Skins( "models/players/wheels", c->wheel, GARAGE_MAX_WHEELS );
 	for ( j = 0; j < c->wheels; j++ ) {
+		Garage_WheelName( c->wheel[j].key, c->wheel[j].name, GARAGE_NAME );
 #define GARAGE_WHEEL_LABEL( id, label ) if ( !strcmp( c->wheel[j].key, id ) ) Q_strncpyz( c->wheel[j].name, label, GARAGE_NAME );
 		UI_WHEEL_LABELS( GARAGE_WHEEL_LABEL )
 #undef GARAGE_WHEEL_LABEL
@@ -211,7 +336,7 @@ void Garage_LoadCatalog( void ) {
 		Q_strncpyz( c->plateFile[c->plates], names[i], sizeof( c->plateFile[0] ) );
 		COM_StripExtension( names[i], key, sizeof( key ) );
 		c->plateAspect[c->plates] = Offline_AssetAspect( va( "models/players/plates/%s", key ) );
-		Garage_TitleCase( key, c->plate[c->plates].name, GARAGE_NAME );
+		Garage_PlateName( c->plate[c->plates].key, c->plate[c->plates].name, GARAGE_NAME );
 		c->plates++;
 	}
 }

@@ -10,4 +10,10 @@ typedef qboolean (*paintshopSave_t)( const profile_favorite_car_t *setup );
 qboolean UI_PaintshopRecipe( const char *paint, paintshopRecipe_t *recipe );
 void UI_RallyPaintshopMenu( int bay, const char *vehicleName, const profile_favorite_car_t *setup, paintshopSave_t save );
 
+/* the names players give their designs (paintshop/names.txt), by vehicle
+ * and paint key; NULL or "" when it has none */
+const char *UI_PaintshopDesignName( const char *vehicle, const char *paint );
+void UI_PaintshopSetDesignName( const char *vehicle, const char *paint, const char *name );
+qboolean UI_PaintshopCustomPaint( const char *paint );
+
 #endif

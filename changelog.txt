@@ -520,6 +520,16 @@ Removed:
 
 Fixed:
 
+- Paintshop: a design can have a name ("Name this design" beside the car)
+  without being published. The garage shows it instead of "Custom decals"
+  or "Custom #B50A09", Publish design starts with it, and designs installed
+  from the gallery keep their gallery name (paintshop/names.txt).
+- Garage: readable names for license plates and wheels: "British Columbia
+  1985" instead of "Usa Can Bc-1985", "France (EU)", "BBS RK II",
+  "OZ F1 Cup Corsa".
+- Buttons light up under the mouse; the Paintshop's color swatches and
+  sticker tiles too. The Paintshop's steppers use the garage's arrows,
+  rotation is shown in degrees (0°), the sticker tiles fill the panel.
 - Garage and Paintshop: the 3D views take the screen's height down to the
   page margin instead of stopping at a fixed height.
 - Garage: the five carousels are now compact rows (picture, name, count);
