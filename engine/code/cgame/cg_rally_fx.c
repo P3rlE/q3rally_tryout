@@ -73,6 +73,35 @@ Keys:
   range     not drawn beyond this view distance        (default 6000)
 
 cg_startLightPreview (cheat) shows 1-3 red lamps or, with 4, the green one.
+
+misc_ferris_wheel
+-----------------
+A turning ferris wheel whose gondolas hang under their pivots like real
+ones (a brush func_rotating can only turn them with the wheel). It only
+lives in the entity string (the server maps it to SP_info_null) and is drawn
+here every frame from the game time, so every client sees the same angle
+and it costs no entity slots or bandwidth. Wheel and gondolas do not
+collide: build the frame (legs, axle) with brushes and keep the wheel out
+of the cars' reach.
+
+Model conventions: the wheel model turns about its x axis (the axle) with
+its middle at the origin; a gondola model hangs from its origin (the pivot)
+and points down -z. MD3 vertices only reach +-512 units: build a big wheel
+smaller and draw it with modelscale.
+
+Keys:
+  origin      middle of the axle
+  angle       yaw the axle points along                  (default 0)
+  model       wheel model
+  model2      gondola model; a '*' is replaced by 1..variants, one
+              variant after the other round the wheel
+  variants    number of gondola models for '*'            (default 1)
+  count       number of gondolas                          (default 16)
+  radius      distance axle to gondola pivot (world units) (default 560)
+  modelscale  scale of the wheel model                    (default 1)
+  speed       degrees per second, negative turns the other way (default 5)
+  sway        swing of the gondolas in degrees; wind adds to it (default 2.5)
+  range       not drawn beyond this view distance         (default 12000)
 ===========================================================================
 */
 
@@ -177,6 +206,20 @@ typedef struct {
 static startLight_t	slLights[SL_MAX_LIGHTS];
 static int			slNumLights;
 static qhandle_t	slGlowShader;
+
+#define FW_MAX_WHEELS		4
+#define FW_MAX_VARIANTS		8
+
+typedef struct {
+	vec3_t		origin;
+	float		yaw, radius, scale, speed, sway, range;
+	int			count, numGondolas;
+	qhandle_t	wheel;
+	qhandle_t	gondola[FW_MAX_VARIANTS];
+} ferrisWheel_t;
+
+static ferrisWheel_t	fwWheels[FW_MAX_WHEELS];
+static int				fwNumWheels;
 
 static char			fxKeys[FX_MAX_KEYS][2][MAX_TOKEN_CHARS];
 static int			fxNumKeys;
@@ -288,6 +331,131 @@ static void CG_FX_AddStartLight( void ) {
 	l->range   = Com_Clamp( 256.0f, 16384.0f, CG_FX_Float( "range", 6000.0f ) );
 	if ( !slGlowShader ) {
 		slGlowShader = trap_R_RegisterShader( "models/mapobjects/startlight/glow" );
+	}
+}
+
+/*
+=================
+CG_FX_AddFerrisWheel
+=================
+*/
+static void CG_FX_AddFerrisWheel( void ) {
+	ferrisWheel_t	*w;
+	const char		*model2, *star;
+	int				i, variants;
+
+	if ( fwNumWheels >= FW_MAX_WHEELS ) {
+		CG_Printf( S_COLOR_YELLOW "WARNING: more than %i misc_ferris_wheel entities\n", FW_MAX_WHEELS );
+		return;
+	}
+	w = &fwWheels[fwNumWheels];
+	memset( w, 0, sizeof( *w ) );
+	CG_FX_Vector( "origin", "0 0 0", w->origin );
+	w->yaw    = CG_FX_Float( "angle", 0.0f );
+	w->radius = Com_Clamp( 16.0f, 4096.0f, CG_FX_Float( "radius", 560.0f ) );
+	w->scale  = Com_Clamp( 0.1f, 16.0f, CG_FX_Float( "modelscale", 1.0f ) );
+	w->speed  = Com_Clamp( -90.0f, 90.0f, CG_FX_Float( "speed", 5.0f ) );
+	w->sway   = Com_Clamp( 0.0f, 30.0f, CG_FX_Float( "sway", 2.5f ) );
+	w->range  = Com_Clamp( 512.0f, 65536.0f, CG_FX_Float( "range", 12000.0f ) );
+	w->count  = (int)Com_Clamp( 0.0f, 64.0f, CG_FX_Float( "count", 16.0f ) );
+	w->wheel  = trap_R_RegisterModel( CG_FX_Value( "model", "" ) );
+	model2 = CG_FX_Value( "model2", "" );
+	variants = (int)Com_Clamp( 1.0f, FW_MAX_VARIANTS, CG_FX_Float( "variants", 1.0f ) );
+	star = strchr( model2, '*' );
+	if ( !model2[0] ) {
+		variants = 0;
+	} else if ( !star ) {
+		variants = 1;
+	}
+	for ( i = 0; i < variants; i++ ) {
+		char name[MAX_QPATH];
+		if ( star ) {
+			int prefix = star - model2;
+			if ( prefix > MAX_QPATH - 8 ) prefix = MAX_QPATH - 8;
+			Q_strncpyz( name, model2, prefix + 1 );
+			Q_strcat( name, sizeof( name ), va( "%i%s", i + 1, star + 1 ) );
+		} else {
+			Q_strncpyz( name, model2, sizeof( name ) );
+		}
+		w->gondola[w->numGondolas++] = trap_R_RegisterModel( name );
+	}
+	if ( !w->wheel && !w->numGondolas ) {
+		CG_Printf( S_COLOR_YELLOW "WARNING: misc_ferris_wheel at %s without models\n", vtos( w->origin ) );
+		return;
+	}
+	fwNumWheels++;
+}
+
+/*
+=================
+CG_FX_DrawFerrisWheels
+
+The wheel turns about its axle; each gondola hangs straight down from its
+pivot on the rim and swings a little, more when the weather blows across it.
+=================
+*/
+static void CG_FX_DrawFerrisWheels( void ) {
+	int		i, k;
+	float	t = cg.time * 0.001f;
+
+	for ( i = 0; i < fwNumWheels; i++ ) {
+		ferrisWheel_t	*w = &fwWheels[i];
+		refEntity_t		re;
+		vec3_t			angles, axis[3], flat[3], wind;
+		float			turn, along, across, gust;
+
+		if ( Distance( cg.refdef.vieworg, w->origin ) > w->range ) {
+			continue;
+		}
+		turn = AngleMod( w->speed * t );
+		VectorSet( angles, 0.0f, w->yaw, turn );
+		AnglesToAxis( angles, axis );
+		VectorSet( angles, 0.0f, w->yaw, 0.0f );
+		AnglesToAxis( angles, flat );
+
+		if ( w->wheel ) {
+			memset( &re, 0, sizeof( re ) );
+			re.reType = RT_MODEL;
+			re.hModel = w->wheel;
+			VectorCopy( w->origin, re.origin );
+			VectorCopy( w->origin, re.oldorigin );
+			VectorCopy( w->origin, re.lightingOrigin );
+			VectorScale( axis[0], w->scale, re.axis[0] );
+			VectorScale( axis[1], w->scale, re.axis[1] );
+			VectorScale( axis[2], w->scale, re.axis[2] );
+			re.nonNormalizedAxes = ( w->scale != 1.0f );
+			trap_R_AddRefEntityToScene( &re );
+		}
+		if ( !w->numGondolas || !w->count ) {
+			continue;
+		}
+		/* wind across the wheel plane rolls the gondolas, wind along the axle pitches them */
+		CG_WeatherWindAt( w->origin, wind );
+		along = DotProduct( wind, flat[1] );
+		across = DotProduct( wind, flat[0] );
+		gust = w->sway + VectorLength( wind ) * 0.02f;
+		for ( k = 0; k < w->count; k++ ) {
+			float	a = 2.0f * M_PI * k / w->count;
+			float	phase = t * 1.9f + k * 2.39996f;     /* golden angle: neighbours never swing in step */
+			vec3_t	pivot, gangles;
+
+			/* pivot on the rim in the wheel's own (turning) frame */
+			VectorMA( w->origin, w->radius * cos( a ), axis[1], pivot );
+			VectorMA( pivot, w->radius * sin( a ), axis[2], pivot );
+			VectorSet( gangles,
+				Com_Clamp( -10.0f, 10.0f, across * 0.04f ) + 0.4f * gust * sin( phase * 0.7f ),
+				w->yaw,
+				Com_Clamp( -12.0f, 12.0f, -along * 0.05f ) + gust * sin( phase ) );
+			memset( &re, 0, sizeof( re ) );
+			re.reType = RT_MODEL;
+			re.hModel = w->gondola[k % w->numGondolas];
+			VectorCopy( pivot, re.origin );
+			VectorCopy( pivot, re.oldorigin );
+			VectorCopy( pivot, re.lightingOrigin );
+			re.lightingOrigin[2] -= 48.0f;
+			AnglesToAxis( gangles, re.axis );
+			trap_R_AddRefEntityToScene( &re );
+		}
 	}
 }
 
@@ -465,6 +633,8 @@ static void CG_FX_ParseEntities( void ) {
 			CG_FX_AddSpray();
 		} else if ( !Q_stricmp( CG_FX_Value( "classname", "" ), "rally_startlight" ) ) {
 			CG_FX_AddStartLight();
+		} else if ( !Q_stricmp( CG_FX_Value( "classname", "" ), "misc_ferris_wheel" ) ) {
+			CG_FX_AddFerrisWheel();
 		} else if ( !Q_stricmp( CG_FX_Value( "classname", "" ), "rally_scoreboard" ) ) {
 			// Q3Rally: live score on a stadium scoreboard model (cg_autoball.c)
 			vec3_t org;
@@ -491,6 +661,7 @@ void CG_InitRallyFX( void ) {
 	fxNextParticle = 0;
 	slNumLights = 0;
 	slGlowShader = 0;
+	fwNumWheels = 0;
 
 	CG_FX_ParseEntities();
 
@@ -786,6 +957,7 @@ void CG_AddRallyFX( void ) {
 	int		i, n, numMist, numDrop, numSmoke;
 
 	CG_FX_DrawStartLights();
+	CG_FX_DrawFerrisWheels();
 
 	density = Com_Clamp( 0.0f, 2.0f, cg_mapEffects.value );
 	dt = Com_Clamp( 0.0f, 0.1f, cg.frametime * 0.001f );

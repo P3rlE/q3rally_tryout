@@ -23,10 +23,13 @@ rot-weiße und blau-gelbe Streifen, Zielscheiben, helles Pflaster, Rinne, Becken
   über Fahrhöhe.
 - **Hauptallee** (Süden): Asphalt 512 breit vom Eingangstor (Pfosten, Bogen auf 400) zum
   Platz, je drei Buden mit Streifendach an beiden Seiten.
-- **Riesenrad** (Norden): Achse (0, 1500, 820), Radius 560, 16 Gondeln, dreht sich um
-  y (`func_rotating`, spawnflags 8, 5°/s). Die tiefste Gondel ist bei z 160. Die
-  A-Böcke stehen bei x ±400, dazwischen fährt die Nordspur unter dem Rad durch.
-  Die Gondeln sitzen fest am Kranz (sie hängen nicht).
+- **Riesenrad** (Norden): `misc_ferris_wheel` (vom cgame gezeichnet, `cg_rally_fx.c`),
+  Achse (0, 1500, 820), Radius 560, 16 Gondeln in vier Farben, 5°/s. Die Gondeln hängen
+  senkrecht unter ihren Aufhängepunkten und pendeln leicht, bei Wind stärker. Die tiefste
+  Gondel ist bei z 126. Rad und Gondeln haben keine Kollision; A-Böcke und Achse sind
+  Brushes. Die A-Böcke stehen bei x ±400, dazwischen fährt die Nordspur unter dem Rad
+  durch. Modelle: `ferris_wheel.md3` (halbe Größe, `modelscale 2`) und
+  `ferris_gondola_1..4.md3` aus `tools/maptools/make_funland_models.py`.
 - **Autoscooter-Halle** (Westen): x −1.900…−860, y −576…576. Blechboden, rote Pfosten,
   Dach auf 320 mit Leuchtbändern. Eine Gummibande (40 hoch) mit drei Einfahrten:
   Osten zum Platz (400 breit), Norden und Süden (350). In der Mitte das Kassenhäuschen.

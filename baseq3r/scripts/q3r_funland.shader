@@ -1014,6 +1014,16 @@ textures/q3r_funland/horse_saddle
 	}
 }
 
+models/mapobjects/q3r_funland/ferris_bulb
+{
+	qer_editorimage models/mapobjects/q3r_funland/ferris_bulb.jpg
+	surfaceparm nomarks
+	{
+		map models/mapobjects/q3r_funland/ferris_bulb.jpg
+		rgbGen wave sin 0.92 0.08 0 0.4
+	}
+}
+
 textures/q3r_funland/boundary
 {
 	qer_trans 0.15

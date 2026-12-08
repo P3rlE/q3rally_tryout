@@ -306,41 +306,11 @@ def ferris_wheel():
             beam((sx * 400, wy + sy * 240, 0), (sx * 24, wy + sy * 112, wz), 40, "steel_white")
         beam((sx * 400, wy - 240, 140), (sx * 400, wy + 240, 140), 24, "steel_white")
     beam((0, wy - 140, wz), (0, wy + 140, wz), 48, "steel_white")
-    # the wheel turns about y (spawnflags 8: Y_AXIS)
-    brush_entity("func_rotating", spawnflags="8", speed="5")   # pivot: the origin brush
-    box(wx - 8, wy - 8, wz - 8, wx + 8, wy + 8, wz + 8, "common/origin")
-    n = 32
-    for y in (wy - 48, wy + 48):
-        for k in range(n):
-            a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
-            pts = []
-            for a in (a0, a1):
-                for r in (WHEEL_R - 20, WHEEL_R + 20):
-                    for dy in (-10, 10):
-                        pts.append((wx + r * math.cos(a), y + dy, wz + r * math.sin(a)))
-            hull(pts, "wheel_rim")
-        for k in range(0, n, 2):
-            a = 2 * math.pi * k / n
-            beam((wx + 50 * math.cos(a), y, wz + 50 * math.sin(a)),
-                 (wx + (WHEEL_R - 20) * math.cos(a), y, wz + (WHEEL_R - 20) * math.sin(a)), 10, "steel_white")
-    hull([(wx + 64 * math.cos(a), y, wz + 64 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)
-          for y in (wy - 64, wy + 64)], "hub")
-    for k in range(16):
-        a = 2 * math.pi * (k + 0.5) / 16
-        cx, cz = wx + (WHEEL_R + 4) * math.cos(a), wz + (WHEEL_R + 4) * math.sin(a)
-        beam((cx, wy - 48, cz), (cx, wy + 48, cz), 12, "steel_white")
-        # gondola hanging under its rim joint (in the wheel's frame: outward from the axle)
-        ox, oz = math.cos(a), math.sin(a)
-        c0 = (cx + ox * 24, cz + oz * 24)
-        pts = []
-        for u in (-36, 36):
-            for t in (0, 72):
-                px, pz = c0[0] + ox * t - oz * u, c0[1] + oz * t + ox * u
-                for dy in (-40, 40):
-                    pts.append((px, wy + dy, pz))
-        hull(pts, "gondola_" + "rgby"[k % 4])
-        box(cx - 6, wy - 6, cz - 6, cx + 6, wy + 6, cz + 6, "bulb_warm")
-    end_entity()
+    # the wheel and its hanging gondolas: drawn by cgame (misc_ferris_wheel, cg_rally_fx.c);
+    # the model is half size (MD3 only reaches 512 units), hence modelscale 2
+    entity("misc_ferris_wheel", wx, wy, wz, angle="90", model="models/mapobjects/q3r_funland/ferris_wheel.md3",
+           model2="models/mapobjects/q3r_funland/ferris_gondola_*.md3", variants="4", count="16",
+           radius=num(WHEEL_R), modelscale="2", speed="5", sway="2.5")
     light(0, wy, 120, 200, (1, 0.8, 0.6))
     light(0, wy - 200, wz + 200, 600, (1, 0.75, 0.5))
 
@@ -918,6 +888,9 @@ def write_shader():
             "\t\tmap textures/q3r_signage/white.jpg", "\t\trgbGen const ( 0.06 0.06 0.06 )", "\t}", "}", ""]
     out += tinted("horse_mane", "textures/q3r_building/stucco01.jpg", (0.55, 0.36, 0.20))
     out += tinted("horse_saddle", "textures/q3r_building/stucco01.jpg", (0.80, 0.16, 0.14))
+    out += ["models/mapobjects/q3r_funland/ferris_bulb", "{", "\tqer_editorimage models/mapobjects/q3r_funland/ferris_bulb.jpg",
+            "\tsurfaceparm nomarks", "\t{", "\t\tmap models/mapobjects/q3r_funland/ferris_bulb.jpg",
+            "\t\trgbGen wave sin 0.92 0.08 0 0.4", "\t}", "}", ""]
     out += invisible("boundary", "invisible but SOLID (Bullet only takes solid brushes); keeps cars in the park",
                      ("\tsurfaceparm noimpact",))
     path = ROOT / "baseq3r" / "scripts" / f"{NAME}.shader"
@@ -995,7 +968,7 @@ def validate():
         "coaster": {"deck": DECK, "deck_length": 2 * DECK_Y, "ramp_length": RAMP_Y - DECK_Y,
                     "ramp_degrees": round(math.degrees(math.atan(DECK / (RAMP_Y - DECK_Y))), 1),
                     "clearance_under_deck": DECK - DECK_T},
-        "ferris_wheel": {"radius": WHEEL_R, "axle": WHEEL[2], "lowest_gondola": round(WHEEL[2] - WHEEL_R - 4 - 24 - 72),
+        "ferris_wheel": {"radius": WHEEL_R, "axle": WHEEL[2], "lowest_gondola": round(WHEEL[2] - WHEEL_R - 134),
                          "drive_under": "x -380..380"},
         "splash_pool": {"depth": BOWL_D, "degrees": round(math.degrees(math.atan(BOWL_D / (BOWL_H - BOWL_F))), 1)},
         "spawns": len(starts), "spawn_min_gap": round(min_gap), "paths_clear": lines,
@@ -1049,7 +1022,7 @@ def overview(report):
             col = (g, g - 16, g - 36)
         d.polygon([P(*p) for p in hullp], fill=col + (255,))
     for e in ENTITIES:
-        if "origin" not in e or e["classname"] in ("light", "func_rotating"):
+        if "origin" not in e or e["classname"] in ("light", "func_rotating", "misc_ferris_wheel"):
             continue
         x, y, _ = map(float, e["origin"].split())
         u, v = P(x, y)
