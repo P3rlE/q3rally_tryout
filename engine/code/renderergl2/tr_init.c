@@ -1866,6 +1866,8 @@ refexport_t *GetRefAPI ( int apiVersion, refimport_t *rimp ) {
 	re.TakeVideoFrame = RE_TakeVideoFrame;
 	re.AddSpotLightToScene = RE_AddSpotLightToScene;
 	re.SetWeatherGrid = RE_SetWeatherGrid;
+	re.ReadPaintshopTexture = R_ReadPaintshopTexture;
+	re.UpdatePaintshopPreview = R_UpdatePaintshopPreview;
 
 	return &re;
 }

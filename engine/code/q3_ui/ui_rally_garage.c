@@ -10,12 +10,8 @@ published by the Free Software Foundation; either version 2 of the License,
 or (at your option) any later version.
 ===========================================================================
 
-The garage drawn like the WebUI's #garage (garage.js): the showroom with the
-vehicle's picture or the 3D view, "Make it yours" with a carousel each for
-the vehicle, paint, wheels, driver and license plate, Apply setup, the web
-profile buttons and the four favorite slots. It does what the client did
-for the page: Apply sets model, rim, head and plate; the slots save through
-UI_WebSaveFavorite; the web profile goes through ui_webprofile_action.
+The garage opens on the four locally saved setups in one 3D room.
+Selecting a bay opens its editor. The overview equips a saved setup.
 Layout in ui_rally_garagelayout.c, the catalog in ui_rally_garagedata.c.
 */
 
@@ -25,6 +21,9 @@ Layout in ui_rally_garagelayout.c, the catalog in ui_rally_garagedata.c.
 #include "ui_rally_garagelayout.h"
 #include "ui_rally_library.h"
 #include "ui_rally_offline.h"
+#include "ui_rally_paintshop.h"
+#include "ui_rally_paintshop_gallery.h"
+#include "../qcommon/paintshop.h"
 #include "ui_rally_rivalslayout.h"
 
 #define GARAGE_ARROW_LEFT	"\x9c"	/* ‹ and › in the body faces (build_ui_fonts.py) */
@@ -42,18 +41,33 @@ typedef struct {
 	qboolean set;
 } garageSetup_t;
 
+typedef struct {
+	playerInfo_t car;
+	char key[MAX_QPATH * 4];
+} garageBayPreview_t;
+
+typedef struct {
+	int vehicle;
+	garageSetup_t setup;
+	qboolean recorded;
+	qboolean locked;
+} garageFavorite_t;
+
 static struct {
 	menuframework_s	menu;
 	garageLayout_t	layout;
+	wsRect_t		gallery;
 	int				vehicle;
 	garageSetup_t	setup[GARAGE_MAX_VEHICLES];
 	int				rank;
 	char			title[GARAGE_NAME + 16];
-	char			status[256];
-	char			profileStatus[256];
+	char			status[256], overviewStatus[256];
 	char			load[GARAGE_SLOTS][GARAGE_NAME * 2 + 16];
-	int				favorite[GARAGE_SLOTS][2];		/* vehicle, paint; -1 empty */
-	char			favoriteField[GARAGE_SLOTS][5][GARAGE_KEY];
+	garageFavorite_t	favorite[GARAGE_SLOTS];
+	qboolean		overview;
+	int				bay, activeBay;
+	char			baySaveLabel[24];
+	garageBayPreview_t	bayPreview[GARAGE_SLOTS];
 	/* the 3D view */
 	qboolean		view3d;
 	playerInfo_t	car;
@@ -76,14 +90,10 @@ static int Garage_Wrap( int index, int count ) {
 	return count > 0 ? ( index % count + count ) % count : 0;
 }
 
-/* refreshVehicle(): a vehicle seen for the first time gets its first
- * unlocked paint, SVT Cobra wheels, the classic driver and the Californian
- * plate */
-static garageSetup_t *Garage_Setup( int vehicle ) {
-	garageSetup_t *s = &s_garage.setup[vehicle];
+static void Garage_DefaultSetup( int vehicle, garageSetup_t *s ) {
 	const garageVehicle_t *v = &garageCatalog.vehicle[vehicle];
 	int i;
-	if ( s->set ) return s;
+
 	s->set = qtrue;
 	s->paint = 0;
 	for ( i = 0; i < v->paints; i++ ) {
@@ -95,15 +105,30 @@ static garageSetup_t *Garage_Setup( int vehicle ) {
 	if ( s->head < 0 ) s->head = 0;
 	s->plate = Garage_FindOption( garageCatalog.plate, garageCatalog.plates, "usa_california" );
 	if ( s->plate < 0 ) s->plate = 0;
+}
+
+static garageSetup_t *Garage_Setup( int vehicle ) {
+	garageSetup_t *s = &s_garage.setup[vehicle];
+
+	if ( !s->set ) Garage_DefaultSetup( vehicle, s );
 	return s;
 }
 
-static qboolean Garage_SetupLocked( void ) {
-	const garageVehicle_t *v = &garageCatalog.vehicle[s_garage.vehicle];
-	return Garage_Locked( v->rank ) || Garage_Locked( v->paint[Garage_Setup( s_garage.vehicle )->paint].rank );
+static qboolean Garage_SetupLocked( int vehicle, const garageSetup_t *s ) {
+	const garageVehicle_t *v = &garageCatalog.vehicle[vehicle];
+	return Garage_Locked( v->rank ) || Garage_Locked( v->paint[s->paint].rank );
 }
 
-/* refreshStatus() */
+static void Garage_SetupValues( int vehicle, const garageSetup_t *s, profile_favorite_car_t *values ) {
+	const garageVehicle_t *v = &garageCatalog.vehicle[vehicle];
+
+	Q_strncpyz( values->model, v->key, sizeof( values->model ) );
+	Q_strncpyz( values->skin, v->paint[s->paint].key, sizeof( values->skin ) );
+	Q_strncpyz( values->rim, garageCatalog.wheel[s->wheel].key, sizeof( values->rim ) );
+	Q_strncpyz( values->head, garageCatalog.head[s->head].key, sizeof( values->head ) );
+	Q_strncpyz( values->plate, garageCatalog.plate[s->plate].key, sizeof( values->plate ) );
+}
+
 static void Garage_RefreshStatus( void ) {
 	const garageVehicle_t *v = &garageCatalog.vehicle[s_garage.vehicle];
 	const garageOption_t *paint = &v->paint[Garage_Setup( s_garage.vehicle )->paint];
@@ -115,7 +140,6 @@ static void Garage_RefreshStatus( void ) {
 		if ( s_garage.status[0] ) Q_strcat( s_garage.status, sizeof( s_garage.status ), " " );
 		Q_strcat( s_garage.status, sizeof( s_garage.status ), va( "%s unlocks at %s.", paint->name, Garage_RankName( paint->rank ) ) );
 	}
-	if ( !s_garage.status[0] ) Q_strncpyz( s_garage.status, "Preview. Apply setup to use it in Q3Rally.", sizeof( s_garage.status ) );
 }
 
 static void Garage_UpdateCar( void ) {
@@ -125,7 +149,7 @@ static void Garage_UpdateCar( void ) {
 	vec3_t angles;
 	Com_sprintf( model, sizeof( model ), "%s/%s %s %s %s", v->key, v->paint[s->paint].key, garageCatalog.wheel[s->wheel].key,
 	             garageCatalog.head[s->head].key, garageCatalog.plate[s->plate].key );
-	if ( !s_garage.view3d || !strcmp( model, s_garage.carModel ) ) return;
+	if ( s_garage.overview || !s_garage.view3d || !strcmp( model, s_garage.carModel ) ) return;
 	Q_strncpyz( s_garage.carModel, model, sizeof( s_garage.carModel ) );
 	VectorClear( angles );
 	Com_sprintf( skin, sizeof( skin ), "%s/%s", v->key, v->paint[s->paint].key );
@@ -180,128 +204,171 @@ static qboolean Garage_FileExists( const char *path ) {
 }
 
 /* what the client checked before it applied or saved a setup */
-static qboolean Garage_SetupFiles( const garageSetup_t *s ) {
-	const garageVehicle_t *v = &garageCatalog.vehicle[s_garage.vehicle];
+static qboolean Garage_SetupFiles( int vehicle, const garageSetup_t *s ) {
+	const garageVehicle_t *v = &garageCatalog.vehicle[vehicle];
 	char plate[MAX_QPATH];
 	Garage_PlatePath( s->plate, plate, sizeof( plate ) );
-	return Garage_FileExists( va( "models/players/%s/%s.skin", v->key, v->paint[s->paint].key ) ) &&
+	return Garage_FileExists( va( "models/players/%s/body.md3", v->key ) ) &&
+	       Garage_FileExists( va( "models/players/%s/%s.skin", v->key, v->paint[s->paint].key ) ) &&
 	       Garage_FileExists( va( "models/players/wheels/%s.skin", garageCatalog.wheel[s->wheel].key ) ) &&
 	       Garage_FileExists( va( "models/players/heads/%s.md3", garageCatalog.head[s->head].key ) ) &&
 	       Garage_FileExists( plate );
 }
 
-/* submitSetup(): Apply (slot -1) or Save here */
-static void Garage_Submit( int slot ) {
-	const garageVehicle_t *v = &garageCatalog.vehicle[s_garage.vehicle];
-	const garageSetup_t *s = Garage_Setup( s_garage.vehicle );
-	qboolean ok;
+static void Garage_SaveBay( void ) {
+	int vehicle = s_garage.vehicle;
+	const garageSetup_t *s = Garage_Setup( vehicle );
+	profile_favorite_car_t values;
+	const char *status;
 
-	if ( Garage_SetupLocked() ) return;
-	ok = Garage_SetupFiles( s );
-	if ( ok && slot >= 0 ) {
-		trap_Cvar_Set( "ui_webFavoriteSetup", va( "%s %s %s %s %s", v->key, v->paint[s->paint].key, garageCatalog.wheel[s->wheel].key,
-		                                          garageCatalog.head[s->head].key, garageCatalog.plate[s->plate].key ) );
-		ok = UI_WebSaveFavorite( slot );
-		trap_Cvar_Set( "ui_webFavoriteSetup", "" );
-	} else if ( ok ) {
-		trap_Cvar_Set( "model", va( "%s/%s", v->key, v->paint[s->paint].key ) );
-		trap_Cvar_Set( "rim", garageCatalog.wheel[s->wheel].key );
-		trap_Cvar_Set( "head", garageCatalog.head[s->head].key );
-		trap_Cvar_Set( "plate", garageCatalog.plate[s->plate].key );
-	}
-	Garage_RefreshStatus();
-	if ( slot >= 0 ) {
-		Q_strncpyz( s_garage.status, ok ? va( "Setup saved in slot %d.", slot + 1 ) : "Could not save the favorite. Check that a driver profile is active.",
-		            sizeof( s_garage.status ) );
+	if ( Garage_SetupLocked( vehicle, s ) ) return;
+	Garage_SetupValues( vehicle, s, &values );
+	if ( !Garage_SetupFiles( vehicle, s ) ) {
+		status = "Some parts of this setup are missing.";
+	} else if ( !UI_Profile_SaveFavorite( s_garage.bay, &values ) ) {
+		status = "Could not save this bay. Check that a driver profile is active.";
 	} else {
-		Q_strncpyz( s_garage.status, ok ? "Setup applied in Q3Rally." : "Setup unavailable in this build. The previous setup was kept.", sizeof( s_garage.status ) );
+		status = va( "Setup saved in Bay %d.", s_garage.bay + 1 );
+		s_garage.overviewStatus[0] = '\0';
 	}
+	Q_strncpyz( s_garage.status, status, sizeof( s_garage.status ) );
 }
 
-/* the favorites as the profile keeps them (UI_WebFavoriteChar) */
+static qboolean Garage_SavePaint( const profile_favorite_car_t *saved ) {
+	garageSetup_t *s = Garage_Setup( s_garage.vehicle );
+	int paint = Garage_IncludePaint( s_garage.vehicle, saved->skin );
+
+	if ( paint < 0 || !UI_Profile_SaveFavorite( s_garage.bay, saved ) ) return qfalse;
+	s->paint = paint;
+	Garage_UpdateCar();
+	Q_strncpyz( s_garage.status, va( "Custom paint saved in Bay %d.", s_garage.bay + 1 ), sizeof( s_garage.status ) );
+	return qtrue;
+}
+
+static void Garage_OpenPaintshop( void ) {
+	int vehicle = s_garage.vehicle;
+	const garageVehicle_t *v = &garageCatalog.vehicle[vehicle];
+	profile_favorite_car_t setup;
+
+	if ( Garage_Locked( v->rank ) || !UI_Profile_GetActiveInfo() ) return;
+	Garage_SetupValues( vehicle, Garage_Setup( vehicle ), &setup );
+	UI_RallyPaintshopMenu( s_garage.bay, v->name, &setup, Garage_SavePaint );
+}
+
+static qboolean Garage_HasFavorite( const garageFavorite_t *f ) {
+	return f->vehicle >= 0 && f->setup.paint >= 0;
+}
+
 static void Garage_ReadFavorites( void ) {
-	int slot, field, i;
+	int slot;
+
 	for ( slot = 0; slot < GARAGE_SLOTS; slot++ ) {
-		int vehicle, paint = -1;
-		for ( field = 0; field < 5; field++ ) {
-			char *out = s_garage.favoriteField[slot][field];
-			for ( i = 0; i < GARAGE_KEY - 1; i++ ) {
-				out[i] = (char)UI_WebFavoriteChar( slot, field, i );
-				if ( !out[i] ) break;
-			}
-			out[i] = '\0';
-		}
-		vehicle = s_garage.favoriteField[slot][0][0] ? Garage_FindVehicle( s_garage.favoriteField[slot][0] ) : -1;
-		if ( vehicle >= 0 ) paint = Garage_FindOption( garageCatalog.vehicle[vehicle].paint, garageCatalog.vehicle[vehicle].paints, s_garage.favoriteField[slot][1] );
-		s_garage.favorite[slot][0] = paint >= 0 ? vehicle : -1;
-		s_garage.favorite[slot][1] = paint;
+		garageFavorite_t *f = &s_garage.favorite[slot];
+		profile_favorite_car_t saved;
+		const garageVehicle_t *v;
+		int option;
+
+		memset( &saved, 0, sizeof( saved ) );
+		f->recorded = UI_Profile_GetFavorite( slot, &saved );
+		f->vehicle = f->recorded ? Garage_FindVehicle( saved.model ) : -1;
+		f->setup.paint = -1;
+		f->locked = qfalse;
+		if ( f->vehicle < 0 ) continue;
+
+		v = &garageCatalog.vehicle[f->vehicle];
+		Garage_DefaultSetup( f->vehicle, &f->setup );
+		f->setup.paint = Garage_FindOption( v->paint, v->paints, saved.skin );
+		if ( !Garage_HasFavorite( f ) ) continue;
+		if ( ( option = Garage_FindOption( garageCatalog.wheel, garageCatalog.wheels, saved.rim ) ) >= 0 ) f->setup.wheel = option;
+		if ( ( option = Garage_FindOption( garageCatalog.head, garageCatalog.heads, saved.head ) ) >= 0 ) f->setup.head = option;
+		if ( ( option = Garage_FindOption( garageCatalog.plate, garageCatalog.plates, saved.plate ) ) >= 0 ) f->setup.plate = option;
+		f->locked = Garage_SetupLocked( f->vehicle, &f->setup );
 	}
 }
 
-/* a slot's load button: preview the saved setup */
-static void Garage_LoadFavorite( int slot ) {
-	int vehicle = s_garage.favorite[slot][0], option;
-	garageSetup_t *s;
-	if ( vehicle < 0 ) return;
-	s = Garage_Setup( vehicle );
-	s->paint = s_garage.favorite[slot][1];
-	if ( ( option = Garage_FindOption( garageCatalog.wheel, garageCatalog.wheels, s_garage.favoriteField[slot][2] ) ) >= 0 ) s->wheel = option;
-	if ( ( option = Garage_FindOption( garageCatalog.head, garageCatalog.heads, s_garage.favoriteField[slot][3] ) ) >= 0 ) s->head = option;
-	if ( ( option = Garage_FindOption( garageCatalog.plate, garageCatalog.plates, s_garage.favoriteField[slot][4] ) ) >= 0 ) s->plate = option;
-	Garage_Select( vehicle );
+static void Garage_UseCar( int slot ) {
+	const garageFavorite_t *f = &s_garage.favorite[slot];
+	profile_favorite_car_t values;
+
+	if ( !Garage_HasFavorite( f ) || f->locked ) return;
+	if ( !Garage_SetupFiles( f->vehicle, &f->setup ) ) {
+		Q_strncpyz( s_garage.overviewStatus, "Some parts of this setup are missing.", sizeof( s_garage.overviewStatus ) );
+		return;
+	}
+	Garage_SetupValues( f->vehicle, &f->setup, &values );
+	trap_Cvar_Set( "model", va( "%s/%s", values.model, values.skin ) );
+	trap_Cvar_Set( "rim", values.rim );
+	trap_Cvar_Set( "head", values.head );
+	trap_Cvar_Set( "plate", values.plate );
+	s_garage.activeBay = slot;
+	s_garage.bay = slot;
+	s_garage.overviewStatus[0] = '\0';
 }
 
-/* "Upload to web profile": what the client sent for the page */
-static void Garage_Upload( int slot ) {
-	char fields[5][GARAGE_KEY];
-	int field;
-	if ( s_garage.favorite[slot][0] < 0 ) return;
-	for ( field = 0; field < 5; field++ ) {
-		Q_strncpyz( fields[field], s_garage.favoriteField[slot][field], sizeof( fields[field] ) );
-		if ( field >= 3 && !fields[field][0] ) trap_Cvar_VariableStringBuffer( field == 3 ? "head" : "plate", fields[field], sizeof( fields[field] ) );
-		if ( !fields[field][0] ) return;
+static int Garage_ActiveBay( void ) {
+	char model[MAX_QPATH], wheel[GARAGE_KEY], head[GARAGE_KEY], plate[GARAGE_KEY];
+	int i, matching = -1;
+
+	trap_Cvar_VariableStringBuffer( "model", model, sizeof( model ) );
+	trap_Cvar_VariableStringBuffer( "rim", wheel, sizeof( wheel ) );
+	trap_Cvar_VariableStringBuffer( "head", head, sizeof( head ) );
+	trap_Cvar_VariableStringBuffer( "plate", plate, sizeof( plate ) );
+	for ( i = 0; i < GARAGE_SLOTS; i++ ) {
+		const garageFavorite_t *f = &s_garage.favorite[i];
+		profile_favorite_car_t values;
+		if ( !Garage_HasFavorite( f ) || f->locked ) continue;
+		Garage_SetupValues( f->vehicle, &f->setup, &values );
+		if ( Q_stricmp( model, va( "%s/%s", values.model, values.skin ) ) || Q_stricmp( wheel, values.rim ) ||
+		     Q_stricmp( head, values.head ) || Q_stricmp( plate, values.plate ) ) continue;
+		if ( i == s_garage.activeBay ) return i;
+		if ( matching < 0 ) matching = i;
 	}
-	trap_Cvar_Set( "ui_webprofile_action", va( "favorite:%d %s %s %s %s %s", slot, fields[0], fields[1], fields[2], fields[3], fields[4] ) );
+	return matching;
 }
 
-/* the web profile's answers: a setup to preview, a status line */
-static void Garage_WebProfile( void ) {
-	char payload[400], *cursor, uuid[40], current[40], fields[5][GARAGE_KEY];
-	int i, paint, wheel, option;
+static void Garage_ShowBays( void ) {
+	s_garage.overview = qtrue;
+	s_garage.scroll = 0.0f;
+	s_garage.drag = GARAGE_DRAG_NONE;
+}
 
-	UI_WebImportFavorites();
-	trap_Cvar_VariableStringBuffer( "ui_webprofile_setup", payload, sizeof( payload ) );
-	if ( payload[0] ) {
-		trap_Cvar_Set( "ui_webprofile_setup", "" );
-		cursor = payload;
-		Q_strncpyz( uuid, COM_Parse( &cursor ), sizeof( uuid ) );
-		trap_Cvar_VariableStringBuffer( "cl_uuid", current, sizeof( current ) );
-		for ( i = 0; i < 5; i++ ) Q_strncpyz( fields[i], COM_Parse( &cursor ), sizeof( fields[i] ) );
-		/* cloudSetup(): only for the vehicle in the showroom */
-		if ( !Q_stricmp( uuid, current ) && !strcmp( fields[0], garageCatalog.vehicle[s_garage.vehicle].key ) ) {
-			garageSetup_t *s = Garage_Setup( s_garage.vehicle );
-			paint = Garage_FindOption( garageCatalog.vehicle[s_garage.vehicle].paint, garageCatalog.vehicle[s_garage.vehicle].paints, fields[1] );
-			if ( paint < 0 && !Q_strncmp( fields[1], "paintshop_", 10 ) ) {
-				/* The engine installed the texture while this garage was open. Keep existing indices. */
-				paint = Garage_AddPaintshop( &garageCatalog.vehicle[s_garage.vehicle], fields[1] );
-				if ( paint < 0 ) {
-					Q_strncpyz( s_garage.status, "Could not add the Paintshop design to the garage.", sizeof( s_garage.status ) );
-				}
-			}
-			wheel = Garage_FindOption( garageCatalog.wheel, garageCatalog.wheels, fields[2] );
-			if ( paint >= 0 && wheel >= 0 ) {
-				s->paint = paint;
-				s->wheel = wheel;
-				if ( ( option = Garage_FindOption( garageCatalog.head, garageCatalog.heads, fields[3] ) ) >= 0 ) s->head = option;
-				if ( ( option = Garage_FindOption( garageCatalog.plate, garageCatalog.plates, fields[4] ) ) >= 0 ) s->plate = option;
-				Garage_Select( s_garage.vehicle );
-				if ( !Garage_SetupLocked() ) {
-					Q_strncpyz( s_garage.status, "Web setup loaded for preview. Apply setup to use it in Q3Rally.", sizeof( s_garage.status ) );
-				}
-			}
-		}
+static void Garage_OpenBay( int slot ) {
+	const garageFavorite_t *f = &s_garage.favorite[slot];
+
+	s_garage.overview = qfalse;
+	s_garage.bay = slot;
+	s_garage.scroll = 0.0f;
+	s_garage.drag = GARAGE_DRAG_NONE;
+	Com_sprintf( s_garage.baySaveLabel, sizeof( s_garage.baySaveLabel ), "Save to Bay %d", slot + 1 );
+	if ( Garage_HasFavorite( f ) ) {
+		s_garage.setup[f->vehicle] = f->setup;
+		Garage_Select( f->vehicle );
+	} else if ( f->vehicle >= 0 ) {
+		Garage_DefaultSetup( f->vehicle, &s_garage.setup[f->vehicle] );
+		Garage_Select( f->vehicle );
+	} else {
+		Garage_Initial();
 	}
-	trap_Cvar_VariableStringBuffer( "ui_webprofile_status", s_garage.profileStatus, sizeof( s_garage.profileStatus ) );
+	if ( !Garage_HasFavorite( f ) && f->recorded ) {
+		Q_strncpyz( s_garage.status, "Saved setup unavailable. You can save a new setup here.", sizeof( s_garage.status ) );
+	}
+}
+
+static playerInfo_t *Garage_BayPreview( int slot ) {
+	const garageFavorite_t *f = &s_garage.favorite[slot];
+	garageBayPreview_t *preview = &s_garage.bayPreview[slot];
+	profile_favorite_car_t values;
+	char model[MAX_QPATH], key[MAX_QPATH * 4];
+
+	if ( !Garage_HasFavorite( f ) ) return NULL;
+	Garage_SetupValues( f->vehicle, &f->setup, &values );
+	Com_sprintf( model, sizeof( model ), "%s/%s", values.model, values.skin );
+	Com_sprintf( key, sizeof( key ), "%s %s %s %s", model, values.rim, values.head, values.plate );
+	if ( strcmp( key, preview->key ) ) {
+		Q_strncpyz( preview->key, key, sizeof( preview->key ) );
+		UI_PlayerInfo_SetModel( &preview->car, model, values.rim, values.head, values.plate );
+	}
+	return &preview->car;
 }
 
 /* -------------------------------------------------------------------------
@@ -366,40 +433,46 @@ static const char *Garage_Entry( int picker, int index, qboolean *locked, char *
 static void Garage_Build( void ) {
 	garageLayout_t *l = &s_garage.layout;
 	const garageVehicle_t *v = &garageCatalog.vehicle[s_garage.vehicle];
-	int i, slot;
+	int i;
 
 	s_garage.rank = UI_Profile_UnlockedRank();
-	Garage_ReadFavorites();
-	Com_sprintf( s_garage.title, sizeof( s_garage.title ), "%s%s", v->name, Garage_Locked( v->rank ) ? " (Locked)" : "" );
-	l->vehicle = s_garage.title;
-	l->view3d = s_garage.view3d;
-	l->status = s_garage.status;
-	l->profileStatus = s_garage.profileStatus;
-	for ( i = 0; i < GARAGE_PICKERS; i++ ) {
-		garagePicker_t *p = &l->picker[i];
-		int c;
-		p->count = Garage_PickerCount( i );
-		p->index = Garage_PickerIndex( i );
-		for ( c = 0; c < 3; c++ ) {
-			p->locked[c] = qfalse;
-			if ( p->count ) Garage_Entry( i, Garage_Wrap( p->index + c - 1, p->count ), &p->locked[c], NULL, 0 );
-		}
-	}
-	for ( slot = 0; slot < GARAGE_SLOTS; slot++ ) {
-		garageSlot_t *s = &l->slot[slot];
-		int vehicle = s_garage.favorite[slot][0], paint = s_garage.favorite[slot][1];
-		s->used = s->image = vehicle >= 0;
-		if ( vehicle >= 0 ) {
-			const garageVehicle_t *fv = &garageCatalog.vehicle[vehicle];
-			Com_sprintf( s_garage.load[slot], sizeof( s_garage.load[slot] ), "%s / %s%s", fv->name, fv->paint[paint].name,
-			             Garage_Locked( fv->rank ) || Garage_Locked( fv->paint[paint].rank ) ? " (Locked)" : "" );
-		} else {
-			Q_strncpyz( s_garage.load[slot], "Empty", sizeof( s_garage.load[slot] ) );
-		}
-		s->load = s_garage.load[slot];
-	}
 	l->scroll = s_garage.scroll;
-	Garage_Layout( l, WS_ViewportWidth(), WS_ViewportHeight() );
+	if ( s_garage.overview ) {
+		Garage_ReadFavorites();
+		s_garage.activeBay = Garage_ActiveBay();
+		l->status = s_garage.overviewStatus;
+		for ( i = 0; i < GARAGE_SLOTS; i++ ) {
+			const garageFavorite_t *f = &s_garage.favorite[i];
+			l->slot[i].used = Garage_HasFavorite( f );
+			if ( l->slot[i].used ) {
+				const garageVehicle_t *fv = &garageCatalog.vehicle[f->vehicle];
+				Com_sprintf( s_garage.load[i], sizeof( s_garage.load[i] ), "%s / %s%s", fv->name, fv->paint[f->setup.paint].name,
+				             f->locked ? " (Locked)" : "" );
+				l->slot[i].load = s_garage.load[i];
+			} else {
+				l->slot[i].load = f->recorded ? "Setup unavailable" : "Add vehicle";
+			}
+		}
+		Garage_OverviewLayout( l, WS_ViewportWidth(), WS_ViewportHeight() );
+	} else {
+		Com_sprintf( s_garage.title, sizeof( s_garage.title ), "%s%s", v->name, Garage_Locked( v->rank ) ? " (Locked)" : "" );
+		l->vehicle = s_garage.title;
+		l->view3d = s_garage.view3d;
+		l->paintshopAvailable = trap_Paintshop( PAINTSHOP_AVAILABLE, v->key, NULL, NULL ) != PAINTSHOP_UNAVAILABLE;
+		l->status = s_garage.status;
+		l->baySaveLabel = s_garage.baySaveLabel;
+		for ( i = 0; i < GARAGE_PICKERS; i++ ) {
+			garagePicker_t *p = &l->picker[i];
+			int c;
+			p->count = Garage_PickerCount( i );
+			p->index = Garage_PickerIndex( i );
+			for ( c = 0; c < 3; c++ ) {
+				p->locked[c] = qfalse;
+				if ( p->count ) Garage_Entry( i, Garage_Wrap( p->index + c - 1, p->count ), &p->locked[c], NULL, 0 );
+			}
+		}
+		Garage_Layout( l, WS_ViewportWidth(), WS_ViewportHeight() );
+	}
 	s_garage.scroll = l->scroll;
 }
 
@@ -557,6 +630,55 @@ static void Garage_DrawSection( const wsRect_t *r, qboolean showroom ) {
 	WS_DrawSection( &box, showroom );
 }
 
+static qboolean Garage_Inside( const wsRect_t *r, float x, float y ) {
+	wsRect_t moved = Garage_Moved( r );
+	return Library_Inside( &moved, x, y );
+}
+
+static int Garage_BayAt( float x, float y ) {
+	garageLayout_t *l = &s_garage.layout;
+	int i;
+
+	if ( Garage_Inside( &l->baysScene, x, y ) ) {
+		return UI_GarageBayAt( x - l->baysScene.x, y - l->baysScene.y - garageDY,
+		                       l->baysScene.w, l->baysScene.h, GARAGE_SLOTS );
+	}
+	for ( i = 0; i < GARAGE_SLOTS; i++ ) {
+		if ( Garage_Inside( &l->slot[i].box, x, y ) ) return i;
+	}
+	return -1;
+}
+
+static void Garage_DrawOverview( const garageLayout_t *l, const wsTextStyle_t *body ) {
+	playerInfo_t *cars[GARAGE_SLOTS];
+	wsRect_t scene = Garage_Moved( &l->baysScene );
+	float x, y;
+	int i, hovered;
+
+	Library_Cursor( &x, &y );
+	hovered = Garage_BayAt( x, y );
+	Garage_DrawSection( &l->bays, qfalse );
+	WS_FillRect( scene.x, scene.y, scene.w, scene.h, wsSurface );
+	for ( i = 0; i < GARAGE_SLOTS; i++ ) cars[i] = Garage_BayPreview( i );
+	UI_DrawGarageBays( scene.x, scene.y, scene.w, scene.h, cars, GARAGE_SLOTS,
+	                   hovered >= 0 ? hovered : s_garage.activeBay, uis.realtime );
+	for ( i = 0; i < GARAGE_SLOTS; i++ ) {
+		const garageSlot_t *slot = &l->slot[i];
+		qboolean active = i == s_garage.activeBay;
+		char label[32];
+
+		Com_sprintf( label, sizeof( label ), active ? "Bay %d \xb7 In use" : "Bay %d", i + 1 );
+		WS_DrawText( body, slot->box.x, slot->labelY + garageDY, label, strlen( label ),
+		             i == hovered || active ? wsAccent : wsWhite );
+		Garage_DrawWide( &slot->loadButton, slot->load, &slot->loadLines, qtrue, qfalse );
+		if ( slot->used ) {
+			Garage_DrawWide( &slot->use, GARAGE_USE_CAR, &slot->useLines, qfalse, active || s_garage.favorite[i].locked );
+		}
+	}
+	WS_DrawLines( body, l->bays.x + l->page.sectionPad, l->statusY + garageDY, l->status, &l->statusLines, garageMuted );
+	if ( l->pageBar ) WS_DrawScrollbar( &l->viewport, &l->pageThumb );
+}
+
 static void Garage_Draw( void ) {
 	garageLayout_t *l = &s_garage.layout;
 	wsTextStyle_t body, picker, view;
@@ -569,7 +691,6 @@ static void Garage_Draw( void ) {
 		UI_PopMenu();
 		return;
 	}
-	Garage_WebProfile();
 
 	/* a drag on the scrollbar or the 3D view */
 	if ( s_garage.drag != GARAGE_DRAG_NONE ) {
@@ -594,17 +715,38 @@ static void Garage_Draw( void ) {
 	{
 		wsFrontPage_t page = l->page;
 		wsRect_t back = Garage_Moved( &l->back );
+		if ( !s_garage.overview ) page.label = va( "Q3RALLY / BAY %d", s_garage.bay + 1 );
 		page.headerY += garageDY;
 		page.h1Y += garageDY;
 		page.statusY += garageDY;
 		WS_DrawFrontHeader( &page, "Your ", "garage.", "" );
-		WS_DrawButton( &back, "Back to game menu", qtrue, qfalse );
+		WS_DrawButton( &back, s_garage.overview ? "Back to game menu" : "All bays", qtrue, qfalse );
+		if ( s_garage.overview ) {
+			/* Keep the gallery beside the back button, or with it below the title on narrow screens. */
+			s_garage.gallery = back;
+			s_garage.gallery.w = WS_ButtonWidth( "Paint gallery" );
+			s_garage.gallery.x = back.x > page.contentX ? back.x - s_garage.gallery.w - 8.0f : back.x + back.w + 8.0f;
+			if ( s_garage.gallery.x < page.contentX + page.titleW + 12.0f && back.x > page.contentX ) {
+				s_garage.gallery.x = back.x + back.w - s_garage.gallery.w;
+				s_garage.gallery.y += back.h + 8.0f;
+			}
+			WS_DrawButton( &s_garage.gallery, "Paint gallery", qfalse, qfalse );
+		}
+	}
+	if ( s_garage.overview ) {
+		Garage_DrawOverview( l, &body );
+		return;
 	}
 
 	/* 01 / SHOWROOM */
 	Garage_DrawSection( &l->showroom, qtrue );
 	WS_DrawLabel( l->showroomX, l->showroomLabelY + garageDY, "01 / SHOWROOM", NULL );
 	WS_DrawLines( &l->h2, l->showroomX, l->vehicleY + garageDY, l->vehicle, &l->vehicleLines, wsWhite );
+	if ( l->paintshopAvailable ) {
+		wsRect_t shopButton = Garage_Moved( &l->paintshop );
+		WS_DrawButton( &shopButton, "Paintshop", qfalse,
+		               Garage_Locked( garageCatalog.vehicle[s_garage.vehicle].rank ) || !UI_Profile_GetActiveInfo() );
+	}
 	if ( s_garage.view3d ) {
 		wsRect_t view = Garage_Moved( &l->image );
 		Garage_UpdateCar();
@@ -649,35 +791,11 @@ static void Garage_Draw( void ) {
 		}
 	}
 	{
-		wsRect_t apply = Garage_Moved( &l->apply ), link = Garage_Moved( &l->link ), pull = Garage_Moved( &l->pull );
-		Library_DrawButton( &apply, "Apply setup", qfalse, Garage_SetupLocked() );
-		WS_DrawButton( &link, "Link web profile", qtrue, qfalse );
-		WS_DrawButton( &pull, "Load web setup and favorites", qtrue, qfalse );
+		wsRect_t save = Garage_Moved( &l->baySave );
+		int vehicle = s_garage.vehicle;
+		Library_DrawButton( &save, s_garage.baySaveLabel, qfalse, Garage_SetupLocked( vehicle, Garage_Setup( vehicle ) ) );
 	}
-	WS_DrawLines( &body, l->configX, l->profileStatusY + garageDY, l->profileStatus, &l->profileStatusLines, wsWhite );
 	WS_DrawLines( &body, l->configX, l->statusY + garageDY, l->status, &l->statusLines, garageMuted );
-
-	/* 03 / SAVED SETUPS */
-	Garage_DrawSection( &l->favorites, qfalse );
-	WS_DrawLabel( l->favoritesX, l->favoritesLabelY + garageDY, "03 / SAVED SETUPS", NULL );
-	Garage_DrawH2( &l->h2, l->favoritesX, l->favoritesH2Y + garageDY, "Your favorites" );
-	WS_DrawLines( &body, l->favoritesX, l->favoritesTextY + garageDY, "Preview a saved setup or save your current selection in one of four slots.",
-	              &l->favoritesTextLines, wsWhite );
-	for ( i = 0; i < GARAGE_SLOTS; i++ ) {
-		garageSlot_t *s = &l->slot[i];
-		wsLines_t one;
-		char label[16];
-		Com_sprintf( label, sizeof( label ), "Slot %d", i + 1 );
-		WS_DrawText( &body, s->box.x, s->labelY + garageDY, label, strlen( label ), wsWhite );
-		if ( s->image ) {
-			Garage_PaintIcon( s_garage.favorite[i][0], s_garage.favorite[i][1], icon, sizeof( icon ) );
-			Garage_DrawImage( icon, &s->picture, 1.0f, 0.0f, qfalse );
-		}
-		Garage_DrawWide( &s->loadButton, s->load, &s->loadLines, qtrue, !s->used );
-		WS_StyledWrap( &body, "Save here", 1.0e6f, &one );
-		Garage_DrawWide( &s->save, "Save here", &one, qfalse, Garage_SetupLocked() );
-		Garage_DrawWide( &s->upload, "Upload to web profile", &s->uploadLines, qtrue, !s->used );
-	}
 
 	if ( l->pageBar ) WS_DrawScrollbar( &l->viewport, &l->pageThumb );
 }
@@ -685,11 +803,6 @@ static void Garage_Draw( void ) {
 /* -------------------------------------------------------------------------
    Input
    ------------------------------------------------------------------------- */
-
-static qboolean Garage_Inside( const wsRect_t *r, float x, float y ) {
-	wsRect_t moved = Garage_Moved( r );
-	return Library_Inside( &moved, x, y );
-}
 
 static void Garage_Move( int picker, int offset ) {
 	int count = Garage_PickerCount( picker ), index;
@@ -723,7 +836,24 @@ static void Garage_Click( float x, float y ) {
 		}
 		return;
 	}
-	if ( Garage_Inside( &l->back, x, y ) ) { UI_PopMenu(); return; }
+	if ( Garage_Inside( &l->back, x, y ) ) {
+		if ( s_garage.overview ) UI_PopMenu();
+		else Garage_ShowBays();
+		return;
+	}
+	if ( s_garage.overview ) {
+		if ( Library_Inside( &s_garage.gallery, x, y ) ) { UI_RallyGalleryMenu(); return; }
+		i = Garage_BayAt( x, y );
+		if ( i >= 0 && i < GARAGE_SLOTS ) {
+			if ( Garage_Inside( &l->slot[i].use, x, y ) ) {
+				if ( i != s_garage.activeBay ) Garage_UseCar( i );
+			} else {
+				Garage_OpenBay( i );
+			}
+		}
+		return;
+	}
+	if ( Garage_Inside( &l->paintshop, x, y ) ) { Garage_OpenPaintshop(); return; }
 	if ( Garage_Inside( &l->toggle, x, y ) ) {
 		s_garage.view3d = !s_garage.view3d;
 		s_garage.carModel[0] = '\0';
@@ -750,19 +880,7 @@ static void Garage_Click( float x, float y ) {
 		if ( Garage_Inside( &p->previous, x, y ) || Garage_Inside( &p->card[0].box, x, y ) ) { Garage_Move( i, -1 ); return; }
 		if ( Garage_Inside( &p->next, x, y ) || Garage_Inside( &p->card[2].box, x, y ) ) { Garage_Move( i, 1 ); return; }
 	}
-	if ( Garage_Inside( &l->apply, x, y ) ) { Garage_Submit( -1 ); return; }
-	if ( Garage_Inside( &l->link, x, y ) ) { trap_Cvar_Set( "ui_webprofile_action", "link" ); return; }
-	if ( Garage_Inside( &l->pull, x, y ) ) {
-		const char *key = garageCatalog.vehicle[s_garage.vehicle].key;
-		if ( Garage_FileExists( va( "models/players/%s/body.md3", key ) ) ) trap_Cvar_Set( "ui_webprofile_action", va( "sync:%s", key ) );
-		return;
-	}
-	for ( i = 0; i < GARAGE_SLOTS; i++ ) {
-		garageSlot_t *s = &l->slot[i];
-		if ( Garage_Inside( &s->loadButton, x, y ) ) { Garage_LoadFavorite( i ); return; }
-		if ( Garage_Inside( &s->save, x, y ) ) { Garage_Submit( i ); return; }
-		if ( Garage_Inside( &s->upload, x, y ) ) { Garage_Upload( i ); return; }
-	}
+	if ( Garage_Inside( &l->baySave, x, y ) ) Garage_SaveBay();
 }
 
 static sfxHandle_t Garage_Key( int key ) {
@@ -774,14 +892,21 @@ static sfxHandle_t Garage_Key( int key ) {
 	case K_ESCAPE:
 	case K_PAD0_B:
 	case K_MOUSE2:
-		UI_PopMenu();
+		if ( s_garage.overview ) UI_PopMenu();
+		else Garage_ShowBays();
+		return 0;
+	case '1':
+	case '2':
+	case '3':
+	case '4':
+		if ( s_garage.overview ) Garage_OpenBay( key - '1' );
 		return 0;
 	case K_MOUSE1:
 		Garage_Click( x, y );
 		return 0;
 	case K_MWHEELUP:
 	case K_MWHEELDOWN:
-		if ( s_garage.view3d && Garage_Inside( &l->image, x, y ) ) {
+		if ( !s_garage.overview && s_garage.view3d && Garage_Inside( &l->image, x, y ) ) {
 			s_garage.distance = WS_Clamp( WS_VIEW_MIN_DISTANCE, s_garage.distance * ( key == K_MWHEELUP ? 0.95f : 1.0f / 0.95f ), WS_VIEW_MAX_DISTANCE );
 		} else {
 			s_garage.scroll += key == K_MWHEELUP ? -100.0f : 100.0f;
@@ -805,6 +930,8 @@ static sfxHandle_t Garage_Key( int key ) {
 
 void UI_RallyGarageMenu( void ) {
 	memset( &s_garage, 0, sizeof( s_garage ) );
+	s_garage.overview = qtrue;
+	s_garage.bay = s_garage.activeBay = -1;
 	s_garage.menu.fullscreen = qtrue;
 	s_garage.menu.draw = Garage_Draw;
 	s_garage.menu.key = Garage_Key;

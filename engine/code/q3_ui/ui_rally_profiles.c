@@ -2602,81 +2602,31 @@ qboolean UI_Profile_SaveActiveInfo( const profile_info_t *info ) {
     return qtrue;
 }
 
-int UI_WebFavoriteChar( int slot, int field, int character ) {
-    profile_favorite_car_t legacy;
-    const profile_info_t *info = UI_Profile_GetActiveInfo();
-    const profile_favorite_car_t *favorite;
-    const char *value;
-    if ( slot < 0 || slot >= PROFILE_MAX_FAVORITE_CARS ) return 0;
-    if ( info ) favorite = &info->favoriteCars[slot];
-    else {
-        if ( !UI_Profile_ParseFavoriteCvar( slot, &legacy ) ) return 0;
-        favorite = &legacy;
+qboolean UI_Profile_GetFavorite( int slot, profile_favorite_car_t *favorite ) {
+    const profile_info_t *info;
+
+    if ( slot < 0 || slot >= PROFILE_MAX_FAVORITE_CARS ) return qfalse;
+    info = UI_Profile_GetActiveInfo();
+    if ( info ) {
+        *favorite = info->favoriteCars[slot];
+        return favorite->model[0] && favorite->skin[0];
     }
-    switch ( field ) {
-    case 0: value = favorite->model; break;
-    case 1: value = favorite->skin; break;
-    case 2: value = favorite->rim; break;
-    case 3: value = favorite->head; break;
-    case 4: value = favorite->plate; break;
-    default: return 0;
-    }
-    if ( character < 0 || character >= (int)strlen( value ) ) return 0;
-    return (unsigned char)value[character];
+    return UI_Profile_ParseFavoriteCvar( slot, favorite );
 }
 
-int UI_WebSaveFavorite( int slot ) {
-    const profile_info_t *active = UI_Profile_GetActiveInfo();
+qboolean UI_Profile_SaveFavorite( int slot, const profile_favorite_car_t *favorite ) {
+    const profile_info_t *active;
     profile_info_t info;
-    profile_favorite_car_t *favorite;
-    char input[400], *cursor;
-    if ( !active || slot < 0 || slot >= PROFILE_MAX_FAVORITE_CARS ) return 0;
-    info = *active;
-    favorite = &info.favoriteCars[slot];
-    trap_Cvar_VariableStringBuffer( "ui_webFavoriteSetup", input, sizeof( input ) );
-    cursor = input;
-    Q_strncpyz( favorite->model, COM_Parse( &cursor ), sizeof( favorite->model ) );
-    Q_strncpyz( favorite->skin, COM_Parse( &cursor ), sizeof( favorite->skin ) );
-    Q_strncpyz( favorite->rim, COM_Parse( &cursor ), sizeof( favorite->rim ) );
-    Q_strncpyz( favorite->head, COM_Parse( &cursor ), sizeof( favorite->head ) );
-    Q_strncpyz( favorite->plate, COM_Parse( &cursor ), sizeof( favorite->plate ) );
-    if ( !UI_CarUnlocked( favorite->model ) || !UI_SkinUnlocked( favorite->skin ) ) return 0;
-    if ( !UI_Profile_SaveActiveInfo( &info ) ) return 0;
-    UI_Profile_SetFavoriteCvars( &info );
-    return 1;
-}
 
-int UI_WebImportFavorites( void ) {
-    char input[1600], uuid[37], *cursor;
-    profile_info_t info;
-    const profile_info_t *active = UI_Profile_GetActiveInfo();
-    int slot, field;
-    trap_Cvar_VariableStringBuffer( "ui_webprofile_favorites", input, sizeof( input ) );
-    if ( !input[0] ) return 0;
-    trap_Cvar_Set( "ui_webprofile_favorites", "" );
-    cursor = input;
-    Q_strncpyz( uuid, COM_Parse( &cursor ), sizeof( uuid ) );
-    if ( !active || Q_stricmp( uuid, active->uuid ) ) return 0;
+    if ( slot < 0 || slot >= PROFILE_MAX_FAVORITE_CARS ) return qfalse;
+    active = UI_Profile_GetActiveInfo();
+    if ( !active || !UI_CarUnlocked( favorite->model ) || !UI_SkinUnlocked( favorite->skin ) ) return qfalse;
     info = *active;
-    for ( slot = 0; slot < PROFILE_MAX_FAVORITE_CARS; slot++ ) {
-        char *fields[5];
-        fields[0] = info.favoriteCars[slot].model;
-        fields[1] = info.favoriteCars[slot].skin;
-        fields[2] = info.favoriteCars[slot].rim;
-        fields[3] = info.favoriteCars[slot].head;
-        fields[4] = info.favoriteCars[slot].plate;
-        for ( field = 0; field < 5; field++ ) {
-            const char *token = COM_Parse( &cursor );
-            if ( !token[0] ) return 0;
-            /* Missing remote slots retain the profile's local favorites. */
-            if ( Q_stricmp( token, "-" ) ) Q_strncpyz( fields[field], token, PROFILE_MAX_FAVORITE_FIELD );
-        }
-    }
-    if ( !UI_Profile_SaveActiveInfo( &info ) ) return 0;
+    info.favoriteCars[slot] = *favorite;
+    if ( !UI_Profile_SaveActiveInfo( &info ) ) return qfalse;
     UI_Profile_SetFavoriteCvars( &info );
-    return 1;
+    return qtrue;
 }
-
 
 /* The web editor uses the same profile writer and activation path as the UI. */
 int UI_WebProfileMutation( int action ) {

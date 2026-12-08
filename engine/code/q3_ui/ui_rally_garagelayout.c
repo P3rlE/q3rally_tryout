@@ -10,7 +10,7 @@ published by the Free Software Foundation; either version 2 of the License,
 or (at your option) any later version.
 ===========================================================================
 
-The CSS of the WebUI's garage, rule for rule (see the header).
+Layout for the native garage.
 */
 
 #include "ui_local.h"
@@ -157,15 +157,80 @@ static float Garage_WideButton( wsRect_t *button, wsLines_t *lines, const char *
 	return button->h;
 }
 
+static void Garage_ScrollLayout( garageLayout_t *l, float width, float height ) {
+	l->viewport.x = l->viewport.y = 0.0f;
+	l->viewport.w = width;
+	l->viewport.h = height;
+	l->pageBar = l->pageHeight > height + 0.5f;
+	l->scroll = l->pageBar ? WS_Clamp( 0.0f, floor( l->scroll + 0.5f ), floor( l->pageHeight - height + 0.5f ) ) : 0.0f;
+	memset( &l->pageThumb, 0, sizeof( l->pageThumb ) );
+	if ( l->pageBar ) WS_ScrollThumb( &l->viewport, l->pageHeight, l->scroll, &l->pageThumb );
+}
+
+void Garage_OverviewLayout( garageLayout_t *l, float width, float height ) {
+	wsTextStyle_t body;
+	float pad, y, gap = 0.5f * REM, column;
+	int row, i, columns = width < 38.0f * REM ? 2 : GARAGE_SLOTS;
+
+	WS_BodyStyle( &body );
+	WS_FrontPageLabeled( &l->page, width, height, "Q3RALLY", "Your ", "garage.", "" );
+	l->bays.y = WS_PlaceHeaderButton( &l->page, "Back to game menu", &l->back );
+	pad = l->page.sectionPad;
+	l->bays.x = l->page.contentX;
+	l->bays.w = l->page.contentW;
+	l->baysScene.x = l->bays.x + pad;
+	l->baysScene.y = l->bays.y + pad;
+	l->baysScene.w = l->bays.w - 2.0f * pad;
+	l->baysScene.h = LU( WS_Clamp( 13.0f * REM, 0.285f * l->baysScene.w, 24.0f * REM ) );
+	y = l->baysScene.y + l->baysScene.h + gap;
+	column = ( l->baysScene.w - ( columns - 1 ) * gap ) / columns;
+	for ( row = 0; row * columns < GARAGE_SLOTS; row++ ) {
+		float nameHeight = 0.0f, actionHeight = 0.0f;
+		float buttonY = y + WS_BODY_LINE + gap;
+		int first = row * columns, end = first + columns;
+
+		for ( i = first; i < end; i++ ) {
+			garageSlot_t *slot = &l->slot[i];
+			float left = l->baysScene.x + ( i - first ) * ( column + gap );
+			float buttonHeight = Garage_WideButton( &slot->loadButton, &slot->loadLines,
+			                                        slot->load, left, buttonY, column );
+			slot->labelY = y;
+			slot->box.x = left;
+			slot->box.y = y;
+			slot->box.w = column;
+			if ( buttonHeight > nameHeight ) nameHeight = buttonHeight;
+		}
+		for ( i = first; i < end; i++ ) {
+			garageSlot_t *slot = &l->slot[i];
+			float actionY = buttonY + nameHeight + gap;
+			memset( &slot->use, 0, sizeof( slot->use ) );
+			slot->box.h = actionY - gap - y;
+			if ( slot->used ) {
+				float buttonHeight = Garage_WideButton( &slot->use, &slot->useLines, GARAGE_USE_CAR,
+				                                        slot->box.x, actionY, column );
+				slot->box.h = actionY + buttonHeight - y;
+				if ( buttonHeight > actionHeight ) actionHeight = buttonHeight;
+			}
+		}
+		y = buttonY + nameHeight + gap;
+		if ( actionHeight > 0.0f ) y += actionHeight + gap;
+	}
+	l->statusY = y;
+	WS_Wrap( &body, l->status ? l->status : "", l->baysScene.w, &l->statusLines );
+	if ( l->statusLines.count ) y += l->statusLines.count * WS_BODY_LINE;
+	l->bays.h = y + pad - l->bays.y;
+	l->pageHeight = l->bays.y + l->bays.h + l->page.pad;
+	Garage_ScrollLayout( l, width, height );
+}
+
 void Garage_Layout( garageLayout_t *l, float width, float height ) {
-	wsTextStyle_t body, label;
+	wsTextStyle_t body;
 	float top, pad, col1, col2, y, rowBottom, showroomBottom, configBottom;
 	int i;
 
 	WS_BodyStyle( &body );
-	WS_LabelStyle( &label );
-	WS_FrontPageLabeled( &l->page, width, height, "Q3RALLY / EMBEDDED GARAGE", "Your ", "garage.", "" );
-	top = WS_PlaceHeaderButton( &l->page, "Back to game menu", &l->back );
+	WS_FrontPageLabeled( &l->page, width, height, "Q3RALLY", "Your ", "garage.", "" );
+	top = WS_PlaceHeaderButton( &l->page, "All bays", &l->back );
 	pad = l->page.sectionPad;
 	l->h2.font = WS_CONDENSED;
 	l->h2.size = l->h2.lineHeight = LU( WS_Clamp( 1.5f * REM, 0.04f * width, 3.0f * REM ) );
@@ -191,6 +256,14 @@ void Garage_Layout( garageLayout_t *l, float width, float height ) {
 	l->vehicleY = y + LU( WS_LABEL_LINE ) + LU( WS_HEADING_MARGIN );
 	WS_StyledWrap( &l->h2, l->vehicle ? l->vehicle : "", l->showroomW, &l->vehicleLines );
 	y = l->vehicleY + ( l->vehicleLines.count ? l->vehicleLines.count : 1 ) * l->h2.size + LU( WS_HEADING_MARGIN );
+	memset( &l->paintshop, 0, sizeof( l->paintshop ) );
+	if ( l->paintshopAvailable ) {
+		l->paintshop.x = l->showroomX;
+		l->paintshop.y = y;
+		l->paintshop.w = WS_ButtonWidth( "Paintshop" );
+		l->paintshop.h = WS_BUTTON_HEIGHT;
+		y += WS_BUTTON_HEIGHT + 0.75f * REM;
+	}
 	l->image.x = l->showroomX;
 	l->image.y = y;
 	l->image.w = l->showroomW;
@@ -210,9 +283,7 @@ void Garage_Layout( garageLayout_t *l, float width, float height ) {
 	l->viewStatusY = l->toggle.y;
 	showroomBottom = y + pad + 1.0f;
 
-	/* the configuration: label, h2, the vehicle's carousel, the other four
-	 * (.setup-controls: grid gap 1rem, margin-bottom 1rem), Apply, the web
-	 * profile buttons, the two status lines */
+	/* The editor's carousels, save button, and status. */
 	if ( width <= 42.0f * REM ) {
 		l->config.x = l->page.contentX;
 		l->config.y = 0.0f;	/* placed below the showroom */
@@ -231,27 +302,11 @@ void Garage_Layout( garageLayout_t *l, float width, float height ) {
 		y += Garage_Picker( &l->picker[i], l->configX, y, l->configW );
 		y += REM;	/* the grid's gap, or the controls' margin */
 	}
-	l->apply.w = WS_ButtonWidth( "Apply setup" );
-	l->apply.h = WS_BUTTON_HEIGHT;
-	l->apply.x = l->configX;
-	l->apply.y = y;
-	y += WS_BUTTON_HEIGHT + 0.75f * REM;
-	l->link.w = WS_ButtonWidth( "Link web profile" );
-	l->pull.w = WS_ButtonWidth( "Load web setup and favorites" );
-	{
-		wsRect_t row[2];
-		row[0] = l->link;
-		row[1] = l->pull;
-		y += Garage_Row( row, 2, l->configX, y, l->configW );
-		l->link = row[0];
-		l->pull = row[1];
-	}
-	/* p#web-profile-status (empty: its margins fold into the next p's),
-	 * p#status: min-height 1.5em, both margin 1em 0 */
-	y += REM;
-	l->profileStatusY = y;
-	WS_Wrap( &body, l->profileStatus ? l->profileStatus : "", l->configW, &l->profileStatusLines );
-	if ( l->profileStatusLines.count ) y += l->profileStatusLines.count * WS_BODY_LINE + REM;
+	l->baySave.w = WS_ButtonWidth( l->baySaveLabel );
+	l->baySave.h = WS_BUTTON_HEIGHT;
+	l->baySave.x = l->configX;
+	l->baySave.y = y;
+	y += l->baySave.h + REM;
 	l->statusY = y;
 	WS_Wrap( &body, l->status ? l->status : "", l->configW, &l->statusLines );
 	y += ( l->statusLines.count ? l->statusLines.count : 1 ) * WS_BODY_LINE + REM;
@@ -281,68 +336,10 @@ void Garage_Layout( garageLayout_t *l, float width, float height ) {
 				if ( p->card[c].countY ) p->card[c].countY += dy;
 			}
 		}
-		l->apply.y += dy; l->link.y += dy; l->pull.y += dy; l->profileStatusY += dy; l->statusY += dy;
+		l->baySave.y += dy;
+		l->statusY += dy;
 	}
 
-	/* .favorite-panel: margin-top 1.5rem; label, h2, p, the slots
-	 * (repeat(4, minmax(0, 1fr)), gap 1rem; two columns up to 42rem) */
-	l->favorites.x = l->page.contentX;
-	l->favorites.y = rowBottom + 1.5f * REM;
-	l->favorites.w = l->page.contentW;
-	l->favoritesX = l->favorites.x + 1.0f + pad;
-	l->favoritesW = l->favorites.w - 2.0f - 2.0f * pad;
-	y = l->favorites.y + 1.0f + pad;
-	l->favoritesLabelY = y;
-	l->favoritesH2Y = y + LU( WS_LABEL_LINE ) + LU( WS_HEADING_MARGIN );
-	y = l->favoritesH2Y + l->h2.size + REM;
-	l->favoritesTextY = y;
-	WS_Wrap( &body, "Preview a saved setup or save your current selection in one of four slots.", l->favoritesW, &l->favoritesTextLines );
-	y += l->favoritesTextLines.count * WS_BODY_LINE + REM;
-	{
-		int columns = width <= 42.0f * REM ? 2 : 4, row;
-		float column = ( l->favoritesW - ( columns - 1 ) * REM ) / columns, rowTop = y;
-		for ( row = 0; row * columns < GARAGE_SLOTS; row++ ) {
-			float rowH = 0.0f;
-			for ( i = row * columns; i < GARAGE_SLOTS && i < ( row + 1 ) * columns; i++ ) {
-				garageSlot_t *s = &l->slot[i];
-				float sy;
-				s->box.x = l->favoritesX + ( i - row * columns ) * ( column + REM );
-				s->box.y = rowTop;
-				s->box.w = column;
-				/* a grid (gap .5rem) of: p "Slot n" (margin 1em 0), the
-				 * picture (5rem), the three buttons */
-				s->labelY = rowTop + REM;
-				sy = s->labelY + WS_BODY_LINE + REM + 0.5f * REM;
-				memset( &s->picture, 0, sizeof( s->picture ) );
-				if ( s->image ) {
-					s->picture.x = s->box.x;
-					s->picture.y = sy;
-					s->picture.w = column;
-					s->picture.h = 5.0f * REM;
-					sy += 5.0f * REM + 0.5f * REM;
-				}
-				sy += Garage_WideButton( &s->loadButton, &s->loadLines, s->load ? s->load : "Empty", s->box.x, sy, column ) + 0.5f * REM;
-				{
-					wsLines_t saveLines;
-					sy += Garage_WideButton( &s->save, &saveLines, "Save here", s->box.x, sy, column ) + 0.5f * REM;
-				}
-				sy += Garage_WideButton( &s->upload, &s->uploadLines, "Upload to web profile", s->box.x, sy, column );
-				s->box.h = sy - rowTop;
-				if ( s->box.h > rowH ) rowH = s->box.h;
-			}
-			for ( i = row * columns; i < GARAGE_SLOTS && i < ( row + 1 ) * columns; i++ ) l->slot[i].box.h = rowH;
-			rowTop += rowH + REM;
-		}
-		y = rowTop - REM;
-	}
-	l->favorites.h = y + pad + 1.0f - l->favorites.y;
-	l->pageHeight = l->favorites.y + l->favorites.h + l->page.pad;
-
-	/* the page's scroll */
-	l->viewport.x = 0.0f; l->viewport.y = 0.0f; l->viewport.w = width; l->viewport.h = height;
-	l->pageBar = l->pageHeight > height + 0.5f;
-	l->scroll = l->pageBar ? WS_Clamp( 0.0f, floor( l->scroll + 0.5f ), floor( l->pageHeight - height + 0.5f ) ) : 0.0f;
-	memset( &l->pageThumb, 0, sizeof( l->pageThumb ) );
-	if ( l->pageBar ) WS_ScrollThumb( &l->viewport, l->pageHeight, l->scroll, &l->pageThumb );
-	( void )label;
+	l->pageHeight = rowBottom + l->page.pad;
+	Garage_ScrollLayout( l, width, height );
 }

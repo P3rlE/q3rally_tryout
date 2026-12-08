@@ -2034,32 +2034,11 @@ void UI_DrawShowroomPlayer( float x, float y, float w, float h, playerInfo_t *pi
 	UI_DrawPlayerPreview( x, y, w, h, pi, time, qtrue );
 }
 
-/*
-==========================
-UI_DrawVehicleWebView
-
-The active vehicle the way the WebUI's three.js showroom frames it
-(engine/webui/vehicleShowroom.ts, opened with yaw 135 and distance 2.6):
-the bounding sphere of body and wheels, a 36 degree vertical field of view,
-the camera at yaw (135 for the WebUI's opening view), elevationDegrees (18)
-and distanceRadii (2.6) around its center. No driver and no plate, the WebUI
-export has neither. x, y, w, h are screen pixels.
-==========================
-*/
-void UI_DrawVehicleWebView( float x, float y, float w, float h, playerInfo_t *pi, int time,
-                            float yaw, float elevationDegrees, float distanceRadii ) {
+static void UI_DisplayVehicleBounds( const playerInfo_t *pi, vec3_t mins, vec3_t maxs ) {
 	static const char *wheelTags[4] = { "tag_wheelfl", "tag_wheelfr", "tag_wheelrl", "tag_wheelrr" };
-	refdef_t		refdef;
-	refEntity_t		body;
-	orientation_t	tag;
-	vec3_t			mins, maxs, wmins, wmaxs, center, offset, corner, point;
-	vec3_t			light;
-	float			radius, distance, azimuth, elevation;
-	int				i, c, j;
-
-	if ( !pi->bodyModel || w < 1.0f || h < 1.0f ) {
-		return;
-	}
+	orientation_t tag;
+	vec3_t wmins, wmaxs, corner, point;
+	int i, c, j;
 
 	/* bounds of what the export holds: the body and the wheels on their tags */
 	trap_R_ModelBounds( pi->bodyModel, mins, maxs );
@@ -2078,47 +2057,107 @@ void UI_DrawVehicleWebView( float x, float y, float w, float h, playerInfo_t *pi
 			}
 		}
 	}
-	VectorAdd( mins, maxs, center );
-	VectorScale( center, 0.5f, center );
-	VectorSubtract( maxs, mins, offset );
-	radius = VectorLength( offset ) * 0.5f;
-	if ( radius < 1.0f ) radius = 1.0f;
+}
 
-	/* three.js: azimuth (yaw - 180) in the glTF xz plane, glTF (x, y, z) = Quake (x, z, -y) */
-	azimuth = DEG2RAD( yaw - 180.0f );
-	elevation = DEG2RAD( elevationDegrees );
-	distance = radius * distanceRadii;
-	offset[0] = cos( azimuth ) * cos( elevation ) * distance;
-	offset[1] = -sin( azimuth ) * cos( elevation ) * distance;
-	offset[2] = sin( elevation ) * distance;
-
-	memset( &refdef, 0, sizeof( refdef ) );
-	refdef.rdflags = RDF_NOWORLDMODEL;
-	VectorAdd( center, offset, refdef.vieworg );
-	VectorScale( offset, -1.0f, refdef.viewaxis[0] );
-	VectorNormalize( refdef.viewaxis[0] );
-	VectorSet( point, 0, 0, 1 );
-	CrossProduct( point, refdef.viewaxis[0], refdef.viewaxis[1] );
-	VectorNormalize( refdef.viewaxis[1] );
-	CrossProduct( refdef.viewaxis[0], refdef.viewaxis[1], refdef.viewaxis[2] );
-
-	refdef.x = (int)x;
-	refdef.y = (int)y;
-	refdef.width = (int)( x + w ) - refdef.x;
-	refdef.height = (int)( y + h ) - refdef.y;
-	refdef.fov_y = 36.0f;
-	refdef.fov_x = 2.0f * atan2( tan( DEG2RAD( 18.0f ) ) * refdef.width, refdef.height ) * ( 180.0f / M_PI );
-	refdef.time = time;
-
-	trap_R_ClearScene();
+static void UI_AddDisplayVehicle( playerInfo_t *pi, const vec3_t origin, const vec3_t angles ) {
+	refEntity_t body;
 
 	memset( &body, 0, sizeof( body ) );
 	body.hModel = pi->bodyModel;
 	body.customSkin = pi->bodySkin;
 	body.renderfx = RF_LIGHTING_ORIGIN | RF_NOSHADOW;
-	AxisClear( body.axis );
+	VectorCopy( origin, body.origin );
+	VectorCopy( origin, body.lightingOrigin );
+	AnglesToAxis( angles, body.axis );
 	trap_R_AddRefEntityToScene( &body );
 	UI_AddWheels( pi, &body, 0.0f );
+}
+
+/*
+==========================
+UI_DrawVehicleWebView
+
+The active vehicle the way the WebUI's three.js showroom frames it
+(engine/webui/vehicleShowroom.ts, opened with yaw 135 and distance 2.6):
+the bounding sphere of body and wheels, a 36 degree vertical field of view,
+the camera at yaw (135 for the WebUI's opening view), elevationDegrees (18)
+and distanceRadii (2.6) around its center. No driver and no plate, the WebUI
+export has neither. x, y, w, h are screen pixels.
+==========================
+*/
+static qboolean UI_BuildVehicleView( refdef_t *view, float x, float y, float w, float h,
+                                    const playerInfo_t *pi, float yaw, float elevationDegrees,
+                                    float distanceRadii, vec3_t center, float *radius ) {
+	vec3_t mins, maxs, offset, point;
+	float distance, azimuth, elevation;
+
+	if ( !pi->bodyModel || w < 1.0f || h < 1.0f ) {
+		return qfalse;
+	}
+
+	UI_DisplayVehicleBounds( pi, mins, maxs );
+	VectorAdd( mins, maxs, center );
+	VectorScale( center, 0.5f, center );
+	VectorSubtract( maxs, mins, offset );
+	*radius = VectorLength( offset ) * 0.5f;
+	if ( *radius < 1.0f ) *radius = 1.0f;
+
+	/* three.js: azimuth (yaw - 180) in the glTF xz plane, glTF (x, y, z) = Quake (x, z, -y) */
+	azimuth = DEG2RAD( yaw - 180.0f );
+	elevation = DEG2RAD( elevationDegrees );
+	distance = *radius * distanceRadii;
+	offset[0] = cos( azimuth ) * cos( elevation ) * distance;
+	offset[1] = -sin( azimuth ) * cos( elevation ) * distance;
+	offset[2] = sin( elevation ) * distance;
+
+	memset( view, 0, sizeof( *view ) );
+	view->rdflags = RDF_NOWORLDMODEL;
+	VectorAdd( center, offset, view->vieworg );
+	VectorScale( offset, -1.0f, view->viewaxis[0] );
+	VectorNormalize( view->viewaxis[0] );
+	VectorSet( point, 0, 0, 1 );
+	CrossProduct( point, view->viewaxis[0], view->viewaxis[1] );
+	VectorNormalize( view->viewaxis[1] );
+	CrossProduct( view->viewaxis[0], view->viewaxis[1], view->viewaxis[2] );
+
+	view->x = (int)x;
+	view->y = (int)y;
+	view->width = (int)( x + w ) - view->x;
+	view->height = (int)( y + h ) - view->y;
+	view->fov_y = 36.0f;
+	view->fov_x = 2.0f * atan2( tan( DEG2RAD( 18.0f ) ) * view->width, view->height ) * ( 180.0f / M_PI );
+	return view->width > 0 && view->height > 0;
+}
+
+qboolean UI_PickVehicleView( float x, float y, float w, float h, const playerInfo_t *pi,
+                             float yaw, float elevation, float distance, float mouseX, float mouseY,
+                             paintshopPick_t *pick ) {
+	refdef_t view;
+	vec3_t center;
+	float radius, right, up;
+
+	if ( !UI_BuildVehicleView( &view, x, y, w, h, pi, yaw, elevation, distance, center, &radius ) ) return qfalse;
+	right = ( 1.0f - 2.0f * ( mouseX - view.x ) / view.width ) * tan( DEG2RAD( view.fov_x ) * 0.5f );
+	up = ( 1.0f - 2.0f * ( mouseY - view.y ) / view.height ) * tan( DEG2RAD( view.fov_y ) * 0.5f );
+	VectorCopy( view.vieworg, pick->origin );
+	VectorMA( view.viewaxis[0], right, view.viewaxis[1], pick->direction );
+	VectorMA( pick->direction, up, view.viewaxis[2], pick->direction );
+	return qtrue;
+}
+
+void UI_DrawVehicleWebView( float x, float y, float w, float h, playerInfo_t *pi, int time,
+                            float yaw, float elevationDegrees, float distanceRadii ) {
+	refdef_t refdef;
+	vec3_t center, light, origin;
+	float radius;
+
+	if ( !UI_BuildVehicleView( &refdef, x, y, w, h, pi, yaw, elevationDegrees, distanceRadii, center, &radius ) ) return;
+	refdef.time = time;
+
+	trap_R_ClearScene();
+
+	VectorClear( origin );
+	UI_AddDisplayVehicle( pi, origin, origin );
 
 	/* key and fill like the showroom (three.js units scaled to the car) */
 	VectorSet( light, center[0] + radius * 4.0f, center[1] - radius * 3.0f, center[2] + radius * 6.0f );
@@ -2126,6 +2165,129 @@ void UI_DrawVehicleWebView( float x, float y, float w, float h, playerInfo_t *pi
 	VectorSet( light, center[0] - radius * 4.0f, center[1] + radius * 5.0f, center[2] + radius * 3.0f );
 	trap_R_AddLightToScene( light, radius * 9.0f, 0.87f, 0.91f, 1.0f );
 
+	trap_R_RenderScene( &refdef );
+}
+
+/* Flat and vertical quads for the garage floor, doors and lane markings. */
+static void UI_GarageQuad( qhandle_t shader, float x1, float y1, float z1,
+                          float x2, float y2, float z2, const byte color[4] ) {
+	polyVert_t verts[4];
+	int i;
+
+	VectorSet( verts[0].xyz, x1, y1, z1 );
+	VectorSet( verts[1].xyz, x2, y1, z2 );
+	VectorSet( verts[2].xyz, x2, y2, z2 );
+	VectorSet( verts[3].xyz, x1, y2, z1 );
+	for ( i = 0; i < 4; i++ ) {
+		verts[i].st[0] = i == 1 || i == 2 ? 3.0f : 0.0f;
+		verts[i].st[1] = i >= 2 ? ( y2 - y1 ) / 75.0f : 0.0f;
+		memcpy( verts[i].modulate, color, sizeof( verts[i].modulate ) );
+	}
+	trap_R_AddPolyToScene( shader, 4, verts );
+}
+
+static const float garageBaySpacing = 88.0f;
+
+static void UI_GarageView( refdef_t *view, float w, float h, int count ) {
+	vec3_t look, up;
+	float aspect = w / h;
+	float horizontal = count * garageBaySpacing * 0.5f + 32.0f;
+
+	memset( view, 0, sizeof( *view ) );
+	view->rdflags = RDF_NOWORLDMODEL;
+	VectorSet( view->vieworg, 294, 0, 130 );
+	VectorSet( look, 0, 0, 12 );
+	VectorSubtract( look, view->vieworg, view->viewaxis[0] );
+	VectorNormalize( view->viewaxis[0] );
+	VectorSet( up, 0, 0, 1 );
+	CrossProduct( up, view->viewaxis[0], view->viewaxis[1] );
+	VectorNormalize( view->viewaxis[1] );
+	CrossProduct( view->viewaxis[0], view->viewaxis[1], view->viewaxis[2] );
+	if ( horizontal < aspect * 54.0f ) horizontal = aspect * 54.0f;
+	view->fov_x = atan2( horizontal, 317.0f ) * ( 360.0f / M_PI );
+	view->fov_y = atan2( horizontal / aspect, 317.0f ) * ( 360.0f / M_PI );
+}
+
+int UI_GarageBayAt( float x, float y, float w, float h, int count ) {
+	refdef_t view;
+	vec3_t ray;
+	float side, up, depth, back;
+	int bay;
+
+	UI_GarageView( &view, w, h, count );
+	side = ( 1.0f - 2.0f * x / w ) * tan( DEG2RAD( view.fov_x ) * 0.5f );
+	up = ( 1.0f - 2.0f * y / h ) * tan( DEG2RAD( view.fov_y ) * 0.5f );
+	VectorMA( view.viewaxis[0], side, view.viewaxis[1], ray );
+	VectorMA( ray, up, view.viewaxis[2], ray );
+	/* Project onto the parked cars' height, stopping at the back wall. */
+	back = ( -72.0f - view.vieworg[0] ) / ray[0];
+	depth = ray[2] < 0.0f ? ( 12.0f - view.vieworg[2] ) / ray[2] : back;
+	if ( depth > back ) depth = back;
+	bay = (int)floor( count * 0.5f + ray[1] * depth / garageBaySpacing );
+	if ( bay < 0 ) return 0;
+	return bay < count ? bay : count - 1;
+}
+
+void UI_DrawGarageBays( float x, float y, float w, float h, playerInfo_t *const *cars, int count,
+                        int highlighted, int time ) {
+	static const byte floorColor[4] = { 132, 124, 112, 255 };
+	static const byte wall[4] = { 39, 43, 48, 255 };
+	static const byte door[4] = { 52, 58, 65, 255 };
+	static const byte slat[4] = { 32, 36, 41, 255 };
+	static const byte lamp[4] = { 230, 202, 158, 255 };
+	static const byte stripe[4] = { 112, 105, 94, 255 };
+	static const byte accent[4] = { 255, 108, 40, 255 };
+	const float edge = count * garageBaySpacing * 0.5f;
+	refdef_t refdef;
+	qhandle_t solid, floorShader;
+	vec3_t light;
+	int i, z;
+	int width = (int)( x + w ) - (int)x;
+	int height = (int)( y + h ) - (int)y;
+
+	if ( count < 1 || width < 1 || height < 1 ) return;
+
+	UI_GarageView( &refdef, width, height, count );
+	refdef.time = time;
+	refdef.x = (int)x;
+	refdef.y = (int)y;
+	refdef.width = width;
+	refdef.height = height;
+
+	solid = trap_R_RegisterShaderNoMip( "menu/garage/bays/solid" );
+	floorShader = trap_R_RegisterShader( "menu/garage/bays/floor" );
+	trap_R_ClearScene();
+	UI_GarageQuad( floorShader, -72, -edge - 75, 0, 135, edge + 75, 0, floorColor );
+	UI_GarageQuad( solid, -72, -edge - 75, 0, -72, edge + 75, 85, wall );
+	for ( i = 0; i < count; i++ ) {
+		const byte *line = i == highlighted ? accent : stripe;
+		float center = ( i + 0.5f ) * garageBaySpacing - edge;
+		float left = center - 39.0f, right = center + 39.0f;
+		playerInfo_t *pi = cars[i];
+
+		UI_GarageQuad( solid, -71, left, 1, -71, right, 47, door );
+		for ( z = 6; z < 47; z += 6 ) {
+			UI_GarageQuad( solid, -70, left, z, -70, right, z + 0.7f, slat );
+		}
+		UI_GarageQuad( solid, -70, center - 21, 51, -70, center + 21, 53, lamp );
+		UI_GarageQuad( solid, -66, left, 0.2f, 60, left + 1.5f, 0.2f, line );
+		UI_GarageQuad( solid, -66, right - 1.5f, 0.2f, 60, right, 0.2f, line );
+		UI_GarageQuad( solid, 58.5f, left, 0.2f, 60, right, 0.2f, line );
+		if ( pi && pi->bodyModel ) {
+			vec3_t mins, maxs, origin, angles, axis[3];
+			UI_DisplayVehicleBounds( pi, mins, maxs );
+			VectorSet( angles, 0, -17, 0 );
+			AnglesToAxis( angles, axis );
+			VectorSet( origin, -7, center, 0.6f - mins[2] );
+			VectorMA( origin, -0.5f * ( mins[0] + maxs[0] ), axis[0], origin );
+			VectorMA( origin, -0.5f * ( mins[1] + maxs[1] ), axis[1], origin );
+			UI_AddDisplayVehicle( pi, origin, angles );
+		}
+	}
+	VectorSet( light, 65, -edge * 0.48f, 105 );
+	trap_R_AddLightToScene( light, 205, 0.9f, 0.85f, 0.75f );
+	VectorSet( light, 41, edge * 0.58f, 100 );
+	trap_R_AddLightToScene( light, 190, 0.74f, 0.83f, 1.0f );
 	trap_R_RenderScene( &refdef );
 }
 

@@ -23,7 +23,7 @@ and what each one is called and unlocks at.
 #define GARAGE_KEY			32
 #define GARAGE_NAME			40
 #define GARAGE_MAX_VEHICLES	40
-#define GARAGE_MAX_PAINTS	40
+#define GARAGE_MAX_PAINTS	128
 #define GARAGE_MAX_WHEELS	192
 #define GARAGE_MAX_HEADS	48
 #define GARAGE_MAX_PLATES	96
@@ -56,7 +56,7 @@ typedef struct {
 extern garageCatalog_t garageCatalog;
 
 void		Garage_LoadCatalog( void );
-int		Garage_AddPaintshop( garageVehicle_t *vehicle, const char *key );
+int		Garage_IncludePaint( int vehicle, const char *key );
 /* "Rookie Driver" ... (game/profile_shared.h) */
 const char	*Garage_RankName( int rank );
 void		Garage_TitleCase( const char *key, char *out, int size );

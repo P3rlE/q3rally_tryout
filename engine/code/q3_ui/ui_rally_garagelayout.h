@@ -10,11 +10,7 @@ published by the Free Software Foundation; either version 2 of the License,
 or (at your option) any later version.
 ===========================================================================
 
-Where the WebUI's garage (#garage in engine/webui/garage/index.html,
-garage.js, garage.css) puts things for the current screen size: the header,
-the showroom, the five carousels of "Make it yours", the buttons and status
-lines, and the four favorite slots. The page scrolls as a whole. Kept apart
-from the drawing so a test can hold it against what Chrome reports.
+Layout for the four-bay overview and individual setup editor.
 */
 
 #ifndef UI_RALLY_GARAGELAYOUT_H
@@ -25,6 +21,7 @@ from the drawing so a test can hold it against what Chrome reports.
 #define GARAGE_PICKERS		5		/* vehicle, paint, wheels, driver, license plate */
 #define GARAGE_PLATE		4
 #define GARAGE_SLOTS		4
+#define GARAGE_USE_CAR		"Use this Car"
 
 extern const char *garagePickerLabel[GARAGE_PICKERS];
 
@@ -49,44 +46,45 @@ typedef struct {
 
 typedef struct {
 	/* inputs */
-	qboolean		used, image;
+	qboolean		used;
 	const char		*load;			/* "Alpine / Blue", "Empty" */
 
 	wsRect_t		box;
 	float			labelY;
-	wsRect_t		picture;
-	wsRect_t		loadButton, save, upload;
-	wsLines_t		loadLines, uploadLines;
+	wsRect_t		loadButton, use;
+	wsLines_t		loadLines, useLines;
 } garageSlot_t;
 
 typedef struct {
 	/* inputs */
 	const char		*vehicle;		/* the showroom's h2 */
-	qboolean		view3d;
-	const char		*viewStatus;
-	const char		*status, *profileStatus;
+	qboolean		view3d, paintshopAvailable;
+	const char		*status;
+	const char		*baySaveLabel;
 	garagePicker_t	picker[GARAGE_PICKERS];
 	garageSlot_t	slot[GARAGE_SLOTS];
 	float			scroll;
 
 	wsFrontPage_t	page;
 	wsRect_t		back;
-	wsRect_t		showroom, config, favorites;	/* the sections */
-	float			showroomX, showroomW, configX, configW, favoritesX, favoritesW;
-	float			showroomLabelY, vehicleY, configLabelY, configH2Y, favoritesLabelY, favoritesH2Y, favoritesTextY;
+	wsRect_t		showroom, config, bays;
+	float			showroomX, showroomW, configX, configW;
+	float			showroomLabelY, vehicleY, configLabelY, configH2Y;
 	wsTextStyle_t	h2;
 	wsLines_t		vehicleLines;
 	wsRect_t		image;			/* #vehicle-image, or #vehicle-3d */
-	wsRect_t		toggle, reset;
+	wsRect_t		toggle, reset, paintshop;
 	float			viewStatusX, viewStatusY;
-	wsRect_t		apply, link, pull;
-	float			profileStatusY, statusY;
-	wsLines_t		profileStatusLines, statusLines, favoritesTextLines;
+	wsRect_t		baySave;
+	wsRect_t		baysScene;
+	float			statusY;
+	wsLines_t		statusLines;
 	float			pageHeight;
 	qboolean		pageBar;
 	wsRect_t		viewport, pageThumb;
 } garageLayout_t;
 
 void Garage_Layout( garageLayout_t *layout, float width, float height );
+void Garage_OverviewLayout( garageLayout_t *layout, float width, float height );
 
 #endif

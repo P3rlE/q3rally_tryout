@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 // tr_image.c
 #include "tr_local.h"
+#include "../qcommon/paintshop.h"
 
 static byte			 s_intensitytable[256];
 static unsigned char s_gammatable[256];
@@ -1063,6 +1064,27 @@ image_t	*R_FindImageFile( const char *name, imgType_t type, imgFlags_t flags )
 	return image;
 }
 
+
+qboolean R_UpdatePaintshopPreview( int layer, byte *rgba ) {
+	char name[MAX_QPATH];
+	image_t *image;
+
+	if ( layer < 0 || layer >= PAINTSHOP_LAYERS ) return qfalse;
+	Com_sprintf( name, sizeof( name ), PAINTSHOP_PREVIEW_IMAGE, layer );
+	R_IssuePendingRenderCommands();
+	for ( image = hashTable[generateHashValue( name )]; image; image = image->next ) {
+		if ( !strcmp( image->imgName, name ) ) break;
+	}
+	if ( !image ) {
+		image = R_CreateImage( name, rgba, PAINTSHOP_SIZE, PAINTSHOP_SIZE, IMGTYPE_COLORALPHA,
+		                       IMGFLAG_NO_COMPRESSION | IMGFLAG_NOLIGHTSCALE, 0 );
+	} else {
+		GL_SelectTexture( 0 );
+		GL_Bind( image );
+		qglTexSubImage2D( GL_TEXTURE_2D, 0, 0, 0, PAINTSHOP_SIZE, PAINTSHOP_SIZE, GL_RGBA, GL_UNSIGNED_BYTE, rgba );
+	}
+	return image && image->uploadWidth == PAINTSHOP_SIZE && image->uploadHeight == PAINTSHOP_SIZE;
+}
 
 /*
 ================
