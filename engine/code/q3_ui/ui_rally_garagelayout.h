@@ -71,6 +71,7 @@ typedef struct {
 	wsRect_t		showroom, config, bays;
 	float			showroomX, showroomW, configX, configW;
 	float			showroomLabelY, vehicleY, configLabelY, configH2Y;
+	qboolean		configTitle;	/* "Make it yours" as an h2; on short screens it moves into the label */
 	wsTextStyle_t	h2;
 	wsLines_t		vehicleLines;
 	wsRect_t		image;			/* #vehicle-image, or #vehicle-3d */

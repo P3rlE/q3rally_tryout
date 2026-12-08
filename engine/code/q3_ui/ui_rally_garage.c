@@ -571,13 +571,14 @@ static void Garage_DrawImage( const char *name, const wsRect_t *box, float alpha
 	trap_R_SetColor( NULL );
 }
 
-/* white-space: nowrap; text-overflow: ellipsis; text-align: center */
-static void Garage_DrawName( const wsTextStyle_t *style, const char *text, float x, float w, float y, const float *color ) {
+/* white-space: nowrap; text-overflow: ellipsis; centred or left */
+static void Garage_DrawClipped( const wsTextStyle_t *style, const char *text, float x, float w, float y, const float *color,
+                                qboolean center ) {
 	char shown[GARAGE_NAME * 2 + 8];
 	float width = WS_TextWidth( style, text, strlen( text ) );
 	int length;
 	if ( width <= w + 0.01f ) {
-		WS_DrawText( style, x + ( w - width ) * 0.5f, y, text, strlen( text ), color );
+		WS_DrawText( style, center ? x + ( w - width ) * 0.5f : x, y, text, strlen( text ), color );
 		return;
 	}
 	for ( length = strlen( text ); length > 0; length-- ) {
@@ -591,62 +592,60 @@ static void Garage_DrawName( const wsTextStyle_t *style, const char *text, float
 	WS_SetClipX( 0.0f, 0.0f );
 }
 
+static void Garage_DrawName( const wsTextStyle_t *style, const char *text, float x, float w, float y, const float *color ) {
+	Garage_DrawClipped( style, text, x, w, y, color, qtrue );
+}
+
 static void Garage_Fade( const float *in, float alpha, vec4_t out ) {
 	Vector4Copy( in, out );
 	out[3] *= alpha;
 }
 
-static void Garage_DrawCard( int picker, int slot, const garageCard_t *c, int index ) {
-	wsTextStyle_t name, small, mono;
-	char icon[MAX_QPATH];
+static const vec4_t garageRowHover = { 0x2e / 255.0f, 0x2a / 255.0f, 0x27 / 255.0f, 1.0f };
+
+/* a picker's row: picture, label and name, count and chevron */
+static void Garage_DrawRow( int picker, const garagePicker_t *p, qboolean hover ) {
+	const garageCard_t *c = &p->card[1];
+	wsRect_t box = Garage_Moved( &p->box );
+	wsTextStyle_t name, label, mono, chevron = { WS_BODY_BOLD, 1.6f * WS_REM, 0.0f, 1.6f * WS_REM, qfalse };
+	char icon[MAX_QPATH], count[32], shown[64];
 	qboolean locked;
 	const char *text;
-	vec4_t white, accent;
-	float alpha = slot == 1 ? 1.0f : 0.5f;	/* .carousel-neighbor { opacity: .5 } */
-	wsRect_t box = Garage_Moved( &c->box );
+	vec4_t white;
+	float right = box.x + box.w - 2.2f * WS_REM, x;
 
-	if ( c->box.w <= 0.0f ) return;
-	text = Garage_Entry( picker, index, &locked, icon, sizeof( icon ) );
-	if ( slot == 1 ) {
-		/* .carousel-current: #25201d, border-bottom 2px accent */
-		float x0 = WS_Round( box.x ), y0 = WS_Round( box.y ), x1 = WS_Round( box.x + box.w ), y1 = WS_Round( box.y + box.h );
-		WS_FillRect( x0, y0, x1 - x0, y1 - y0 - 2, garageCurrent );
-		WS_FillRect( x0, y1 - 2, x1 - x0, 2, wsAccent );
+	if ( !p->count ) return;
+	text = Garage_Entry( picker, p->index, &locked, icon, sizeof( icon ) );
+	WS_FillRect( box.x, box.y, box.w, box.h, hover ? garageRowHover : garageCurrent );
+	WS_FillRect( box.x, box.y + box.h - 2.0f, box.w, 2.0f, wsAccent );
+	Garage_DrawImage( icon, &c->image, locked ? 0.5f : 1.0f, picker == GARAGE_PLATE ? garageCatalog.plateAspect[p->index] : 0.0f, qfalse );
+
+	WS_LabelStyle( &label );
+	label.uppercase = qtrue;
+	WS_Transform( &label, garagePickerLabel[picker], shown, sizeof( shown ) );
+	WS_DrawText( &label, c->nameX, c->countY + garageDY, shown, strlen( shown ), garageMuted );
+	if ( locked ) {
+		x = c->nameX + WS_TextWidth( &label, shown, strlen( shown ) ) + 0.6f * WS_REM;
+		WS_Transform( &label, "Locked", shown, sizeof( shown ) );
+		WS_DrawText( &label, x, c->countY + garageDY, shown, strlen( shown ), wsAccent );
 	}
-	Garage_DrawImage( icon, &c->image, alpha, picker == GARAGE_PLATE ? garageCatalog.plateAspect[index] : 0.0f, qfalse );
 	WS_BodyStyle( &name );
-	name.size = slot == 1 ? 0.95f * WS_REM : 0.7f * WS_REM;
-	name.lineHeight = WS_LU( 1.5f * name.size );
-	if ( slot != 1 ) name.font = WS_BODY_BOLD;		/* button text: font-weight 750 */
-	Garage_Fade( wsWhite, alpha, white );
-	Garage_Fade( wsAccent, alpha, accent );
-	Garage_DrawName( &name, text, c->nameX, c->nameW, c->nameY + garageDY, white );
-	if ( locked && c->lockY ) {
-		small = name;
-		small.size = 0.65f * WS_REM;
-		small.lineHeight = WS_LU( 1.5f * small.size );
-		Garage_DrawName( &small, "Locked", c->nameX, c->nameW, c->lockY + garageDY, accent );
-	}
-	if ( slot == 1 && c->countY ) {
-		char count[32];
-		mono.font = WS_MONO;
-		mono.size = 0.65f * WS_REM;
-		mono.spacing = 0.0f;
-		mono.lineHeight = 12.0f;
-		mono.uppercase = qfalse;
-		Com_sprintf( count, sizeof( count ), "%d / %d", index + 1, Garage_PickerCount( picker ) );
-		Garage_DrawName( &mono, count, c->nameX, c->nameW, c->countY + garageDY, garageCount );
-	}
-}
+	name.font = WS_BODY_BOLD;
+	name.size = 1.0f * WS_REM;
+	name.lineHeight = WS_LU( 1.5f * 0.95f * WS_REM );
+	Garage_Fade( wsWhite, locked ? 0.6f : 1.0f, white );
+	Garage_DrawClipped( &name, text, c->nameX, c->nameW, c->nameY + garageDY, white, qfalse );
 
-static void Garage_DrawArrow( const wsRect_t *r, const char *glyph, qboolean disabled ) {
-	wsTextStyle_t arrow = { WS_BODY_BOLD, 2.0f * WS_REM, 0.0f, 2.0f * WS_REM, qfalse };
-	wsRect_t box = Garage_Moved( r );
-	vec4_t color;
-	Library_DrawButton( &box, "", qtrue, disabled );
-	Garage_Fade( wsWhite, disabled ? 0.45f : 1.0f, color );
-	WS_DrawText( &arrow, box.x + ( box.w - WS_TextWidth( &arrow, glyph, 1 ) ) * 0.5f, box.y + ( box.h - arrow.lineHeight ) * 0.5f,
-	             glyph, 1, color );
+	mono.font = WS_MONO;
+	mono.size = 0.75f * WS_REM;
+	mono.spacing = 0.0f;
+	mono.lineHeight = 14.0f;
+	mono.uppercase = qfalse;
+	Com_sprintf( count, sizeof( count ), "%d / %d", p->index + 1, p->count );
+	WS_DrawText( &mono, right - WS_TextWidth( &mono, count, strlen( count ) ), box.y + ( box.h - mono.lineHeight ) * 0.5f,
+	             count, strlen( count ), garageCount );
+	WS_DrawText( &chevron, box.x + box.w - 1.5f * WS_REM, box.y + ( box.h - chevron.lineHeight ) * 0.5f,
+	             GARAGE_ARROW_RIGHT, 1, hover ? wsAccent : wsWhite );
 }
 
 /* a button as wide as its column, its label centred on each line */
@@ -958,7 +957,7 @@ static void Garage_GridKey( int key, float x, float y ) {
 
 static void Garage_Draw( void ) {
 	garageLayout_t *l = &s_garage.layout;
-	wsTextStyle_t body, picker, view;
+	wsTextStyle_t body, view;
 	char icon[MAX_QPATH];
 	float x, y;
 	int i;
@@ -1051,17 +1050,12 @@ static void Garage_Draw( void ) {
 
 	/* 02 / CONFIGURATION */
 	Garage_DrawSection( &l->config, qfalse );
-	WS_DrawLabel( l->configX, l->configLabelY + garageDY, "02 / CONFIGURATION", NULL );
-	Garage_DrawH2( &l->h2, l->configX, l->configH2Y + garageDY, "Make it yours" );
-	picker = body;
-	picker.size = 0.9f * WS_REM;
-	picker.lineHeight = WS_LU( 1.5f * picker.size );
+	WS_DrawLabel( l->configX, l->configLabelY + garageDY, l->configTitle ? "02 / CONFIGURATION" : "02 / MAKE IT YOURS", NULL );
+	if ( l->configTitle ) Garage_DrawH2( &l->h2, l->configX, l->configH2Y + garageDY, "Make it yours" );
+	Library_Cursor( &x, &y );
 	for ( i = 0; i < GARAGE_PICKERS; i++ ) {
 		garagePicker_t *p = &l->picker[i];
-		qboolean disabled = p->count < 2;
-		int c;
-		WS_DrawText( &picker, l->configX, p->labelY + garageDY, garagePickerLabel[i], strlen( garagePickerLabel[i] ),
-		             i == s_garage.focus ? wsAccent : garageMuted );
+		Garage_DrawRow( i, p, s_garage.grid < 0 && !s_garage.confirm && Garage_Inside( &p->box, x, y ) );
 		if ( i == s_garage.focus ) {
 			/* the picker the arrow keys move */
 			wsRect_t box = Garage_Moved( &p->box );
@@ -1069,11 +1063,6 @@ static void Garage_Draw( void ) {
 			WS_FillRect( box.x - 1.0f, box.y + box.h, box.w + 2.0f, 1.0f, wsAccent );
 			WS_FillRect( box.x - 1.0f, box.y, 1.0f, box.h, wsAccent );
 			WS_FillRect( box.x + box.w, box.y, 1.0f, box.h, wsAccent );
-		}
-		Garage_DrawArrow( &p->previous, GARAGE_ARROW_LEFT, disabled );
-		Garage_DrawArrow( &p->next, GARAGE_ARROW_RIGHT, disabled );
-		for ( c = 0; c < 3; c++ ) {
-			if ( p->count ) Garage_DrawCard( i, c, &p->card[c], Garage_Wrap( p->index + c - 1, p->count ) );
 		}
 	}
 	{
@@ -1203,8 +1192,6 @@ static void Garage_Click( float x, float y ) {
 	}
 	for ( i = 0; i < GARAGE_PICKERS; i++ ) {
 		garagePicker_t *p = &l->picker[i];
-		if ( Garage_Inside( &p->previous, x, y ) || Garage_Inside( &p->card[0].box, x, y ) ) { Garage_Move( i, -1 ); return; }
-		if ( Garage_Inside( &p->next, x, y ) || Garage_Inside( &p->card[2].box, x, y ) ) { Garage_Move( i, 1 ); return; }
 		if ( Garage_Inside( &p->card[1].box, x, y ) ) { Garage_OpenGrid( i ); return; }
 	}
 	if ( Garage_Inside( &l->baySave, x, y ) ) Garage_SaveBay();

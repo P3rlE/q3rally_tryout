@@ -21,109 +21,37 @@ Layout for the native garage.
 
 const char *garagePickerLabel[GARAGE_PICKERS] = { "Vehicle", "Paint", "Wheels", "Driver", "License plate" };
 
-#define GARAGE_GAP			LU( 0.35f * REM )		/* .garage-carousel gap, .picker-label margin */
-#define GARAGE_CARD_GAP		LU( 0.1f * REM )		/* the cards' flex gap */
-#define GARAGE_CARD_MIN		LU( 5.8f * REM )		/* .carousel-current min-height */
 #define GARAGE_NAME_LINE	LU( 1.5f * 0.95f * REM )
-#define GARAGE_SMALL_LINE	LU( 1.5f * 0.7f * REM )
-#define GARAGE_LOCK_LINE	LU( 1.5f * 0.65f * REM )
-#define GARAGE_COUNT_LINE	12.0f					/* .65rem Share Tech Mono, line-height normal */
+#define GARAGE_ROW			LU( 4.0f * REM )		/* a picker's row */
 
-/* the flex column of a card, centred in its content box: the picture, the
- * name, "Locked", the count; returns the content's height */
-static float Garage_CardContent( garageCard_t *c, float x, float w, float top, float inner, qboolean current, qboolean locked ) {
-	float image = current ? 2.5f * REM : LU( 1.9f * REM ), name = current ? GARAGE_NAME_LINE : GARAGE_SMALL_LINE;
-	float h = image + GARAGE_CARD_GAP + name, y;
-	if ( locked ) h += GARAGE_CARD_GAP + GARAGE_LOCK_LINE;
-	if ( current ) h += GARAGE_CARD_GAP + GARAGE_COUNT_LINE;
-	if ( inner < 0.0f ) return h;
-	y = top + ( inner - h ) * 0.5f;
-	c->image.x = x;
-	c->image.w = w;
-	c->image.y = y;
-	c->image.h = image;
-	y += image + GARAGE_CARD_GAP;
-	c->nameX = x;
-	c->nameW = w;
-	c->nameY = y;
-	y += name + GARAGE_CARD_GAP;
-	c->lockY = locked ? y : 0.0f;
-	if ( locked ) y += GARAGE_LOCK_LINE + GARAGE_CARD_GAP;
-	c->countY = current ? y : 0.0f;
-	return h;
-}
-
-/* .garage-carousel: 2rem minmax(2.5rem, .5fr) minmax(5rem, 1.8fr)
- * minmax(2.5rem, .5fr) 2rem (or 2rem minmax(0, 1fr) 2rem when short);
- * returns the picker's height */
+/* A picker is one row: its picture, its label and the chosen name, the
+ * count and a chevron; a click opens the grid with all options (the arrows
+ * of the old carousel are gone, the wheel and the arrow keys still step).
+ * card[1] is the row, its image the picture; nameY is the name's line,
+ * countY the label's. Returns the row's height. */
 static float Garage_Picker( garagePicker_t *p, float x, float y, float width ) {
-	float free, side, middle, h, innerCurrent, innerNeighbor;
-	int i;
+	garageCard_t *c = &p->card[1];
 
+	memset( p->card, 0, sizeof( p->card ) );
+	memset( &p->previous, 0, sizeof( p->previous ) );
+	memset( &p->next, 0, sizeof( p->next ) );
+	p->short_ = qfalse;
 	p->labelY = y;
-	y += LU( 1.5f * 0.9f * REM ) + GARAGE_GAP;
 	p->box.x = x;
 	p->box.y = y;
 	p->box.w = width;
-	p->short_ = p->count < 3;
-	if ( p->short_ ) {
-		side = 0.0f;
-		middle = width - 4.0f * REM - 2.0f * GARAGE_GAP;
-		if ( middle < 0.0f ) middle = 0.0f;
-	} else {
-		free = width - 4.0f * REM - 4.0f * GARAGE_GAP;
-		side = 0.5f * free / 2.8f;
-		middle = 1.8f * free / 2.8f;
-		if ( side < 2.5f * REM ) {
-			side = 2.5f * REM;
-			middle = free - 2.0f * side;
-		}
-		if ( middle < 5.0f * REM ) {
-			middle = 5.0f * REM;
-			side = ( free - middle ) * 0.5f;
-			if ( side < 2.5f * REM ) side = 2.5f * REM;
-		}
-	}
-	/* the row: the tallest card, at least the current one's min-height */
-	h = Garage_CardContent( &p->card[1], 0, 0, 0, -1.0f, qtrue, p->locked[1] ) + 2.0f * LU( 0.3f * REM ) + 2.0f;
-	if ( h < GARAGE_CARD_MIN ) h = GARAGE_CARD_MIN;
-	if ( !p->short_ ) {
-		for ( i = 0; i < 3; i += 2 ) {
-			float n = Garage_CardContent( &p->card[i], 0, 0, 0, -1.0f, qfalse, p->locked[i] ) + 2.0f * LU( 0.3f * REM ) + 2.0f;
-			if ( n > h ) h = n;
-		}
-	}
-	p->box.h = h;
-	p->previous.x = x;
-	p->previous.w = 2.0f * REM;
-	p->next.w = 2.0f * REM;
-	p->next.x = x + width - 2.0f * REM;
-	p->previous.y = p->next.y = y;
-	p->previous.h = p->next.h = h;
-	memset( p->card, 0, sizeof( p->card ) );
-	if ( p->short_ ) {
-		p->card[1].box.x = x + 2.0f * REM + GARAGE_GAP;
-	} else {
-		p->card[0].box.x = x + 2.0f * REM + GARAGE_GAP;
-		p->card[0].box.w = side;
-		p->card[1].box.x = p->card[0].box.x + side + GARAGE_GAP;
-		p->card[2].box.x = p->card[1].box.x + middle + GARAGE_GAP;
-		p->card[2].box.w = side;
-	}
-	p->card[1].box.w = middle;
-	/* .carousel-current: padding .3rem .4rem, border-bottom 2px;
-	 * .carousel-neighbor: padding .3rem .15rem, a 1px border */
-	innerCurrent = h - 2.0f * LU( 0.3f * REM ) - 2.0f;
-	innerNeighbor = h - 2.0f * LU( 0.3f * REM ) - 2.0f;
-	for ( i = 0; i < 3; i++ ) {
-		garageCard_t *c = &p->card[i];
-		if ( c->box.w <= 0.0f ) continue;
-		c->box.y = y;
-		c->box.h = h;
-		if ( i == 1 ) Garage_CardContent( c, c->box.x + LU( 0.4f * REM ), c->box.w - 2.0f * LU( 0.4f * REM ), y + LU( 0.3f * REM ), innerCurrent, qtrue, p->locked[1] );
-		else Garage_CardContent( c, c->box.x + 1.0f + LU( 0.15f * REM ), c->box.w - 2.0f - 2.0f * LU( 0.15f * REM ), y + 1.0f + LU( 0.3f * REM ), innerNeighbor, qfalse, p->locked[i] );
-	}
-	return p->box.y + h - p->labelY;
+	p->box.h = GARAGE_ROW;
+	c->box = p->box;
+	c->image.x = x + LU( 0.5f * REM );
+	c->image.y = y + LU( 0.4f * REM );
+	c->image.w = LU( 5.5f * REM );
+	c->image.h = GARAGE_ROW - 2.0f * LU( 0.4f * REM );
+	c->nameX = c->image.x + c->image.w + LU( 0.9f * REM );
+	c->nameW = x + width - c->nameX - LU( 6.0f * REM );
+	c->countY = y + ( GARAGE_ROW - LU( 1.5f * 0.7f * REM ) - GARAGE_NAME_LINE ) * 0.5f;
+	c->nameY = c->countY + LU( 1.5f * 0.7f * REM );
+	c->lockY = p->locked[1] ? c->countY : 0.0f;
+	return GARAGE_ROW;
 }
 
 /* flex-wrap buttons (gap .5rem); returns the height */
@@ -225,7 +153,7 @@ void Garage_OverviewLayout( garageLayout_t *l, float width, float height ) {
 
 void Garage_Layout( garageLayout_t *l, float width, float height ) {
 	wsTextStyle_t body;
-	float top, pad, col1, col2, y, rowBottom, showroomBottom, configBottom;
+	float top, pad, col1, col2, y, rowBottom, showroomBottom, configBottom, room;
 	int i;
 
 	WS_BodyStyle( &body );
@@ -257,27 +185,30 @@ void Garage_Layout( garageLayout_t *l, float width, float height ) {
 	WS_StyledWrap( &l->h2, l->vehicle ? l->vehicle : "", l->showroomW, &l->vehicleLines );
 	y = l->vehicleY + ( l->vehicleLines.count ? l->vehicleLines.count : 1 ) * l->h2.size + LU( WS_HEADING_MARGIN );
 	memset( &l->paintshop, 0, sizeof( l->paintshop ) );
-	if ( l->paintshopAvailable ) {
-		l->paintshop.x = l->showroomX;
-		l->paintshop.y = y;
-		l->paintshop.w = WS_ButtonWidth( "Paintshop" );
-		l->paintshop.h = WS_BUTTON_HEIGHT;
-		y += WS_BUTTON_HEIGHT + 0.75f * REM;
-	}
 	l->image.x = l->showroomX;
 	l->image.y = y;
 	l->image.w = l->showroomW;
 	l->image.h = l->view3d ? LU( WS_Clamp( 14.0f * REM, 0.33f * width, 27.0f * REM ) ) : LU( WS_Clamp( 10.0f * REM, 0.27f * width, 22.0f * REM ) );
+	room = 1.0e6f;
+	if ( width > 42.0f * REM ) {
+		/* the showroom ends with the screen: the view gives way (down to 12rem) */
+		room = height - 1.5f * REM - WS_BUTTON_HEIGHT - 0.75f * REM - y;
+		if ( l->image.h > room ) l->image.h = LU( MAX( 12.0f * REM, room ) );
+	}
 	y += l->image.h + 0.75f * REM;
+	l->paintshop.w = l->paintshopAvailable ? WS_ButtonWidth( "Paintshop" ) : 0.0f;
 	l->toggle.w = WS_ButtonWidth( l->view3d ? "Photo view" : "3D view" );
 	l->reset.w = l->view3d ? WS_ButtonWidth( "Reset view" ) : 0.0f;
 	{
-		wsRect_t row[2];
-		row[0] = l->toggle;
-		row[1] = l->reset;
-		y += Garage_Row( row, 2, l->showroomX, y, l->showroomW );
-		l->toggle = row[0];
-		l->reset = row[1];
+		/* Paintshop first, then the view's buttons */
+		wsRect_t row[3];
+		row[0] = l->paintshop;
+		row[1] = l->toggle;
+		row[2] = l->reset;
+		y += Garage_Row( row, 3, l->showroomX, y, l->showroomW );
+		l->paintshop = row[0];
+		l->toggle = row[1];
+		l->reset = row[2];
 	}
 	l->viewStatusX = ( l->reset.w > 0.0f ? l->reset.x + l->reset.w : l->toggle.x + l->toggle.w ) + 0.5f * REM;
 	l->viewStatusY = l->toggle.y;
@@ -297,10 +228,12 @@ void Garage_Layout( garageLayout_t *l, float width, float height ) {
 	y = 1.0f + pad;
 	l->configLabelY = y;
 	l->configH2Y = y + LU( WS_LABEL_LINE ) + LU( WS_HEADING_MARGIN );
-	y = l->configH2Y + l->h2.size + LU( WS_HEADING_MARGIN );
+	/* all five pickers and the save row on one screen: short screens lose the h2 */
+	l->configTitle = height >= 54.0f * REM || width <= 42.0f * REM;
+	y = l->configTitle ? l->configH2Y + l->h2.size + LU( WS_HEADING_MARGIN ) + 0.25f * REM : l->configH2Y + 0.25f * REM;
 	for ( i = 0; i < GARAGE_PICKERS; i++ ) {
 		y += Garage_Picker( &l->picker[i], l->configX, y, l->configW );
-		y += REM;	/* the grid's gap, or the controls' margin */
+		y += i + 1 < GARAGE_PICKERS ? 0.5f * REM : REM;
 	}
 	l->baySave.w = WS_ButtonWidth( l->baySaveLabel );
 	l->baySave.h = WS_BUTTON_HEIGHT;
@@ -330,8 +263,17 @@ void Garage_Layout( garageLayout_t *l, float width, float height ) {
 		rowBottom = l->config.y + l->config.h;
 	} else {
 		float h = showroomBottom - top > configBottom ? showroomBottom - top : configBottom;
+		float extra = MIN( h - ( showroomBottom - top ), room - l->image.h );
 		l->showroom.h = l->config.h = h;
 		rowBottom = top + h;
+		if ( extra > 0.0f && l->view3d ) {
+			/* a taller configuration: the 3D view takes the room, the buttons stay at the bottom */
+			l->image.h += extra;
+			l->paintshop.y += extra;
+			l->toggle.y += extra;
+			l->reset.y += extra;
+			l->viewStatusY += extra;
+		}
 	}
 	{
 		float dy = l->config.y;

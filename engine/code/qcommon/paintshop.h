@@ -79,7 +79,9 @@ typedef struct {
  * where a sticker sits on the car (for the selection outline) */
 typedef enum {
     PAINTSHOP_STICKER_AT,		/* returns the topmost sticker under pick, or -1 */
-    PAINTSHOP_STICKER_FRAME		/* fills frame for recipe->stickers[index], returns 1 */
+    PAINTSHOP_STICKER_FRAME,	/* fills frame for recipe->stickers[index], returns 1 */
+    PAINTSHOP_PAINT_AT			/* the pipette: the color under pick as 0xRRGGBB (the recipe's color
+                                   where its paint is, else the texel), -1 for none */
 } paintshopStickerQuery_t;
 
 typedef struct {

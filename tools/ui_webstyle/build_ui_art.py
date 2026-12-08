@@ -13,6 +13,11 @@ The native screens draw what the WebUI gets from CSS (garage.css):
                        rows 0-14 the up arrow button (flipped for down),
                        rows 15-19 and 20-24 the thumb's top and bottom caps,
                        rows 25-31 the dark <select>'s arrow (columns 0-9)
+  web_ramp_h.png       the Paintshop's color picker: white, opaque on the left
+                       and clear on the right (the square's saturation)
+  web_ramp_v.png       white, clear at the top and opaque at the bottom; drawn
+                       in black for the square's value
+  web_hue.png          the hue bar, red - yellow - green - cyan - blue - magenta - red
 """
 from __future__ import annotations
 import argparse
@@ -116,6 +121,26 @@ def progress(left, middle, right) -> Image.Image:
     return image
 
 
+def ramp(width: int, height: int, horizontal: bool) -> Image.Image:
+    image = Image.new('RGBA', (width, height))
+    for y in range(height):
+        for x in range(width):
+            t = x / (width - 1) if horizontal else y / (height - 1)
+            alpha = round(255 * (1 - t)) if horizontal else round(255 * t)
+            image.putpixel((x, y), (255, 255, 255, alpha))
+    return image
+
+
+def hue(width: int = 256, height: int = 4) -> Image.Image:
+    import colorsys
+    image = Image.new('RGB', (width, height))
+    for x in range(width):
+        r, g, b = colorsys.hsv_to_rgb(x / (width - 1), 1.0, 1.0)
+        for y in range(height):
+            image.putpixel((x, y), (round(r * 255), round(g * 255), round(b * 255)))
+    return image
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--output', type=Path, default=OUTPUT)
@@ -126,6 +151,9 @@ def main() -> None:
     progress(TRACK_LEFT, TRACK_MIDDLE, TRACK_RIGHT).save(args.output / 'web_progress_track.png', optimize=True)
     progress(FILL_LEFT, FILL_MIDDLE, FILL_RIGHT).save(args.output / 'web_progress_fill.png', optimize=True)
     scrollbar().save(args.output / 'web_scrollbar.png', optimize=True)
+    ramp(256, 4, True).save(args.output / 'web_ramp_h.png', optimize=True)
+    ramp(4, 256, False).save(args.output / 'web_ramp_v.png', optimize=True)
+    hue().save(args.output / 'web_hue.png', optimize=True)
 
 
 if __name__ == '__main__':

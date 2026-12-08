@@ -412,6 +412,24 @@ static qboolean CL_DecalsBox( const paintshopSticker_t *sticker, vec3_t origin, 
 	return qtrue;
 }
 
+/* the texel of the painted texture under a pick */
+qboolean CL_DecalsPickTexel( const paintshopPick_t *pick, int *layer, int *x, int *y ) {
+	paintshopSticker_t hit;
+	const paintshopTriangle_t *t;
+	float a, b, u, v;
+
+	if ( !CL_DecalsPick( pick, &hit ) ) return qfalse;
+	t = &triangles[hit.triangle];
+	a = hit.u / (float)PAINTSHOP_STICKER_BARY_MAX;
+	b = hit.v / (float)PAINTSHOP_STICKER_BARY_MAX;
+	u = t->uv[0][0] * ( 1 - a - b ) + t->uv[1][0] * a + t->uv[2][0] * b;
+	v = t->uv[0][1] * ( 1 - a - b ) + t->uv[1][1] * a + t->uv[2][1] * b;
+	*layer = t->layer;
+	*x = Com_Clamp( 0, PAINTSHOP_SIZE - 1, (int)( u * PAINTSHOP_SIZE ) );
+	*y = Com_Clamp( 0, PAINTSHOP_SIZE - 1, (int)( v * PAINTSHOP_SIZE ) );
+	return qtrue;
+}
+
 int CL_DecalsStickerAt( const paintshopPick_t *pick, const paintshopRecipe_t *recipe ) {
 	paintshopSticker_t hit;
 	vec3_t point, origin, normal, right, up, delta;

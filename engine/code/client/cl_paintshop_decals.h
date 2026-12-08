@@ -8,6 +8,7 @@ unsigned CL_DecalsMeshChecksum( void );
 qboolean CL_DecalsLoadMesh( const char *vehicle, const char *stockPaint, const char *const *textures, int layers );
 qboolean CL_DecalsPick( const paintshopPick_t *pick, paintshopSticker_t *sticker );
 int CL_DecalsCopyOpposite( paintshopSticker_t *sticker );
+qboolean CL_DecalsPickTexel( const paintshopPick_t *pick, int *layer, int *x, int *y );
 int CL_DecalsStickerAt( const paintshopPick_t *pick, const paintshopRecipe_t *recipe );
 qboolean CL_DecalsStickerFrame( const paintshopSticker_t *sticker, paintshopStickerFrame_t *frame );
 qboolean CL_DecalsValidate( const paintshopRecipe_t *recipe );
