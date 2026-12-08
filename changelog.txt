@@ -472,6 +472,24 @@ Changed:
   a park each per side were added. Model props have solid collision for
   the vehicle physics, the flag pads lost their missing texture.
   Generator tools/maptools/rework_ctf04.py.
+- New map q3r_funland "Funland" (Deathmatch, Team Deathmatch): an abandoned
+  amusement park at sunset. A dry log flume runs round the park as a lower
+  lap (it dips 128 on every side, the corners are at ground level), a
+  carousel on the plaza, the main avenue with stalls from the entrance
+  gate, a ferris wheel to drive under, a bumper car hall with 8 bumper cars
+  the cars can shove about (physics objects), the roller coaster station as
+  an elevated deck with the railgun, a dry splash pool (rocket launcher),
+  a dark ghost train to drive through (quad), a shooting gallery and food
+  stalls. Marquee signs, string lights, hills and trees behind the park
+  wall. 12 spawns. Generators tools/maptools/make_funland.py and
+  make_funland_models.py.
+- New map entity misc_ferris_wheel: a turning ferris wheel whose gondolas
+  hang straight down from their pivots and swing a little, more in the
+  weather's wind. Client side only, like rally_startlight (cg_rally_fx.c;
+  the server ignores it): drawn from the game time, so every player sees
+  the same angle, no entity slots or bandwidth, no collision. Keys model,
+  model2 (a * picks 1..variants), variants, count, radius, modelscale,
+  speed, sway, range, angle; documented in entities.def.
 
 Removed:
 
@@ -502,6 +520,18 @@ Removed:
 
 Fixed:
 
+- Native builds (qagame .so/.dll): the server crashed (signal 11) when a car
+  with front and rear bounds was in the flamethrower's flame.
+  Flame_BestTargetPoint passed points[numPoints++] to VectorCopy, a macro
+  that evaluates its target three times there, and overflowed its array on
+  the stack. The same pattern made a wrong collision hull for scripted map
+  objects (vertices[n++]). QVM builds were not affected.
+- Bots in Deathmatch stood still against walls with the handbrake on until
+  someone shot them: the free-space check (an axis-aligned box 4 units wider
+  than the car) started inside the wall in every direction. It now retries
+  with narrower boxes, and the recovery uses whichever of turning, turning
+  the other way or reversing has room, creeping backwards after 3 s
+  without any.
 - The game stopped with "Z_Malloc: failed on allocation of 16777256 bytes"
   when the end screen came up after a sprint on Timber Run: its big font
   (2048 x 2048) is loaded then, and the 48 MB memory zone has no 16 MB in
