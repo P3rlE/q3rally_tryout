@@ -520,6 +520,19 @@ Removed:
 
 Fixed:
 
+- Garage: a click on the middle card of a carousel opens a grid with all
+  its options (124 wheels, 54 plates ..) with pictures and locks; arrow keys,
+  wheel, Enter and Esc work in it. The mouse wheel over a carousel turns it.
+  Arrow keys (or the d-pad) move between the carousels and through them,
+  Enter opens the grid. New "Save & use" saves the bay and drives it.
+- Paintshop: a click on a sticker on the car selects it and a drag moves it;
+  the selected sticker has a dotted frame, the one under the mouse a faint
+  one. Shift + wheel sizes it, Ctrl + wheel turns it (also the wheel over
+  the Size and Rotation rows), Del removes it.
+- Paintshop: Undo and Redo (buttons and Ctrl+Z / Ctrl+Y), 32 steps; steps
+  of one kind in a row (size, rotation, typing the number) are one step.
+- Paintshop: the Save row stays at the bottom of the screen when the panel
+  is longer than the screen.
 - Garage and Paintshop no longer throw away work: leaving the bay editor
   (All bays, Esc, right-click, pad B) or the Paintshop (Back to bay, Esc,
   pad B) with unsaved changes asks first: Save to Bay N, Discard or Keep

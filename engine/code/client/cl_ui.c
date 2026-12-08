@@ -1249,6 +1249,8 @@ intptr_t CL_UISystemCalls( intptr_t *args ) {
 		return CL_Paintshop( args[1], VMA(2), VMA(3), VMA(4) );
 	case UI_PAINTSHOP_COPY_OPPOSITE:
 		return CL_PaintshopCopyOpposite( VMA(1), VMA(2) );
+	case UI_PAINTSHOP_STICKER:
+		return CL_PaintshopSticker( args[1], VMA(2), VMA(3), VMA(4), args[5], VMA(6) );
 
 	case UI_PAINTSHOP_GALLERY:
 		return CL_PaintshopGallery( args[1], args[2], VMA(3), VMA(4), VMA(5), VMA(6) );

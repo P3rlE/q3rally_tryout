@@ -95,6 +95,7 @@ equ trap_UI_TakeDroppedFile	-92
 equ trap_Paintshop	-98
 equ trap_PaintshopPick	-97
 equ trap_PaintshopCopyOpposite	-99
+equ trap_PaintshopSticker	-100
 
 equ	memset						-101
 equ	memcpy						-102

@@ -156,6 +156,11 @@ int trap_PaintshopCopyOpposite( const char *vehicle, paintshopSticker_t *sticker
 	return syscall( UI_PAINTSHOP_COPY_OPPOSITE, vehicle, sticker );
 }
 
+int trap_PaintshopSticker( int query, const char *vehicle, const paintshopPick_t *pick, const paintshopRecipe_t *recipe,
+                           int index, paintshopStickerFrame_t *frame ) {
+	return syscall( UI_PAINTSHOP_STICKER, query, vehicle, pick, recipe, index, frame );
+}
+
 int trap_PaintshopGallery( int action, int index, const char *text, const char *vehicle, const paintshopRecipe_t *recipe, void *result ) {
 	return syscall( UI_PAINTSHOP_GALLERY, action, index, text, vehicle, recipe, result );
 }

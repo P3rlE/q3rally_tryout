@@ -780,6 +780,9 @@ void UI_DrawPlayer( float x, float y, float w, float h, playerInfo_t *pi, int ti
 qboolean UI_PickVehicleView( float x, float y, float w, float h, const playerInfo_t *pi,
                              float yaw, float elevation, float distance, float mouseX, float mouseY,
                              paintshopPick_t *pick );
+qboolean UI_ProjectVehicleView( float x, float y, float w, float h, const playerInfo_t *pi,
+                                float yaw, float elevation, float distance, const float *point,
+                                float *screenX, float *screenY, float *eye );
 void UI_DrawVehicleWebView( float x, float y, float w, float h, playerInfo_t *pi, int time,
                             float yaw, float elevationDegrees, float distanceRadii );
 int UI_GarageBayAt( float x, float y, float w, float h, int count );
@@ -1002,6 +1005,8 @@ int trap_Paintshop( int action, const char *vehicle, paintshopRecipe_t *recipe, 
 int trap_PaintshopGallery( int action, int index, const char *text, const char *vehicle, const paintshopRecipe_t *recipe, void *result );
 qboolean trap_PaintshopPick( const char *vehicle, const paintshopPick_t *pick, paintshopSticker_t *sticker );
 int trap_PaintshopCopyOpposite( const char *vehicle, paintshopSticker_t *sticker );
+int trap_PaintshopSticker( int query, const char *vehicle, const paintshopPick_t *pick, const paintshopRecipe_t *recipe,
+                           int index, paintshopStickerFrame_t *frame );
 qhandle_t		trap_R_RegisterModel( const char *name );
 void			trap_R_ModelBounds( clipHandle_t model, vec3_t mins, vec3_t maxs );
 qhandle_t		trap_R_RegisterSkin( const char *name );
