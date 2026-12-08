@@ -22,6 +22,7 @@ Layout for the four-bay overview and individual setup editor.
 #define GARAGE_PLATE		4
 #define GARAGE_SLOTS		4
 #define GARAGE_USE_CAR		"Use this Car"
+#define GARAGE_SAVE_USE		"Save & use"
 
 extern const char *garagePickerLabel[GARAGE_PICKERS];
 
@@ -75,7 +76,7 @@ typedef struct {
 	wsRect_t		image;			/* #vehicle-image, or #vehicle-3d */
 	wsRect_t		toggle, reset, paintshop;
 	float			viewStatusX, viewStatusY;
-	wsRect_t		baySave;
+	wsRect_t		baySave, bayUse;	/* "Save to Bay N", "Save & use" */
 	wsRect_t		baysScene;
 	float			statusY;
 	wsLines_t		statusLines;

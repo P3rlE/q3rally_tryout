@@ -439,6 +439,20 @@ qboolean CL_PaintshopPick( const char *vehicle, const paintshopPick_t *pick, pai
 	       CL_DecalsPick( pick, sticker );
 }
 
+int CL_PaintshopSticker( int query, const char *vehicle, const paintshopPick_t *pick, const paintshopRecipe_t *recipe,
+                         int index, paintshopStickerFrame_t *frame ) {
+	const paintshopVehicle_t *entry = CL_PaintshopVehicle( vehicle );
+
+	if ( !entry || !recipe || !CL_DecalsLoadMesh( vehicle, entry->stockPaint, entry->texture, CL_PaintshopLayerCount( entry ) ) ) {
+		return query == PAINTSHOP_STICKER_AT ? -1 : 0;
+	}
+	if ( query == PAINTSHOP_STICKER_AT ) return pick ? CL_DecalsStickerAt( pick, recipe ) : -1;
+	if ( query == PAINTSHOP_STICKER_FRAME && frame && index >= 0 && index < recipe->stickerCount && index < PAINTSHOP_MAX_STICKERS ) {
+		return CL_DecalsStickerFrame( &recipe->stickers[index], frame );
+	}
+	return 0;
+}
+
 int CL_PaintshopCopyOpposite( const char *vehicle, paintshopSticker_t *sticker ) {
 	const paintshopVehicle_t *entry = CL_PaintshopVehicle( vehicle );
 

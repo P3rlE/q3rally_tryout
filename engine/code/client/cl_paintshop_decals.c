@@ -389,6 +389,54 @@ int CL_DecalsCopyOpposite( paintshopSticker_t *sticker ) {
 	return side;
 }
 
+/* where CL_DecalsStamp puts a sticker: its anchor, normal and the half
+ * extents of its box along the rotated axes */
+static qboolean CL_DecalsBox( const paintshopSticker_t *sticker, vec3_t origin, vec3_t normal,
+                             vec3_t right, vec3_t up, float *depth ) {
+	float size, angle, aspect;
+	vec3_t axisRight, axisUp;
+
+	if ( !CL_DecalsHasAnchor( sticker ) || !CL_DecalsStickerId( sticker->item ) ) return qfalse;
+	size = sticker->size * 0.075f;
+	angle = DEG2RAD( sticker->rotation );
+	aspect = paintshopStickers[sticker->item].aspect;
+	CL_DecalsAnchorPoint( sticker, origin );
+	VectorCopy( triangles[sticker->triangle].normal, normal );
+	CL_DecalsAxes( normal, axisRight, axisUp );
+	VectorScale( axisRight, cos( angle ), right );
+	VectorMA( right, sin( angle ), axisUp, right );
+	CrossProduct( normal, right, up );
+	VectorScale( right, size / MAX( 1.0f, 1.0f / aspect ), right );
+	VectorScale( up, size / MAX( 1.0f, aspect ), up );
+	*depth = MAX( 1.0f, size * 0.42f );
+	return qtrue;
+}
+
+int CL_DecalsStickerAt( const paintshopPick_t *pick, const paintshopRecipe_t *recipe ) {
+	paintshopSticker_t hit;
+	vec3_t point, origin, normal, right, up, delta;
+	float depth;
+	int i;
+
+	if ( !CL_DecalsPick( pick, &hit ) ) return -1;
+	CL_DecalsAnchorPoint( &hit, point );
+	for ( i = MIN( recipe->stickerCount, PAINTSHOP_MAX_STICKERS ) - 1; i >= 0; i-- ) {
+		if ( !CL_DecalsBox( &recipe->stickers[i], origin, normal, right, up, &depth ) ) continue;
+		if ( DotProduct( normal, triangles[hit.triangle].normal ) < 0.5f ) continue;
+		VectorSubtract( point, origin, delta );
+		if ( fabs( DotProduct( delta, normal ) ) > depth ) continue;
+		if ( fabs( DotProduct( delta, right ) ) > DotProduct( right, right ) ) continue;
+		if ( fabs( DotProduct( delta, up ) ) > DotProduct( up, up ) ) continue;
+		return i;
+	}
+	return -1;
+}
+
+qboolean CL_DecalsStickerFrame( const paintshopSticker_t *sticker, paintshopStickerFrame_t *frame ) {
+	float depth;
+	return CL_DecalsBox( sticker, frame->origin, frame->normal, frame->right, frame->up, &depth );
+}
+
 void CL_DecalsDraw( byte *rgba, int layer, const paintshopRecipe_t *recipe ) {
 	int i;
 

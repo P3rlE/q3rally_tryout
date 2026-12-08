@@ -23,6 +23,11 @@ static const char mirrorArtworkLabel[] = "Mirror artwork";
 
 enum { PAINTSHOP_TOOL_NUMBER = PAINTSHOP_COLOR_COUNT, PAINTSHOP_TOOL_STICKERS, PAINTSHOP_TOOL_COUNT };
 #define PAINTSHOP_STICKER_PAGE_SIZE 8
+#define PAINTSHOP_UNDO 32
+#define PAINTSHOP_MOVE_MSEC 40		/* a dragged sticker is repainted at most this often */
+
+/* changes of one kind in a row become one undo step */
+enum { PAINTSHOP_STEP_NONE, PAINTSHOP_STEP_SIZE, PAINTSHOP_STEP_ROTATION, PAINTSHOP_STEP_NUMBER };
 
 typedef struct {
 	wsRect_t previous, next;
@@ -54,14 +59,26 @@ static struct {
 	paintshopRecipe_t initial;	/* the design as it was opened or last saved */
 	qboolean confirm;		/* the unsaved-changes question is open */
 	libraryDialog_t dialog;
+	/* a sticker dragged on the car: the grab point's offset from its anchor on the screen */
+	qboolean grab;
+	float grabDX, grabDY, movedX, movedY;
+	int movedTime, hover;
+	float hoverX, hoverY;
+	/* undo: what the design was before each change */
+	paintshopRecipe_t undo[PAINTSHOP_UNDO], redo[PAINTSHOP_UNDO], committed;
+	int undoCount, redoCount, step, lastStep, stepTime;
+	wsRect_t undoButton, redoButton;
+	wsRect_t sticky;		/* the Save row pinned to the bottom of the screen, when it is */
 	float scroll, maxScroll;
 	wsRect_t back, image, tools[PAINTSHOP_TOOL_COUNT], styles[3], swatch[ARRAY_LEN( palette )], field, commit;
 	wsRect_t positions[PAINTSHOP_NUMBER_POSITION_COUNT], clearNumber, publish;
 	paintshopStickerUI_t stickers;
 } shop;
 
-static void Paintshop_PlaceSticker( float x, float y );
+static qboolean Paintshop_PlaceSticker( float x, float y );
 static qboolean Paintshop_Dirty( void );
+static qboolean Paintshop_SameRecipe( const paintshopRecipe_t *a, const paintshopRecipe_t *b );
+static void Paintshop_Commit( void );
 
 static int Paintshop_HexDigit( int c ) {
 	if ( c >= '0' && c <= '9' ) return c - '0';
@@ -174,12 +191,29 @@ static void Paintshop_Drag( void ) {
 	Library_Cursor( &x, &y );
 	if ( !trap_Key_IsDown( K_MOUSE1 ) ) {
 		shop.dragging = qfalse;
+		if ( shop.grab ) {
+			/* a dragged sticker lands where it was let go */
+			shop.grab = qfalse;
+			if ( shop.moved && ( x != shop.movedX || y != shop.movedY ) ) Paintshop_PlaceSticker( x + shop.grabDX, y + shop.grabDY );
+			Paintshop_Commit();
+			return;
+		}
 		/* a click without a drag on the car places (or moves) the sticker */
 		if ( !shop.moved && shop.tool == PAINTSHOP_TOOL_STICKERS ) Paintshop_PlaceSticker( shop.downX, shop.downY );
+		Paintshop_Commit();
 		return;
 	}
 	if ( fabs( x - shop.downX ) > 4.0f || fabs( y - shop.downY ) > 4.0f ) shop.moved = qtrue;
 	if ( !shop.moved ) return;
+	if ( shop.grab ) {
+		if ( ( x != shop.movedX || y != shop.movedY ) && uis.realtime - shop.movedTime >= PAINTSHOP_MOVE_MSEC ) {
+			shop.movedX = x;
+			shop.movedY = y;
+			shop.movedTime = uis.realtime;
+			Paintshop_PlaceSticker( x + shop.grabDX, y + shop.grabDY );
+		}
+		return;
+	}
 	shop.yaw = AngleNormalize360( shop.yaw + ( x - shop.pointerX ) * 360.0f / shop.image.h );
 	shop.elevation = WS_Clamp( WS_VIEW_MIN_ELEVATION, shop.elevation + ( y - shop.pointerY ) * 360.0f / shop.image.h,
 	                           WS_VIEW_MAX_ELEVATION );
@@ -315,7 +349,7 @@ static void Paintshop_DrawStickers( const wsTextStyle_t *body, float dy ) {
 	}
 }
 
-static void Paintshop_PlaceSticker( float x, float y ) {
+static qboolean Paintshop_PlaceSticker( float x, float y ) {
 	paintshopStickerUI_t *ui = &shop.stickers;
 	paintshopPick_t pick;
 	paintshopSticker_t sticker;
@@ -323,7 +357,7 @@ static void Paintshop_PlaceSticker( float x, float y ) {
 	if ( ui->pending >= 0 ) {
 		if ( shop.recipe.stickerCount >= PAINTSHOP_MAX_STICKERS ) {
 			Q_strncpyz( shop.status, "This design already has 16 stickers.", sizeof( shop.status ) );
-			return;
+			return qfalse;
 		}
 		memset( &sticker, 0, sizeof( sticker ) );
 		sticker.item = ui->pending;
@@ -332,20 +366,73 @@ static void Paintshop_PlaceSticker( float x, float y ) {
 		sticker = shop.recipe.stickers[ui->selected];
 	} else {
 		Q_strncpyz( shop.status, "Choose a sticker first.", sizeof( shop.status ) );
-		return;
+		return qfalse;
 	}
 	if ( !UI_PickVehicleView( shop.image.x, shop.image.y, shop.image.w, shop.image.h, &shop.car,
 	                         shop.yaw, shop.elevation, shop.distance, x, y, &pick ) ||
 	     !trap_PaintshopPick( shop.setup.model, &pick, &sticker ) ) {
-		Q_strncpyz( shop.status, "Click a painted panel on the car.", sizeof( shop.status ) );
-		return;
+		/* a dragged sticker just stays where it last fit */
+		if ( !shop.grab ) Q_strncpyz( shop.status, "Click a painted panel on the car.", sizeof( shop.status ) );
+		return qfalse;
 	}
 	if ( ui->pending >= 0 ) {
 		ui->selected = shop.recipe.stickerCount++;
 		ui->pending = -1;
 	}
 	shop.recipe.stickers[ui->selected] = sticker;
+	shop.status[0] = '\0';
 	shop.repaint = qtrue;
+	return qtrue;
+}
+
+/* the sticker of the design under a point of the view, -1 for none */
+static int Paintshop_StickerAt( float x, float y ) {
+	paintshopPick_t pick;
+
+	if ( !shop.recipe.stickerCount || !Library_Inside( &shop.image, x, y ) ||
+	     !UI_PickVehicleView( shop.image.x, shop.image.y, shop.image.w, shop.image.h, &shop.car,
+	                          shop.yaw, shop.elevation, shop.distance, x, y, &pick ) ) return -1;
+	return trap_PaintshopSticker( PAINTSHOP_STICKER_AT, shop.setup.model, &pick, &shop.recipe, 0, NULL );
+}
+
+/* where a sticker's anchor is on the screen */
+static qboolean Paintshop_StickerScreen( int index, float *x, float *y ) {
+	paintshopStickerFrame_t frame;
+
+	return trap_PaintshopSticker( PAINTSHOP_STICKER_FRAME, shop.setup.model, NULL, &shop.recipe, index, &frame ) &&
+	       UI_ProjectVehicleView( shop.image.x, shop.image.y, shop.image.w, shop.image.h, &shop.car,
+	                              shop.yaw, shop.elevation, shop.distance, frame.origin, x, y, NULL );
+}
+
+static void Paintshop_Dots( float x0, float y0, float x1, float y1, const float *color ) {
+	float length = sqrt( ( x1 - x0 ) * ( x1 - x0 ) + ( y1 - y0 ) * ( y1 - y0 ) ), t;
+
+	for ( t = 0.0f; t <= length; t += 6.0f ) {
+		float x = x0 + ( x1 - x0 ) * t / ( length > 0.0f ? length : 1.0f );
+		float y = y0 + ( y1 - y0 ) * t / ( length > 0.0f ? length : 1.0f );
+		if ( !Library_Inside( &shop.image, x, y ) ) continue;
+		WS_FillRect( x - 1.5f, y - 1.5f, 3.0f, 3.0f, color );
+	}
+}
+
+/* a dotted box around a sticker on the car, if it faces the camera */
+static void Paintshop_DrawStickerBox( int index, const float *color ) {
+	paintshopStickerFrame_t frame;
+	vec3_t eye, toEye, corner;
+	float sx[4], sy[4];
+	int i;
+
+	if ( !trap_PaintshopSticker( PAINTSHOP_STICKER_FRAME, shop.setup.model, NULL, &shop.recipe, index, &frame ) ) return;
+	for ( i = 0; i < 4; i++ ) {
+		float r = i == 0 || i == 3 ? -1.0f : 1.0f, u = i < 2 ? 1.0f : -1.0f;
+		VectorMA( frame.origin, r * 1.08f, frame.right, corner );
+		VectorMA( corner, u * 1.08f, frame.up, corner );
+		if ( !UI_ProjectVehicleView( shop.image.x, shop.image.y, shop.image.w, shop.image.h, &shop.car,
+		                             shop.yaw, shop.elevation, shop.distance, corner, &sx[i], &sy[i], eye ) ) return;
+	}
+	VectorSubtract( eye, frame.origin, toEye );
+	if ( DotProduct( toEye, frame.normal ) <= 0.0f ) return;
+	for ( i = 0; i < 4; i++ ) Paintshop_Dots( sx[i], sy[i], sx[( i + 1 ) & 3], sy[( i + 1 ) & 3], color );
 }
 
 static void Paintshop_CopyOpposite( void ) {
@@ -370,6 +457,26 @@ static void Paintshop_CopyOpposite( void ) {
 	shop.recipe.stickers[ui->selected] = copy;
 	shop.yaw = AngleNormalize360( side * WS_Clamp( 30.0f, fabs( AngleNormalize180( shop.yaw ) ), 150.0f ) );
 	shop.repaint = qtrue;
+}
+
+static void Paintshop_RemoveSticker( void ) {
+	paintshopStickerUI_t *ui = &shop.stickers;
+	unsigned lower = ( 1u << ui->selected ) - 1u;
+	unsigned mask = shop.recipe.flippedStickers;
+	int i;
+
+	if ( ui->selected < 0 || ui->selected >= shop.recipe.stickerCount ) return;
+	shop.recipe.flippedStickers = ( mask & lower ) | ( ( mask >> 1 ) & ~lower );
+	shop.recipe.stickerCount--;
+	for ( i = ui->selected; i < shop.recipe.stickerCount; i++ ) shop.recipe.stickers[i] = shop.recipe.stickers[i + 1];
+	if ( ui->selected >= shop.recipe.stickerCount ) ui->selected = shop.recipe.stickerCount - 1;
+	shop.repaint = qtrue;
+}
+
+/* the whole row of a stepper, its buttons and its text */
+static qboolean Paintshop_InStepRow( const paintshopStepRow_t *row, float x, float y ) {
+	return row->previous.w > 0.0f && x >= row->previous.x && x < row->next.x + row->next.w &&
+	       y >= row->previous.y && y < row->previous.y + row->previous.h;
 }
 
 static int Paintshop_StepAt( const paintshopStepRow_t *row, float x, float y ) {
@@ -414,8 +521,10 @@ static qboolean Paintshop_ClickStickers( float x, float y ) {
 		step = Paintshop_StepAt( &ui->sizeControl, x, y );
 		if ( step ) {
 			sticker->size = Com_Clamp( PAINTSHOP_STICKER_MIN_SIZE, sticker->size + step * 5, PAINTSHOP_STICKER_MAX_SIZE );
+			shop.step = PAINTSHOP_STEP_SIZE;
 		} else if ( ( step = Paintshop_StepAt( &ui->rotationControl, x, y ) ) != 0 ) {
 			sticker->rotation = Com_Clamp( -180, sticker->rotation + step * 5, 180 );
+			shop.step = PAINTSHOP_STEP_ROTATION;
 		} else if ( Library_Inside( &ui->copyOpposite, x, y ) ) {
 			Paintshop_CopyOpposite();
 			return qtrue;
@@ -426,13 +535,7 @@ static qboolean Paintshop_ClickStickers( float x, float y ) {
 			sticker->rotation = 0;
 			shop.recipe.flippedStickers &= ~( 1u << ui->selected );
 		} else if ( Library_Inside( &ui->remove, x, y ) ) {
-			unsigned lower = ( 1u << ui->selected ) - 1u;
-			unsigned mask = shop.recipe.flippedStickers;
-
-			shop.recipe.flippedStickers = ( mask & lower ) | ( ( mask >> 1 ) & ~lower );
-			shop.recipe.stickerCount--;
-			for ( i = ui->selected; i < shop.recipe.stickerCount; i++ ) shop.recipe.stickers[i] = shop.recipe.stickers[i + 1];
-			if ( ui->selected >= shop.recipe.stickerCount ) ui->selected = shop.recipe.stickerCount - 1;
+			Paintshop_RemoveSticker();
 		} else return qfalse;
 		shop.repaint = qtrue;
 		return qtrue;
@@ -447,7 +550,7 @@ static void Paintshop_Draw( void ) {
 	wsLines_t statusLines;
 	float width = WS_ViewportWidth(), height = WS_ViewportHeight();
 	float top, wide, x, y, boxWidth, gap = 8.0f;
-	float panelBottom, bottom, dy, size, paletteStep, numberLabelY = 0.0f, positionsY = 0.0f;
+	float panelBottom, bottom, dy, size, paletteStep, numberLabelY = 0.0f, positionsY = 0.0f, statusY;
 	int i, columns, rows, selected, toolCount, toolIndex = 0, available = 0;
 	qboolean hasPanel = shop.panel >= PAINTSHOP_ROOF;
 	qboolean numberTool = shop.tool == PAINTSHOP_TOOL_NUMBER;
@@ -544,9 +647,9 @@ static void Paintshop_Draw( void ) {
 		if ( shop.status[0] ) viewHint = shop.status;
 		else if ( shop.stickers.pending >= 0 ) viewHint = va( "Click the car to place %s.", paintshopStickers[shop.stickers.pending].label );
 		else if ( shop.stickers.selected >= 0 ) {
-			const paintshopSticker_t *sticker = &shop.recipe.stickers[shop.stickers.selected];
-			viewHint = va( "Click the car to move %s. Drag to rotate.", paintshopStickers[sticker->item].label );
-		} else viewHint = "Choose a sticker, then click the car.";
+			viewHint = "Drag a sticker to move it. Shift + wheel: size, Ctrl + wheel: rotation.";
+		} else if ( shop.recipe.stickerCount ) viewHint = "Click a sticker on the car to select it.";
+		else viewHint = "Choose a sticker, then click the car.";
 	}
 	Paintshop_Rect( &shop.commit, x, y, WS_ButtonWidth( shop.saveLabel ), WS_BUTTON_HEIGHT );
 	size = WS_ButtonWidth( "Publish design" );
@@ -573,6 +676,17 @@ static void Paintshop_Draw( void ) {
 	shop.commit.y += dy;
 	shop.publish.y += dy;
 	shop.field.y += dy;
+	statusY = shop.commit.y + shop.commit.h + 12.0f;
+	/* the Save row stays on screen: pinned to the bottom while the panel goes on below */
+	memset( &shop.sticky, 0, sizeof( shop.sticky ) );
+	{
+		float rowTop = MIN( shop.commit.y, shop.publish.y ), lift = shop.publish.y + WS_BUTTON_HEIGHT - ( height - 14.0f );
+		if ( lift > 0.0f && rowTop - lift - 14.0f > panel.y + 80.0f ) {
+			shop.commit.y -= lift;
+			shop.publish.y -= lift;
+			Paintshop_Rect( &shop.sticky, panel.x + 1.0f, rowTop - lift - 14.0f, panel.w - 2.0f, height - ( rowTop - lift - 14.0f ) );
+		}
+	}
 
 	WS_DrawBackground( page.pageWidth, bottom );
 	WS_DrawFrontHeader( &page, "Paint", "shop.", "" );
@@ -580,9 +694,23 @@ static void Paintshop_Draw( void ) {
 	WS_DrawSection( &preview, qtrue );
 	WS_DrawText( &title, preview.x + page.sectionPad, preview.y + page.sectionPad,
 	             shop.vehicleName, strlen( shop.vehicleName ), wsWhite );
+	Paintshop_Rect( &shop.redoButton, 0.0f, preview.y + page.sectionPad - 6.0f, WS_ButtonWidth( "Redo" ), WS_BUTTON_HEIGHT );
+	shop.redoButton.x = preview.x + preview.w - page.sectionPad - shop.redoButton.w;
+	Paintshop_Rect( &shop.undoButton, shop.redoButton.x - gap - WS_ButtonWidth( "Undo" ), shop.redoButton.y,
+	                WS_ButtonWidth( "Undo" ), WS_BUTTON_HEIGHT );
+	Library_DrawButton( &shop.undoButton, "Undo", qtrue, !shop.undoCount && Paintshop_SameRecipe( &shop.recipe, &shop.committed ) );
+	Library_DrawButton( &shop.redoButton, "Redo", qtrue, !shop.redoCount );
 	Paintshop_Rect( &shop.image, preview.x + 1.0f, preview.y + 48.0f, preview.w - 2.0f, preview.h - 80.0f );
 	UI_DrawVehicleWebView( shop.image.x, shop.image.y, shop.image.w, shop.image.h, &shop.car,
 	                       uis.realtime, shop.yaw, shop.elevation, shop.distance );
+	if ( stickerTool && shop.ready ) {
+		float cx, cy;
+		static const vec4_t hoverColor = { 1.0f, 1.0f, 1.0f, 0.55f };
+		Library_Cursor( &cx, &cy );
+		shop.hover = !shop.dragging && !shop.confirm && shop.stickers.pending < 0 ? Paintshop_StickerAt( cx, cy ) : -1;
+		if ( shop.hover >= 0 && shop.hover != shop.stickers.selected ) Paintshop_DrawStickerBox( shop.hover, hoverColor );
+		if ( shop.stickers.selected >= 0 ) Paintshop_DrawStickerBox( shop.stickers.selected, wsAccent );
+	}
 	WS_DrawText( &body, preview.x + page.sectionPad, preview.y + preview.h - 28.0f, viewHint, strlen( viewHint ), wsWhite );
 	WS_DrawSection( &panel, qfalse );
 	for ( i = 0; i < ARRAY_LEN( shop.tools ); i++ ) {
@@ -632,9 +760,13 @@ static void Paintshop_Draw( void ) {
 		}
 	}
 	if ( stickerTool ) Paintshop_DrawStickers( &body, dy );
+	WS_DrawLines( &body, x, statusY, shop.status, &statusLines, wsWhite );
+	if ( shop.sticky.w > 0.0f ) {
+		WS_FillRect( shop.sticky.x, shop.sticky.y, shop.sticky.w, shop.sticky.h, wsSurface );
+		WS_FillRect( shop.sticky.x, shop.sticky.y, shop.sticky.w, 1.0f, wsLine );
+	}
 	Library_DrawButton( &shop.commit, shop.saveLabel, qfalse, !shop.ready );
 	Library_DrawButton( &shop.publish, "Publish design", qtrue, !shop.ready );
-	WS_DrawLines( &body, x, shop.commit.y + shop.commit.h + 12.0f, shop.status, &statusLines, wsWhite );
 	if ( !shop.status[0] && Paintshop_Dirty() ) {
 		static const char unsaved[] = "Unsaved changes";
 		float right = shop.publish.x + shop.publish.w + gap;
@@ -686,6 +818,45 @@ static qboolean Paintshop_Dirty( void ) {
 	return !Paintshop_SameRecipe( &shop.recipe, &shop.initial );
 }
 
+/* one undo step for what changed since the last one; changes of one kind
+ * in a row (size, rotation, typing the number) make a single step */
+static void Paintshop_Commit( void ) {
+	int step = shop.step;
+
+	shop.step = PAINTSHOP_STEP_NONE;
+	if ( Paintshop_SameRecipe( &shop.recipe, &shop.committed ) ) return;
+	if ( !( step != PAINTSHOP_STEP_NONE && step == shop.lastStep && uis.realtime - shop.stepTime < 1500 && shop.undoCount ) ) {
+		if ( shop.undoCount == PAINTSHOP_UNDO ) {
+			memmove( shop.undo, shop.undo + 1, sizeof( shop.undo[0] ) * ( PAINTSHOP_UNDO - 1 ) );
+			shop.undoCount--;
+		}
+		shop.undo[shop.undoCount++] = shop.committed;
+	}
+	shop.redoCount = 0;
+	shop.committed = shop.recipe;
+	shop.lastStep = step;
+	shop.stepTime = uis.realtime;
+}
+
+static void Paintshop_Undo( qboolean redo ) {
+	paintshopRecipe_t *from = redo ? shop.redo : shop.undo, *to = redo ? shop.undo : shop.redo;
+	int *fromCount = redo ? &shop.redoCount : &shop.undoCount, *toCount = redo ? &shop.undoCount : &shop.redoCount;
+
+	Paintshop_Commit();
+	if ( !*fromCount ) return;
+	if ( *toCount == PAINTSHOP_UNDO ) {
+		memmove( to, to + 1, sizeof( to[0] ) * ( PAINTSHOP_UNDO - 1 ) );
+		( *toCount )--;
+	}
+	to[( *toCount )++] = shop.recipe;
+	shop.recipe = shop.committed = from[--*fromCount];
+	shop.lastStep = PAINTSHOP_STEP_NONE;
+	if ( shop.stickers.selected >= shop.recipe.stickerCount ) shop.stickers.selected = shop.recipe.stickerCount - 1;
+	shop.editing = qfalse;
+	shop.status[0] = '\0';
+	shop.repaint = qtrue;
+}
+
 /* "Back to bay", Esc: ask first when the design is not saved */
 static void Paintshop_Back( void ) {
 	if ( Paintshop_Dirty() ) shop.confirm = qtrue;
@@ -712,7 +883,10 @@ static void Paintshop_Click( float x, float y ) {
 
 	shop.editing = qfalse;
 	if ( Library_Inside( &shop.back, x, y ) ) { Paintshop_Back(); return; }
+	if ( Library_Inside( &shop.undoButton, x, y ) ) { Paintshop_Undo( qfalse ); return; }
+	if ( Library_Inside( &shop.redoButton, x, y ) ) { Paintshop_Undo( qtrue ); return; }
 	if ( Library_Inside( &shop.commit, x, y ) ) { Paintshop_Save(); return; }
+	if ( shop.sticky.w > 0.0f && Library_Inside( &shop.sticky, x, y ) && !Library_Inside( &shop.publish, x, y ) ) return;
 	if ( Library_Inside( &shop.publish, x, y ) ) {
 		if ( shop.ready ) {
 			shop.repaint = qtrue;
@@ -757,8 +931,26 @@ static void Paintshop_Click( float x, float y ) {
 	if ( Library_Inside( &shop.image, x, y ) ) {
 		shop.dragging = qtrue;
 		shop.moved = qfalse;
+		shop.grab = qfalse;
 		shop.pointerX = shop.downX = x;
 		shop.pointerY = shop.downY = y;
+		/* on a sticker: select it, and a drag moves it */
+		if ( shop.tool == PAINTSHOP_TOOL_STICKERS && shop.stickers.pending < 0 ) {
+			int hit = Paintshop_StickerAt( x, y );
+			float anchorX, anchorY;
+			if ( hit >= 0 ) {
+				shop.stickers.selected = hit;
+				shop.status[0] = '\0';
+				if ( Paintshop_StickerScreen( hit, &anchorX, &anchorY ) ) {
+					shop.grab = qtrue;
+					shop.grabDX = anchorX - x;
+					shop.grabDY = anchorY - y;
+					shop.movedX = x;
+					shop.movedY = y;
+					shop.movedTime = 0;
+				}
+			}
+		}
 	}
 }
 
@@ -794,6 +986,8 @@ static sfxHandle_t Paintshop_Key( int key ) {
 					shop.recipe.number[length + 1] = '\0';
 					shop.replaceNumber = qfalse;
 					shop.repaint = qtrue;
+					shop.step = PAINTSHOP_STEP_NUMBER;
+					Paintshop_Commit();
 				}
 			}
 			return 0;
@@ -805,8 +999,19 @@ static sfxHandle_t Paintshop_Key( int key ) {
 				int i, color = 0;
 				for ( i = 0; i < 6; i++ ) color = color * 16 + Paintshop_HexDigit( shop.hex[i] );
 				Paintshop_ChooseColor( color );
+				Paintshop_Commit();
 			}
 		}
+		return 0;
+	}
+	if ( !shop.editing && trap_Key_IsDown( K_CTRL ) && ( key == 'z' || key == 'y' ) ) {
+		Paintshop_Undo( key == 'y' || trap_Key_IsDown( K_SHIFT ) );
+		return 0;
+	}
+	if ( !shop.editing && ( key == K_DEL || key == K_BACKSPACE ) &&
+	     shop.tool == PAINTSHOP_TOOL_STICKERS && shop.stickers.selected >= 0 && !shop.dragging ) {
+		Paintshop_RemoveSticker();
+		Paintshop_Commit();
 		return 0;
 	}
 	if ( key == K_MOUSE2 ) {
@@ -828,6 +1033,7 @@ static sfxHandle_t Paintshop_Key( int key ) {
 			if ( length ) {
 				shop.recipe.number[shop.replaceNumber ? 0 : length - 1] = '\0';
 				shop.repaint = qtrue;
+				shop.step = PAINTSHOP_STEP_NUMBER;
 			}
 			shop.replaceNumber = qfalse;
 		} else if ( shop.hexLength > 0 ) {
@@ -837,14 +1043,30 @@ static sfxHandle_t Paintshop_Key( int key ) {
 	Library_Cursor( &x, &y );
 	if ( key == K_MOUSE1 ) Paintshop_Click( x, y );
 	if ( key == K_MWHEELUP || key == K_MWHEELDOWN ) {
-		if ( Library_Inside( &shop.image, x, y ) ) {
-			shop.distance = WS_Clamp( WS_VIEW_MIN_DISTANCE, shop.distance + ( key == K_MWHEELUP ? -0.15f : 0.15f ),
-			                          WS_VIEW_MAX_DISTANCE );
+		paintshopStickerUI_t *ui = &shop.stickers;
+		int direction = key == K_MWHEELUP ? 1 : -1;
+		qboolean onCar = Library_Inside( &shop.image, x, y );
+		qboolean sticker = shop.tool == PAINTSHOP_TOOL_STICKERS && ui->selected >= 0 && !shop.grab;
+
+		if ( sticker && ( ( onCar && trap_Key_IsDown( K_SHIFT ) ) || Paintshop_InStepRow( &ui->sizeControl, x, y ) ) ) {
+			paintshopSticker_t *s = &shop.recipe.stickers[ui->selected];
+			s->size = Com_Clamp( PAINTSHOP_STICKER_MIN_SIZE, s->size + direction * 5, PAINTSHOP_STICKER_MAX_SIZE );
+			shop.step = PAINTSHOP_STEP_SIZE;
+			shop.repaint = qtrue;
+		} else if ( sticker && ( ( onCar && trap_Key_IsDown( K_CTRL ) ) || Paintshop_InStepRow( &ui->rotationControl, x, y ) ) ) {
+			paintshopSticker_t *s = &shop.recipe.stickers[ui->selected];
+			/* the wheel turns all the way round */
+			s->rotation = ( ( s->rotation + 180 + direction * 5 ) % 360 + 360 ) % 360 - 180;
+			shop.step = PAINTSHOP_STEP_ROTATION;
+			shop.repaint = qtrue;
+		} else if ( onCar ) {
+			shop.distance = WS_Clamp( WS_VIEW_MIN_DISTANCE, shop.distance - direction * 0.15f, WS_VIEW_MAX_DISTANCE );
 		} else {
-			shop.scroll += key == K_MWHEELUP ? -100.0f : 100.0f;
+			shop.scroll -= direction * 100.0f;
 		}
 	}
 	if ( key == K_PGUP || key == K_PGDN ) shop.scroll += ( key == K_PGUP ? -0.85f : 0.85f ) * WS_ViewportHeight();
+	if ( !shop.dragging ) Paintshop_Commit();
 	return 0;
 }
 
@@ -884,7 +1106,8 @@ void UI_RallyPaintshopMenu( int bay, const char *vehicleName, const profile_favo
 	}
 	shop.lastPanelColor = shop.recipe.color[PAINTSHOP_PANEL_COLOR] == PAINTSHOP_FACTORY_COLOR ?
 	                      0xe7e4dc : shop.recipe.color[PAINTSHOP_PANEL_COLOR];
-	shop.initial = shop.recipe;
+	shop.initial = shop.committed = shop.recipe;
+	shop.hover = -1;
 	shop.yaw = WS_VIEW_AZIMUTH;
 	shop.elevation = WS_VIEW_ELEVATION;
 	shop.distance = 2.2f;

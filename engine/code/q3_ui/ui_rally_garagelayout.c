@@ -306,6 +306,16 @@ void Garage_Layout( garageLayout_t *l, float width, float height ) {
 	l->baySave.h = WS_BUTTON_HEIGHT;
 	l->baySave.x = l->configX;
 	l->baySave.y = y;
+	l->bayUse.w = WS_ButtonWidth( GARAGE_SAVE_USE );
+	l->bayUse.h = WS_BUTTON_HEIGHT;
+	if ( l->baySave.w + 0.5f * REM + l->bayUse.w <= l->configW ) {
+		l->bayUse.x = l->baySave.x + l->baySave.w + 0.5f * REM;
+		l->bayUse.y = y;
+	} else {
+		l->bayUse.x = l->configX;
+		l->bayUse.y = y + l->baySave.h + 0.5f * REM;
+		y = l->bayUse.y;
+	}
 	y += l->baySave.h + REM;
 	l->statusY = y;
 	WS_Wrap( &body, l->status ? l->status : "", l->configW, &l->statusLines );
@@ -337,6 +347,7 @@ void Garage_Layout( garageLayout_t *l, float width, float height ) {
 			}
 		}
 		l->baySave.y += dy;
+		l->bayUse.y += dy;
 		l->statusY += dy;
 	}
 

@@ -2145,6 +2145,25 @@ qboolean UI_PickVehicleView( float x, float y, float w, float h, const playerInf
 	return qtrue;
 }
 
+/* the other way round: where a point of the car (model space) is on the
+ * screen; eye (optional) gets the camera position */
+qboolean UI_ProjectVehicleView( float x, float y, float w, float h, const playerInfo_t *pi,
+                                float yaw, float elevation, float distance, const float *point,
+                                float *screenX, float *screenY, float *eye ) {
+	refdef_t view;
+	vec3_t center, delta;
+	float radius, depth;
+
+	if ( !UI_BuildVehicleView( &view, x, y, w, h, pi, yaw, elevation, distance, center, &radius ) ) return qfalse;
+	if ( eye ) VectorCopy( view.vieworg, eye );
+	VectorSubtract( point, view.vieworg, delta );
+	depth = DotProduct( delta, view.viewaxis[0] );
+	if ( depth < 0.1f ) return qfalse;
+	*screenX = view.x + view.width * 0.5f * ( 1.0f - DotProduct( delta, view.viewaxis[1] ) / depth / tan( DEG2RAD( view.fov_x ) * 0.5f ) );
+	*screenY = view.y + view.height * 0.5f * ( 1.0f - DotProduct( delta, view.viewaxis[2] ) / depth / tan( DEG2RAD( view.fov_y ) * 0.5f ) );
+	return qtrue;
+}
+
 void UI_DrawVehicleWebView( float x, float y, float w, float h, playerInfo_t *pi, int time,
                             float yaw, float elevationDegrees, float distanceRadii ) {
 	refdef_t refdef;

@@ -487,6 +487,8 @@ qboolean CL_PaintshopEncodeGallery( const char *vehicle, const paintshopRecipe_t
 qboolean CL_PaintshopDecodeGallery( const char *vehicle, const char *layout, const char *text, paintshopRecipe_t *recipe );
 qboolean CL_PaintshopPick( const char *vehicle, const paintshopPick_t *pick, paintshopSticker_t *sticker );
 int CL_PaintshopCopyOpposite( const char *vehicle, paintshopSticker_t *sticker );
+int CL_PaintshopSticker( int query, const char *vehicle, const paintshopPick_t *pick, const paintshopRecipe_t *recipe,
+                         int index, paintshopStickerFrame_t *frame );
 
 void CL_GetPing( int n, char *buf, int buflen, int *pingtime );
 void CL_GetPingInfo( int n, char *buf, int buflen );

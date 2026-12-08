@@ -36,6 +36,13 @@ static const vec4_t garageCount   = { 0x99 / 255.0f, 0x99 / 255.0f, 0x99 / 255.0
 
 typedef enum { GARAGE_DRAG_NONE, GARAGE_DRAG_PAGE, GARAGE_DRAG_VIEW } garageDrag_t;
 
+/* the grid of all options of one picker, over the editor */
+typedef struct {
+	wsRect_t	panel, close, area;
+	int			columns, rows, visibleRows;
+	float		tileW, tileH, gap;
+} garageGrid_t;
+
 typedef struct {
 	int		paint, wheel, head, plate;
 	qboolean set;
@@ -81,6 +88,11 @@ static struct {
 	garageSetup_t	openSetup;
 	qboolean		confirm;
 	libraryDialog_t	dialog;
+	/* keyboard and pad: the picker the arrows work on, and the open grid */
+	int				focus;
+	int				grid, gridRow, gridCursor;
+	float			gridMouseX, gridMouseY;
+	garageGrid_t	gridLayout;
 } s_garage;
 
 /* -------------------------------------------------------------------------
@@ -328,6 +340,17 @@ static void Garage_UseCar( int slot ) {
 	s_garage.overviewStatus[0] = '\0';
 }
 
+/* "Save & use": the bay's setup saved, then driven */
+static void Garage_SaveAndUse( void ) {
+	int bay = s_garage.bay;
+
+	if ( !Garage_SaveBay() ) return;
+	Garage_ReadFavorites();
+	Garage_UseCar( bay );
+	s_garage.bay = bay;
+	Q_strncpyz( s_garage.status, va( "Setup saved in Bay %d and in use.", bay + 1 ), sizeof( s_garage.status ) );
+}
+
 static int Garage_ActiveBay( void ) {
 	char model[MAX_QPATH], wheel[GARAGE_KEY], head[GARAGE_KEY], plate[GARAGE_KEY];
 	int i, matching = -1;
@@ -360,6 +383,7 @@ static void Garage_OpenBay( int slot ) {
 
 	s_garage.overview = qfalse;
 	s_garage.bay = slot;
+	s_garage.focus = s_garage.grid = -1;
 	s_garage.scroll = 0.0f;
 	s_garage.drag = GARAGE_DRAG_NONE;
 	Com_sprintf( s_garage.baySaveLabel, sizeof( s_garage.baySaveLabel ), "Save to Bay %d", slot + 1 );
@@ -709,6 +733,229 @@ static void Garage_DrawOverview( const garageLayout_t *l, const wsTextStyle_t *b
 	if ( l->pageBar ) WS_DrawScrollbar( &l->viewport, &l->pageThumb );
 }
 
+/* -------------------------------------------------------------------------
+   The grid: every option of a picker at once
+   ------------------------------------------------------------------------- */
+
+static const vec4_t garageScrim = { 0.0f, 0.0f, 0.0f, 0.62f };
+static const vec4_t garageHover = { 0x2e / 255.0f, 0x2a / 255.0f, 0x27 / 255.0f, 1.0f };
+
+static void Garage_GridLayout( void ) {
+	garageGrid_t *g = &s_garage.gridLayout;
+	float vw = WS_ViewportWidth(), vh = WS_ViewportHeight(), pad = 1.5f * WS_REM;
+	int count = Garage_PickerCount( s_garage.grid );
+
+	g->gap = 0.5f * WS_REM;
+	g->panel.w = WS_Round( MIN( vw - 2.0f * WS_REM, 64.0f * WS_REM ) );
+	g->panel.h = WS_Round( MIN( vh - 2.0f * WS_REM, 46.0f * WS_REM ) );
+	g->panel.x = WS_Round( ( vw - g->panel.w ) * 0.5f );
+	g->panel.y = WS_Round( ( vh - g->panel.h ) * 0.5f );
+	g->close.w = WS_ButtonWidth( "Close" );
+	g->close.h = WS_BUTTON_HEIGHT;
+	g->close.x = g->panel.x + g->panel.w - pad - g->close.w;
+	g->close.y = g->panel.y + pad - 4.0f;
+	g->area.x = g->panel.x + pad;
+	g->area.y = g->panel.y + pad + WS_LABEL_LINE + 0.5f * WS_REM + 2.2f * WS_REM + WS_REM;
+	g->area.w = g->panel.w - 2.0f * pad - 14.0f;
+	g->area.h = g->panel.y + g->panel.h - pad - WS_BODY_LINE - 0.5f * WS_REM - g->area.y;
+	g->columns = (int)( ( g->area.w + g->gap ) / ( 8.5f * WS_REM + g->gap ) );
+	if ( g->columns < 2 ) g->columns = 2;
+	g->tileW = ( g->area.w - ( g->columns - 1 ) * g->gap ) / g->columns;
+	g->tileH = WS_Round( g->tileW * 0.5f + 2.7f * WS_REM );
+	g->rows = ( count + g->columns - 1 ) / g->columns;
+	g->visibleRows = (int)( ( g->area.h + g->gap ) / ( g->tileH + g->gap ) );
+	if ( g->visibleRows < 1 ) g->visibleRows = 1;
+	if ( s_garage.gridRow > g->rows - g->visibleRows ) s_garage.gridRow = g->rows - g->visibleRows;
+	if ( s_garage.gridRow < 0 ) s_garage.gridRow = 0;
+}
+
+/* a tile's box, qfalse when its row is scrolled away */
+static qboolean Garage_GridTile( int index, wsRect_t *r ) {
+	const garageGrid_t *g = &s_garage.gridLayout;
+	int row = index / g->columns - s_garage.gridRow;
+
+	if ( row < 0 || row >= g->visibleRows ) return qfalse;
+	r->x = WS_Round( g->area.x + ( index % g->columns ) * ( g->tileW + g->gap ) );
+	r->y = g->area.y + row * ( g->tileH + g->gap );
+	r->w = WS_Round( g->tileW );
+	r->h = g->tileH;
+	return qtrue;
+}
+
+static int Garage_GridAt( float x, float y ) {
+	int i, count = Garage_PickerCount( s_garage.grid );
+	wsRect_t r;
+
+	for ( i = s_garage.gridRow * s_garage.gridLayout.columns; i < count; i++ ) {
+		if ( !Garage_GridTile( i, &r ) ) break;
+		if ( Library_Inside( &r, x, y ) ) return i;
+	}
+	return -1;
+}
+
+static void Garage_GridShow( int index ) {
+	const garageGrid_t *g = &s_garage.gridLayout;
+	int row = index / g->columns;
+
+	if ( row < s_garage.gridRow ) s_garage.gridRow = row;
+	if ( row >= s_garage.gridRow + g->visibleRows ) s_garage.gridRow = row - g->visibleRows + 1;
+}
+
+static void Garage_OpenGrid( int picker ) {
+	if ( Garage_PickerCount( picker ) < 2 ) return;
+	s_garage.grid = picker;
+	s_garage.focus = picker;
+	s_garage.gridCursor = Garage_PickerIndex( picker );
+	Library_Cursor( &s_garage.gridMouseX, &s_garage.gridMouseY );
+	s_garage.gridRow = 0;
+	Garage_GridLayout();
+	s_garage.gridRow = s_garage.gridCursor / s_garage.gridLayout.columns - s_garage.gridLayout.visibleRows / 2;
+	Garage_GridLayout();
+}
+
+static void Garage_DrawGrid( void ) {
+	garageGrid_t *g = &s_garage.gridLayout;
+	wsTextStyle_t heading = { WS_CONDENSED, 2.2f * WS_REM, 0.0f, 2.2f * WS_REM, qtrue };
+	wsTextStyle_t name, small;
+	char shown[64], icon[MAX_QPATH];
+	int i, count = Garage_PickerCount( s_garage.grid ), current = Garage_PickerIndex( s_garage.grid ), hover;
+	float x, y, savedDY = garageDY;
+	wsRect_t r;
+
+	Garage_GridLayout();
+	Library_Cursor( &x, &y );
+	/* the mouse takes over the highlight when it moves */
+	if ( x != s_garage.gridMouseX || y != s_garage.gridMouseY ) {
+		s_garage.gridMouseX = x;
+		s_garage.gridMouseY = y;
+		if ( ( hover = Garage_GridAt( x, y ) ) >= 0 ) s_garage.gridCursor = hover;
+	}
+	garageDY = 0.0f;
+	WS_FillRect( 0, 0, WS_ViewportWidth(), WS_ViewportHeight(), garageScrim );
+	WS_FillRect( g->panel.x, g->panel.y, g->panel.w, g->panel.h, wsLine );
+	WS_FillRect( g->panel.x + 1, g->panel.y + 1, g->panel.w - 2, g->panel.h - 2, wsSurface );
+	WS_FillRect( g->panel.x, g->panel.y, g->panel.w, 4, wsAccent );
+	WS_DrawLabel( g->area.x, g->panel.y + 1.5f * WS_REM, va( "Bay %d / %d options", s_garage.bay + 1, count ), NULL );
+	WS_Transform( &heading, va( "Choose %s", garagePickerLabel[s_garage.grid] ), shown, sizeof( shown ) );
+	WS_DrawText( &heading, g->area.x, g->panel.y + 1.5f * WS_REM + WS_LABEL_LINE + 0.5f * WS_REM, shown, strlen( shown ), wsWhite );
+	WS_DrawButton( &g->close, "Close", qtrue, qfalse );
+
+	WS_BodyStyle( &name );
+	name.size = 0.85f * WS_REM;
+	name.lineHeight = WS_LU( 1.5f * name.size );
+	small = name;
+	small.size = 0.65f * WS_REM;
+	small.lineHeight = WS_LU( 1.5f * small.size );
+	for ( i = s_garage.gridRow * g->columns; i < count && Garage_GridTile( i, &r ); i++ ) {
+		qboolean locked;
+		const char *text = Garage_Entry( s_garage.grid, i, &locked, icon, sizeof( icon ) );
+		wsRect_t image;
+		vec4_t white;
+
+		if ( i == current ) WS_FillRect( r.x, r.y, r.w, r.h, garageCurrent );
+		else if ( i == s_garage.gridCursor ) WS_FillRect( r.x, r.y, r.w, r.h, garageHover );
+		if ( i == current ) WS_FillRect( r.x, r.y + r.h - 2.0f, r.w, 2.0f, wsAccent );
+		if ( i == s_garage.gridCursor ) {
+			WS_FillRect( r.x, r.y, r.w, 1.0f, wsWhite );
+			WS_FillRect( r.x, r.y + r.h - 1.0f, r.w, 1.0f, wsWhite );
+			WS_FillRect( r.x, r.y, 1.0f, r.h, wsWhite );
+			WS_FillRect( r.x + r.w - 1.0f, r.y, 1.0f, r.h, wsWhite );
+		}
+		image.x = r.x + 8.0f;
+		image.y = r.y + 6.0f;
+		image.w = r.w - 16.0f;
+		image.h = g->tileW * 0.5f - 6.0f;
+		Garage_DrawImage( icon, &image, locked ? 0.45f : 1.0f,
+		                  s_garage.grid == GARAGE_PLATE ? garageCatalog.plateAspect[i] : 0.0f, qfalse );
+		Garage_Fade( wsWhite, locked ? 0.6f : 1.0f, white );
+		Garage_DrawName( &name, text, r.x + 6.0f, r.w - 12.0f, image.y + image.h + 4.0f, white );
+		if ( locked ) Garage_DrawName( &small, "Locked", r.x + 6.0f, r.w - 12.0f, image.y + image.h + 4.0f + name.lineHeight, wsAccent );
+	}
+	{
+		static const char hint[] = "Click or Enter to choose \xb7 arrow keys and wheel to browse \xb7 Esc to close";
+		WS_BodyStyle( &name );
+		name.size = 0.85f * WS_REM;
+		WS_DrawText( &name, g->area.x, g->panel.y + g->panel.h - 1.5f * WS_REM - WS_BODY_LINE, hint, strlen( hint ), garageMuted );
+	}
+	if ( g->rows > g->visibleRows ) {
+		/* where the shown rows are in all of them */
+		float trackX = g->area.x + g->area.w + 8.0f, trackH = g->visibleRows * ( g->tileH + g->gap ) - g->gap;
+		float thumbH = MAX( 24.0f, trackH * g->visibleRows / g->rows );
+		float thumbY = g->area.y + ( trackH - thumbH ) * s_garage.gridRow / ( g->rows - g->visibleRows );
+		WS_FillRect( trackX, g->area.y, 4.0f, trackH, wsLine );
+		WS_FillRect( trackX, thumbY, 4.0f, thumbH, garageMuted );
+	}
+	garageDY = savedDY;
+}
+
+static void Garage_SetIndex( int picker, int index );
+
+/* input while the grid is open */
+static void Garage_GridKey( int key, float x, float y ) {
+	const garageGrid_t *g = &s_garage.gridLayout;
+	int count = Garage_PickerCount( s_garage.grid ), cursor = s_garage.gridCursor, hit;
+
+	switch ( key ) {
+	case K_ESCAPE:
+	case K_PAD0_B:
+	case K_MOUSE2:
+		s_garage.grid = -1;
+		return;
+	case K_MOUSE1:
+		if ( Library_Inside( &g->close, x, y ) || !Library_Inside( &g->panel, x, y ) ) {
+			s_garage.grid = -1;
+			return;
+		}
+		hit = Garage_GridAt( x, y );
+		if ( hit >= 0 ) {
+			Garage_SetIndex( s_garage.grid, hit );
+			s_garage.grid = -1;
+		}
+		return;
+	case K_ENTER:
+	case K_KP_ENTER:
+	case K_PAD0_A:
+		Garage_SetIndex( s_garage.grid, cursor );
+		s_garage.grid = -1;
+		return;
+	case K_MWHEELUP:
+	case K_MWHEELDOWN:
+		s_garage.gridRow += key == K_MWHEELUP ? -1 : 1;
+		Garage_GridLayout();
+		return;
+	case K_PGUP:
+	case K_PGDN:
+		cursor += ( key == K_PGUP ? -1 : 1 ) * g->visibleRows * g->columns;
+		break;
+	case K_LEFTARROW:
+	case K_PAD0_DPAD_LEFT:
+		cursor--;
+		break;
+	case K_RIGHTARROW:
+	case K_PAD0_DPAD_RIGHT:
+		cursor++;
+		break;
+	case K_UPARROW:
+	case K_PAD0_DPAD_UP:
+		cursor -= g->columns;
+		break;
+	case K_DOWNARROW:
+	case K_PAD0_DPAD_DOWN:
+		cursor += g->columns;
+		break;
+	case K_HOME:
+		cursor = 0;
+		break;
+	case K_END:
+		cursor = count - 1;
+		break;
+	default:
+		return;
+	}
+	s_garage.gridCursor = Com_Clamp( 0, count - 1, cursor );
+	Garage_GridShow( s_garage.gridCursor );
+}
+
 static void Garage_Draw( void ) {
 	garageLayout_t *l = &s_garage.layout;
 	wsTextStyle_t body, picker, view;
@@ -813,7 +1060,16 @@ static void Garage_Draw( void ) {
 		garagePicker_t *p = &l->picker[i];
 		qboolean disabled = p->count < 2;
 		int c;
-		WS_DrawText( &picker, l->configX, p->labelY + garageDY, garagePickerLabel[i], strlen( garagePickerLabel[i] ), garageMuted );
+		WS_DrawText( &picker, l->configX, p->labelY + garageDY, garagePickerLabel[i], strlen( garagePickerLabel[i] ),
+		             i == s_garage.focus ? wsAccent : garageMuted );
+		if ( i == s_garage.focus ) {
+			/* the picker the arrow keys move */
+			wsRect_t box = Garage_Moved( &p->box );
+			WS_FillRect( box.x - 1.0f, box.y - 1.0f, box.w + 2.0f, 1.0f, wsAccent );
+			WS_FillRect( box.x - 1.0f, box.y + box.h, box.w + 2.0f, 1.0f, wsAccent );
+			WS_FillRect( box.x - 1.0f, box.y, 1.0f, box.h, wsAccent );
+			WS_FillRect( box.x + box.w, box.y, 1.0f, box.h, wsAccent );
+		}
 		Garage_DrawArrow( &p->previous, GARAGE_ARROW_LEFT, disabled );
 		Garage_DrawArrow( &p->next, GARAGE_ARROW_RIGHT, disabled );
 		for ( c = 0; c < 3; c++ ) {
@@ -823,11 +1079,14 @@ static void Garage_Draw( void ) {
 	{
 		wsRect_t save = Garage_Moved( &l->baySave );
 		int vehicle = s_garage.vehicle;
+		wsRect_t use = Garage_Moved( &l->bayUse );
 		Library_DrawButton( &save, s_garage.baySaveLabel, qfalse, Garage_SetupLocked( vehicle, Garage_Setup( vehicle ) ) );
+		Library_DrawButton( &use, GARAGE_SAVE_USE, qtrue, Garage_SetupLocked( vehicle, Garage_Setup( vehicle ) ) );
 	}
 	WS_DrawLines( &body, l->configX, l->statusY + garageDY, l->status, &l->statusLines, garageMuted );
 
 	if ( l->pageBar ) WS_DrawScrollbar( &l->viewport, &l->pageThumb );
+	if ( s_garage.grid >= 0 ) Garage_DrawGrid();
 	if ( s_garage.confirm ) {
 		const char *buttons[3];
 		int vehicle = s_garage.vehicle;
@@ -847,11 +1106,11 @@ static void Garage_Draw( void ) {
    Input
    ------------------------------------------------------------------------- */
 
-static void Garage_Move( int picker, int offset ) {
-	int count = Garage_PickerCount( picker ), index;
+static void Garage_SetIndex( int picker, int index ) {
 	garageSetup_t *s = Garage_Setup( s_garage.vehicle );
-	if ( count < 2 ) return;
-	index = Garage_Wrap( Garage_PickerIndex( picker ) + offset, count );
+	int count = Garage_PickerCount( picker );
+	if ( count < 1 ) return;
+	index = Garage_Wrap( index, count );
 	switch ( picker ) {
 	case 0: Garage_Select( index ); return;
 	case 1: s->paint = index; break;
@@ -861,6 +1120,30 @@ static void Garage_Move( int picker, int offset ) {
 	}
 	Garage_RefreshStatus();
 	Garage_UpdateCar();
+}
+
+static void Garage_Move( int picker, int offset ) {
+	if ( Garage_PickerCount( picker ) < 2 ) return;
+	Garage_SetIndex( picker, Garage_PickerIndex( picker ) + offset );
+}
+
+/* the picker under the cursor, -1 for none */
+static int Garage_PickerAt( float x, float y ) {
+	int i;
+	for ( i = 0; i < GARAGE_PICKERS; i++ ) {
+		if ( Garage_Inside( &s_garage.layout.picker[i].box, x, y ) ) return i;
+	}
+	return -1;
+}
+
+/* the arrow keys move the focus: the page follows it */
+static void Garage_Focus( int picker ) {
+	const wsRect_t *box = &s_garage.layout.picker[picker].box;
+	float vh = WS_ViewportHeight();
+
+	s_garage.focus = picker;
+	if ( box->y - s_garage.scroll < 4.0f * WS_REM ) s_garage.scroll = box->y - 4.0f * WS_REM;
+	if ( box->y + box->h - s_garage.scroll > vh - 2.0f * WS_REM ) s_garage.scroll = box->y + box->h - vh + 2.0f * WS_REM;
 }
 
 static void Garage_Click( float x, float y ) {
@@ -922,8 +1205,10 @@ static void Garage_Click( float x, float y ) {
 		garagePicker_t *p = &l->picker[i];
 		if ( Garage_Inside( &p->previous, x, y ) || Garage_Inside( &p->card[0].box, x, y ) ) { Garage_Move( i, -1 ); return; }
 		if ( Garage_Inside( &p->next, x, y ) || Garage_Inside( &p->card[2].box, x, y ) ) { Garage_Move( i, 1 ); return; }
+		if ( Garage_Inside( &p->card[1].box, x, y ) ) { Garage_OpenGrid( i ); return; }
 	}
 	if ( Garage_Inside( &l->baySave, x, y ) ) Garage_SaveBay();
+	else if ( Garage_Inside( &l->bayUse, x, y ) ) Garage_SaveAndUse();
 }
 
 static sfxHandle_t Garage_Key( int key ) {
@@ -931,6 +1216,10 @@ static sfxHandle_t Garage_Key( int key ) {
 	float x, y;
 
 	Library_Cursor( &x, &y );
+	if ( s_garage.grid >= 0 ) {
+		if ( !( key & K_CHAR_FLAG ) ) Garage_GridKey( key, x, y );
+		return 0;
+	}
 	if ( s_garage.confirm ) {
 		switch ( key == K_MOUSE1 ? Library_DialogButton( &s_garage.dialog, x, y ) :
 		         key == K_ENTER || key == K_KP_ENTER ? ( s_garage.dialog.disabled & 1 ? -1 : 0 ) :
@@ -969,17 +1258,45 @@ static sfxHandle_t Garage_Key( int key ) {
 	case K_MWHEELDOWN:
 		if ( !s_garage.overview && s_garage.view3d && Garage_Inside( &l->image, x, y ) ) {
 			s_garage.distance = WS_Clamp( WS_VIEW_MIN_DISTANCE, s_garage.distance * ( key == K_MWHEELUP ? 0.95f : 1.0f / 0.95f ), WS_VIEW_MAX_DISTANCE );
+		} else if ( !s_garage.overview && Garage_PickerAt( x, y ) >= 0 ) {
+			/* the wheel over a carousel turns it */
+			s_garage.focus = Garage_PickerAt( x, y );
+			Garage_Move( s_garage.focus, key == K_MWHEELUP ? -1 : 1 );
 		} else {
 			s_garage.scroll += key == K_MWHEELUP ? -100.0f : 100.0f;
 		}
 		return 0;
 	case K_UPARROW:
-	case K_PGUP:
-		s_garage.scroll -= key == K_PGUP ? 0.875f * l->viewport.h : 40.0f;
-		return 0;
 	case K_DOWNARROW:
+	case K_PAD0_DPAD_UP:
+	case K_PAD0_DPAD_DOWN:
+		if ( s_garage.overview ) {
+			s_garage.scroll += key == K_UPARROW || key == K_PAD0_DPAD_UP ? -40.0f : 40.0f;
+		} else if ( s_garage.focus < 0 ) {
+			Garage_Focus( 0 );
+		} else {
+			Garage_Focus( Com_Clamp( 0, GARAGE_PICKERS - 1, s_garage.focus + ( key == K_UPARROW || key == K_PAD0_DPAD_UP ? -1 : 1 ) ) );
+		}
+		return 0;
+	case K_LEFTARROW:
+	case K_RIGHTARROW:
+	case K_PAD0_DPAD_LEFT:
+	case K_PAD0_DPAD_RIGHT:
+		if ( !s_garage.overview ) {
+			if ( s_garage.focus < 0 ) Garage_Focus( 0 );
+			Garage_Move( s_garage.focus, key == K_LEFTARROW || key == K_PAD0_DPAD_LEFT ? -1 : 1 );
+		}
+		return 0;
+	case K_ENTER:
+	case K_KP_ENTER:
+	case K_PAD0_A:
+		if ( !s_garage.overview && s_garage.focus >= 0 ) Garage_OpenGrid( s_garage.focus );
+		return 0;
+	case K_PGUP:
+		s_garage.scroll -= 0.875f * l->viewport.h;
+		return 0;
 	case K_PGDN:
-		s_garage.scroll += key == K_PGDN ? 0.875f * l->viewport.h : 40.0f;
+		s_garage.scroll += 0.875f * l->viewport.h;
 		return 0;
 	}
 	return 0;
@@ -993,6 +1310,7 @@ void UI_RallyGarageMenu( void ) {
 	memset( &s_garage, 0, sizeof( s_garage ) );
 	s_garage.overview = qtrue;
 	s_garage.bay = s_garage.activeBay = -1;
+	s_garage.grid = s_garage.focus = -1;
 	s_garage.menu.fullscreen = qtrue;
 	s_garage.menu.draw = Garage_Draw;
 	s_garage.menu.key = Garage_Key;

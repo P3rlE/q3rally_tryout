@@ -75,6 +75,18 @@ typedef struct {
     float origin[3], direction[3];
 } paintshopPick_t;
 
+/* trap_PaintshopSticker: which sticker of a design is under the cursor, and
+ * where a sticker sits on the car (for the selection outline) */
+typedef enum {
+    PAINTSHOP_STICKER_AT,		/* returns the topmost sticker under pick, or -1 */
+    PAINTSHOP_STICKER_FRAME		/* fills frame for recipe->stickers[index], returns 1 */
+} paintshopStickerQuery_t;
+
+typedef struct {
+    float origin[3], normal[3];
+    float right[3], up[3];		/* half the sticker's width and height, in model units */
+} paintshopStickerFrame_t;
+
 typedef struct {
     int color[PAINTSHOP_COLOR_COUNT];
     int stripes;
