@@ -520,6 +520,18 @@ Removed:
 
 Fixed:
 
+- Garage and Paintshop no longer throw away work: leaving the bay editor
+  (All bays, Esc, right-click, pad B) or the Paintshop (Back to bay, Esc,
+  pad B) with unsaved changes asks first: Save to Bay N, Discard or Keep
+  editing. Both show "Unsaved changes" while there are some.
+- Paintshop: a right-click beside the car no longer leaves the Paintshop.
+  Stickers are placed and moved with a plain click on the car (a drag still
+  turns it); right-click on the car still works.
+- Paintshop: a car with a factory paint starts from that paint's body color
+  (a red Alpine stays red) instead of always blue.
+- Garage and Paintshop: disabled buttons (the < > at the ends of a list,
+  Clear, Copy to other side, Paintshop without a profile) look disabled
+  instead of having a white focus frame.
 - Native builds (qagame .so/.dll): the server crashed (signal 11) when a car
   with front and rear bounds was in the flamethrower's flame.
   Flame_BestTargetPoint passed points[numPoints++] to VectorCopy, a macro

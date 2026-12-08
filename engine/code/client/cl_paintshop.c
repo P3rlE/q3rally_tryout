@@ -590,6 +590,41 @@ static qboolean CL_PaintshopReadDesign( const paintshopVehicle_t *entry, const c
 	return ok;
 }
 
+/*
+The body color of a factory paint, so the Paintshop can start from the car the
+player sees instead of a fixed blue: average the paint's main texture over the
+texels the Paintshop recolors as body (the stock paint's tint mask), with the
+stock shading divided out, as CL_PaintshopTint puts it back in.
+*/
+static int CL_PaintshopFactoryBody( const paintshopVehicle_t *entry, const char *paint, paintshopRecipe_t *recipe ) {
+	char path[MAX_QPATH];
+	paintshopTint_t tint = entry->tint[0];
+	int primary = tint == TINT_GREEN ? 1 : 2, other = 3 - primary;
+	float reference = tint == TINT_GREEN ? 85.0f : 169.0f;
+	double sum[3] = { 0, 0, 0 }, shading = 0.0, weight = 0.0;
+	int texel, i, rgb = 0;
+
+	if ( !recipe || !paint || !paint[0] || strchr( paint, '/' ) || strchr( paint, '.' ) || tint == TINT_NONE ) return 0;
+	if ( !CL_PaintshopLoad( entry ) ) return 0;
+	CL_PaintshopLayerPath( path, entry->vehicle, paint, 0 );
+	if ( !re.ReadPaintshopTexture( path, PAINTSHOP_SIZE, painted ) ) return 0;
+	for ( texel = 0; texel < PAINTSHOP_SIZE * PAINTSHOP_SIZE; texel++ ) {
+		const byte *stock = sourceLayers[0] + texel * 4, *pixel = painted + texel * 4;
+		float mask, shade;
+		if ( !stock[3] || ( entry->preserveViolet && stock[0] > stock[1] + 8 ) ) continue;
+		mask = Com_Clamp( 0, 1, ( stock[primary] - MAX( stock[0], stock[other] ) - 16 ) / 38.0f );
+		shade = stock[primary] / reference;
+		if ( mask < 0.5f || shade < 0.25f ) continue;
+		for ( i = 0; i < 3; i++ ) sum[i] += pixel[i] * mask;
+		shading += shade * mask;
+		weight += mask;
+	}
+	if ( weight < 64.0 || shading <= 0.0 ) return 0;
+	for ( i = 0; i < 3; i++ ) rgb = rgb * 256 + (int)( Com_Clamp( 0, 255, sum[i] / shading ) + 0.5f );
+	recipe->color[PAINTSHOP_BODY_COLOR] = rgb;
+	return 1;
+}
+
 int CL_Paintshop( int action, const char *vehicle, paintshopRecipe_t *recipe, char *paint ) {
 	const paintshopVehicle_t *entry = CL_PaintshopVehicle( vehicle );
 	char path[MAX_QPATH], key[PAINTSHOP_KEY_SIZE], skin[MAX_QPATH], design[PAINTSHOP_DESIGN_BYTES];
@@ -600,6 +635,7 @@ int CL_Paintshop( int action, const char *vehicle, paintshopRecipe_t *recipe, ch
 	if ( action == PAINTSHOP_AVAILABLE ) return entry->panel.type;
 	if ( action == PAINTSHOP_NUMBER_POSITIONS ) return CL_PaintshopNumberPositions( entry );
 	if ( action == PAINTSHOP_LOAD_DESIGN ) return CL_PaintshopReadDesign( entry, paint, recipe );
+	if ( action == PAINTSHOP_FACTORY_BODY ) return CL_PaintshopFactoryBody( entry, paint, recipe );
 	if ( action != PAINTSHOP_PREVIEW && ( action != PAINTSHOP_SAVE || !paint ) ) return 0;
 	if ( !CL_PaintshopRecipeValid( entry, recipe ) || !CL_PaintshopLoad( entry ) ) return 0;
 	panelColor = recipe->color[PAINTSHOP_PANEL_COLOR];

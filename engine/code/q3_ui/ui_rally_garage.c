@@ -76,6 +76,11 @@ static struct {
 	garageDrag_t	drag;
 	float			dragX, dragY, dragScroll;
 	float			scroll;
+	/* the bay's setup as it was opened or last saved, for the unsaved-changes question */
+	int				openVehicle;
+	garageSetup_t	openSetup;
+	qboolean		confirm;
+	libraryDialog_t	dialog;
 } s_garage;
 
 /* -------------------------------------------------------------------------
@@ -215,13 +220,27 @@ static qboolean Garage_SetupFiles( int vehicle, const garageSetup_t *s ) {
 	       Garage_FileExists( plate );
 }
 
-static void Garage_SaveBay( void ) {
+/* what the editor shows is what the bay holds */
+static void Garage_MarkSaved( void ) {
+	s_garage.openVehicle = s_garage.vehicle;
+	s_garage.openSetup = *Garage_Setup( s_garage.vehicle );
+}
+
+static qboolean Garage_Dirty( void ) {
+	const garageSetup_t *s = Garage_Setup( s_garage.vehicle ), *o = &s_garage.openSetup;
+	if ( s_garage.overview ) return qfalse;
+	return s_garage.vehicle != s_garage.openVehicle || s->paint != o->paint || s->wheel != o->wheel ||
+	       s->head != o->head || s->plate != o->plate;
+}
+
+static qboolean Garage_SaveBay( void ) {
 	int vehicle = s_garage.vehicle;
 	const garageSetup_t *s = Garage_Setup( vehicle );
 	profile_favorite_car_t values;
 	const char *status;
+	qboolean saved = qfalse;
 
-	if ( Garage_SetupLocked( vehicle, s ) ) return;
+	if ( Garage_SetupLocked( vehicle, s ) ) return qfalse;
 	Garage_SetupValues( vehicle, s, &values );
 	if ( !Garage_SetupFiles( vehicle, s ) ) {
 		status = "Some parts of this setup are missing.";
@@ -230,8 +249,11 @@ static void Garage_SaveBay( void ) {
 	} else {
 		status = va( "Setup saved in Bay %d.", s_garage.bay + 1 );
 		s_garage.overviewStatus[0] = '\0';
+		Garage_MarkSaved();
+		saved = qtrue;
 	}
 	Q_strncpyz( s_garage.status, status, sizeof( s_garage.status ) );
+	return saved;
 }
 
 static qboolean Garage_SavePaint( const profile_favorite_car_t *saved ) {
@@ -241,6 +263,7 @@ static qboolean Garage_SavePaint( const profile_favorite_car_t *saved ) {
 	if ( paint < 0 || !UI_Profile_SaveFavorite( s_garage.bay, saved ) ) return qfalse;
 	s->paint = paint;
 	Garage_UpdateCar();
+	Garage_MarkSaved();		/* the Paintshop saved the whole setup with its paint */
 	Q_strncpyz( s_garage.status, va( "Custom paint saved in Bay %d.", s_garage.bay + 1 ), sizeof( s_garage.status ) );
 	return qtrue;
 }
@@ -352,6 +375,13 @@ static void Garage_OpenBay( int slot ) {
 	if ( !Garage_HasFavorite( f ) && f->recorded ) {
 		Q_strncpyz( s_garage.status, "Saved setup unavailable. You can save a new setup here.", sizeof( s_garage.status ) );
 	}
+	Garage_MarkSaved();
+}
+
+/* "All bays", Esc, right-click: ask first when the setup is not saved */
+static void Garage_Back( void ) {
+	if ( Garage_Dirty() ) s_garage.confirm = qtrue;
+	else Garage_ShowBays();
 }
 
 static playerInfo_t *Garage_BayPreview( int slot ) {
@@ -459,7 +489,7 @@ static void Garage_Build( void ) {
 		l->vehicle = s_garage.title;
 		l->view3d = s_garage.view3d;
 		l->paintshopAvailable = trap_Paintshop( PAINTSHOP_AVAILABLE, v->key, NULL, NULL ) != PAINTSHOP_UNAVAILABLE;
-		l->status = s_garage.status;
+		l->status = !s_garage.status[0] && Garage_Dirty() ? "Unsaved changes." : s_garage.status;
 		l->baySaveLabel = s_garage.baySaveLabel;
 		for ( i = 0; i < GARAGE_PICKERS; i++ ) {
 			garagePicker_t *p = &l->picker[i];
@@ -744,8 +774,8 @@ static void Garage_Draw( void ) {
 	WS_DrawLines( &l->h2, l->showroomX, l->vehicleY + garageDY, l->vehicle, &l->vehicleLines, wsWhite );
 	if ( l->paintshopAvailable ) {
 		wsRect_t shopButton = Garage_Moved( &l->paintshop );
-		WS_DrawButton( &shopButton, "Paintshop", qfalse,
-		               Garage_Locked( garageCatalog.vehicle[s_garage.vehicle].rank ) || !UI_Profile_GetActiveInfo() );
+		Library_DrawButton( &shopButton, "Paintshop", qfalse,
+		                    Garage_Locked( garageCatalog.vehicle[s_garage.vehicle].rank ) || !UI_Profile_GetActiveInfo() );
 	}
 	if ( s_garage.view3d ) {
 		wsRect_t view = Garage_Moved( &l->image );
@@ -798,6 +828,19 @@ static void Garage_Draw( void ) {
 	WS_DrawLines( &body, l->configX, l->statusY + garageDY, l->status, &l->statusLines, garageMuted );
 
 	if ( l->pageBar ) WS_DrawScrollbar( &l->viewport, &l->pageThumb );
+	if ( s_garage.confirm ) {
+		const char *buttons[3];
+		int vehicle = s_garage.vehicle;
+		buttons[0] = s_garage.baySaveLabel;
+		buttons[1] = "Discard";
+		buttons[2] = "Keep editing";
+		Library_DrawDialog( &s_garage.dialog, va( "Q3RALLY / BAY %d", s_garage.bay + 1 ), "Unsaved changes",
+		                    Garage_SetupLocked( vehicle, Garage_Setup( vehicle ) ) ?
+		                    "This setup is not saved. It uses locked parts, so it cannot be saved to the bay." :
+		                    va( "The %s in Bay %d is not saved yet. Save it to the bay or discard the changes?",
+		                        garageCatalog.vehicle[vehicle].name, s_garage.bay + 1 ),
+		                    buttons, 3, Garage_SetupLocked( vehicle, Garage_Setup( vehicle ) ) ? 1u : 0u );
+	}
 }
 
 /* -------------------------------------------------------------------------
@@ -838,7 +881,7 @@ static void Garage_Click( float x, float y ) {
 	}
 	if ( Garage_Inside( &l->back, x, y ) ) {
 		if ( s_garage.overview ) UI_PopMenu();
-		else Garage_ShowBays();
+		else Garage_Back();
 		return;
 	}
 	if ( s_garage.overview ) {
@@ -888,12 +931,30 @@ static sfxHandle_t Garage_Key( int key ) {
 	float x, y;
 
 	Library_Cursor( &x, &y );
+	if ( s_garage.confirm ) {
+		switch ( key == K_MOUSE1 ? Library_DialogButton( &s_garage.dialog, x, y ) :
+		         key == K_ENTER || key == K_KP_ENTER ? ( s_garage.dialog.disabled & 1 ? -1 : 0 ) :
+		         key == K_ESCAPE || key == K_PAD0_B || key == K_MOUSE2 ? 2 : -1 ) {
+		case 0:
+			s_garage.confirm = qfalse;
+			if ( Garage_SaveBay() ) Garage_ShowBays();
+			break;
+		case 1:
+			s_garage.confirm = qfalse;
+			Garage_ShowBays();
+			break;
+		case 2:
+			s_garage.confirm = qfalse;
+			break;
+		}
+		return 0;
+	}
 	switch ( key ) {
 	case K_ESCAPE:
 	case K_PAD0_B:
 	case K_MOUSE2:
 		if ( s_garage.overview ) UI_PopMenu();
-		else Garage_ShowBays();
+		else Garage_Back();
 		return 0;
 	case '1':
 	case '2':

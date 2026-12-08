@@ -28,7 +28,8 @@ typedef enum {
     PAINTSHOP_PREVIEW,
     PAINTSHOP_SAVE,
     PAINTSHOP_NUMBER_POSITIONS,
-    PAINTSHOP_LOAD_DESIGN
+    PAINTSHOP_LOAD_DESIGN,
+    PAINTSHOP_FACTORY_BODY	/* paint = a factory paint: its body color into recipe->color[PAINTSHOP_BODY_COLOR] */
 } paintshopAction_t;
 
 typedef enum {
