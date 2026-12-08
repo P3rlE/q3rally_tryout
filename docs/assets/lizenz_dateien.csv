@@ -1010,8 +1010,11 @@ menu/tab/name.tga,10592,Oberfläche menu,Oberfläche,eigen (alter Name),,E
 menu/tab/ping.tga,8789,Oberfläche menu,Oberfläche,eigen (alter Name),,E
 menu/tab/score.tga,8867,Oberfläche menu,Oberfläche,eigen (alter Name),,E
 menu/tab/time.tga,7992,Oberfläche menu,Oberfläche,eigen (alter Name),,E
+menu/ui/web_hue.png,111,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
 menu/ui/web_progress_fill.png,218,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
 menu/ui/web_progress_track.png,217,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
+menu/ui/web_ramp_h.png,96,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
+menu/ui/web_ramp_v.png,99,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
 menu/ui/web_scrollbar.png,336,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
 menu/ui/web_showroom.png,26184,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
 menu/ui/web_stripes.png,80,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,

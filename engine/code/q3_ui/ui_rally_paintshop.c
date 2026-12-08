@@ -69,6 +69,11 @@ static struct {
 	int undoCount, redoCount, step, lastStep, stepTime;
 	wsRect_t undoButton, redoButton;
 	wsRect_t sticky;		/* the Save row pinned to the bottom of the screen, when it is */
+	/* the color picker: saturation/value square, hue bar, pipette */
+	float hue, sat, val;
+	int hsvColor, pickDrag, pickTime;
+	qboolean pipette;
+	wsRect_t svBox, hueBar, sample, pipetteButton;
 	float scroll, maxScroll;
 	wsRect_t back, image, tools[PAINTSHOP_TOOL_COUNT], styles[3], swatch[ARRAY_LEN( palette )], field, commit;
 	wsRect_t positions[PAINTSHOP_NUMBER_POSITION_COUNT], clearNumber, publish;
@@ -162,6 +167,140 @@ static void Paintshop_Color( int hex, vec4_t color ) {
 	color[3] = 1.0f;
 }
 
+/* -------------------------------------------------------------------------
+   The color picker
+   ------------------------------------------------------------------------- */
+
+enum { PAINTSHOP_PICK_NONE, PAINTSHOP_PICK_SQUARE, PAINTSHOP_PICK_HUE };
+
+static void Paintshop_ToHSV( int rgb, float *h, float *s, float *v ) {
+	float r = ( ( rgb >> 16 ) & 255 ) / 255.0f, g = ( ( rgb >> 8 ) & 255 ) / 255.0f, b = ( rgb & 255 ) / 255.0f;
+	float max = MAX( r, MAX( g, b ) ), min = MIN( r, MIN( g, b ) ), d = max - min;
+
+	*v = max;
+	*s = max > 0.0f ? d / max : 0.0f;
+	if ( d <= 0.0f ) return;		/* grey: the hue stays where it was */
+	if ( max == r ) *h = ( g - b ) / d / 6.0f;
+	else if ( max == g ) *h = ( ( b - r ) / d + 2.0f ) / 6.0f;
+	else *h = ( ( r - g ) / d + 4.0f ) / 6.0f;
+	if ( *h < 0.0f ) *h += 1.0f;
+}
+
+static int Paintshop_FromHSV( float h, float s, float v ) {
+	float f, p, q, t, r, g, b;
+	int i;
+
+	h = ( h >= 1.0f ? 0.0f : h ) * 6.0f;
+	i = (int)h;
+	f = h - i;
+	p = v * ( 1.0f - s );
+	q = v * ( 1.0f - s * f );
+	t = v * ( 1.0f - s * ( 1.0f - f ) );
+	switch ( i ) {
+	case 0: r = v; g = t; b = p; break;
+	case 1: r = q; g = v; b = p; break;
+	case 2: r = p; g = v; b = t; break;
+	case 3: r = p; g = q; b = v; break;
+	case 4: r = t; g = p; b = v; break;
+	default: r = v; g = p; b = q; break;
+	}
+	return ( (int)( r * 255.0f + 0.5f ) << 16 ) | ( (int)( g * 255.0f + 0.5f ) << 8 ) | (int)( b * 255.0f + 0.5f );
+}
+
+static void Paintshop_Outline( float x, float y, float w, float h, float thickness, const float *color ) {
+	WS_FillRect( x, y, w, thickness, color );
+	WS_FillRect( x, y + h - thickness, w, thickness, color );
+	WS_FillRect( x, y + thickness, thickness, h - 2.0f * thickness, color );
+	WS_FillRect( x + w - thickness, y + thickness, thickness, h - 2.0f * thickness, color );
+}
+
+static void Paintshop_DrawPicker( void ) {
+	static const vec4_t black = { 0.0f, 0.0f, 0.0f, 1.0f }, dark = { 0.0f, 0.0f, 0.0f, 0.75f };
+	const wsRect_t *sv = &shop.svBox, *bar = &shop.hueBar;
+	qhandle_t rampH = trap_R_RegisterShaderNoMip( "menu/ui/web_ramp_h" );
+	qhandle_t rampV = trap_R_RegisterShaderNoMip( "menu/ui/web_ramp_v" );
+	qhandle_t hueArt = trap_R_RegisterShaderNoMip( "menu/ui/web_hue" );
+	const float inset = 0.5f / 256.0f;
+	vec4_t pure, current;
+	float mx, my;
+
+	/* the square: the pure hue, white over it to the left, black to the bottom */
+	Paintshop_Color( Paintshop_FromHSV( shop.hue, 1.0f, 1.0f ), pure );
+	Paintshop_Outline( sv->x - 1.0f, sv->y - 1.0f, sv->w + 2.0f, sv->h + 2.0f, 1.0f, wsLine );
+	WS_FillRect( sv->x, sv->y, sv->w, sv->h, pure );
+	trap_R_SetColor( NULL );
+	trap_R_DrawStretchPic( sv->x, sv->y, sv->w, sv->h, inset, 0.0f, 1.0f - inset, 1.0f, rampH );
+	trap_R_SetColor( black );
+	trap_R_DrawStretchPic( sv->x, sv->y, sv->w, sv->h, 0.0f, inset, 1.0f, 1.0f - inset, rampV );
+	trap_R_SetColor( NULL );
+	mx = sv->x + shop.sat * sv->w;
+	my = sv->y + ( 1.0f - shop.val ) * sv->h;
+	Paintshop_Outline( mx - 7.0f, my - 7.0f, 14.0f, 14.0f, 1.0f, dark );
+	Paintshop_Outline( mx - 6.0f, my - 6.0f, 12.0f, 12.0f, 2.0f, wsWhite );
+
+	Paintshop_Outline( bar->x - 1.0f, bar->y - 1.0f, bar->w + 2.0f, bar->h + 2.0f, 1.0f, wsLine );
+	trap_R_DrawStretchPic( bar->x, bar->y, bar->w, bar->h, inset, 0.0f, 1.0f - inset, 1.0f, hueArt );
+	mx = bar->x + shop.hue * bar->w;
+	Paintshop_Outline( mx - 3.0f, bar->y - 4.0f, 6.0f, bar->h + 8.0f, 1.0f, dark );
+	Paintshop_Outline( mx - 2.0f, bar->y - 3.0f, 4.0f, bar->h + 6.0f, 2.0f, wsWhite );
+
+	Paintshop_Color( shop.recipe.color[shop.tool], current );
+	Paintshop_Outline( shop.sample.x, shop.sample.y, shop.sample.w, shop.sample.h, 1.0f, wsLine );
+	WS_FillRect( shop.sample.x + 1.0f, shop.sample.y + 1.0f, shop.sample.w - 2.0f, shop.sample.h - 2.0f, current );
+	WS_DrawButton( &shop.pipetteButton, "Pipette", !shop.pipette, qfalse );
+}
+
+static void Paintshop_ChooseColor( int color );
+
+/* the square or the bar under the mouse sets the color; while dragging the
+ * car is repainted at most every 40 ms, the last position always */
+static void Paintshop_PickerMove( float x, float y, qboolean last ) {
+	int color;
+
+	if ( shop.pickDrag == PAINTSHOP_PICK_SQUARE ) {
+		shop.sat = WS_Clamp( 0.0f, ( x - shop.svBox.x ) / shop.svBox.w, 1.0f );
+		shop.val = WS_Clamp( 0.0f, 1.0f - ( y - shop.svBox.y ) / shop.svBox.h, 1.0f );
+	} else if ( shop.pickDrag == PAINTSHOP_PICK_HUE ) {
+		shop.hue = WS_Clamp( 0.0f, ( x - shop.hueBar.x ) / shop.hueBar.w, 0.999f );
+	} else return;
+	color = Paintshop_FromHSV( shop.hue, shop.sat, shop.val );
+	shop.hsvColor = color;
+	if ( color == shop.recipe.color[shop.tool] || ( !last && uis.realtime - shop.pickTime < 40 ) ) return;
+	shop.pickTime = uis.realtime;
+	Paintshop_ChooseColor( color );
+	shop.hsvColor = color;
+}
+
+static void Paintshop_PickerDrag( void ) {
+	float x, y;
+
+	if ( !shop.pickDrag ) return;
+	Library_Cursor( &x, &y );
+	Paintshop_PickerMove( x, y, !trap_Key_IsDown( K_MOUSE1 ) );
+	if ( !trap_Key_IsDown( K_MOUSE1 ) ) {
+		shop.pickDrag = PAINTSHOP_PICK_NONE;
+		Paintshop_Commit();
+	}
+}
+
+/* the pipette: the color of the car under the mouse */
+static void Paintshop_Pipette( float x, float y ) {
+	paintshopPick_t pick;
+	int color = -1;
+
+	if ( UI_PickVehicleView( shop.image.x, shop.image.y, shop.image.w, shop.image.h, &shop.car,
+	                         shop.yaw, shop.elevation, shop.distance, x, y, &pick ) ) {
+		color = trap_PaintshopSticker( PAINTSHOP_PAINT_AT, shop.setup.model, &pick, &shop.recipe, 0, NULL );
+	}
+	if ( color < 0 ) {
+		Q_strncpyz( shop.status, "The pipette found no paint there. Click the car.", sizeof( shop.status ) );
+		return;
+	}
+	Paintshop_ChooseColor( color );
+	shop.pipette = qfalse;
+	shop.status[0] = '\0';
+}
+
 static void Paintshop_Refresh( void ) {
 	qhandle_t skin;
 
@@ -244,7 +383,7 @@ static void Paintshop_StepRow( paintshopStepRow_t *row, float x, float y, float 
 static float Paintshop_LayoutStickers( float x, float y, float width ) {
 	paintshopStickerUI_t *ui = &shop.stickers;
 	float gap = 8.0f, rowHeight = WS_BUTTON_HEIGHT + 2.0f;
-	float tile = MIN( 45.0f, ( width - 3.0f * gap ) / 4.0f );
+	float tile = MIN( 84.0f, ( width - 3.0f * gap ) / 4.0f );
 	int i, count = 0, visible = 0;
 
 	Paintshop_StepRow( &ui->categoryControl, x, y, width );
@@ -566,6 +705,7 @@ static void Paintshop_Draw( void ) {
 	const char *viewHint = "Drag to rotate. Scroll to zoom.";
 
 	Paintshop_Drag();
+	Paintshop_PickerDrag();
 	Paintshop_Refresh();
 	WS_BodyStyle( &body );
 	title = body;
@@ -613,9 +753,21 @@ static void Paintshop_Draw( void ) {
 			Paintshop_Rect( &shop.swatch[i], x + ( i % columns ) * paletteStep,
 			                y + ( i / columns ) * paletteStep, size, size );
 		}
-		y += rows * paletteStep + 4.0f;
-		Paintshop_Rect( &shop.field, x, y, WS_ButtonWidth( "#FFFFFF" ) + 16.0f, WS_BUTTON_HEIGHT );
+		y += rows * paletteStep + 6.0f;
+		Paintshop_Rect( &shop.svBox, x, y, boxWidth, WS_Round( WS_Clamp( 110.0f, boxWidth * 0.42f, 170.0f ) ) );
+		y += shop.svBox.h + 12.0f;
+		Paintshop_Rect( &shop.hueBar, x, y, boxWidth, 16.0f );
+		y += shop.hueBar.h + 14.0f;
+		Paintshop_Rect( &shop.sample, x, y, WS_BUTTON_HEIGHT, WS_BUTTON_HEIGHT );
+		Paintshop_Rect( &shop.field, x + WS_BUTTON_HEIGHT + gap, y, WS_ButtonWidth( "#FFFFFF" ) + 16.0f, WS_BUTTON_HEIGHT );
+		Paintshop_Rect( &shop.pipetteButton, shop.field.x + shop.field.w + gap, y, WS_ButtonWidth( "Pipette" ), WS_BUTTON_HEIGHT );
 		y += WS_BUTTON_HEIGHT + 18.0f;
+	} else {
+		memset( &shop.svBox, 0, sizeof( shop.svBox ) );
+		memset( &shop.hueBar, 0, sizeof( shop.hueBar ) );
+		memset( &shop.sample, 0, sizeof( shop.sample ) );
+		memset( &shop.pipetteButton, 0, sizeof( shop.pipetteButton ) );
+		shop.pipette = qfalse;
 	}
 	memset( &shop.positions, 0, sizeof( shop.positions ) );
 	memset( &shop.clearNumber, 0, sizeof( shop.clearNumber ) );
@@ -642,6 +794,7 @@ static void Paintshop_Draw( void ) {
 			y += WS_BUTTON_HEIGHT + 18.0f;
 		}
 	}
+	if ( shop.pipette ) viewHint = shop.status[0] ? shop.status : "Pipette: click the car to take a color. Esc cancels.";
 	if ( stickerTool ) {
 		y = Paintshop_LayoutStickers( x, y, boxWidth );
 		if ( shop.status[0] ) viewHint = shop.status;
@@ -671,7 +824,8 @@ static void Paintshop_Draw( void ) {
 	page.h1Y += dy;
 	shop.back.y += dy;
 	preview.y += dy;
-	if ( stickerTool && !stacked && shop.scroll > 0.0f && preview.y < page.sectionPad ) preview.y = page.sectionPad;
+	/* the car stays in view while the panel scrolls */
+	if ( !stacked && shop.scroll > 0.0f && preview.y < page.sectionPad ) preview.y = page.sectionPad;
 	panel.y += dy;
 	shop.commit.y += dy;
 	shop.publish.y += dy;
@@ -742,7 +896,15 @@ static void Paintshop_Draw( void ) {
 		if ( shop.editing ) Com_sprintf( value, sizeof( value ), "#%s_", shop.hex );
 		else Com_sprintf( value, sizeof( value ), "#%06X", shop.recipe.color[shop.tool] );
 		WS_DrawButton( &shop.field, value, qtrue, qfalse );
-		WS_DrawText( &body, shop.field.x + shop.field.w + gap, shop.field.y + 12.0f, "Hex color", 9, wsWhite );
+		if ( !shop.pickDrag && shop.recipe.color[shop.tool] != shop.hsvColor ) {
+			Paintshop_ToHSV( shop.recipe.color[shop.tool], &shop.hue, &shop.sat, &shop.val );
+			shop.hsvColor = shop.recipe.color[shop.tool];
+		}
+		shop.svBox.y += dy;
+		shop.hueBar.y += dy;
+		shop.sample.y += dy;
+		shop.pipetteButton.y += dy;
+		Paintshop_DrawPicker();
 	}
 	if ( numberTool ) {
 		const char *numberLabel = "Start number (up to 3 digits)";
@@ -894,6 +1056,21 @@ static void Paintshop_Click( float x, float y ) {
 		}
 		return;
 	}
+	if ( Library_Inside( &shop.pipetteButton, x, y ) ) {
+		shop.pipette = !shop.pipette;
+		shop.status[0] = '\0';
+		return;
+	}
+	if ( Library_Inside( &shop.svBox, x, y ) || Library_Inside( &shop.hueBar, x, y ) ) {
+		shop.pickDrag = Library_Inside( &shop.svBox, x, y ) ? PAINTSHOP_PICK_SQUARE : PAINTSHOP_PICK_HUE;
+		shop.pickTime = 0;
+		Paintshop_PickerMove( x, y, qtrue );
+		return;
+	}
+	if ( shop.pipette && shop.tool < PAINTSHOP_COLOR_COUNT && Library_Inside( &shop.image, x, y ) ) {
+		Paintshop_Pipette( x, y );
+		return;
+	}
 	if ( Library_Inside( &shop.field, x, y ) ) {
 		shop.editing = qtrue;
 		shop.replaceNumber = shop.tool == PAINTSHOP_TOOL_NUMBER;
@@ -902,7 +1079,7 @@ static void Paintshop_Click( float x, float y ) {
 		return;
 	}
 	for ( i = 0; i < ARRAY_LEN( shop.tools ); i++ ) {
-		if ( Library_Inside( &shop.tools[i], x, y ) ) { shop.tool = i; return; }
+		if ( Library_Inside( &shop.tools[i], x, y ) ) { shop.tool = i; shop.pipette = qfalse; shop.status[0] = '\0'; return; }
 	}
 	for ( i = 0; i < ARRAY_LEN( shop.styles ); i++ ) {
 		if ( Library_Inside( &shop.styles[i], x, y ) ) {
@@ -1023,7 +1200,10 @@ static sfxHandle_t Paintshop_Key( int key ) {
 	}
 	if ( key == K_ESCAPE || key == K_PAD0_B ) {
 		if ( shop.editing ) shop.editing = qfalse;
-		else Paintshop_Back();
+		else if ( shop.pipette ) {
+			shop.pipette = qfalse;
+			shop.status[0] = '\0';
+		} else Paintshop_Back();
 		return 0;
 	}
 	if ( shop.editing && key == K_ENTER ) shop.editing = qfalse;
@@ -1066,7 +1246,7 @@ static sfxHandle_t Paintshop_Key( int key ) {
 		}
 	}
 	if ( key == K_PGUP || key == K_PGDN ) shop.scroll += ( key == K_PGUP ? -0.85f : 0.85f ) * WS_ViewportHeight();
-	if ( !shop.dragging ) Paintshop_Commit();
+	if ( !shop.dragging && !shop.pickDrag ) Paintshop_Commit();
 	return 0;
 }
 
@@ -1108,6 +1288,7 @@ void UI_RallyPaintshopMenu( int bay, const char *vehicleName, const profile_favo
 	                      0xe7e4dc : shop.recipe.color[PAINTSHOP_PANEL_COLOR];
 	shop.initial = shop.committed = shop.recipe;
 	shop.hover = -1;
+	shop.hsvColor = -2;		/* the picker reads the first color it shows */
 	shop.yaw = WS_VIEW_AZIMUTH;
 	shop.elevation = WS_VIEW_ELEVATION;
 	shop.distance = 2.2f;

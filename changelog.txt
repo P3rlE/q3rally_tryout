@@ -520,6 +520,18 @@ Removed:
 
 Fixed:
 
+- Garage: the five carousels are now compact rows (picture, name, count);
+  a click opens the grid with all options, the wheel and the arrow keys
+  still step through them. All five and the save buttons fit on one screen
+  (on 720p screens "Make it yours" moves into the label), the 3D view grows
+  with the free height and the Paintshop button sits beside the view's
+  buttons.
+- Paintshop: a color picker as in paint programs, a saturation/brightness
+  square and a hue bar, for body, stripes and hood/roof, besides the twelve
+  quick colors and the hex field. The pipette takes a color from the car:
+  where the design's body, stripe or panel paint is, exactly that color.
+- Paintshop: bigger sticker tiles; the car stays in view while the panel
+  scrolls.
 - Garage: a click on the middle card of a carousel opens a grid with all
   its options (124 wheels, 54 plates ..) with pictures and locks; arrow keys,
   wheel, Enter and Esc work in it. The mouse wheel over a carousel turns it.

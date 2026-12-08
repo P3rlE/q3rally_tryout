@@ -439,14 +439,56 @@ qboolean CL_PaintshopPick( const char *vehicle, const paintshopPick_t *pick, pai
 	       CL_DecalsPick( pick, sticker );
 }
 
+static qboolean CL_PaintshopRecipeValid( const paintshopVehicle_t *entry, const paintshopRecipe_t *recipe );
+
+/* the pipette: where the recipe's body, stripe or panel paint covers the
+ * texel its exact color, else (stickers, the number, factory parts) the
+ * texel's own color */
+static int CL_PaintshopPaintAt( const paintshopVehicle_t *entry, const paintshopPick_t *pick, const paintshopRecipe_t *recipe ) {
+	int layer, x, y, texel, primary, other;
+	byte plain[4];
+	const byte *stock, *full;
+	const byte *panelMask;
+	float mask = 0.0f, coverage;
+	paintshopTint_t tint;
+
+	if ( !CL_PaintshopRecipeValid( entry, recipe ) || !CL_PaintshopLoad( entry ) ) return -1;
+	if ( recipe->number[0] && !CL_PaintshopLoadNumberGlyphs() ) return -1;
+	if ( !CL_DecalsPickTexel( pick, &layer, &x, &y ) || layer < 0 || layer >= CL_PaintshopLayerCount( entry ) ) return -1;
+	texel = y * PAINTSHOP_SIZE + x;
+	panelMask = recipe->color[PAINTSHOP_PANEL_COLOR] != PAINTSHOP_FACTORY_COLOR && layer == entry->panel.layer ? sourcePanelMask : NULL;
+	CL_PaintshopTint( entry, sourceLayers[layer], PAINTSHOP_SIZE, layer, recipe, panelMask );
+	Com_Memcpy( plain, painted + texel * 4, 4 );
+	CL_PaintshopTintLayer( entry, layer, recipe );
+	full = painted + texel * 4;
+#define PAINTSHOP_RGB( p ) ( ( (p)[0] << 16 ) | ( (p)[1] << 8 ) | (p)[2] )
+	if ( memcmp( plain, full, 3 ) ) return PAINTSHOP_RGB( full );	/* a sticker or the number */
+	stock = sourceLayers[layer] + texel * 4;
+	tint = entry->tint[layer];
+	if ( !stock[3] || ( entry->preserveViolet && stock[0] > stock[1] + 8 ) ) return PAINTSHOP_RGB( full );
+	if ( tint != TINT_NONE ) {
+		primary = tint == TINT_GREEN ? 1 : 2;
+		other = 3 - primary;
+		mask = Com_Clamp( 0, 1, ( stock[primary] - MAX( stock[0], stock[other] ) - 16 ) / 38.0f );
+		if ( recipe->stripes != PAINTSHOP_NO_STRIPES && ( mask > 0.0f || entry->stripesCoverTrim ) &&
+		     CL_PaintshopStripeAt( entry, layer, x, y, recipe->stripes ) ) return recipe->color[PAINTSHOP_STRIPE_COLOR];
+	}
+	coverage = panelMask ? panelMask[texel] / 255.0f : 0.0f;
+	if ( coverage >= 0.5f ) return recipe->color[PAINTSHOP_PANEL_COLOR];
+	if ( mask >= 0.5f ) return recipe->color[PAINTSHOP_BODY_COLOR];
+	return PAINTSHOP_RGB( full );
+#undef PAINTSHOP_RGB
+}
+
 int CL_PaintshopSticker( int query, const char *vehicle, const paintshopPick_t *pick, const paintshopRecipe_t *recipe,
                          int index, paintshopStickerFrame_t *frame ) {
 	const paintshopVehicle_t *entry = CL_PaintshopVehicle( vehicle );
 
 	if ( !entry || !recipe || !CL_DecalsLoadMesh( vehicle, entry->stockPaint, entry->texture, CL_PaintshopLayerCount( entry ) ) ) {
-		return query == PAINTSHOP_STICKER_AT ? -1 : 0;
+		return query == PAINTSHOP_STICKER_FRAME ? 0 : -1;
 	}
 	if ( query == PAINTSHOP_STICKER_AT ) return pick ? CL_DecalsStickerAt( pick, recipe ) : -1;
+	if ( query == PAINTSHOP_PAINT_AT ) return pick ? CL_PaintshopPaintAt( entry, pick, recipe ) : -1;
 	if ( query == PAINTSHOP_STICKER_FRAME && frame && index >= 0 && index < recipe->stickerCount && index < PAINTSHOP_MAX_STICKERS ) {
 		return CL_DecalsStickerFrame( &recipe->stickers[index], frame );
 	}
