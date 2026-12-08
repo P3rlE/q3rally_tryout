@@ -45,6 +45,11 @@ static byte sourceLayers[PAINTSHOP_LAYERS][PAINTSHOP_SIZE * PAINTSHOP_SIZE * 4];
 static byte sourcePanelMask[PAINTSHOP_SIZE * PAINTSHOP_SIZE];
 static byte sourceIcon[PAINTSHOP_ICON_SIZE * PAINTSHOP_ICON_SIZE * 4];
 static byte painted[PAINTSHOP_SIZE * PAINTSHOP_SIZE * 4];
+/* small images of the stock paint besides its layers (the Alpine's
+ * "bluehglass", "bluehlite": lamp rims in the paint's color); they take the
+ * free layer slots after the vehicle's layers and get the body color */
+static char extraImages[PAINTSHOP_LAYERS][MAX_QPATH];
+static int extraCount;
 static byte tga[18 + PAINTSHOP_SIZE * PAINTSHOP_SIZE * 4];
 
 #define PAINTSHOP_GLYPH_SIZE 64
@@ -138,6 +143,62 @@ static void CL_PaintshopPanelMask( const paintshopPanel_t *panel, byte *mask ) {
 	}
 }
 
+static void CL_PaintshopFindExtras( const paintshopVehicle_t *vehicle ) {
+	char *stock, prefix[MAX_QPATH];
+	const char *line, *next;
+	int count = CL_PaintshopLayerCount( vehicle ), layer;
+
+	extraCount = 0;
+	if ( vehicle->tint[0] == TINT_NONE ) return;
+	if ( FS_ReadFile( va( "models/players/%s/%s.skin", vehicle->vehicle, vehicle->stockPaint ), (void **)&stock ) < 0 ) return;
+	Com_sprintf( prefix, sizeof( prefix ), "models/players/%s/%s", vehicle->vehicle, vehicle->stockPaint );
+	for ( line = stock; *line && count + extraCount < PAINTSHOP_LAYERS; line = next ) {
+		const char *end = strchr( line, '\n' ), *comma;
+		char image[MAX_QPATH];
+		int length, i;
+		next = end ? end + 1 : line + strlen( line );
+		if ( !end ) end = next;
+		if ( end > line && end[-1] == '\r' ) end--;
+		comma = memchr( line, ',', end - line );
+		if ( !comma || end - comma - 1 <= 0 || end - comma - 1 >= MAX_QPATH ) continue;
+		length = end - comma - 1;
+		Q_strncpyz( image, comma + 1, length + 1 );
+		if ( Q_stricmpn( image, prefix, strlen( prefix ) ) || FS_ReadFile( image, NULL ) <= 0 ) continue;
+		for ( layer = 0; layer < count && Q_stricmp( image, vehicle->texture[layer] ); layer++ ) ;
+		if ( layer < count ) continue;
+		for ( i = 0; i < extraCount && Q_stricmp( image, extraImages[i] ); i++ ) ;
+		if ( i < extraCount ) continue;
+		Q_strncpyz( extraImages[extraCount++], image, MAX_QPATH );
+		/* the rim's see-through twin ("bluehglass_t"), which its shader maps too */
+		if ( count + extraCount < PAINTSHOP_LAYERS ) {
+			char twin[MAX_QPATH];
+			COM_StripExtension( image, twin, sizeof( twin ) );
+			Q_strcat( twin, sizeof( twin ), "_t.tga" );
+			if ( FS_ReadFile( twin, NULL ) > 0 ) Q_strncpyz( extraImages[extraCount++], twin, MAX_QPATH );
+		}
+	}
+	FS_FreeFile( stock );
+}
+
+/* an extra image in the body color, into painted */
+static void CL_PaintshopTintExtra( const paintshopVehicle_t *vehicle, int slot, const paintshopRecipe_t *recipe ) {
+	int primary = vehicle->tint[0] == TINT_GREEN ? 1 : 2, other = 3 - primary, i, c;
+	float reference = vehicle->tint[0] == TINT_GREEN ? 85.0f : 169.0f;
+	int body = recipe->color[PAINTSHOP_BODY_COLOR];
+
+	Com_Memcpy( painted, sourceLayers[slot], sizeof( painted ) );
+	for ( i = 0; i < PAINTSHOP_SIZE * PAINTSHOP_SIZE; i++ ) {
+		byte *pixel = painted + i * 4;
+		float mask = Com_Clamp( 0, 1, ( pixel[primary] - MAX( pixel[0], pixel[other] ) - 16 ) / 38.0f ), shade;
+		if ( !pixel[3] || !mask ) continue;
+		shade = pixel[primary] / reference;
+		for ( c = 0; c < 3; c++ ) {
+			float value = pixel[c] * ( 1 - mask ) + ( ( body >> ( ( 2 - c ) * 8 ) ) & 255 ) * shade * mask;
+			pixel[c] = (byte)( Com_Clamp( 0, 255, value ) + 0.5f );
+		}
+	}
+}
+
 static qboolean CL_PaintshopLoad( const paintshopVehicle_t *vehicle ) {
 	char path[MAX_QPATH];
 	int layer, count = CL_PaintshopLayerCount( vehicle );
@@ -150,6 +211,10 @@ static qboolean CL_PaintshopLoad( const paintshopVehicle_t *vehicle ) {
 	Com_sprintf( path, sizeof( path ), "models/players/%s/icon_%s.tga", vehicle->vehicle, vehicle->stockPaint );
 	if ( !re.ReadPaintshopTexture( path, PAINTSHOP_ICON_SIZE, sourceIcon ) ) return qfalse;
 	CL_PaintshopPanelMask( &vehicle->panel, sourcePanelMask );
+	CL_PaintshopFindExtras( vehicle );
+	for ( layer = 0; layer < extraCount; layer++ ) {
+		if ( !re.ReadPaintshopTexture( extraImages[layer], PAINTSHOP_SIZE, sourceLayers[count + layer] ) ) extraCount = layer;
+	}
 	sourceVehicle = vehicle;
 	return qtrue;
 }
@@ -343,15 +408,19 @@ static qboolean CL_PaintshopWriteImage( const char *path, int size ) {
 
 /* Preserve the stock mappings for glass, lights, trim and all other surfaces. */
 static qboolean CL_PaintshopSkin( const paintshopVehicle_t *vehicle, const char *paint, const char *path ) {
-	char skin[8192], *stock, images[PAINTSHOP_LAYERS][MAX_QPATH], temp[MAX_QPATH];
+	static char skin[16384];
+	char *stock, images[PAINTSHOP_LAYERS][MAX_QPATH], temp[MAX_QPATH];
+	char pairs[PAINTSHOP_LAYERS * 2 * MAX_QPATH + 8] = "", substitute[PAINTSHOP_LAYERS * 2 * MAX_QPATH + 8];
 	const char *line, *next;
 	int used = 0, layer, count = CL_PaintshopLayerCount( vehicle );
 	unsigned replaced = 0;
 
 	if ( FS_ReadFile( va( "models/players/%s/%s.skin", vehicle->vehicle, vehicle->stockPaint ), (void **)&stock ) < 0 ) return qfalse;
-	for ( layer = 0; layer < count; layer++ ) {
+	for ( layer = 0; layer < count + extraCount; layer++ ) {
 		if ( paint ) CL_PaintshopLayerPath( images[layer], vehicle->vehicle, paint, layer );
 		else Com_sprintf( images[layer], sizeof( images[layer] ), PAINTSHOP_PREVIEW_IMAGE, layer );
+		Q_strcat( pairs, sizeof( pairs ), va( "|%s|%s", layer < count ? vehicle->texture[layer] : extraImages[layer - count],
+		                                      images[layer] ) );
 	}
 	for ( line = stock; *line; line = next ) {
 		const char *end = strchr( line, '\n' ), *comma, *image;
@@ -364,6 +433,7 @@ static qboolean CL_PaintshopSkin( const paintshopVehicle_t *vehicle, const char 
 		image = comma + 1;
 		prefix = image - line;
 		length = end - image;
+		substitute[0] = '\0';
 		for ( layer = 0; layer < count; layer++ ) {
 			if ( length == strlen( vehicle->texture[layer] ) && !Q_stricmpn( image, vehicle->texture[layer], length ) ) {
 				image = images[layer];
@@ -372,7 +442,20 @@ static qboolean CL_PaintshopSkin( const paintshopVehicle_t *vehicle, const char 
 				break;
 			}
 		}
-		if ( used + prefix + length + 1 > sizeof( skin ) ) {
+		if ( layer == count && length < MAX_QPATH ) {
+			/* not one of our layers: a shader that maps the stock paint (the
+			 * glass with its banner), or a lamp rim in the paint's color. The
+			 * renderer swaps the stock images for ours, "base|stock|ours..."
+			 * (R_FindShaderSubstitute); a plain rim image just becomes ours */
+			char name[MAX_QPATH];
+			qboolean extra = qfalse;
+			Q_strncpyz( name, image, length + 1 );
+			for ( layer = 0; layer < extraCount; layer++ ) {
+				if ( !Q_stricmp( name, extraImages[layer] ) ) extra = qtrue;
+			}
+			if ( extra || FS_ReadFile( name, NULL ) <= 0 ) Q_strcat( substitute, sizeof( substitute ), pairs );
+		}
+		if ( used + prefix + length + (int)strlen( substitute ) + 1 > sizeof( skin ) ) {
 			replaced = 0;
 			break;
 		}
@@ -380,6 +463,8 @@ static qboolean CL_PaintshopSkin( const paintshopVehicle_t *vehicle, const char 
 		used += prefix;
 		Com_Memcpy( skin + used, image, length );
 		used += length;
+		Com_Memcpy( skin + used, substitute, strlen( substitute ) );
+		used += strlen( substitute );
 		skin[used++] = '\n';
 	}
 	FS_FreeFile( stock );
@@ -699,10 +784,14 @@ int CL_Paintshop( int action, const char *vehicle, paintshopRecipe_t *recipe, ch
 	count = CL_PaintshopLayerCount( entry );
 
 	if ( action == PAINTSHOP_PREVIEW ) {
-		Com_sprintf( skin, sizeof( skin ), "paintshop/preview_%s.skin", vehicle );
+		Com_sprintf( skin, sizeof( skin ), "paintshop/preview2_%s.skin", vehicle );	/* 2: with the glass */
 		for ( layer = 0; layer < count; layer++ ) {
 			CL_PaintshopTintLayer( entry, layer, recipe );
 			if ( !re.UpdatePaintshopPreview( layer, painted ) ) return 0;
+		}
+		for ( layer = 0; layer < extraCount; layer++ ) {
+			CL_PaintshopTintExtra( entry, count + layer, recipe );
+			if ( !re.UpdatePaintshopPreview( count + layer, painted ) ) return 0;
 		}
 		if ( !FS_FOpenFileRead( skin, NULL, qfalse ) && !CL_PaintshopSkin( entry, NULL, skin ) ) return 0;
 		return re.RegisterSkin( skin );
@@ -728,6 +817,11 @@ int CL_Paintshop( int action, const char *vehicle, paintshopRecipe_t *recipe, ch
 			CL_PaintshopLayerPath( path, vehicle, key, layer );
 			if ( !CL_PaintshopWriteImage( path, PAINTSHOP_SIZE ) ) return 0;
 		}
+		for ( layer = 0; layer < extraCount; layer++ ) {
+			CL_PaintshopTintExtra( entry, count + layer, recipe );
+			CL_PaintshopLayerPath( path, vehicle, key, count + layer );
+			if ( !CL_PaintshopWriteImage( path, PAINTSHOP_SIZE ) ) return 0;
+		}
 		iconRecipe = *recipe;
 		iconRecipe.stripes = PAINTSHOP_NO_STRIPES;
 		CL_PaintshopTint( entry, sourceIcon, PAINTSHOP_ICON_SIZE, 0, &iconRecipe, NULL );
@@ -738,6 +832,16 @@ int CL_Paintshop( int action, const char *vehicle, paintshopRecipe_t *recipe, ch
 			if ( !CL_PaintshopWrite( path, design, designLength ) ) return 0;
 		}
 		if ( !CL_PaintshopSkin( entry, key, skin ) ) return 0;
+	} else {
+		/* a design saved before its skin knew the glass and the lamp rims:
+		 * the rims' images, then the skin again */
+		for ( layer = 0; layer < extraCount; layer++ ) {
+			CL_PaintshopLayerPath( path, vehicle, key, count + layer );
+			if ( FS_ReadFile( path, NULL ) > 0 ) continue;
+			CL_PaintshopTintExtra( entry, count + layer, recipe );
+			if ( !CL_PaintshopWriteImage( path, PAINTSHOP_SIZE ) ) return 0;
+		}
+		CL_PaintshopSkin( entry, key, skin );
 	}
 	Q_strncpyz( paint, key, PAINTSHOP_KEY_SIZE );
 	return 1;

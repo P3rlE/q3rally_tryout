@@ -790,8 +790,10 @@ void UI_DrawVehicleStage( float x, float y, float w, float h, playerInfo_t *pi, 
                           float yaw, float elevationDegrees, float distanceRadii, vehicleStage_t stage );
 void UI_DrawVehicleWebView( float x, float y, float w, float h, playerInfo_t *pi, int time,
                             float yaw, float elevationDegrees, float distanceRadii );
-int UI_GarageBayAt( float x, float y, float w, float h, int count );
-void UI_DrawGarageBays( float x, float y, float w, float h, playerInfo_t *const *cars, int count,
+/* yaw: the camera swung round the bays, degrees (GARAGE_BAYS_MAX_YAW either way) */
+#define GARAGE_BAYS_MAX_YAW	55.0f
+int UI_GarageBayAt( float x, float y, float w, float h, int count, float yaw );
+void UI_DrawGarageBays( float x, float y, float w, float h, float yaw, playerInfo_t *const *cars, int count,
                         int highlighted, int time );
 // STONELANCE
 // void UI_PlayerInfo_SetModel( playerInfo_t *pi, const char *model );

@@ -82,3 +82,15 @@ menu/ui/room_solid
 		rgbGen vertex
 	}
 }
+
+// the Paintshop's booth: walls, ceiling and light panels, seen from inside
+// only (the default culling hides them from outside when the camera zooms
+// out of the booth)
+menu/ui/room_wall
+{
+	nopicmip
+	{
+		map $whiteimage
+		rgbGen vertex
+	}
+}

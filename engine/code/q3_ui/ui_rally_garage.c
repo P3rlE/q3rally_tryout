@@ -34,7 +34,7 @@ static const vec4_t garageCurrent = { 0x25 / 255.0f, 0x20 / 255.0f, 0x1d / 255.0
 static const vec4_t garageMuted   = { 0xbb / 255.0f, 0xbb / 255.0f, 0xbb / 255.0f, 1.0f };	/* #bbb */
 static const vec4_t garageCount   = { 0x99 / 255.0f, 0x99 / 255.0f, 0x99 / 255.0f, 1.0f };	/* #999 */
 
-typedef enum { GARAGE_DRAG_NONE, GARAGE_DRAG_PAGE, GARAGE_DRAG_VIEW } garageDrag_t;
+typedef enum { GARAGE_DRAG_NONE, GARAGE_DRAG_PAGE, GARAGE_DRAG_VIEW, GARAGE_DRAG_BAYS } garageDrag_t;
 
 /* the grid of all options of one picker, over the editor */
 typedef struct {
@@ -82,6 +82,8 @@ static struct {
 	float			yaw, elevation, distance;
 	garageDrag_t	drag;
 	float			dragX, dragY, dragScroll;
+	float			baysYaw, dragYaw;		/* the bay hall's camera, swung by a drag */
+	qboolean		dragMoved;
 	float			scroll;
 	/* the bay's setup as it was opened or last saved, for the unsaved-changes question */
 	int				openVehicle;
@@ -694,7 +696,7 @@ static int Garage_BayAt( float x, float y ) {
 
 	if ( Garage_Inside( &l->baysScene, x, y ) ) {
 		return UI_GarageBayAt( x - l->baysScene.x, y - l->baysScene.y - garageDY,
-		                       l->baysScene.w, l->baysScene.h, GARAGE_SLOTS );
+		                       l->baysScene.w, l->baysScene.h, GARAGE_SLOTS, s_garage.baysYaw );
 	}
 	for ( i = 0; i < GARAGE_SLOTS; i++ ) {
 		if ( Garage_Inside( &l->slot[i].box, x, y ) ) return i;
@@ -709,12 +711,22 @@ static void Garage_DrawOverview( const garageLayout_t *l, const wsTextStyle_t *b
 	int i, hovered;
 
 	Library_Cursor( &x, &y );
-	hovered = Garage_BayAt( x, y );
+	hovered = s_garage.drag == GARAGE_DRAG_BAYS && s_garage.dragMoved ? -1 : Garage_BayAt( x, y );
 	Garage_DrawSection( &l->bays, qfalse );
 	WS_FillRect( scene.x, scene.y, scene.w, scene.h, wsSurface );
 	for ( i = 0; i < GARAGE_SLOTS; i++ ) cars[i] = Garage_BayPreview( i );
-	UI_DrawGarageBays( scene.x, scene.y, scene.w, scene.h, cars, GARAGE_SLOTS,
+	UI_DrawGarageBays( scene.x, scene.y, scene.w, scene.h, s_garage.baysYaw, cars, GARAGE_SLOTS,
 	                   hovered >= 0 ? hovered : s_garage.activeBay, uis.realtime );
+	{
+		/* how to look round, in the scene's corner */
+		static const char hint[] = "Drag to look around";
+		wsTextStyle_t small = *body;
+		vec4_t color = { 1.0f, 1.0f, 1.0f, 0.55f };
+		small.size = 0.8f * WS_REM;
+		small.lineHeight = WS_LU( 1.5f * small.size );
+		WS_DrawText( &small, scene.x + scene.w - WS_TextWidth( &small, hint, strlen( hint ) ) - 0.75f * WS_REM,
+		             scene.y + scene.h - small.lineHeight - 0.5f * WS_REM, hint, strlen( hint ), color );
+	}
 	for ( i = 0; i < GARAGE_SLOTS; i++ ) {
 		const garageSlot_t *slot = &l->slot[i];
 		qboolean active = i == s_garage.activeBay;
@@ -971,8 +983,21 @@ static void Garage_Draw( void ) {
 	/* a drag on the scrollbar or the 3D view */
 	if ( s_garage.drag != GARAGE_DRAG_NONE ) {
 		Library_Cursor( &x, &y );
-		if ( !trap_Key_IsDown( K_MOUSE1 ) ) s_garage.drag = GARAGE_DRAG_NONE;
-		else if ( s_garage.drag == GARAGE_DRAG_PAGE ) {
+		if ( !trap_Key_IsDown( K_MOUSE1 ) ) {
+			/* a click on the bay hall without a drag opens the bay */
+			if ( s_garage.drag == GARAGE_DRAG_BAYS && !s_garage.dragMoved && s_garage.overview ) {
+				int bay;
+				s_garage.drag = GARAGE_DRAG_NONE;
+				bay = Garage_BayAt( s_garage.dragX, s_garage.dragY );
+				if ( bay >= 0 ) Garage_OpenBay( bay );
+			}
+			s_garage.drag = GARAGE_DRAG_NONE;
+		} else if ( s_garage.drag == GARAGE_DRAG_BAYS ) {
+			if ( fabs( x - s_garage.dragX ) > 4.0f ) s_garage.dragMoved = qtrue;
+			if ( s_garage.dragMoved ) {
+				s_garage.baysYaw = WS_Clamp( -GARAGE_BAYS_MAX_YAW, s_garage.dragYaw + ( x - s_garage.dragX ) * 0.25f, GARAGE_BAYS_MAX_YAW );
+			}
+		} else if ( s_garage.drag == GARAGE_DRAG_PAGE ) {
 			float track = l->viewport.h - 2.0f * RIVALS_ARROW - 9.0f - l->pageThumb.h;
 			if ( track > 0.0f ) s_garage.scroll = s_garage.dragScroll + ( y - s_garage.dragY ) * ( l->pageHeight - l->viewport.h ) / track;
 		} else if ( l->image.h > 0.0f ) {
@@ -1158,6 +1183,15 @@ static void Garage_Click( float x, float y ) {
 	}
 	if ( s_garage.overview ) {
 		if ( Library_Inside( &s_garage.gallery, x, y ) ) { UI_RallyGalleryMenu(); return; }
+		if ( Garage_Inside( &l->baysScene, x, y ) ) {
+			/* a drag swings the camera, a click opens the bay (on release) */
+			s_garage.drag = GARAGE_DRAG_BAYS;
+			s_garage.dragX = x;
+			s_garage.dragY = y;
+			s_garage.dragYaw = s_garage.baysYaw;
+			s_garage.dragMoved = qfalse;
+			return;
+		}
 		i = Garage_BayAt( x, y );
 		if ( i >= 0 && i < GARAGE_SLOTS ) {
 			if ( Garage_Inside( &l->slot[i].use, x, y ) ) {

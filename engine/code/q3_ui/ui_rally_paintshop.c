@@ -979,6 +979,25 @@ static void Paintshop_Draw( void ) {
 	WS_DrawFrontHeader( &page, "Paint", "shop.", "" );
 	WS_DrawButton( &shop.back, "Back to bay", qtrue, qfalse );
 	WS_DrawSection( &preview, qtrue );
+	/* the booth fills the whole section; the header and the hint lie over it
+	 * on dark bands */
+	Paintshop_Rect( &shop.image, preview.x + 1.0f, preview.y + 1.0f, preview.w - 2.0f, preview.h - 2.0f );
+	UI_DrawVehicleStage( shop.image.x, shop.image.y, shop.image.w, shop.image.h, &shop.car,
+	                     uis.realtime, shop.yaw, shop.elevation, shop.distance, VEHICLE_STAGE_STUDIO );
+	if ( stickerTool && shop.ready ) {
+		float cx, cy;
+		static const vec4_t hoverColor = { 1.0f, 1.0f, 1.0f, 0.55f };
+		Library_Cursor( &cx, &cy );
+		shop.hover = !shop.dragging && !shop.confirm && shop.stickers.pending < 0 ? Paintshop_StickerAt( cx, cy ) : -1;
+		if ( shop.hover >= 0 && shop.hover != shop.stickers.selected ) Paintshop_DrawStickerBox( shop.hover, hoverColor );
+		if ( shop.stickers.selected >= 0 ) Paintshop_DrawStickerBox( shop.stickers.selected, wsAccent );
+	}
+	{
+		static const vec4_t band = { 0.04f, 0.04f, 0.045f, 0.72f };
+		float headerH = page.sectionPad + WS_BUTTON_HEIGHT + 4.0f;
+		WS_FillRect( shop.image.x, shop.image.y, shop.image.w, headerH, band );
+		WS_FillRect( shop.image.x, preview.y + preview.h - 44.0f, shop.image.w, 43.0f, band );
+	}
 	WS_DrawText( &title, preview.x + page.sectionPad, preview.y + page.sectionPad,
 	             shop.vehicleName, strlen( shop.vehicleName ), wsWhite );
 	Paintshop_Rect( &shop.redoButton, 0.0f, preview.y + page.sectionPad - 6.0f, WS_ButtonWidth( "Redo" ), WS_BUTTON_HEIGHT );
@@ -1007,18 +1026,7 @@ static void Paintshop_Draw( void ) {
 	}
 	Library_DrawButton( &shop.undoButton, "Undo", qtrue, !shop.undoCount && Paintshop_SameRecipe( &shop.recipe, &shop.committed ) );
 	Library_DrawButton( &shop.redoButton, "Redo", qtrue, !shop.redoCount );
-	Paintshop_Rect( &shop.image, preview.x + 1.0f, preview.y + 48.0f, preview.w - 2.0f, preview.h - 80.0f );
-	UI_DrawVehicleStage( shop.image.x, shop.image.y, shop.image.w, shop.image.h, &shop.car,
-	                     uis.realtime, shop.yaw, shop.elevation, shop.distance, VEHICLE_STAGE_STUDIO );
-	if ( stickerTool && shop.ready ) {
-		float cx, cy;
-		static const vec4_t hoverColor = { 1.0f, 1.0f, 1.0f, 0.55f };
-		Library_Cursor( &cx, &cy );
-		shop.hover = !shop.dragging && !shop.confirm && shop.stickers.pending < 0 ? Paintshop_StickerAt( cx, cy ) : -1;
-		if ( shop.hover >= 0 && shop.hover != shop.stickers.selected ) Paintshop_DrawStickerBox( shop.hover, hoverColor );
-		if ( shop.stickers.selected >= 0 ) Paintshop_DrawStickerBox( shop.stickers.selected, wsAccent );
-	}
-	WS_DrawText( &body, preview.x + page.sectionPad, preview.y + preview.h - 28.0f, viewHint, strlen( viewHint ), wsWhite );
+	WS_DrawText( &body, preview.x + page.sectionPad, preview.y + preview.h - 34.0f, viewHint, strlen( viewHint ), wsWhite );
 	WS_DrawSection( &panel, qfalse );
 	for ( i = 0; i < ARRAY_LEN( shop.tools ); i++ ) {
 		if ( !shop.tools[i].w ) continue;
@@ -1477,7 +1485,7 @@ void UI_RallyPaintshopMenu( int bay, const char *vehicleName, const profile_favo
 	shop.hsvColor = -2;		/* the picker reads the first color it shows */
 	shop.yaw = WS_VIEW_AZIMUTH;
 	shop.elevation = WS_VIEW_ELEVATION;
-	shop.distance = 2.2f;
+	shop.distance = 2.8f;	/* the booth round the car in view */
 	shop.repaint = qtrue;
 	shop.menu.draw = Paintshop_Draw;
 	shop.menu.key = Paintshop_Key;
