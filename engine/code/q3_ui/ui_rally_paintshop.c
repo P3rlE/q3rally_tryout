@@ -714,7 +714,9 @@ static void Paintshop_Draw( void ) {
 	WS_FrontPageLabeled( &page, width, height, shop.label, "Paint", "shop.", "" );
 	top = WS_PlaceHeaderButton( &page, "Back to bay", &shop.back );
 	wide = stacked ? page.contentW : ( page.contentW - 16.0f ) * 0.64f;
-	Paintshop_Rect( &preview, page.contentX, top, wide, 80.0f + WS_Clamp( 250.0f, height * 0.42f, 520.0f ) );
+	/* beside the panel the car takes the screen's height down to the page margin */
+	Paintshop_Rect( &preview, page.contentX, top, wide, stacked ? 80.0f + WS_Clamp( 250.0f, height * 0.42f, 520.0f ) :
+	                WS_Clamp( 330.0f, height - top - page.pad, 80.0f + 0.85f * wide ) );
 	Paintshop_Rect( &panel, stacked ? preview.x : preview.x + preview.w + 16.0f,
 	                stacked ? preview.y + preview.h + 16.0f : top, stacked ? page.contentW : page.contentW - wide - 16.0f, 0.0f );
 	x = panel.x + page.sectionPad;
