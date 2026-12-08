@@ -24,6 +24,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #ifndef __UI_LOCAL_H__
 #define __UI_LOCAL_H__
 
+#include "../qcommon/paintshop.h"
 #include "../qcommon/q_shared.h"
 #include "../renderercommon/tr_types.h"
 //NOTE: include the ui_public.h from the new UI
@@ -776,8 +777,14 @@ typedef struct {
 
 void UI_DrawShowroomPlayer( float x, float y, float w, float h, playerInfo_t *pi, int time );
 void UI_DrawPlayer( float x, float y, float w, float h, playerInfo_t *pi, int time );
+qboolean UI_PickVehicleView( float x, float y, float w, float h, const playerInfo_t *pi,
+                             float yaw, float elevation, float distance, float mouseX, float mouseY,
+                             paintshopPick_t *pick );
 void UI_DrawVehicleWebView( float x, float y, float w, float h, playerInfo_t *pi, int time,
                             float yaw, float elevationDegrees, float distanceRadii );
+int UI_GarageBayAt( float x, float y, float w, float h, int count );
+void UI_DrawGarageBays( float x, float y, float w, float h, playerInfo_t *const *cars, int count,
+                        int highlighted, int time );
 // STONELANCE
 // void UI_PlayerInfo_SetModel( playerInfo_t *pi, const char *model );
 void UI_PlayerInfo_SetModel( playerInfo_t *pi, const char *model, const char *rim, const char *head, const char *plate );
@@ -935,6 +942,8 @@ const profile_stats_t *UI_Profile_GetActiveStats( void );
 const profile_info_t *UI_Profile_GetActiveInfo( void );
 qboolean UI_Profile_GetRank( const profile_stats_t *stats, profile_rank_t *outRank );
 qboolean UI_Profile_SaveActiveInfo( const profile_info_t *info );
+qboolean UI_Profile_GetFavorite( int slot, profile_favorite_car_t *favorite );
+qboolean UI_Profile_SaveFavorite( int slot, const profile_favorite_car_t *favorite );
 qboolean UI_Profile_HasActiveProfile( void );
 
 //
@@ -989,6 +998,10 @@ int				trap_FS_GetFileList(  const char *path, const char *extension, char *list
 int				trap_FS_Seek( fileHandle_t f, long offset, int origin ); // fsOrigin_t
 int				trap_UI_ImportAvatar( const char *profileName, char *shaderPath, int shaderPathSize );
 int				trap_UI_TakeDroppedFile( char *path, int pathSize );
+int trap_Paintshop( int action, const char *vehicle, paintshopRecipe_t *recipe, char *paint );
+int trap_PaintshopGallery( int action, int index, const char *text, const char *vehicle, const paintshopRecipe_t *recipe, void *result );
+qboolean trap_PaintshopPick( const char *vehicle, const paintshopPick_t *pick, paintshopSticker_t *sticker );
+int trap_PaintshopCopyOpposite( const char *vehicle, paintshopSticker_t *sticker );
 qhandle_t		trap_R_RegisterModel( const char *name );
 void			trap_R_ModelBounds( clipHandle_t model, vec3_t mins, vec3_t maxs );
 qhandle_t		trap_R_RegisterSkin( const char *name );
@@ -1224,11 +1237,6 @@ int UI_WebRivalsScreen( void );
 int UI_WebDownloadsScreen( void );
 void UI_WebCatalogAction( int screen, int action, int index );
 void UI_WebRivalsBack( void );
-
-int UI_WebFavoriteChar( int slot, int field, int character );
-int UI_WebSaveFavorite( int slot );
-
-int UI_WebImportFavorites( void );
 
 void UI_WebDriverMenu( void );
 int UI_WebDriverScreen( void );

@@ -92,6 +92,9 @@ equ trap_UI_ImportAvatar	-89
 equ trap_UI_ImportAvatarPath	-90
 equ trap_SetPbClStatus -91
 equ trap_UI_TakeDroppedFile	-92
+equ trap_Paintshop	-98
+equ trap_PaintshopPick	-97
+equ trap_PaintshopCopyOpposite	-99
 
 equ	memset						-101
 equ	memcpy						-102
@@ -102,3 +105,4 @@ equ	atan2						-106
 equ	sqrt						-107
 equ floor						-108
 equ	ceil						-109
+equ trap_PaintshopGallery	-110

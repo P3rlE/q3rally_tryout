@@ -224,6 +224,12 @@ static qboolean SV_LadderLoadProfileCredentials( const char *profileName,
         return qtrue;
 }
 
+qboolean SV_LadderGalleryCredential( char *key, size_t keySize ) {
+        char serverName[68];
+        return SV_LadderLoadProfileCredentials( Cvar_VariableString( "profile_active" ),
+                                                key, keySize, serverName, sizeof( serverName ) );
+}
+
 static qboolean SV_LadderLegacyProfileWasRegistered( const char *profileName ) {
         char registeredProfiles[1024];
         const char *cursor;

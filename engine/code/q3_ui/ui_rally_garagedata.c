@@ -15,6 +15,7 @@ The garage's catalog (see the header).
 
 #include "ui_local.h"
 #include "ui_rally_garagedata.h"
+#include "ui_rally_paintshop.h"
 #include "ui_rally_offline.h"
 #include "ui_rally_garage_labels.h"
 #include "ui_rally_frontpage.h"
@@ -97,6 +98,26 @@ static int Garage_List( const char *path, const char *extension, char names[][GA
 	return found;
 }
 
+static void Garage_PaintLabel( const char *key, char *name ) {
+	paintshopRecipe_t recipe;
+	if ( UI_PaintshopRecipe( key, &recipe ) ) {
+		if ( recipe.number[0] ) {
+			Com_sprintf( name, GARAGE_NAME, "Custom #%06X / No. %s", recipe.color[PAINTSHOP_BODY_COLOR], recipe.number );
+		} else if ( recipe.color[PAINTSHOP_PANEL_COLOR] != PAINTSHOP_FACTORY_COLOR ) {
+			Com_sprintf( name, GARAGE_NAME, "Custom #%06X + #%06X",
+			             recipe.color[PAINTSHOP_BODY_COLOR], recipe.color[PAINTSHOP_PANEL_COLOR] );
+		} else {
+			const char *style = recipe.stripes == PAINTSHOP_TWIN_STRIPES ? " / Twin stripes" :
+			                    recipe.stripes == PAINTSHOP_SINGLE_STRIPE ? " / Single stripe" : "";
+			Com_sprintf( name, GARAGE_NAME, "Custom #%06X%s", recipe.color[PAINTSHOP_BODY_COLOR], style );
+		}
+	} else if ( !Q_strncmp( key, PAINTSHOP_DESIGN_KEY_PREFIX, sizeof( PAINTSHOP_DESIGN_KEY_PREFIX ) - 1 ) ) {
+		Q_strncpyz( name, "Custom decals", GARAGE_NAME );
+	} else {
+		Garage_TitleCase( key, name, GARAGE_NAME );
+	}
+}
+
 /* build_showroom.py options(): <key>.skin with an icon_<key> */
 static int Garage_Skins( const char *where, garageOption_t *options, int max ) {
 	static char names[256][GARAGE_KEY + 8];
@@ -111,27 +132,28 @@ static int Garage_Skins( const char *where, garageOption_t *options, int max ) {
 		if ( !Garage_ValidKey( key ) || !Garage_Image( icon, NULL, 0 ) ) continue;
 		memset( &options[found], 0, sizeof( options[found] ) );
 		Q_strncpyz( options[found].key, key, GARAGE_KEY );
-		Garage_TitleCase( key, options[found].name, GARAGE_NAME );
+		Garage_PaintLabel( key, options[found].name );
 		found++;
 	}
 	return found;
 }
 
-int Garage_AddPaintshop( garageVehicle_t *vehicle, const char *key ) {
+int Garage_IncludePaint( int vehicle, const char *key ) {
+	garageVehicle_t *v = &garageCatalog.vehicle[vehicle];
 	garageOption_t *option;
-	int index = vehicle->paints;
+	int i = Garage_FindOption( v->paint, v->paints, key );
 
-	if ( index >= GARAGE_MAX_PAINTS || !Garage_ValidKey( key ) ||
-	     !Garage_Exists( va( "models/players/%s/%s.skin", vehicle->key, key ) ) ||
-	     !Garage_Image( va( "models/players/%s/icon_%s", vehicle->key, key ), NULL, 0 ) ) {
-		return -1;
-	}
-	option = &vehicle->paint[index];
+	if ( i >= 0 ) return i;
+	if ( v->paints >= GARAGE_MAX_PAINTS || !Garage_ValidKey( key ) ||
+	     !Garage_Exists( va( "models/players/%s/%s.skin", v->key, key ) ) ||
+	     !Garage_Image( va( "models/players/%s/icon_%s", v->key, key ), NULL, 0 ) ) return -1;
+
+	i = v->paints++;
+	option = &v->paint[i];
 	memset( option, 0, sizeof( *option ) );
 	Q_strncpyz( option->key, key, sizeof( option->key ) );
-	Garage_TitleCase( key, option->name, sizeof( option->name ) );
-	vehicle->paints++;
-	return index;
+	Garage_PaintLabel( key, option->name );
+	return i;
 }
 
 void Garage_LoadCatalog( void ) {
