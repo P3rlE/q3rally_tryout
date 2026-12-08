@@ -520,6 +520,8 @@ Removed:
 
 Fixed:
 
+- Garage and Paintshop: the 3D views take the screen's height down to the
+  page margin instead of stopping at a fixed height.
 - Garage: the five carousels are now compact rows (picture, name, count);
   a click opens the grid with all options, the wheel and the arrow keys
   still step through them. All five and the save buttons fit on one screen

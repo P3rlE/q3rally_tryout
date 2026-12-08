@@ -191,9 +191,13 @@ void Garage_Layout( garageLayout_t *l, float width, float height ) {
 	l->image.h = l->view3d ? LU( WS_Clamp( 14.0f * REM, 0.33f * width, 27.0f * REM ) ) : LU( WS_Clamp( 10.0f * REM, 0.27f * width, 22.0f * REM ) );
 	room = 1.0e6f;
 	if ( width > 42.0f * REM ) {
-		/* the showroom ends with the screen: the view gives way (down to 12rem) */
-		room = height - 1.5f * REM - WS_BUTTON_HEIGHT - 0.75f * REM - y;
-		if ( l->image.h > room ) l->image.h = LU( MAX( 12.0f * REM, room ) );
+		/* the showroom ends with the screen: the 3D view takes all the height
+		 * down to the page's margin (at least 12rem, at most a bit less than
+		 * square); the photo gives way when the screen is short */
+		float fit = height - l->page.pad - pad - 1.0f - WS_BUTTON_HEIGHT - 0.75f * REM - y;
+		room = MAX( fit, height - 1.5f * REM - WS_BUTTON_HEIGHT - 0.75f * REM - y );
+		if ( l->view3d ) l->image.h = LU( WS_Clamp( 12.0f * REM, fit, 0.85f * l->image.w ) );
+		else if ( l->image.h > room ) l->image.h = LU( MAX( 12.0f * REM, room ) );
 	}
 	y += l->image.h + 0.75f * REM;
 	l->paintshop.w = l->paintshopAvailable ? WS_ButtonWidth( "Paintshop" ) : 0.0f;
