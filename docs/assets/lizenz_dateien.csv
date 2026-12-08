@@ -1010,6 +1010,9 @@ menu/tab/name.tga,10592,Oberfläche menu,Oberfläche,eigen (alter Name),,E
 menu/tab/ping.tga,8789,Oberfläche menu,Oberfläche,eigen (alter Name),,E
 menu/tab/score.tga,8867,Oberfläche menu,Oberfläche,eigen (alter Name),,E
 menu/tab/time.tga,7992,Oberfläche menu,Oberfläche,eigen (alter Name),,E
+menu/ui/web_baynumbers.png,4276,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
+menu/ui/web_glow.png,3740,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
+menu/ui/web_grate.png,170,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
 menu/ui/web_hue.png,111,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
 menu/ui/web_progress_fill.png,218,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
 menu/ui/web_progress_track.png,217,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
@@ -1017,7 +1020,9 @@ menu/ui/web_ramp_h.png,96,Eigene generierte Dateien (Oberfläche),Oberfläche,ei
 menu/ui/web_ramp_v.png,99,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
 menu/ui/web_scrollbar.png,336,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
 menu/ui/web_showroom.png,26184,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
+menu/ui/web_softshadow.png,4125,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
 menu/ui/web_stripes.png,80,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
+menu/ui/web_turntable.png,33702,Eigene generierte Dateien (Oberfläche),Oberfläche,eigen (generiert),tools/ui_webstyle/build_ui_art.py,
 models/ammo/grenade1.md3,1076,OpenArena-Dateien (Modelle),Modelle,OpenArena,,A
 models/ammo/rocket/rocket.md3,8668,OpenArena-Dateien (Modelle),Modelle,OpenArena,,A
 models/ammo/rocket/rocket.tga,164045,OpenArena-Dateien (Modelle),Modelle,OpenArena,,A
@@ -3548,6 +3553,7 @@ scripts/q3r_trophy.shader,588,"Skripte, Shader, Konfiguration",Text/Code,eigen (
 scripts/q3r_tutorial.shader,826,Karte q3r_tutorial,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_valley.arena,627,Karte q3r_valley,Karten,unbekannt,,F
 scripts/q3r_weapons.shader,6093,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/carbuild/weapons,F
+scripts/q3r_garage_rooms.shader,1403,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/ui_webstyle,
 scripts/q3r_webstyle.shader,899,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/ui_webstyle,
 scripts/shaderlist.txt,560,"Skripte, Shader, Konfiguration",Text/Code,eigen (alter Name),,E
 scripts/skies.shader,8156,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F

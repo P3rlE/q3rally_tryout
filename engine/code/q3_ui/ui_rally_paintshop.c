@@ -1008,8 +1008,8 @@ static void Paintshop_Draw( void ) {
 	Library_DrawButton( &shop.undoButton, "Undo", qtrue, !shop.undoCount && Paintshop_SameRecipe( &shop.recipe, &shop.committed ) );
 	Library_DrawButton( &shop.redoButton, "Redo", qtrue, !shop.redoCount );
 	Paintshop_Rect( &shop.image, preview.x + 1.0f, preview.y + 48.0f, preview.w - 2.0f, preview.h - 80.0f );
-	UI_DrawVehicleWebView( shop.image.x, shop.image.y, shop.image.w, shop.image.h, &shop.car,
-	                       uis.realtime, shop.yaw, shop.elevation, shop.distance );
+	UI_DrawVehicleStage( shop.image.x, shop.image.y, shop.image.w, shop.image.h, &shop.car,
+	                     uis.realtime, shop.yaw, shop.elevation, shop.distance, VEHICLE_STAGE_STUDIO );
 	if ( stickerTool && shop.ready ) {
 		float cx, cy;
 		static const vec4_t hoverColor = { 1.0f, 1.0f, 1.0f, 0.55f };
