@@ -259,3 +259,67 @@ qboolean Library_Char( wsLibrary_t *lib, int ch ) {
 	lib->searchFocusTime = uis.realtime;
 	return qtrue;
 }
+
+/* -------------------------------------------------------------------------
+   A question in a dialog (unsaved changes and the like)
+   ------------------------------------------------------------------------- */
+
+static const vec4_t libraryScrim = { 0.0f, 0.0f, 0.0f, 0.62f };
+
+void Library_DrawDialog( libraryDialog_t *d, const char *label, const char *title, const char *text,
+                         const char *const *buttons, int count, unsigned disabled ) {
+	wsTextStyle_t heading = { WS_CONDENSED, 2.2f * WS_REM, 0.0f, 2.2f * WS_REM, qtrue };
+	wsTextStyle_t body;
+	wsLines_t lines;
+	float vw = WS_ViewportWidth(), vh = WS_ViewportHeight();
+	float pad = 2.0f * WS_REM, gap = 0.6f * WS_REM, w, h, x, y, rowW = 0.0f;
+	char shown[96];
+	int i, rows = 1;
+
+	if ( count > LIBRARY_DIALOG_BUTTONS ) count = LIBRARY_DIALOG_BUTTONS;
+	d->count = count;
+	d->disabled = disabled;
+	WS_BodyStyle( &body );
+	w = WS_Clamp( 18.0f * WS_REM, vw - 2.0f * WS_REM, 34.0f * WS_REM );
+	WS_Wrap( &body, text, w - 2.0f * pad, &lines );
+	for ( i = 0; i < count; i++ ) rowW += WS_ButtonWidth( buttons[i] ) + ( i ? gap : 0.0f );
+	if ( rowW > w - 2.0f * pad ) rows = count;
+	h = pad + WS_LABEL_LINE + 0.5f * WS_REM + heading.lineHeight + 0.8f * WS_REM + lines.count * WS_BODY_LINE +
+	    1.4f * WS_REM + rows * WS_BUTTON_HEIGHT + ( rows - 1 ) * gap + pad;
+	d->box.x = WS_Round( ( vw - w ) * 0.5f );
+	d->box.y = WS_Round( ( vh - h ) * 0.5f );
+	d->box.w = w;
+	d->box.h = h;
+
+	WS_FillRect( 0, 0, vw, vh, libraryScrim );
+	WS_FillRect( d->box.x, d->box.y, w, h, wsLine );
+	WS_FillRect( d->box.x + 1, d->box.y + 1, w - 2, h - 2, wsSurface );
+	WS_FillRect( d->box.x, d->box.y, w, 4, wsAccent );
+	x = d->box.x + pad;
+	y = d->box.y + pad;
+	WS_DrawLabel( x, y, label, NULL );
+	y += WS_LABEL_LINE + 0.5f * WS_REM;
+	WS_Transform( &heading, title, shown, sizeof( shown ) );
+	WS_DrawText( &heading, x, y, shown, strlen( shown ), wsWhite );
+	y += heading.lineHeight + 0.8f * WS_REM;
+	WS_DrawLines( &body, x, y, text, &lines, wsSummary );
+	y += lines.count * WS_BODY_LINE + 1.4f * WS_REM;
+	for ( i = 0; i < count; i++ ) {
+		wsRect_t *b = &d->button[i];
+		b->w = WS_ButtonWidth( buttons[i] );
+		b->h = WS_BUTTON_HEIGHT;
+		b->x = x;
+		b->y = y;
+		if ( rows == 1 ) x += b->w + gap;
+		else y += WS_BUTTON_HEIGHT + gap;
+		Library_DrawButton( b, buttons[i], i > 0, ( disabled >> i ) & 1 );
+	}
+}
+
+int Library_DialogButton( const libraryDialog_t *d, float x, float y ) {
+	int i;
+	for ( i = 0; i < d->count; i++ ) {
+		if ( !( ( d->disabled >> i ) & 1 ) && Library_Inside( &d->button[i], x, y ) ) return i;
+	}
+	return -1;
+}

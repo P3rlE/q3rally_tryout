@@ -47,6 +47,20 @@ void	Library_DrawScrollbar( const wsLibrary_t *lib );
 /* a button drawn at opacity .45 when disabled, as Chrome does */
 void	Library_DrawButton( const wsRect_t *box, const char *label, qboolean secondary, qboolean disabled );
 
+/* A question over the dimmed screen with up to three buttons, the first one
+ * the main action (as the driving school offer looks). Draw it last in the
+ * menu's draw function; Library_DialogButton tells which button is under
+ * x, y (-1 none). Bit n of disabled greys out button n. */
+#define LIBRARY_DIALOG_BUTTONS	3
+typedef struct {
+	wsRect_t	box, button[LIBRARY_DIALOG_BUTTONS];
+	int			count;
+	unsigned	disabled;
+} libraryDialog_t;
+void	Library_DrawDialog( libraryDialog_t *d, const char *label, const char *title, const char *text,
+	                        const char *const *buttons, int count, unsigned disabled );
+int		Library_DialogButton( const libraryDialog_t *d, float x, float y );
+
 /* follows a dragged scrollbar thumb; call every frame */
 void	Library_Track( wsLibrary_t *lib );
 /* scrolls so the row shows */
