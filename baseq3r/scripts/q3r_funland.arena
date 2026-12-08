@@ -1,12 +1,13 @@
 {
-map "q3r_funland"
-longname "Funland"
-fraglimit 20
-type "q3r_dm q3r_team_dm"
-bots "Jim Bobby Sam Bee"
-starts "12"
-observerspots "0"
-weapons "RL,RG,SG,PG,FT"
-powerups "Quad & Mines"
-author "Q3Rally Team"
+	map "q3r_funland"
+	longname "Funland"
+	author "Q3Rally Team"
+	type "q3r_dm q3r_team_dm"
+	bots "Vlad Josh Steve Janine Kuro Tanya Jim"
+	starts "12"
+	observerspots "0"
+	weapons "RL,RG,SG,PG,FT"
+	powerups "Quad & Mines"
+	teams "2"
+	fraglimit 20
 }

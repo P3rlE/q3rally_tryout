@@ -520,6 +520,28 @@ Removed:
 
 Fixed:
 
+- Server configs: one per game mode, now also for Sprint (q3r_sprint.cfg),
+  Drag Race (q3r_drag.cfg) and King of the Hill (q3r_koth.cfg). Every
+  config rotates through all maps of its mode (from the "type" line of the
+  .arena files), fills up with bots (Ghost Race excepted; in team modes
+  per team, on maps with fewer starts fewer bots) and shares one layout.
+  The 4-Team CTF config ran the 2-team maps q3r_ctf_01 and q3r_david4; it
+  now runs q3r_ctf4_01 and q3r_ctf4_03.
+- server_example.cfg is a full reference: every server setting with its
+  default and what it does, grouped by topic, including the Elimination,
+  Derby, Drag, Domination, King of the Hill and Autoball rules.
+- Arena files (scripts/*.arena) in one compact format: one key per line,
+  no comment blocks, no empty or unused keys (elimination, laps). Lap times
+  read "0:55", several track lengths "0:34 / 0:45"; "Bot Support" uses
+  Very good, Good, Ok, Bad, Very bad; "Teams" only for maps with team modes.
+- Every map seeds the Create Server menu with bots that suit its modes:
+  clean drivers on race tracks, rammers and fighters in the arenas, a mix
+  for the objective modes, seven bots (eleven on maps with 16 starts),
+  Carla on the drag strips. King of the Hill and Autoball no longer use a
+  fixed list. In team modes the seeded field is split evenly over the
+  teams (four where the map has four bases), not four red and the rest blue.
+- Create Server lists only the map details an .arena file gives: no
+  "Unknown" lines and no track length or reverse entry on arena maps.
 - Paintshop: the car stands in a paint booth: grey walls with tall light
   panels, filter grilles along the floor, light panels in the ceiling, a
   floor grate; zoomed out, the booth opens like a cutaway. The preview fills
