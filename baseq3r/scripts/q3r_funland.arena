@@ -8,6 +8,7 @@
 	observerspots "0"
 	weapons "RL,RG,SG,PG,FT"
 	powerups "Quad & Mines"
+	botsupport "Bad"
 	teams "2"
 	fraglimit 20
 }

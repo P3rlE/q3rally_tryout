@@ -8,5 +8,6 @@
 	observerspots "0"
 	weapons "SG,RL"
 	powerups "2"
+	botsupport "Very bad"
 	teams "2"
 }

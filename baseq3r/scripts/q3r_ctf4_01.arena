@@ -5,5 +5,6 @@
 	type "q3r_ctf4"
 	bots "Carter Chloe Samuel Alexandra Zack Bobby Sam"
 	starts "8"
+	botsupport "Ok"
 	teams "4"
 }

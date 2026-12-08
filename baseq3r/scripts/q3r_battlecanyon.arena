@@ -8,5 +8,6 @@
 	observerspots "1"
 	weapons "RL,PG,RG,SG,LG"
 	powerups "2 & Mines"
+	botsupport "Ok"
 	teams "2"
 }

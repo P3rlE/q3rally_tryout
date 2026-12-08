@@ -11,5 +11,6 @@
 	powerups "3"
 	reversable "0"
 	tracklengths "1"
+	botsupport "Very bad"
 	teams "2"
 }

@@ -527,6 +527,16 @@ Fixed:
   per team, on maps with fewer starts fewer bots) and shares one layout.
   The 4-Team CTF config ran the 2-team maps q3r_ctf_01 and q3r_david4; it
   now runs q3r_ctf4_01 and q3r_ctf4_03.
+- Mixed rotations rebuilt the same way, each line setting mode, limits and
+  bots: Racing Modes (now with Sprint and Elimination), Combat Modes, Flag
+  Modes, Team Competition and Team Objectives (now with King of the Hill
+  and Autoball). The Combat rotation loaded Deathmatch on the race tracks
+  and Team Racing on the arenas, the Racing rotation Last Car Standing on
+  maps without it. tools/servercfg/build_server_configs.py writes all
+  server configs from the .arena files.
+- A car joining a race no longer telefrags the car on the next grid slot:
+  the spawn killed everything in the car's coarse 100x100 box, wider than
+  the grid spacing, while the slot check used the car's real width.
 - server_example.cfg is a full reference: every server setting with its
   default and what it does, grouped by topic, including the Elimination,
   Derby, Drag, Domination, King of the Hill and Autoball rules.
@@ -534,6 +544,10 @@ Fixed:
   no comment blocks, no empty or unused keys (elimination, laps). Lap times
   read "0:55", several track lengths "0:34 / 0:45"; "Bot Support" uses
   Very good, Good, Ok, Bad, Very bad; "Teams" only for maps with team modes.
+  Maps without a rating, or with an outdated "None", are rated from
+  bot-only test matches: Canyon Rush and the drag strips Good; Battle
+  Canyon, 4-Team CTF Flag Frenzy and the Autoball arenas Ok; Funland and
+  Figure of 8 Bad; Ridge Pass and Mesa King Very bad.
 - Every map seeds the Create Server menu with bots that suit its modes:
   clean drivers on race tracks, rammers and fighters in the arenas, a mix
   for the objective modes, seven bots (eleven on maps with 16 starts),

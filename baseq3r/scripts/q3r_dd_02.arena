@@ -8,6 +8,7 @@
 	observerspots "0"
 	weapons "SG,RL,RG,FT"
 	powerups "None"
+	botsupport "Bad"
 	teams "2"
 	fraglimit 20
 }
