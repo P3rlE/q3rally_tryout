@@ -520,6 +520,14 @@ Removed:
 
 Fixed:
 
+- Garage rooms: the cars in the showroom, on the main menu and in the
+  gallery stand on a dark turntable with an orange rim and a soft shadow;
+  the Paintshop puts the turntable into a booth with a floor grate and a
+  pool of light. The bay hall gets the lamps' light on the walls and on
+  the floor before each door, an orange band over the doors, shadows under
+  the cars and where floor and wall meet, and the bay numbers painted on
+  the floor; the bay under the mouse lights up orange (its lines were
+  yellow on displays with overbright).
 - Paintshop: a design can have a name ("Name this design" beside the car)
   without being published. The garage shows it instead of "Custom decals"
   or "Custom #B50A09", Publish design starts with it, and designs installed

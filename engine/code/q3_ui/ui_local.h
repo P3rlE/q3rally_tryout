@@ -783,6 +783,11 @@ qboolean UI_PickVehicleView( float x, float y, float w, float h, const playerInf
 qboolean UI_ProjectVehicleView( float x, float y, float w, float h, const playerInfo_t *pi,
                                 float yaw, float elevation, float distance, const float *point,
                                 float *screenX, float *screenY, float *eye );
+/* what the car stands on: the showroom's turntable, or the Paintshop's
+ * booth (the turntable on a floor grate) */
+typedef enum { VEHICLE_STAGE_NONE, VEHICLE_STAGE_SHOWROOM, VEHICLE_STAGE_STUDIO } vehicleStage_t;
+void UI_DrawVehicleStage( float x, float y, float w, float h, playerInfo_t *pi, int time,
+                          float yaw, float elevationDegrees, float distanceRadii, vehicleStage_t stage );
 void UI_DrawVehicleWebView( float x, float y, float w, float h, playerInfo_t *pi, int time,
                             float yaw, float elevationDegrees, float distanceRadii );
 int UI_GarageBayAt( float x, float y, float w, float h, int count );

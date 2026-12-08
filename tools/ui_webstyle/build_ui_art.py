@@ -18,6 +18,16 @@ The native screens draw what the WebUI gets from CSS (garage.css):
   web_ramp_v.png       white, clear at the top and opaque at the bottom; drawn
                        in black for the square's value
   web_hue.png          the hue bar, red - yellow - green - cyan - blue - magenta - red
+
+The rooms of the garage and the Paintshop (scripts/q3r_garage_rooms.shader,
+q3_ui/ui_players.c) lay these on the floor of their 3D scenes:
+  web_softshadow.png   a car's contact shadow: white, alpha falling off from
+                       the middle (drawn black)
+  web_glow.png         a pool of light: white, alpha falling off (added)
+  web_turntable.png    the showroom's turntable: a dark disc with fine rings
+                       and an orange rim, clear outside
+  web_grate.png        the paint booth's floor grate, one tile
+  web_baynumbers.png   1 2 3 4 for the bays' floors, Barlow Condensed Bold
 """
 from __future__ import annotations
 import argparse
@@ -141,6 +151,73 @@ def hue(width: int = 256, height: int = 4) -> Image.Image:
     return image
 
 
+def radial(size: int, falloff) -> Image.Image:
+    image = Image.new('RGBA', (size, size))
+    half = (size - 1) / 2
+    for y in range(size):
+        for x in range(size):
+            r = math.hypot(x - half, y - half) / half
+            image.putpixel((x, y), (255, 255, 255, round(255 * max(0.0, min(1.0, falloff(r))))))
+    return image
+
+
+def soft_shadow(size: int = 128) -> Image.Image:
+    # dense in the middle, gone at the edge (a smoothstep over the radius)
+    def falloff(r):
+        t = max(0.0, min(1.0, (r - 0.25) / 0.75))
+        return 1.0 - t * t * (3 - 2 * t)
+    return radial(size, falloff)
+
+
+def glow(size: int = 128) -> Image.Image:
+    return radial(size, lambda r: max(0.0, 1.0 - r) ** 2)
+
+
+def turntable(size: int = 512) -> Image.Image:
+    image = Image.new('RGBA', (size, size))
+    half = (size - 1) / 2
+    for y in range(size):
+        for x in range(size):
+            r = math.hypot(x - half, y - half) / half
+            if r > 1.0:
+                continue
+            shade = 0x36 - 0x16 * r                      # lighter in the middle
+            ring = (r * 9.0) % 1.0
+            if ring < 0.035:
+                shade += 7                               # fine machined rings
+            color = (round(shade), round(shade * 0.95), round(shade * 0.92))
+            if 0.955 < r <= 0.975:
+                color = (255, 85, 0)                     # the orange rim
+            elif r > 0.975:
+                color = (0x30, 0x2d, 0x2b)               # the bevel
+            alpha = 255 if r < 0.995 else round(255 * (1.0 - r) / 0.005)
+            image.putpixel((x, y), color + (alpha,))
+    return image
+
+
+def grate(size: int = 64) -> Image.Image:
+    image = Image.new('RGBA', (size, size), (0x1a, 0x1a, 0x1b, 255))
+    for i in range(size):
+        for w in range(2):
+            image.putpixel((i, w), (0x2c, 0x2c, 0x2e, 255))
+            image.putpixel((w, i), (0x2c, 0x2c, 0x2e, 255))
+    return image
+
+
+def bay_numbers(cell_w: int = 128, cell_h: int = 160) -> Image.Image:
+    from PIL import ImageDraw, ImageFont
+    font = ImageFont.truetype(str(ROOT / 'launcher/assets/fonts/BarlowCondensed-Bold.ttf'), 150)
+    image = Image.new('RGBA', (cell_w * 4, cell_h), (255, 255, 255, 0))
+    draw = ImageDraw.Draw(image)
+    for i in range(4):
+        text = str(i + 1)
+        box = draw.textbbox((0, 0), text, font=font)
+        x = i * cell_w + (cell_w - (box[2] - box[0])) / 2 - box[0]
+        y = (cell_h - (box[3] - box[1])) / 2 - box[1]
+        draw.text((x, y), text, font=font, fill=(255, 255, 255, 255))
+    return image
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--output', type=Path, default=OUTPUT)
@@ -154,6 +231,11 @@ def main() -> None:
     ramp(256, 4, True).save(args.output / 'web_ramp_h.png', optimize=True)
     ramp(4, 256, False).save(args.output / 'web_ramp_v.png', optimize=True)
     hue().save(args.output / 'web_hue.png', optimize=True)
+    soft_shadow().save(args.output / 'web_softshadow.png', optimize=True)
+    glow().save(args.output / 'web_glow.png', optimize=True)
+    turntable().save(args.output / 'web_turntable.png', optimize=True)
+    grate().save(args.output / 'web_grate.png', optimize=True)
+    bay_numbers().save(args.output / 'web_baynumbers.png', optimize=True)
 
 
 if __name__ == '__main__':
