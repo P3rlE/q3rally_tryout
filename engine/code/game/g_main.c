@@ -99,6 +99,8 @@ vmCvar_t	g_allowVote;
 vmCvar_t	g_voteAllow;
 vmCvar_t	g_voteMaps;
 vmCvar_t	g_voteDelay;
+vmCvar_t	g_podiumVote;
+vmCvar_t	g_podiumVoteTime;
 vmCvar_t	g_teamAutoJoin;
 vmCvar_t	g_teamForceBalance;
 vmCvar_t	g_banIPs;
@@ -295,10 +297,12 @@ static cvarTable_t		gameCvarTable[] = {
 	{ &g_podiumDist, "g_podiumDist", "80", 0, 0, qfalse },
 	{ &g_podiumDrop, "g_podiumDrop", "70", 0, 0, qfalse },
 
-	{ &g_allowVote, "g_allowVote", "1", CVAR_ARCHIVE, 0, qfalse },
-	{ &g_voteAllow, "g_voteAllow", "restart nextmap map mode kick timelimit fraglimit laplimit capturelimit", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_allowVote, "g_allowVote", "1", CVAR_ARCHIVE, 0, qtrue },
+	{ &g_voteAllow, "g_voteAllow", "restart nextmap map mode kick timelimit fraglimit laplimit capturelimit", CVAR_ARCHIVE, 0, qtrue },
 	{ &g_voteMaps, "g_voteMaps", "", CVAR_ARCHIVE, 0, qfalse },
 	{ &g_voteDelay, "g_voteDelay", "30", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_podiumVote, "g_podiumVote", "1", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_podiumVoteTime, "g_podiumVoteTime", "15", CVAR_ARCHIVE, 0, qfalse },
 	{ &g_listEntity, "g_listEntity", "0", 0, 0, qfalse },
     { &g_enableSnow, "g_enableSnow", "0", CVAR_SERVERINFO, 0, qtrue, qfalse },
 	// Q3Rally weather: 0 = always dry, 1 = as the map says, 2 = rain, 3 = snow
@@ -765,6 +769,7 @@ void G_UpdateCvars( void ) {
 	}
 
         G_ValidateDerbyDamageCvars();
+        G_UpdateVoteOptions( qfalse );
 }
 
 static void G_LadderBuildMatchId( int randomSeed ) {
@@ -1713,6 +1718,8 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 	srand( randomSeed );
 
 	G_RegisterCvars();
+	G_UpdateVoteOptions( qtrue );
+	G_PodiumVoteReset();
 
 	if ( g_gametype.integer == GT_SINGLE_PLAYER ) {
 		if ( g_timeTrialLaps.integer > 0 ) {
@@ -2679,6 +2686,9 @@ void BeginIntermission( void ) {
 	// send the current scoring to all clients
 	SendScoreboardMessageToAllClients();
 
+	// the players pick the next map while they look at the podium
+	G_PodiumVoteStart();
+
 // Q3Rally Code Start
 	Team_EndGame();
 // Q3Rally Code END
@@ -2726,7 +2736,9 @@ void ExitLevel (void) {
 	trap_Cvar_VariableStringBuffer( "nextmap", nextmap, sizeof(nextmap) );
 	trap_Cvar_VariableStringBuffer( "d1", d1, sizeof(d1) );
 
-	if( !Q_stricmp( nextmap, "map_restart 0" ) && Q_stricmp( d1, "" ) ) {
+	if ( G_PodiumVoteExit() ) {
+		// the map voted on the podium; the rotation goes on after it
+	} else if( !Q_stricmp( nextmap, "map_restart 0" ) && Q_stricmp( d1, "" ) ) {
 		trap_Cvar_Set( "nextmap", "vstr d2" );
 		trap_SendConsoleCommand( EXEC_APPEND, "vstr d1\n" );
 	} else {
@@ -3006,6 +3018,11 @@ void CheckIntermissionExit( void ) {
 
 	// never exit in less than five seconds
 	if ( level.time < level.intermissiontime + 5000 ) {
+		return;
+	}
+
+	// nor while the players still pick the next map
+	if ( G_PodiumVoteHolding() ) {
 		return;
 	}
 

@@ -2865,6 +2865,138 @@ static void MH_KeyName( int key, char *out, int size ) {
 	Q_strncpyz( out, "REAR FIRE", size );	/* unbound or unnamed: the control's name */
 }
 
+/* a running vote (team: a team vote), under what sits at the top in the
+ * middle. The keys are the ones bound to the answers, else the commands. */
+void CG_ModernHUD_DrawVote( const char *label, const char *subject, int voteTime, int yes, int no,
+                            qboolean voted, const char *yesCmd, const char *noCmd ) {
+	mhVoteLayout_t v;
+	mhRaceLayout_t *l;
+	char time[16], yesText[40], noText[40], key[16], plain[MH_TEXT_MAX];
+	int left, k;
+	float top;
+
+	if ( !cg.snap || CG_IntroCam_IsActive() ) return;
+	MH_Prepare();
+	l = &mh.l;
+	memset( &v, 0, sizeof( v ) );
+	v.viewWidth = l->viewWidth;
+
+	top = 0.0f;
+	if ( l->scorebug ) top = l->bugBox.y + l->bugBox.h + 12.0f;
+	if ( l->mirror ) top = l->mirrorBox.y + l->mirrorBox.h + 12.0f;
+	if ( l->toast ) top = l->toastBox.y + l->toastBox.h + 12.0f;
+	v.top = top;
+
+	left = VOTE_TIME - ( cg.time - voteTime );
+	if ( left < 0 ) left = 0;
+	Com_sprintf( time, sizeof( time ), "%d S", ( left + 999 ) / 1000 );
+	if ( voted ) {
+		Com_sprintf( yesText, sizeof( yesText ), "VOTED   YES %d", yes );
+		Com_sprintf( noText, sizeof( noText ), "NO %d", no );
+	} else {
+		k = trap_Key_GetKey( yesCmd );
+		if ( k >= 0 ) MH_KeyName( k, key, sizeof( key ) ); else Com_sprintf( key, sizeof( key ), "/%s", yesCmd );
+		Com_sprintf( yesText, sizeof( yesText ), "%s YES   %d", key, yes );
+		k = trap_Key_GetKey( noCmd );
+		if ( k >= 0 ) MH_KeyName( k, key, sizeof( key ) ); else Com_sprintf( key, sizeof( key ), "/%s", noCmd );
+		Com_sprintf( noText, sizeof( noText ), "%d   %s NO", no, key );
+	}
+	v.label = label;
+	v.time = time;
+	MH_Plain( subject, plain, sizeof( plain ) );	/* no colour codes from player names */
+	v.text = plain;
+	v.yes = yesText;
+	v.no = noText;
+	MH_VoteLayout( &v );
+
+	MH_Panel( &v.box, qtrue, 1.0f );
+	MH_Str( &v.labelT, mhAccent, 1.0f );
+	MH_Str( &v.timeT, mhValue, 1.0f );
+	MH_Str( &v.textT, mhWhite, 1.0f );
+	MH_Bar( &v.bar, left / (float)VOTE_TIME, mhAccent, mhTrack, 1.0f );
+	MH_Str( &v.yesT, voted ? mhMuted : mhLabel, 1.0f );
+	MH_Str( &v.noT, voted ? mhMuted : mhLabel, 1.0f );
+}
+
+/* the next map, voted on the podium (CS_PODIUM_VOTE) */
+static struct {
+	int		end;		/* the vote we picked in (its end time) */
+	int		choice;		/* 1-based, 0 none */
+} mhPodium;
+
+static int MH_PodiumVote( char *info, int size ) {
+	int count;
+	Q_strncpyz( info, CG_ConfigString( CS_PODIUM_VOTE ), size );
+	if ( !info[0] || !atoi( Info_ValueForKey( info, "t" ) ) ) return 0;
+	for ( count = 0; count < MH_PODIUM_VOTE_MAX && Info_ValueForKey( info, va( "m%d", count ) )[0]; count++ ) {
+	}
+	return count;
+}
+
+/* the weapon keys 1-3 on the podium; qtrue: taken */
+qboolean CG_PodiumVoteKey( int n ) {
+	char info[MAX_INFO_STRING];
+	int count;
+	if ( !cg.intermissionStarted || !( count = MH_PodiumVote( info, sizeof( info ) ) ) ) return qfalse;
+	if ( atoi( Info_ValueForKey( info, "d" ) ) || n < 1 || n > count ) return qtrue;
+	trap_SendClientCommand( va( "mapvote %d", n ) );
+	mhPodium.end = atoi( Info_ValueForKey( info, "t" ) );
+	mhPodium.choice = n;
+	return qtrue;
+}
+
+void CG_ModernHUD_DrawPodiumVote( void ) {
+	mhPodiumVoteLayout_t p;
+	char info[MAX_INFO_STRING], status[48], keys[MH_PODIUM_VOTE_MAX][4], votes[MH_PODIUM_VOTE_MAX][16];
+	char titles[MH_PODIUM_VOTE_MAX][MH_TEXT_MAX];
+	int count, end, winner, decided, left, i, n;
+
+	if ( !cg.snap || !cg.intermissionStarted || !( count = MH_PodiumVote( info, sizeof( info ) ) ) ) return;
+	end = atoi( Info_ValueForKey( info, "t" ) );
+	if ( end != mhPodium.end ) {
+		mhPodium.end = end;
+		mhPodium.choice = 0;
+	}
+	winner = atoi( Info_ValueForKey( info, "w" ) );
+	decided = atoi( Info_ValueForKey( info, "d" ) );
+	left = ( end - cg.snap->serverTime + 999 ) / 1000;
+	if ( left < 0 ) left = 0;
+
+	MH_Prepare();
+	memset( &p, 0, sizeof( p ) );
+	p.viewWidth = mh.l.viewWidth;
+	p.count = count;
+	p.label = "Next map";
+	if ( decided ) Q_strncpyz( status, winner ? "DECIDED" : "NO VOTES  ROTATION GOES ON", sizeof( status ) );
+	else if ( mhPodium.choice ) Com_sprintf( status, sizeof( status ), "VOTED  %d S", left );
+	else Com_sprintf( status, sizeof( status ), "PRESS 1-%d  %d S", count, left );
+	p.status = status;
+	for ( i = 0; i < count; i++ ) {
+		Com_sprintf( keys[i], sizeof( keys[i] ), "%d", i + 1 );
+		n = atoi( Info_ValueForKey( info, va( "c%d", i ) ) );
+		Com_sprintf( votes[i], sizeof( votes[i] ), n == 1 ? "1 VOTE" : "%d VOTES", n );
+		MH_Plain( Info_ValueForKey( info, va( "l%d", i ) ), titles[i], sizeof( titles[i] ) );
+		p.key[i] = keys[i];
+		p.votes[i] = votes[i];
+		p.title[i] = titles[i];
+		p.note[i] = ( i == 0 && atoi( Info_ValueForKey( info, "r" ) ) ) ? "Next in rotation" : "";
+	}
+	MH_PodiumVoteLayout( &p );
+
+	MH_Panel( &p.box, qtrue, 1.0f );
+	MH_Str( &p.labelT, mhAccent, 1.0f );
+	MH_Str( &p.statusT, mhValue, 1.0f );
+	for ( i = 0; i < count; i++ ) {
+		qboolean picked = winner ? winner == i + 1 : mhPodium.choice == i + 1;
+		MH_FillRect( &p.tile[i], picked ? mhMe : mhDarkTrack, 1.0f );
+		MH_Border( &p.tile[i], picked ? mhAccent : mhLine, 1.0f, NULL, 1.0f );
+		MH_Str( &p.keyT[i], picked ? mhAccent : mhValue, 1.0f );
+		MH_Str( &p.votesT[i], mhMuted, 1.0f );
+		MH_Str( &p.titleT[i], winner && !picked ? mhMuted : mhWhite, 1.0f );
+		MH_Str( &p.noteT[i], mhMuted, 1.0f );
+	}
+}
+
 void CG_ModernHUD_DrawSpectator( void ) {
 	mhSpectatorLayout_t sp;
 	char name[40], key[16], view[32];

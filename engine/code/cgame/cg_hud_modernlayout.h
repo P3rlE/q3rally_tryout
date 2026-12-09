@@ -208,6 +208,35 @@ typedef struct {
 	mhText_t	labelT, nameT, hint1T, hint2T;
 } mhSpectatorLayout_t;
 
+/* a running vote, at the top in the middle under the mirror and the toast:
+ * "VOTE" and the seconds left, what is voted on, the time as a bar, then
+ * the keys with the yes and no counts */
+#define MH_VOTE_W			380.0f
+
+typedef struct mhVoteLayout_s {
+	float		viewWidth, top;
+	const char	*label, *time, *text, *yes, *no;	/* "VOTE" "24 S" "Map: Ridge Pass" "F1 YES  2" "F2 NO  0" */
+
+	wsRect_t	box, bar;
+	mhText_t	labelT, timeT, textT, yesT, noT;
+} mhVoteLayout_t;
+
+/* the next map, voted on the podium: at the bottom in the middle, a label
+ * row, then a tile per candidate with its key, title, note and votes */
+#define MH_PODIUM_VOTE_W	560.0f
+#define MH_PODIUM_VOTE_MAX	3
+
+typedef struct mhPodiumVoteLayout_s {
+	float		viewWidth;
+	int			count;
+	const char	*label, *status;		/* "NEXT MAP" "PRESS 1-3  12 S" */
+	const char	*key[MH_PODIUM_VOTE_MAX], *title[MH_PODIUM_VOTE_MAX], *note[MH_PODIUM_VOTE_MAX], *votes[MH_PODIUM_VOTE_MAX];
+
+	wsRect_t	box, tile[MH_PODIUM_VOTE_MAX];
+	mhText_t	labelT, statusT;
+	mhText_t	keyT[MH_PODIUM_VOTE_MAX], titleT[MH_PODIUM_VOTE_MAX], noteT[MH_PODIUM_VOTE_MAX], votesT[MH_PODIUM_VOTE_MAX];
+} mhPodiumVoteLayout_t;
+
 /* the design's text styles at a design size */
 void	MH_Label( wsTextStyle_t *style, float size );	/* Share Tech Mono, .16em, capitals */
 void	MH_Big( wsTextStyle_t *style, float size );		/* Barlow Condensed bold italic, line-height 1 */
@@ -547,5 +576,7 @@ void	MH_ZoneMarkerLayout( mhZoneMarker_t *m );
 void	MH_RaceLayout( mhRaceLayout_t *l );
 void	MH_MessageLayout( mhMessageLayout_t *m );
 void	MH_SpectatorLayout( mhSpectatorLayout_t *s );
+void	MH_VoteLayout( struct mhVoteLayout_s *v );
+void	MH_PodiumVoteLayout( struct mhPodiumVoteLayout_s *p );
 
 #endif

@@ -188,6 +188,8 @@ typedef struct
 #define ID_GEARDOWN		74
 #define ID_JOYANALOG	75
 #define ID_INPUTMODE	76
+#define ID_VOTEYES		77
+#define ID_VOTENO		78
 #define ID_SEARCH	113
 
 #define CONTROLS_INPUT_KEYBOARD		0
@@ -299,6 +301,8 @@ typedef struct
 	menuaction_s		horn;
 	menuaction_s		nextcamera;
 	menuaction_s		jukeboxPlay;
+	menuaction_s		voteYes;
+	menuaction_s		voteNo;
 	menuaction_s		jukeboxNext;
 	menuaction_s		jukeboxPrev;
 	menuaction_s		jukeboxRescan;
@@ -425,6 +429,8 @@ static bind_t g_bindings[] =
     {"record",          "start demo record",            ID_STARTDEMO,   ANIM_STARTDEMO, 'z',            -1,     -1, -1},
     {"stoprecord",      "stop demo record",             ID_STOPDEMO,    ANIM_STOPDEMO,  'u',            -1,     -1, -1},
 	{"nextcamera",		"next camera",		  ID_NEXTCAMERA,	  ANIM_IDLE,		  'v',			-1,		-1, -1},
+	{"vote yes",			"vote yes",				ID_VOTEYES,				ANIM_IDLE,			K_F1,			-1, -1},
+	{"vote no",				"vote no",				ID_VOTENO,				ANIM_IDLE,			K_F2,			-1, -1},
 	{"jukebox_play",		"jukebox play/stop",	ID_JUKEBOX_PLAY,		ANIM_IDLE,			K_F5,			-1, -1},
 	{"jukebox_next",		"jukebox next track",	ID_JUKEBOX_NEXT,	ANIM_IDLE,			K_F6,			-1, -1},
 	{"jukebox_prev",		"jukebox previous track", ID_JUKEBOX_PREV,	ANIM_IDLE,			K_F7,			-1, -1},
@@ -533,6 +539,8 @@ static menucommon_s *g_looking_controls[] = {
 
 static menucommon_s *g_misc_controls[] = {
 	(menucommon_s *)&s_controls.showscores,
+	(menucommon_s *)&s_controls.voteYes,
+	(menucommon_s *)&s_controls.voteNo,
 	(menucommon_s *)&s_controls.jukeboxPlay,
 	(menucommon_s *)&s_controls.jukeboxNext,
 	(menucommon_s *)&s_controls.jukeboxPrev,
@@ -1051,6 +1059,21 @@ static void Controls_ApplyProfile( int mode )
 	s_controlsActiveProfileMode = mode;
 }
 
+/* the first key bound to a command, -1 if none */
+static int Controls_KeyForCommand( const char *command )
+{
+	char	b[256];
+	int		k;
+
+	for ( k = 0; k < MAX_KEYS; k++ ) {
+		trap_Key_GetBindingBuf( k, b, sizeof( b ) );
+		if ( *b && !Q_stricmp( b, command ) ) {
+			return k;
+		}
+	}
+	return -1;
+}
+
 static void Controls_LoadProfileCvars( int mode )
 {
 	int i;
@@ -1064,7 +1087,15 @@ static void Controls_LoadProfileCvars( int mode )
 	count = Controls_BindingCount();
 	for ( i = 0; i < count; i++ ) {
 		int stored = (int)trap_Cvar_VariableValue( va( "q3r_ctrl_%s_%i", Controls_ProfileName( mode ), g_bindings[i].id ) );
-		s_controlsProfileKeys[mode][i] = stored > 0 ? stored - 2 : -1;
+		if ( stored > 0 ) {
+			s_controlsProfileKeys[mode][i] = stored - 2;	/* 1: saved as unbound */
+		} else {
+			/* a control added after the profile was saved (vote yes/no):
+			   keep the key it has, else its default */
+			int key = Controls_KeyForCommand( g_bindings[i].command );
+			s_controlsProfileKeys[mode][i] = key >= 0 ? key :
+				Controls_DefaultKeyForProfile( mode, g_bindings[i].id, g_bindings[i].defaultbind1 );
+		}
 	}
 
 	s_controlsProfileJoyEnable[mode] = UI_ClampCvar( 0, 1, trap_Cvar_VariableValue( va( "q3r_ctrl_%s_joyenable", Controls_ProfileName( mode ) ) ) );
@@ -3007,6 +3038,18 @@ static void Controls_MenuInit( void )
 	s_controls.nextcamera.generic.ownerdraw  = Controls_DrawKeyBinding;
 	s_controls.nextcamera.generic.id         = ID_NEXTCAMERA;
 
+	s_controls.voteYes.generic.type      = MTYPE_ACTION;
+	s_controls.voteYes.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.voteYes.generic.callback  = Controls_ActionEvent;
+	s_controls.voteYes.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.voteYes.generic.id        = ID_VOTEYES;
+
+	s_controls.voteNo.generic.type      = MTYPE_ACTION;
+	s_controls.voteNo.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.voteNo.generic.callback  = Controls_ActionEvent;
+	s_controls.voteNo.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.voteNo.generic.id        = ID_VOTENO;
+
 	s_controls.jukeboxPlay.generic.type      = MTYPE_ACTION;
 	s_controls.jukeboxPlay.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
 	s_controls.jukeboxPlay.generic.callback  = Controls_ActionEvent;
@@ -3304,6 +3347,8 @@ static void Controls_MenuInit( void )
 	Menu_AddItem( &s_controls.menu, &s_controls.showscores );
 	Menu_AddItem( &s_controls.menu, &s_controls.useitem );
         Menu_AddItem( &s_controls.menu, &s_controls.dropitem );
+	Menu_AddItem( &s_controls.menu, &s_controls.voteYes );
+	Menu_AddItem( &s_controls.menu, &s_controls.voteNo );
 	Menu_AddItem( &s_controls.menu, &s_controls.jukeboxPlay );
 	Menu_AddItem( &s_controls.menu, &s_controls.jukeboxNext );
 	Menu_AddItem( &s_controls.menu, &s_controls.jukeboxPrev );

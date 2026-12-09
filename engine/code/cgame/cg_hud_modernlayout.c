@@ -2813,3 +2813,109 @@ void MH_TutorialLayout( mhTutorialLayout_t *t ) {
 	h = y - ( t->box.y + 2.0f + padTop );
 	t->box.h = 2.0f + padTop + h + padBottom + 1.0f;
 }
+
+/* -------------------------------------------------------------------------
+   a running vote: a panel, the label row, the subject, the time bar, the
+   keys row (mhVoteLayout_t)
+   ------------------------------------------------------------------------- */
+
+void MH_VoteLayout( mhVoteLayout_t *v ) {
+	wsTextStyle_t label, mono, text, keys;
+	float x, y, w;
+
+	MH_Label( &label, 12.0f );
+	MH_Mono( &mono, 13.0f );
+	MH_Text( &text, 21.0f );
+	MH_Label( &keys, 11.0f );
+	MH_Set( &v->labelT, &label, v->label );
+	MH_Set( &v->timeT, &mono, v->time );
+	MH_Set( &v->textT, &text, v->text );
+	MH_Set( &v->yesT, &keys, v->yes );
+	MH_Set( &v->noT, &keys, v->no );
+
+	v->box.w = MH_VOTE_W;
+	v->box.x = ( v->viewWidth - v->box.w ) * 0.5f;
+	v->box.y = v->top > 0.0f ? v->top : MH_TOP;
+	x = v->box.x + 1.0f + MH_PAD_X;
+	w = v->box.w - 2.0f - 2.0f * MH_PAD_X;
+	y = v->box.y + 2.0f + MH_PAD_Y;
+
+	y += MH_BaselineRow( &v->labelT, &v->timeT, x, y, w ) + 4.0f;
+	MH_Fit( &v->textT, w );
+	v->textT.box.w = MH_Width( &v->textT );
+	MH_Place( &v->textT, x, y );
+	y += v->textT.box.h + 8.0f;
+	v->bar.x = x;
+	v->bar.y = y;
+	v->bar.w = w;
+	v->bar.h = 3.0f;
+	y += v->bar.h + 8.0f;
+	y += MH_BaselineRow( &v->yesT, &v->noT, x, y, w );
+	v->box.h = y + MH_PAD_Y + 1.0f - v->box.y;
+}
+
+/* -------------------------------------------------------------------------
+   the next map on the podium (mhPodiumVoteLayout_t): a panel at the bottom,
+   the label row, then the candidates side by side, 10px apart; in a tile
+   the key and the votes on a row, the title, the note
+   ------------------------------------------------------------------------- */
+
+void MH_PodiumVoteLayout( mhPodiumVoteLayout_t *p ) {
+	wsTextStyle_t label, mono, title, small;
+	float x, y, w, tileW, h;
+	int i;
+
+	/* compact: it sits in the strip over the end screen's footer */
+	MH_Label( &label, 11.0f );
+	MH_Mono( &mono, 12.0f );
+	MH_Text( &title, 17.0f );
+	MH_Label( &small, 9.0f );
+	MH_Set( &p->labelT, &label, p->label );
+	MH_Set( &p->statusT, &mono, p->status );
+
+	p->box.w = MH_PODIUM_VOTE_W;
+	p->box.x = ( p->viewWidth - p->box.w ) * 0.5f;
+	x = p->box.x + 1.0f + 12.0f;
+	w = p->box.w - 2.0f - 24.0f;
+	y = 2.0f + 9.0f;		/* relative to the top: the height comes first */
+	y += MH_BaselineRow( &p->labelT, &p->statusT, x, y, w ) + 7.0f;
+
+	tileW = ( w - 8.0f * ( p->count - 1 ) ) / ( p->count > 0 ? p->count : 1 );
+	h = 0.0f;
+	for ( i = 0; i < p->count; i++ ) {
+		float tx = x + i * ( tileW + 8.0f ) + 1.0f + 8.0f, tw = tileW - 2.0f - 16.0f, ty = y + 1.0f + 6.0f, th;
+		MH_Set( &p->keyT[i], &mono, p->key[i] );
+		MH_Set( &p->votesT[i], &small, p->votes[i] );
+		MH_Set( &p->titleT[i], &title, p->title[i] );
+		MH_Set( &p->noteT[i], &small, p->note[i] );
+		th = MH_BaselineRow( &p->keyT[i], &p->votesT[i], tx, ty, tw ) + 2.0f;
+		MH_Fit( &p->titleT[i], tw );
+		p->titleT[i].box.w = MH_Width( &p->titleT[i] );
+		MH_Place( &p->titleT[i], tx, ty + th );
+		th += p->titleT[i].box.h;
+		if ( p->note[i] && p->note[i][0] ) {
+			MH_Fit( &p->noteT[i], tw );
+			p->noteT[i].box.w = MH_Width( &p->noteT[i] );
+			MH_Place( &p->noteT[i], tx, ty + th + 1.0f );
+		}
+		th += 1.0f + p->noteT[i].box.h;		/* the same height with or without the note */
+		p->tile[i].x = x + i * ( tileW + 8.0f );
+		p->tile[i].y = y;
+		p->tile[i].w = tileW;
+		if ( 1.0f + 6.0f + th + 6.0f + 1.0f > h ) h = 1.0f + 6.0f + th + 6.0f + 1.0f;
+	}
+	for ( i = 0; i < p->count; i++ ) p->tile[i].h = h;
+	p->box.h = y + h + 9.0f + 1.0f;
+
+	/* now at the bottom: move everything down */
+	p->box.y = MH_DESIGN_HEIGHT - MH_BOTTOM - p->box.h;
+	p->labelT.box.y += p->box.y;
+	p->statusT.box.y += p->box.y;
+	for ( i = 0; i < p->count; i++ ) {
+		p->tile[i].y += p->box.y;
+		p->keyT[i].box.y += p->box.y;
+		p->votesT[i].box.y += p->box.y;
+		p->titleT[i].box.y += p->box.y;
+		p->noteT[i].box.y += p->box.y;
+	}
+}

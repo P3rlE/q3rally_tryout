@@ -1300,6 +1300,15 @@ void UI_WebControlsBind( int index, int key );
 void UI_WebControlsSearch( const char *text );
 int UI_WebControlsConfirm( void );
 menuframework_s *UI_WebPauseMenu( void );
+
+//
+// ui_rally_vote.c
+//
+#define CONFIG_PAGE_VOTE	22		/* the web config page "Call a vote" */
+void			UI_VoteMenu( void );
+menuframework_s	*UI_WebVoteMenu( void );
+const char		*UI_WebVoteDescription( void );
+qboolean		UI_VoteAvailable( void );
 menuframework_s *UI_WebAddBotsMenu( void );
 menuframework_s *UI_WebRemoveBotsMenu( void );
 menuframework_s *UI_WebTeamMenu( void );

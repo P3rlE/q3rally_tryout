@@ -2383,6 +2383,10 @@ void CG_ModernHUD_Draw( void );
 void CG_ModernHUD_DrawStandings( void );
 void CG_ModernHUD_DrawMessages( void );
 void CG_ModernHUD_DrawSpectator( void );
+void CG_ModernHUD_DrawVote( const char *label, const char *subject, int voteTime, int yes, int no,
+                            qboolean voted, const char *yesCmd, const char *noCmd );
+void CG_ModernHUD_DrawPodiumVote( void );
+qboolean CG_PodiumVoteKey( int n );
 void CG_ModernHUD_Obituary( int target, int attacker, int mod );
 void CG_ModernHUD_CombatScores( void );
 void CG_ModernHUD_ElimReset( void );
