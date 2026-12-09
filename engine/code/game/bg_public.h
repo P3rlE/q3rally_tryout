@@ -132,7 +132,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // placement of the sky grid
 #define CS_WEATHER                              (CS_PARTICLES+MAX_LOCATIONS)
 #define CS_WEATHERGRID                          (CS_WEATHER+1)
-#define CS_MAX                                  (CS_WEATHERGRID+1)
+#define CS_VOTE_OPTIONS                         (CS_WEATHERGRID+1)	// info: "on" voting allowed, "allow" g_voteAllow, "maps" g_voteMaps
+#define CS_PODIUM_VOTE                          (CS_WEATHERGRID+2)	// the next-map vote on the podium: end time, then "map yes" per candidate
+#define CS_MAX                                  (CS_WEATHERGRID+3)
 
 #if (CS_MAX) > MAX_CONFIGSTRINGS
 #error overflow: (CS_MAX) > MAX_CONFIGSTRINGS

@@ -2126,6 +2126,12 @@ void ClientCommand( int clientNum ) {
 		return;
 	}
 
+	// the next map, picked on the podium
+	if ( Q_stricmp( cmd, "mapvote" ) == 0 ) {
+		Cmd_PodiumVote_f( ent );
+		return;
+	}
+
 	// ignore all other commands when at intermission
 	if (level.intermissiontime) {
 		Cmd_Say_f (ent, qfalse, qtrue);

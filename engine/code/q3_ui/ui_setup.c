@@ -399,6 +399,7 @@ static menuframework_s *WebConfig_Menu( int *page ) {
     if ( (menu = UI_WebRallyOptionsMenu()) ) { *page = 7; return menu; }
     if ( (menu = UI_WebDriverInfoMenu()) ) { *page = 8; return menu; }
     if ( (menu = UI_WebPauseMenu()) ) { *page = 10; return menu; }
+    if ( (menu = UI_WebVoteMenu()) ) { *page = CONFIG_PAGE_VOTE; return menu; }
     if ( (menu = UI_WebAddBotsMenu()) ) { *page = 11; return menu; }
     if ( (menu = UI_WebRemoveBotsMenu()) ) { *page = 12; return menu; }
     if ( (menu = UI_WebTeamMenu()) ) { *page = 13; return menu; }
@@ -437,6 +438,7 @@ int UI_WebConfigNumber( int field, int index ) {
     case 1: return menu->nitems;
     case 2:
         if ( !item ) return 0;
+        if ( page == CONFIG_PAGE_VOTE && item->type == MTYPE_SCROLLLIST ) return 8;	/* pick lists */
         if ( item->type == MTYPE_SPINCONTROL ) return 1;
         if ( item->type == MTYPE_RADIOBUTTON ) return 2;
     if ( item->type == MTYPE_SCROLLLIST ) return ((menulist_s *)item)->numitems;
@@ -460,7 +462,7 @@ int UI_WebConfigNumber( int field, int index ) {
     case 7: return WebConfig_Choices( item );
     case 8: return page == 9 || UI_WebControlsConfirm();
     case 9:
-        if ( page >= 16 ) {
+        if ( page >= 16 && page <= 21 ) {
             const char *text = page == 21 ? UI_WebDemoSaveDescription() : page == 16 ? UI_WebLadderWizardDescription() : UI_WebProfileWizardDescription();
             unsigned hash = page; int i;
             while ( *text ) hash = hash * 33u + (unsigned char)*text++;
@@ -480,6 +482,7 @@ int UI_WebConfigChar( int kind, int index, int choice, int character ) {
     case 0:
         if ( page == 21 ) text = "Save demo recording";
         else if ( page == 16 ) text = "Register offline profile";
+        else if ( page == CONFIG_PAGE_VOTE ) text = "Call a vote";
         else if ( page >= 17 ) { static const char *steps[] = {"Create your driver", "Make it yours", "Offline Ladder", "Ready to race"}; text = steps[page - 17]; }
         else text = page == 2 ? UI_WebGraphicsTitle() : titles[page];
         break;
@@ -503,7 +506,8 @@ int UI_WebConfigChar( int kind, int index, int choice, int character ) {
         if ( item && choice >= 0 && choice < WebConfig_Choices( item ) ) text = item->type == MTYPE_RADIOBUTTON ? (choice ? "On" : "Off") : ((menulist_s *)item)->itemnames[choice];
         break;
     case 4:
-        if ( page >= 16 ) text = page == 21 ? UI_WebDemoSaveDescription() : page == 16 ? UI_WebLadderWizardDescription() : UI_WebProfileWizardDescription();
+        if ( page == CONFIG_PAGE_VOTE ) text = UI_WebVoteDescription();
+        else if ( page >= 16 ) text = page == 21 ? UI_WebDemoSaveDescription() : page == 16 ? UI_WebLadderWizardDescription() : UI_WebProfileWizardDescription();
         else if ( page == 9 || UI_WebControlsConfirm() ) {
             text = UI_WebConfirmQuestion();
             if ( UI_WebControlsPrompt()[0] ) text = UI_WebControlsPrompt();
@@ -531,7 +535,7 @@ void UI_WebConfigAction( int action, int index, int value ) {
     if ( action == 0 && (item->type == MTYPE_PTEXT || item->type == MTYPE_BITMAP) && item->callback ) {
         if ( page == 0 && item->id == ID_CUSTOMIZEPLAYER ) UI_WebDriverMenu();
         else item->callback( item, QM_ACTIVATED );
-    } else if ( action == 7 && page == 14 && item->type == MTYPE_SCROLLLIST ) {
+    } else if ( action == 7 && ( page == 14 || page == CONFIG_PAGE_VOTE ) && item->type == MTYPE_SCROLLLIST ) {
         if ( value < 0 || value >= WebConfig_Choices( item ) ) return;
         ((menulist_s *)item)->curvalue = value;
         if ( item->callback ) item->callback( item, QM_ACTIVATED );

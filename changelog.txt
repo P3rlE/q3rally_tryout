@@ -520,6 +520,20 @@ Removed:
 
 Fixed:
 
+- Voting has a menu: Vote in the pause menu opens "Call a vote" with pick
+  lists for a map (in the running mode or another one), another mode for
+  this map, the time limit, the mode's own limit and a player to kick, and
+  buttons for restart and next map; what the server does not allow is
+  greyed out. While a vote runs the page shows it and answers it.
+- A running vote shows as a card at the top of the HUD: what is voted on,
+  the seconds left as a bar, the yes and no counts and the keys. F1 and F2
+  answer votes (new default binds, given once to existing configs where
+  the keys are free; also in Controls).
+- The next map is picked on the podium: the rotation's next map and two
+  others with the running mode, keys 1-3, the podium waits until everyone
+  has voted or g_podiumVoteTime (15 s) is over. A winner other than the
+  rotation's map is loaded, the rotation goes on after it. g_podiumVote 0
+  switches it off.
 - Voting: g_voteAllow picks the votes players may call (restart, nextmap,
   map, mode, kick, timelimit, fraglimit, laplimit, capturelimit; all by
   default), so admins no longer have to switch voting off as a whole to

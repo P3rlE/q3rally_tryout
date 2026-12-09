@@ -301,6 +301,33 @@ static void Vote_SetMapChange( const char *map, int gametype ) {
 
 /*
 ==================
+G_UpdateVoteOptions
+
+What the clients' vote menu offers: whether voting is on, the allowed votes
+and the map list, in CS_VOTE_OPTIONS (the serverinfo has no room for them).
+==================
+*/
+void G_UpdateVoteOptions( qboolean force ) {
+	static int	counts[3] = { -1, -1, -1 };
+	char		info[MAX_STRING_CHARS];
+
+	if ( !force && counts[0] == g_allowVote.modificationCount && counts[1] == g_voteAllow.modificationCount &&
+		counts[2] == g_voteMaps.modificationCount ) {
+		return;
+	}
+	counts[0] = g_allowVote.modificationCount;
+	counts[1] = g_voteAllow.modificationCount;
+	counts[2] = g_voteMaps.modificationCount;
+
+	info[0] = 0;
+	Info_SetValueForKey( info, "on", g_allowVote.integer ? "1" : "0" );
+	Info_SetValueForKey( info, "allow", g_voteAllow.string );
+	Info_SetValueForKey( info, "maps", g_voteMaps.string );
+	trap_SetConfigstring( CS_VOTE_OPTIONS, info );
+}
+
+/*
+==================
 Cmd_CallVote_f
 ==================
 */
@@ -534,4 +561,230 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 	trap_SetConfigstring( CS_VOTE_STRING, level.voteDisplayString );
 	trap_SetConfigstring( CS_VOTE_YES, va( "%i", level.voteYes ) );
 	trap_SetConfigstring( CS_VOTE_NO, va( "%i", level.voteNo ) );
+}
+
+/*
+===============================================================================
+
+THE NEXT MAP, VOTED ON THE PODIUM
+
+When the map ends, the players choose the next one from up to three: the
+next map of the rotation, then maps that have the running mode (votable as
+for callvote map). Keys 1 to 3 vote (cgame sends "mapvote <n>"). The podium
+waits until everyone has voted or g_podiumVoteTime is over. A winner other
+than the rotation's next map is loaded with the running mode; the rotation
+goes on after it. No votes, or a tie with it: the rotation as usual.
+
+CS_PODIUM_VOTE: "t" end time, "d" 1 once decided, "w" the winner (1-3, 0
+no votes), per candidate
+"m<i>" map, "l<i>" title, "c<i>" votes, "r" 1 when candidate 1 is the
+rotation's next map.
+
+===============================================================================
+*/
+
+#define PODIUM_CANDIDATES	3
+
+static struct {
+	qboolean	active;
+	qboolean	decided;
+	qboolean	rotation;		/* candidate 0 is the rotation's next map */
+	int			endTime;
+	int			count;
+	int			winner;			/* 0-based, -1 none */
+	char		map[PODIUM_CANDIDATES][MAX_QPATH];
+	char		title[PODIUM_CANDIDATES][64];
+	int			choice[MAX_CLIENTS];	/* 1-based, 0 none */
+} podium;
+
+void G_PodiumVoteReset( void ) {
+	memset( &podium, 0, sizeof( podium ) );
+	podium.winner = -1;
+	trap_SetConfigstring( CS_PODIUM_VOTE, "" );
+}
+
+/* the map the rotation loads next: nextmap "vstr d3", d3 "... map q3r_x ..." */
+static qboolean Podium_RotationNext( char *map, int size ) {
+	char	next[MAX_STRING_CHARS], line[MAX_STRING_CHARS];
+	char	*p, *tok;
+
+	trap_Cvar_VariableStringBuffer( "nextmap", next, sizeof( next ) );
+	p = next;
+	tok = COM_Parse( &p );
+	if ( Q_stricmp( tok, "vstr" ) ) {
+		return qfalse;
+	}
+	tok = COM_Parse( &p );
+	trap_Cvar_VariableStringBuffer( tok, line, sizeof( line ) );
+	for ( p = line; *p; p++ ) {
+		if ( *p == ';' ) *p = ' ';
+	}
+	p = line;
+	for ( tok = COM_Parse( &p ); tok[0]; tok = COM_Parse( &p ) ) {
+		if ( !Q_stricmp( tok, "map" ) ) {
+			tok = COM_Parse( &p );
+			Q_strncpyz( map, tok, size );
+			return map[0] ? qtrue : qfalse;
+		}
+	}
+	return qfalse;
+}
+
+static qboolean Podium_Has( const char *map ) {
+	int i;
+	for ( i = 0; i < podium.count; i++ ) {
+		if ( !Q_stricmp( podium.map[i], map ) ) return qtrue;
+	}
+	return qfalse;
+}
+
+static void Podium_Add( const char *map, const char *info ) {
+	Q_strncpyz( podium.map[podium.count], map, sizeof( podium.map[0] ) );
+	Q_strncpyz( podium.title[podium.count], Vote_MapTitle( info, map ), sizeof( podium.title[0] ) );
+	podium.count++;
+}
+
+static void Podium_Publish( void ) {
+	char	info[MAX_INFO_STRING];
+	int		i, votes[PODIUM_CANDIDATES];
+
+	memset( votes, 0, sizeof( votes ) );
+	for ( i = 0; i < level.maxclients; i++ ) {
+		if ( podium.choice[i] >= 1 && podium.choice[i] <= podium.count &&
+			level.clients[i].pers.connected == CON_CONNECTED ) {
+			votes[podium.choice[i] - 1]++;
+		}
+	}
+	info[0] = 0;
+	Info_SetValueForKey( info, "t", va( "%i", podium.endTime ) );
+	Info_SetValueForKey( info, "r", podium.rotation ? "1" : "0" );
+	Info_SetValueForKey( info, "w", va( "%i", podium.decided ? podium.winner + 1 : 0 ) );
+	Info_SetValueForKey( info, "d", podium.decided ? "1" : "0" );
+	for ( i = 0; i < podium.count; i++ ) {
+		Info_SetValueForKey( info, va( "m%i", i ), podium.map[i] );
+		Info_SetValueForKey( info, va( "l%i", i ), podium.title[i] );
+		Info_SetValueForKey( info, va( "c%i", i ), va( "%i", votes[i] ) );
+	}
+	trap_SetConfigstring( CS_PODIUM_VOTE, info );
+}
+
+/* when the map ends (BeginIntermission) */
+void G_PodiumVoteStart( void ) {
+	char		map[MAX_QPATH], current[MAX_QPATH], pool[64][MAX_QPATH];
+	const char	*info;
+	int			i, n, humans;
+
+	G_PodiumVoteReset();
+	if ( !g_podiumVote.integer || !g_allowVote.integer || g_gametype.integer == GT_SINGLE_PLAYER ) {
+		return;
+	}
+	for ( i = humans = 0; i < level.maxclients; i++ ) {
+		if ( level.clients[i].pers.connected == CON_CONNECTED && !( g_entities[i].r.svFlags & SVF_BOT ) ) humans++;
+	}
+	if ( !humans ) {
+		return;
+	}
+
+	trap_Cvar_VariableStringBuffer( "mapname", current, sizeof( current ) );
+	if ( Podium_RotationNext( map, sizeof( map ) ) && Q_stricmp( map, current ) ) {
+		Podium_Add( map, G_GetArenaInfoForMap( map ) );
+		podium.rotation = qtrue;
+	}
+
+	/* the rest: random maps of this mode */
+	for ( i = n = 0; i < G_NumArenas() && n < ARRAY_LEN( pool ); i++ ) {
+		info = G_GetArenaInfoByNumber( i );
+		Q_strncpyz( map, Info_ValueForKey( info, "map" ), sizeof( map ) );
+		if ( !Q_stricmp( map, current ) || Podium_Has( map ) ) continue;
+		if ( !Vote_MapInfo( map ) || !G_ArenaHasGametype( info, g_gametype.integer ) ) continue;
+		Q_strncpyz( pool[n++], map, sizeof( pool[0] ) );
+	}
+	while ( podium.count < PODIUM_CANDIDATES && n > 0 ) {
+		i = rand() % n;
+		Podium_Add( pool[i], G_GetArenaInfoForMap( pool[i] ) );
+		Q_strncpyz( pool[i], pool[--n], sizeof( pool[0] ) );
+	}
+	if ( podium.count < 2 ) {
+		G_PodiumVoteReset();
+		return;
+	}
+
+	podium.active = qtrue;
+	podium.endTime = level.time + ( g_podiumVoteTime.integer < 5 ? 5 : g_podiumVoteTime.integer ) * 1000;
+	G_LogPrintf( "PodiumVoteStart: %s %s %s\n", podium.map[0], podium.map[1], podium.count > 2 ? podium.map[2] : "-" );
+	Podium_Publish();
+}
+
+/* "mapvote <1-3>" */
+void Cmd_PodiumVote_f( gentity_t *ent ) {
+	char	arg[8];
+	int		n;
+
+	if ( !podium.active || podium.decided || ( ent->r.svFlags & SVF_BOT ) ) {
+		return;
+	}
+	trap_Argv( 1, arg, sizeof( arg ) );
+	n = atoi( arg );
+	if ( n < 1 || n > podium.count ) {
+		return;
+	}
+	podium.choice[ent - g_entities] = n;
+	Podium_Publish();
+}
+
+/* whether the podium has to wait for the vote; decides it when it is over */
+qboolean G_PodiumVoteHolding( void ) {
+	int i, votes[PODIUM_CANDIDATES], best, waiting = 0, cast = 0;
+
+	if ( !podium.active || podium.decided ) {
+		return qfalse;
+	}
+	memset( votes, 0, sizeof( votes ) );
+	for ( i = 0; i < level.maxclients; i++ ) {
+		if ( level.clients[i].pers.connected != CON_CONNECTED || ( g_entities[i].r.svFlags & SVF_BOT ) ) continue;
+		if ( podium.choice[i] ) {
+			votes[podium.choice[i] - 1]++;
+			cast++;
+		} else {
+			waiting++;
+		}
+	}
+	if ( waiting && level.time < podium.endTime ) {
+		return qtrue;
+	}
+
+	/* the most votes; a tie goes to the earlier candidate (the rotation's) */
+	podium.decided = qtrue;
+	podium.winner = -1;
+	if ( cast ) {
+		for ( i = best = 0; i < podium.count; i++ ) {
+			if ( votes[i] > votes[best] ) best = i;
+		}
+		podium.winner = best;
+		G_LogPrintf( "PodiumVote: %s (%i of %i votes)\n", podium.map[best], votes[best], cast );
+		trap_SendServerCommand( -1, va( "print \"Next map: %s\n\"", podium.title[best] ) );
+	}
+	Podium_Publish();
+	return qfalse;
+}
+
+/* ExitLevel: load the voted map if it is not the rotation's next; qfalse:
+   go on with the rotation */
+qboolean G_PodiumVoteExit( void ) {
+	char next[MAX_STRING_CHARS];
+
+	if ( !podium.active ) {
+		return qfalse;
+	}
+	G_PodiumVoteHolding();
+	if ( podium.winner < 0 || ( podium.rotation && podium.winner == 0 ) ) {
+		return qfalse;
+	}
+	trap_Cvar_VariableStringBuffer( "nextmap", next, sizeof( next ) );
+	if ( next[0] ) {
+		trap_SendConsoleCommand( EXEC_APPEND, va( "map %s ; set nextmap \"%s\"\n", podium.map[podium.winner], next ) );
+	} else {
+		trap_SendConsoleCommand( EXEC_APPEND, va( "map %s\n", podium.map[podium.winner] ) );
+	}
+	return qtrue;
 }

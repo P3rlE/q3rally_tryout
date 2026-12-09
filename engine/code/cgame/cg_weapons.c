@@ -1893,6 +1893,10 @@ void CG_Weapon_f( void ) {
 	if ( !cg.snap ) {
 		return;
 	}
+	/* on the podium the weapon keys pick the next map */
+	if ( CG_PodiumVoteKey( atoi( CG_Argv( 1 ) ) ) ) {
+		return;
+	}
 	if ( cg.snap->ps.pm_flags & PMF_FOLLOW ) {
 		return;
 	}

@@ -110,7 +110,7 @@ botfiles/syn.c,8394,Bot-Dateien,Text/Code,OpenArena,,B
 botfiles/syn.h,1323,Bot-Dateien,Text/Code,OpenArena,,B
 botfiles/teamplay.h,10716,Bot-Dateien,Text/Code,OpenArena,,B
 botfiles/weapons.c,4064,Bot-Dateien,Text/Code,OpenArena,,B
-default.cfg,1389,"Skripte, Shader, Konfiguration",Text/Code,eigen (alter Name),,E
+default.cfg,1426,"Skripte, Shader, Konfiguration",Text/Code,eigen (alter Name),,E
 documents/credits.txt,3446,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,
 documents/license.docx,10886,documents,Sonstiges,unbekannt,,F
 documents/license.txt,15148,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
@@ -3996,7 +3996,7 @@ scripts/telestecki.shader,3952,"Skripte, Shader, Konfiguration",Text/Code,unbeka
 scripts/test.arena,142,Karte test,Karten,unbekannt,,F
 scripts/weapons.shader,28189,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 server_ctf_rotation.cfg,1754,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-server_example.cfg,13002,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+server_example.cfg,13346,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 server_mixed_combat_rotation.cfg,4948,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 server_racing_modes_rotation.cfg,7744,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 sound/aliens/people.ogg,137638,"Sounds Effekte (aliens, metal, plastic, breakable)",Sounds,unbekannt,,F

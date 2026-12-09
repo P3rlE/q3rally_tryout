@@ -207,8 +207,8 @@ void Config_Layout( configLayout_t *l, float width, float height ) {
 	int i, row;
 
 	WS_BodyStyle( &body );
-	l->registration = l->screen >= 16;
-	l->headerLabel = l->screen == 21 ? "Q3RALLY / YOUR RECORDING" : l->screen >= 16 ? "Q3RALLY / YOUR DRIVER" :
+	l->registration = l->screen >= 16 && l->screen <= 21;	/* the wizards; 22 is the vote page */
+	l->headerLabel = l->screen == 21 ? "Q3RALLY / YOUR RECORDING" : l->registration ? "Q3RALLY / YOUR DRIVER" :
 	                 l->screen >= 10 ? "Q3RALLY / IN RACE" : "Q3RALLY / CONFIGURATION";
 	l->backLabel = l->screen == 10 ? "Resume race" : "Back";
 	l->backHidden = l->screen == 17 || l->screen == 20;
