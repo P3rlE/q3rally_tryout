@@ -87,6 +87,7 @@ OWN_STATED = (
     ('sound/items/', 'Powerup-Sounds, laut Projekt eigen'),
     ('sound/misc/', 'Menü-Sounds, laut Projekt eigen'),
     ('models/gibs/gibs.tga', 'Trümmer-Atlas von Q3Rally (Lenkrad, Lüfter, Schläuche)'),
+    ('gfx/paintshop/stickers/', 'Paintshop-Sticker, laut Projekt von Claude erstellt (Schrift: Barlow Condensed, OFL)'),
 )
 
 # who the game's readme credits for which kind of work (documents/readme.txt)
@@ -264,7 +265,8 @@ def main():
         if not g and unit.startswith('Karte ') and unit[6:] in gen_maps:
             g = 'tools/maptools'
         origin = audit.get(bare, '')
-        stated = next((why for pfx, why in OWN_STATED if bare.startswith(pfx)), '')
+        # a font's license text sits next to what was drawn with it but is not ours
+        stated = '' if bare.endswith('-ofl.txt') else next((why for pfx, why in OWN_STATED if bare.startswith(pfx)), '')
         if g:
             klass = 'eigen (generiert)'
         elif stated:

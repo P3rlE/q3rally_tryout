@@ -552,7 +552,9 @@ Fixed:
   Country01.
 - License inventory: Funland, the 400 Paintshop stickers and
   garage-bays.shader were missing; the lists now match
-  tools/assets/license_inventory.py file for file.
+  tools/assets/license_inventory.py file for file. The stickers count as
+  Q3Rally's own (made by Claude for the project), the Barlow Condensed
+  license text next to them stays a third-party file.
 - Every map seeds the Create Server menu with bots that suit its modes:
   clean drivers on race tracks, rammers and fighters in the arenas, a mix
   for the objective modes, seven bots (eleven on maps with 16 starts),
