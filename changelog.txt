@@ -563,6 +563,10 @@ Fixed:
   teams (four where the map has four bases), not four red and the rest blue.
 - Create Server lists only the map details an .arena file gives: no
   "Unknown" lines and no track length or reverse entry on arena maps.
+- Team Deathmatch, Team Racing, CTF, King of the Hill and Autoball put
+  players and bots that join without picking a team on Team Green and Team
+  Yellow, which only exist in 4-Team CTF and Domination. Auto-join now
+  only uses the teams the mode has.
 - Paintshop: the car stands in a paint booth: grey walls with tall light
   panels, filter grilles along the floor, light panels in the ceiling, a
   floor grate; zoomed out, the booth opens like a cutaway. The preview fills

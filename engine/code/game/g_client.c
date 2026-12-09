@@ -873,73 +873,53 @@ int TeamLeader( int team ) {
 
 
 // STONELANCE
-team_t LowestTeamCount( int ignoreClientNum ){
-	int		counts[TEAM_NUM_TEAMS];
+/* the teams players can be put on, in the order ties are broken: green and
+   yellow only exist in the four-team modes */
+static int G_PickableTeams( const team_t **teams ) {
+	static const team_t order[] = { TEAM_BLUE, TEAM_RED, TEAM_GREEN, TEAM_YELLOW };
 
-	counts[TEAM_BLUE] = TeamCount( ignoreClientNum, TEAM_BLUE );
-	counts[TEAM_RED] = TeamCount( ignoreClientNum, TEAM_RED );
-	counts[TEAM_GREEN] = TeamCount( ignoreClientNum, TEAM_GREEN );
-	counts[TEAM_YELLOW] = TeamCount( ignoreClientNum, TEAM_YELLOW );
-
-	if ( counts[TEAM_BLUE] == counts[TEAM_RED]
-		&& counts[TEAM_BLUE] == counts[TEAM_GREEN]
-		&& counts[TEAM_BLUE] == counts[TEAM_YELLOW]) {
-		return 0;
-	}
-
-	if ( counts[TEAM_BLUE] <= counts[TEAM_RED]
-		&& counts[TEAM_BLUE] <= counts[TEAM_GREEN]
-		&& counts[TEAM_BLUE] <= counts[TEAM_YELLOW]) {
-		return TEAM_BLUE;
-	}
-	if ( counts[TEAM_RED] <= counts[TEAM_BLUE]
-		&& counts[TEAM_RED] <= counts[TEAM_GREEN]
-		&& counts[TEAM_RED] <= counts[TEAM_YELLOW]) {
-		return TEAM_RED;
-	}
-	if ( counts[TEAM_GREEN] <= counts[TEAM_RED]
-		&& counts[TEAM_GREEN] <= counts[TEAM_BLUE]
-		&& counts[TEAM_GREEN] <= counts[TEAM_YELLOW]) {
-		return TEAM_GREEN;
-	}
-	if ( counts[TEAM_YELLOW] <= counts[TEAM_RED]
-		&& counts[TEAM_YELLOW] <= counts[TEAM_GREEN]
-		&& counts[TEAM_YELLOW] <= counts[TEAM_BLUE]) {
-		return TEAM_YELLOW;
-	}
-
-	return 0;
+	*teams = order;
+	return ( g_gametype.integer == GT_CTF4 || g_gametype.integer == GT_DOMINATION ) ? 4 : 2;
 }
 
+/* the team with the fewest players, 0 when all are equal */
+team_t LowestTeamCount( int ignoreClientNum ){
+	const team_t	*teams;
+	int				n = G_PickableTeams( &teams );
+	int				i, count, best = 0, bestCount = 0;
+	qboolean		equal = qtrue;
+
+	for ( i = 0; i < n; i++ ) {
+		count = TeamCount( ignoreClientNum, teams[i] );
+		if ( i && count != bestCount ) {
+			equal = qfalse;
+		}
+		if ( !i || count < bestCount ) {
+			best = teams[i];
+			bestCount = count;
+		}
+	}
+	return equal ? 0 : best;
+}
+
+/* the team with the lowest score, 0 when all are equal */
 team_t LowestTeamScore( void ){
-	if ( level.teamScores[TEAM_BLUE] == level.teamScores[TEAM_RED]
-		&& level.teamScores[TEAM_BLUE] == level.teamScores[TEAM_GREEN]
-		&& level.teamScores[TEAM_BLUE] == level.teamScores[TEAM_YELLOW]) {
-		return 0;
-	}
+	const team_t	*teams;
+	int				n = G_PickableTeams( &teams );
+	int				i, score, best = 0, bestScore = 0;
+	qboolean		equal = qtrue;
 
-	if ( level.teamScores[TEAM_BLUE] <= level.teamScores[TEAM_RED]
-		&& level.teamScores[TEAM_BLUE] <= level.teamScores[TEAM_GREEN]
-		&& level.teamScores[TEAM_BLUE] <= level.teamScores[TEAM_YELLOW]) {
-		return TEAM_BLUE;
+	for ( i = 0; i < n; i++ ) {
+		score = level.teamScores[teams[i]];
+		if ( i && score != bestScore ) {
+			equal = qfalse;
+		}
+		if ( !i || score < bestScore ) {
+			best = teams[i];
+			bestScore = score;
+		}
 	}
-	if ( level.teamScores[TEAM_RED] <= level.teamScores[TEAM_BLUE]
-		&& level.teamScores[TEAM_RED] <= level.teamScores[TEAM_GREEN]
-		&& level.teamScores[TEAM_RED] <= level.teamScores[TEAM_YELLOW]) {
-		return TEAM_RED;
-	}
-	if ( level.teamScores[TEAM_GREEN] <= level.teamScores[TEAM_RED]
-		&& level.teamScores[TEAM_GREEN] <= level.teamScores[TEAM_BLUE]
-		&& level.teamScores[TEAM_GREEN] <= level.teamScores[TEAM_YELLOW]) {
-		return TEAM_GREEN;
-	}
-	if ( level.teamScores[TEAM_YELLOW] <= level.teamScores[TEAM_RED]
-		&& level.teamScores[TEAM_YELLOW] <= level.teamScores[TEAM_GREEN]
-		&& level.teamScores[TEAM_YELLOW] <= level.teamScores[TEAM_BLUE]) {
-		return TEAM_YELLOW;
-	}
-
-	return 0;
+	return equal ? 0 : best;
 }
 // END
 
