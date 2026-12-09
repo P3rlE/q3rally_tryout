@@ -3868,25 +3868,25 @@ music/menumusic01.ogg,3742552,Musik menumusic01.ogg,Musik,unbekannt,,F
 music/menumusic02.ogg,1010983,Musik menumusic02.ogg,Musik,unbekannt,,F
 music/menumusic03.ogg,489726,Musik menumusic03.ogg,Musik,unbekannt,,F
 music/rockabuddy.ogg,1134769,Musik rockabuddy.ogg,Musik,unbekannt,,F
-q3r_autoball.cfg,1500,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-q3r_ctf.cfg,1065,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-q3r_ctf4.cfg,1036,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-q3r_derby.cfg,1131,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-q3r_dm.cfg,1297,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-q3r_dom.cfg,1228,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-q3r_drag.cfg,1198,"Skripte, Shader, Konfiguration",Text/Code,eigen (laut Projekt),,
-q3r_elimination.cfg,1679,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-q3r_ghost.cfg,1893,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-q3r_koth.cfg,1265,"Skripte, Shader, Konfiguration",Text/Code,eigen (laut Projekt),,
-q3r_lcs.cfg,1051,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-q3r_racing.cfg,1416,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-q3r_racing_dm.cfg,1274,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-q3r_sprint.cfg,1094,"Skripte, Shader, Konfiguration",Text/Code,eigen (laut Projekt),,
+q3r_autoball.cfg,1560,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+q3r_ctf.cfg,1125,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+q3r_ctf4.cfg,1076,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+q3r_derby.cfg,1207,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+q3r_dm.cfg,1430,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+q3r_dom.cfg,1288,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+q3r_drag.cfg,1255,"Skripte, Shader, Konfiguration",Text/Code,eigen (laut Projekt),,
+q3r_elimination.cfg,1850,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+q3r_ghost.cfg,2121,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+q3r_koth.cfg,1305,"Skripte, Shader, Konfiguration",Text/Code,eigen (laut Projekt),,
+q3r_lcs.cfg,1108,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+q3r_racing.cfg,1587,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+q3r_racing_dm.cfg,1388,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+q3r_sprint.cfg,1151,"Skripte, Shader, Konfiguration",Text/Code,eigen (laut Projekt),,
 q3r_team_comp_rotation.cfg,4522,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-q3r_team_dm.cfg,1323,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+q3r_team_dm.cfg,1463,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 q3r_team_objectives_rotation.cfg,3857,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-q3r_team_racing.cfg,1443,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-q3r_team_racing_dm.cfg,1261,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+q3r_team_racing.cfg,1623,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+q3r_team_racing_dm.cfg,1381,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/additional_textures.shader,2293,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/ame_desert.shader,455,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/ammo.mtr,9040,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
@@ -3923,7 +3923,7 @@ scripts/q3r_citydom.shader,2185,Karte q3r_citydom,Karten,unbekannt,,F
 scripts/q3r_coolingtower.arena,196,Karte q3r_coolingtower,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_coolingtower.shader,7352,Karte q3r_coolingtower,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_country01.arena,347,Karte q3r_country01,Karten,unbekannt,,F
-scripts/q3r_crossroads.arena,194,Karte q3r_crossroads,Karten,eigen (generiert),tools/maptools,F
+scripts/q3r_crossroads.arena,207,Karte q3r_crossroads,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_crossroads.shader,21057,Karte q3r_crossroads,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_ctf4_01.arena,182,Karte q3r_ctf4_01,Karten,unbekannt,,F
 scripts/q3r_ctf4_03.arena,213,Karte q3r_ctf4_03,Karten,eigen (generiert),tools/maptools,F
@@ -3931,7 +3931,7 @@ scripts/q3r_ctf4_03.shader,18923,Karte q3r_ctf4_03,Karten,eigen (generiert),tool
 scripts/q3r_ctf_01.arena,226,Karte q3r_ctf_01,Karten,unbekannt,,F
 scripts/q3r_ctf_04.arena,203,Karte q3r_ctf_04,Karten,unbekannt,,
 scripts/q3r_ctf_04.shader,5297,Karte q3r_ctf_04,Karten,unbekannt,,F
-scripts/q3r_ctf_bot_test.arena,217,Karte q3r_ctf_bot_test,Karten,unbekannt,,F
+scripts/q3r_ctf_bot_test.arena,230,Karte q3r_ctf_bot_test,Karten,unbekannt,,F
 scripts/q3r_david4.arena,270,Karte q3r_david4,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_david4.shader,20670,Karte q3r_david4,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_david5.arena,262,Karte q3r_david5,Karten,eigen (generiert),tools/maptools,F
@@ -3993,10 +3993,10 @@ scripts/skies.shader,8156,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,
 scripts/sprites.shader,1869,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/startlight.shader,1246,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/telestecki.shader,3952,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-scripts/test.arena,129,Karte test,Karten,unbekannt,,F
+scripts/test.arena,142,Karte test,Karten,unbekannt,,F
 scripts/weapons.shader,28189,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 server_ctf_rotation.cfg,1754,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-server_example.cfg,11592,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+server_example.cfg,13002,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 server_mixed_combat_rotation.cfg,4948,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 server_racing_modes_rotation.cfg,7744,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 sound/aliens/people.ogg,137638,"Sounds Effekte (aliens, metal, plastic, breakable)",Sounds,unbekannt,,F
