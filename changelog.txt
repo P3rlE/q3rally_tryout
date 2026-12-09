@@ -547,7 +547,12 @@ Fixed:
   Maps without a rating, or with an outdated "None", are rated from
   bot-only test matches: Canyon Rush and the drag strips Good; Battle
   Canyon, 4-Team CTF Flag Frenzy and the Autoball arenas Ok; Funland and
-  Figure of 8 Bad; Ridge Pass and Mesa King Very bad.
+  Figure of 8 Bad; Ridge Pass and Mesa King Very bad. Ridge Racer goes from
+  Very bad to Good: its bots lap as fast, relative to the lap record, as on
+  Country01.
+- License inventory: Funland, the 400 Paintshop stickers and
+  garage-bays.shader were missing; the lists now match
+  tools/assets/license_inventory.py file for file.
 - Every map seeds the Create Server menu with bots that suit its modes:
   clean drivers on race tracks, rammers and fighters in the arenas, a mix
   for the objective modes, seven bots (eleven on maps with 16 starts),
