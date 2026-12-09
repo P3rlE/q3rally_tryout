@@ -520,6 +520,10 @@ Removed:
 
 Fixed:
 
+- Team Deathmatch, Team Racing, CTF, King of the Hill and Autoball put
+  players and bots that join without picking a team on Team Green and Team
+  Yellow, which only exist in 4-Team CTF and Domination. Auto-join now
+  only uses the teams the mode has.
 - Server configs: one per game mode, now also for Sprint (q3r_sprint.cfg),
   Drag Race (q3r_drag.cfg) and King of the Hill (q3r_koth.cfg). Every
   config rotates through all maps of its mode (from the "type" line of the
