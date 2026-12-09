@@ -207,6 +207,19 @@ const char *G_GetArenaInfoByMap( const char *map ) {
 }
 
 
+/* every arena the server knows, loading them when the bots did not */
+int G_NumArenas( void ) {
+	if ( !g_numArenas ) G_LoadArenas();
+	return g_numArenas;
+}
+
+const char *G_GetArenaInfoByNumber( int num ) {
+	if ( num < 0 || num >= G_NumArenas() ) {
+		return NULL;
+	}
+	return g_arenaInfos[num];
+}
+
 /* the arena of the map on the server, loading the arenas when the bots did not */
 const char *G_GetArenaInfoForMap( const char *map ) {
 	if ( !g_numArenas ) G_LoadArenas();

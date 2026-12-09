@@ -520,6 +520,25 @@ Removed:
 
 Fixed:
 
+- Voting: g_voteAllow picks the votes players may call (restart, nextmap,
+  map, mode, kick, timelimit, fraglimit, laplimit, capturelimit; all by
+  default), so admins no longer have to switch voting off as a whole to
+  drop one option. Map and mode votes are checked against the .arena
+  "type" line: no vote loads a map in a mode it has no layout for (a
+  Racing vote on a Deathmatch arena loaded the map without checkpoints and
+  the race never started), test maps (new arena key testmap) are never
+  offered and g_voteMaps can narrow the list. "callvote mode <mode>"
+  reloads the current map in that mode, "callvote map <map> [mode]"
+  changes both; modes go by name (racing, team_dm, ctf4, ...). Limits are
+  only offered where the mode uses them and within sane ranges (time 5-60,
+  frags 5-100, laps 1-20, captures 1-20, Domination points 50-500).
+  "callvote" alone lists what the server allows, a failed vote says why
+  (e.g. the modes the map does have), the vote line on screen reads
+  "Map: Ridge Pass (Racing)" instead of the raw command, and votes are
+  logged. g_voteDelay (30 s) spaces a player's votes; the limit of three
+  votes per map never counted (also for team votes) and does now.
+- Every rotation line sets g_gametype, so a mode changed by vote or rcon
+  lasts one map instead of the rest of the rotation.
 - Server configs: one per game mode, now also for Sprint (q3r_sprint.cfg),
   Drag Race (q3r_drag.cfg) and King of the Hill (q3r_koth.cfg). Every
   config rotates through all maps of its mode (from the "type" line of the

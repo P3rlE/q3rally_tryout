@@ -96,6 +96,9 @@ vmCvar_t	g_blood;
 vmCvar_t	g_podiumDist;
 vmCvar_t	g_podiumDrop;
 vmCvar_t	g_allowVote;
+vmCvar_t	g_voteAllow;
+vmCvar_t	g_voteMaps;
+vmCvar_t	g_voteDelay;
 vmCvar_t	g_teamAutoJoin;
 vmCvar_t	g_teamForceBalance;
 vmCvar_t	g_banIPs;
@@ -293,6 +296,9 @@ static cvarTable_t		gameCvarTable[] = {
 	{ &g_podiumDrop, "g_podiumDrop", "70", 0, 0, qfalse },
 
 	{ &g_allowVote, "g_allowVote", "1", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_voteAllow, "g_voteAllow", "restart nextmap map mode kick timelimit fraglimit laplimit capturelimit", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_voteMaps, "g_voteMaps", "", CVAR_ARCHIVE, 0, qfalse },
+	{ &g_voteDelay, "g_voteDelay", "30", CVAR_ARCHIVE, 0, qfalse },
 	{ &g_listEntity, "g_listEntity", "0", 0, 0, qfalse },
     { &g_enableSnow, "g_enableSnow", "0", CVAR_SERVERINFO, 0, qtrue, qfalse },
 	// Q3Rally weather: 0 = always dry, 1 = as the map says, 2 = rain, 3 = snow

@@ -3,8 +3,9 @@
 
 One config per game mode (q3r_<mode>.cfg) and the mixed rotations
 (server_*_rotation.cfg, q3r_team_*_rotation.cfg). The map rotation of a
-mode lists every map whose .arena "type" line has that mode, except the
-test maps below. Bot counts follow the map's "starts".
+mode lists every map whose .arena "type" line has that mode, except maps
+marked testmap "1". Bot counts follow the map's "starts". Every rotation
+line sets g_gametype, so a mode changed by a vote lasts one map.
 
 Run after adding a map or changing an .arena file:
     python3 tools/servercfg/build_server_configs.py
@@ -13,7 +14,6 @@ import glob, os, re
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 BASE = os.path.join(ROOT, "baseq3r")
-TEST = {"test", "q3r_ctf_bot_test", "q3r_crossroads", "q3r_watertest"}
 
 
 def parse_arena(path):
@@ -26,7 +26,7 @@ def parse_arena(path):
 maps = {}
 for p in sorted(glob.glob(os.path.join(BASE, "scripts", "*.arena"))):
     d = parse_arena(p)
-    if d.get("map") in TEST or d.get("type") == "school":
+    if d.get("testmap") == "1" or d.get("type") == "school":
         continue
     maps[d["map"]] = (d.get("type", "").split(), int(re.match(r"\d+", d.get("starts", "8")).group()), d.get("longname", d["map"]))
 
@@ -134,10 +134,10 @@ def write_mode(m):
     vary = bots and any(maps[x][1] < total for x in mlist)
     for i, mp in enumerate(mlist):
         nxt = 1 if i + 1 == len(mlist) else i + 2
-        pre = ""
+        pre = f"set g_gametype {gt} ; "
         if vary:
             n = min(bots, maps[mp][1] // (total // bots)) if gt >= 16 else min(bots, maps[mp][1])
-            pre = f"set bot_minplayers {n} ; "
+            pre += f"set bot_minplayers {n} ; "
         L.append(f'set d{i+1} "{pre}map {mp} ; set nextmap vstr d{nxt}"\t// {maps[mp][2]}')
     L += ["vstr d1", ""]
     open(os.path.join(BASE, fn + ".cfg"), "w", newline="\n").write("\n".join(L))

@@ -483,6 +483,7 @@ typedef struct {
 	int			enterTime;			// level.time the client entered the game
 	playerTeamState_t teamState;	// status in teamplay games
 	int			voteCount;			// to prevent people from constantly calling votes
+	int			lastVoteTime;		// level.time of the last vote this client called (g_voteDelay)
 	int			teamVoteCount;		// to prevent people from constantly calling votes
 	qboolean	teamInfo;			// send team overlay updates?
 // STONELANCE
@@ -848,6 +849,7 @@ extern void SP_team_CTF_yellowflag( gentity_t *ent );
 // g_cmds.c
 //
 void Cmd_Score_f (gentity_t *ent);
+int ClientNumberFromString( gentity_t *to, char *s, qboolean checkNums, qboolean checkNames );
 void StopFollowing( gentity_t *ent );
 void BroadcastTeamChange( gclient_t *client, int oldTeam );
 void SetTeam( gentity_t *ent, const char *s );
@@ -904,6 +906,14 @@ qboolean G_Tutorial_Finish( gentity_t *finish, gentity_t *player );
 void	G_Tutorial_ClientBegin( gentity_t *player );
 void	G_Tutorial_Next( gentity_t *player );
 const char *G_GetArenaInfoForMap( const char *map );
+int G_NumArenas( void );
+const char *G_GetArenaInfoByNumber( int num );
+
+//
+// g_rally_vote.c
+//
+qboolean G_ArenaHasGametype( const char *info, int gametype );
+void Cmd_CallVote_f( gentity_t *ent );
 void	G_Lesson_Start( gentity_t *player );
 void	G_Lesson_Next( gentity_t *player );
 void	G_Lesson_Again( gentity_t *player );
@@ -1417,6 +1427,9 @@ extern	vmCvar_t	g_warmup;
 extern	vmCvar_t	g_doWarmup;
 extern	vmCvar_t	g_blood;
 extern	vmCvar_t	g_allowVote;
+extern	vmCvar_t	g_voteAllow;
+extern	vmCvar_t	g_voteMaps;
+extern	vmCvar_t	g_voteDelay;
 extern	vmCvar_t	g_teamAutoJoin;
 extern	vmCvar_t	g_teamForceBalance;
 extern	vmCvar_t	g_banIPs;

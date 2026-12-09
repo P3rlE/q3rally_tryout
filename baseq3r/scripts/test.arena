@@ -7,4 +7,5 @@
 	weapons "RL,PG,SG"
 	powerups "1"
 	botsupport "Good"
+	testmap "1"
 }
