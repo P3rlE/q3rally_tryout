@@ -670,9 +670,11 @@ static void UI_SetupMapStatsForArena( int arena ){
 
 	s_startserver.numstats = 0;
 	for (i = 0; i < MAX_MAPSTATS; i++){
+		/* still evaluated for a missing key: it sets the track length and
+		   reverse defaults the racing options use */
 		s = UI_GetStatValue(info, i);
 
-		if (!s || !strcmp(s, ""))
+		if (!s || !strcmp(s, "") || !Info_ValueForKey( info, UI_GetStatKey( i ) )[0])
 			continue;
 
 		Com_sprintf(s_startserver.mapstats[s_startserver.numstats], 128, "%30s %s", UI_GetStatName(i), s);
@@ -2090,35 +2092,6 @@ static void ServerOptions_InitBotNames( void ) {
 		return;
 	}
 
-    if( s_serveroptions.gametype > GT_DOMINATION ) {
-		Q_strncpyz( s_serveroptions.playerNameBuffers[1], "Bobby", 16 );
-		Q_strncpyz( s_serveroptions.playerNameBuffers[2], "Carla", 16 );
-
-    if( s_serveroptions.gametype > GT_DOMINATION ) {
-		Q_strncpyz( s_serveroptions.playerNameBuffers[3], "Paul", 16 );
-		}    
-		else {
-			s_serveroptions.playerType[3].curvalue = 2;
-		}
-		s_serveroptions.playerType[4].curvalue = 2;
-		s_serveroptions.playerType[5].curvalue = 2;
-
-		Q_strncpyz( s_serveroptions.playerNameBuffers[6], "Alexandra", 16 );
-		Q_strncpyz( s_serveroptions.playerNameBuffers[7], "Sam", 16 );
-		Q_strncpyz( s_serveroptions.playerNameBuffers[8], "Dean", 16 );
-
-    if( s_serveroptions.gametype > GT_DOMINATION ) {
-		Q_strncpyz( s_serveroptions.playerNameBuffers[9], "Janine", 16 );
-		}
-		else {
-			s_serveroptions.playerType[9].curvalue = 2;
-		}
-		s_serveroptions.playerType[10].curvalue = 2;
-		s_serveroptions.playerType[11].curvalue = 2;
-
-		return;
-	}
-
 	count = 1;	// skip the first slot, reserved for a human
 
 	// get info for this map
@@ -2162,6 +2135,21 @@ static void ServerOptions_InitBotNames( void ) {
 	// pad up to #8 as open slots
 	for( ;count < 8; count++ ) {
 		s_serveroptions.playerType[count].curvalue = 0;
+	}
+
+	// split the seeded field evenly: the arena's "teams" says whether the
+	// map has four bases
+	if ( s_serveroptions.gametype >= GT_TEAM ) {
+		int field = count;
+		int teams = ( ServerOptions_AllowsFourTeams() &&
+			strchr( Info_ValueForKey( arenaInfo, "teams" ), '4' ) ) ? 4 : 2;
+
+		for ( n = 0; n < field; n++ ) {
+			s_serveroptions.playerTeam[n].curvalue = n * teams / field;
+		}
+		for ( ; n < PLAYER_SLOTS; n++ ) {
+			s_serveroptions.playerTeam[n].curvalue = n & 1;
+		}
 	}
 
 	// close off the rest by default

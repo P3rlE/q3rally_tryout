@@ -277,6 +277,35 @@ SpotWouldTelefrag
 
 ================
 */
+/*
+================
+ClientSpawnKillBox
+
+Telefrags what sits on the spawn spot. Checks the same box as
+SpotWouldTelefrag: the car's main entity box (carMins) is a conservative
+square of the car's length and reaches into the neighbouring grid slots,
+so G_KillBox killed the car next to a joining driver.
+================
+*/
+static void ClientSpawnKillBox( gentity_t *ent ) {
+	int			i, num;
+	int			touch[MAX_GENTITIES];
+	gentity_t	*hit;
+	vec3_t		mins, maxs;
+
+	VectorAdd( ent->client->ps.origin, playerMins, mins );
+	VectorAdd( ent->client->ps.origin, playerMaxs, maxs );
+	num = trap_EntitiesInBox( mins, maxs, touch, MAX_GENTITIES );
+
+	for ( i = 0; i < num; i++ ) {
+		hit = &g_entities[touch[i]];
+		if ( !hit->client || hit == ent ) {
+			continue;
+		}
+		G_Damage( hit, ent, ent, NULL, NULL, 100000, DAMAGE_NO_PROTECTION, MOD_TELEFRAG );
+	}
+}
+
 qboolean SpotWouldTelefrag( gentity_t *spot ) {
 	int			i, num;
 	int			touch[MAX_GENTITIES];
@@ -1977,7 +2006,7 @@ trap_GetUserinfo( index, userinfo, sizeof(userinfo) );
 
 	if (!level.intermissiontime) {
 		if (ent->client->sess.sessionTeam != TEAM_SPECTATOR) {
-			G_KillBox(ent);
+			ClientSpawnKillBox(ent);
 			// force the base weapon up
 // STONELANCE
 			if ( (isRallyDMRace() || !isRallyRace() || ( g_gametype.integer == GT_ELIMINATION && g_eliminationWeapons.integer ))

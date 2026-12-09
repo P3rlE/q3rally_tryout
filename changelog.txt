@@ -520,6 +520,49 @@ Removed:
 
 Fixed:
 
+- Server configs: one per game mode, now also for Sprint (q3r_sprint.cfg),
+  Drag Race (q3r_drag.cfg) and King of the Hill (q3r_koth.cfg). Every
+  config rotates through all maps of its mode (from the "type" line of the
+  .arena files), fills up with bots (Ghost Race excepted; in team modes
+  per team, on maps with fewer starts fewer bots) and shares one layout.
+  The 4-Team CTF config ran the 2-team maps q3r_ctf_01 and q3r_david4; it
+  now runs q3r_ctf4_01 and q3r_ctf4_03.
+- Mixed rotations rebuilt the same way, each line setting mode, limits and
+  bots: Racing Modes (now with Sprint and Elimination), Combat Modes, Flag
+  Modes, Team Competition and Team Objectives (now with King of the Hill
+  and Autoball). The Combat rotation loaded Deathmatch on the race tracks
+  and Team Racing on the arenas, the Racing rotation Last Car Standing on
+  maps without it. tools/servercfg/build_server_configs.py writes all
+  server configs from the .arena files.
+- A car joining a race no longer telefrags the car on the next grid slot:
+  the spawn killed everything in the car's coarse 100x100 box, wider than
+  the grid spacing, while the slot check used the car's real width.
+- server_example.cfg is a full reference: every server setting with its
+  default and what it does, grouped by topic, including the Elimination,
+  Derby, Drag, Domination, King of the Hill and Autoball rules.
+- Arena files (scripts/*.arena) in one compact format: one key per line,
+  no comment blocks, no empty or unused keys (elimination, laps). Lap times
+  read "0:55", several track lengths "0:34 / 0:45"; "Bot Support" uses
+  Very good, Good, Ok, Bad, Very bad; "Teams" only for maps with team modes.
+  Maps without a rating, or with an outdated "None", are rated from
+  bot-only test matches: Canyon Rush and the drag strips Good; Battle
+  Canyon, 4-Team CTF Flag Frenzy and the Autoball arenas Ok; Funland and
+  Figure of 8 Bad; Ridge Pass and Mesa King Very bad. Ridge Racer goes from
+  Very bad to Good: its bots lap as fast, relative to the lap record, as on
+  Country01.
+- License inventory: Funland, the 400 Paintshop stickers and
+  garage-bays.shader were missing; the lists now match
+  tools/assets/license_inventory.py file for file. The stickers count as
+  Q3Rally's own (made by Claude for the project), the Barlow Condensed
+  license text next to them stays a third-party file.
+- Every map seeds the Create Server menu with bots that suit its modes:
+  clean drivers on race tracks, rammers and fighters in the arenas, a mix
+  for the objective modes, seven bots (eleven on maps with 16 starts),
+  Carla on the drag strips. King of the Hill and Autoball no longer use a
+  fixed list. In team modes the seeded field is split evenly over the
+  teams (four where the map has four bases), not four red and the rest blue.
+- Create Server lists only the map details an .arena file gives: no
+  "Unknown" lines and no track length or reverse entry on arena maps.
 - Paintshop: the car stands in a paint booth: grey walls with tall light
   panels, filter grilles along the floor, light panels in the ceiling, a
   floor grate; zoomed out, the booth opens like a cutaway. The preview fills
