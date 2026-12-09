@@ -520,6 +520,21 @@ Removed:
 
 Fixed:
 
+- Frame rate (cg_drawFPS): on a dark chip in the top right corner, readable
+  over a bright sky or a sand wall; it was bare white text.
+- End screen: the highlights are as wide as the three podium cards above
+  them (the design's column is 618 wide now, tools/ui_webstyle/hud_design),
+  and the next-map vote sits in the same column under them (it was centred
+  on the screen and narrower). Over the scoreboard the vote is as wide as
+  the table.
+- Canyon Rush: eight starts in two rows of four (was four); the fifth to
+  eighth car landed on temporary slots beside and between the grid. The
+  bot file is restamped for the changed map, the Sprint rotations fill it
+  with eight drivers.
+- Race grid: when a map has fewer starts than drivers, the extra cars line
+  up behind its rearmost row, centred on its grid and as wide as its lanes,
+  and only where they can drive to the grid (no slot behind the end of the
+  course or a wall); the "Grid overflow slot" centre print is gone.
 - Voting has a menu: Vote in the pause menu opens "Call a vote" with pick
   lists for a map (in the running mode or another one), another mode for
   this map, the time limit, the mode's own limit and a player to kick, and

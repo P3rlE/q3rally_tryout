@@ -1250,7 +1250,8 @@ void MH_SpectatorLayout( mhSpectatorLayout_t *s ) {
 #define MH_END_TOP			92.0f
 #define MH_END_LEFT_W		380.0f
 #define MH_END_PODIUM_X		476.0f
-#define MH_END_PODIUM_W		600.0f
+#define MH_END_PODIUM_W		618.0f		/* the three cards, 192 + 12 + 210 + 12 + 192: the highlights and the next-map vote under them take it too */
+#define MH_END_PAIR_W		600.0f		/* two time slips (294 + 12 + 294) or the ghost duel (268 + 64 + 268) */
 #define MH_END_PODIUM_H		410.0f
 #define MH_END_LIST_W		420.0f
 
@@ -1644,9 +1645,9 @@ static float MH_EndSlips( mhEndLayout_t *e, float x, float top ) {
 	MH_Mono( &mono14, 14.0f );
 	MH_Set( &e->slipTitleT, &label12, e->slipTitle );
 	MH_Set( &e->slipNoteT, &label11, e->slipNote ? e->slipNote : "" );
-	y = top + MH_BaselineRow( &e->slipTitleT, &e->slipNoteT, x, top, MH_END_PODIUM_W ) + 10.0f;
+	y = top + MH_BaselineRow( &e->slipTitleT, &e->slipNoteT, x, top, MH_END_PAIR_W ) + 10.0f;
 	for ( k = 0; k < n; k++ ) {
-		float sx = n == 1 ? x + ( MH_END_PODIUM_W - 294.0f ) * 0.5f : x + k * ( 294.0f + 12.0f );
+		float sx = n == 1 ? x + ( MH_END_PAIR_W - 294.0f ) * 0.5f : x + k * ( 294.0f + 12.0f );
 		float inX = sx + 1.0f + 14.0f, inW = 294.0f - 2.0f - 28.0f, ry, right;
 		e->slip[k].x = sx;
 		e->slip[k].y = y;
@@ -1691,9 +1692,13 @@ static float MH_EndSlips( mhEndLayout_t *e, float x, float top ) {
 static void MH_EndMiddle( mhEndLayout_t *e ) {
 	wsTextStyle_t label12, label11, text16, mono15;
 	float x = MH_END_PODIUM_X + ( e->viewWidth - 1600.0f ) * 0.5f, top = e->top + MH_END_TOP;
-	float bottom = top + MH_END_PODIUM_H, y;
+	float bottom = top + MH_END_PODIUM_H, y, w;
 	int i;
 
+	/* the column: as wide as what stands on top of it */
+	w = e->slipCount > 0 || e->duel ? MH_END_PAIR_W : MH_END_PODIUM_W;
+	e->columnX = x;
+	e->columnW = w;
 	if ( e->slipCount > 0 ) bottom = MH_EndSlips( e, x, top );
 	if ( e->duel ) MH_EndDuel( e, x, top );
 
@@ -1707,10 +1712,11 @@ static void MH_EndMiddle( mhEndLayout_t *e ) {
 	MH_Text( &text16, 16.0f );
 	MH_Mono( &mono15, 15.0f );
 	y = bottom + 28.0f;
+	e->columnBottom = bottom;
 	if ( e->awardCount <= 0 ) return;
 	MH_Set( &e->awardsTitleT, &label12, "HIGHLIGHTS" );
 	MH_Place( &e->awardsTitleT, x, y );
-	e->awardsTitleT.box.w = MH_END_PODIUM_W;
+	e->awardsTitleT.box.w = w;
 	y += e->awardsTitleT.box.h + 10.0f;
 	for ( i = 0; i < e->awardCount && i < MH_END_AWARDS; i++ ) {
 		float colH, cx;
@@ -1720,7 +1726,7 @@ static void MH_EndMiddle( mhEndLayout_t *e ) {
 		colH = e->awardLabelT[i].box.h + 4.0f + e->awardNameT[i].box.h;
 		e->award[i].x = x;
 		e->award[i].y = y;
-		e->award[i].w = MH_END_PODIUM_W;
+		e->award[i].w = w;
 		e->award[i].h = 1.0f + 12.0f + colH + 12.0f + 1.0f;
 		e->awardIcon[i].x = x + 3.0f + 14.0f;
 		e->awardIcon[i].y = y + ( e->award[i].h - 22.0f ) * 0.5f;
@@ -1728,11 +1734,12 @@ static void MH_EndMiddle( mhEndLayout_t *e ) {
 		cx = e->awardIcon[i].x + 22.0f + 12.0f;
 		MH_Place( &e->awardLabelT[i], cx, y + 1.0f + 12.0f );
 		MH_Place( &e->awardNameT[i], cx, e->awardLabelT[i].box.y + e->awardLabelT[i].box.h + 4.0f );
-		MH_Fit( &e->awardNameT[i], MH_END_PODIUM_W - 3.0f - 14.0f - 34.0f - 120.0f );
+		MH_Fit( &e->awardNameT[i], w - 3.0f - 14.0f - 34.0f - 120.0f );
 		if ( e->awardNameT[i].box.w > e->awardLabelT[i].box.w ) e->awardLabelT[i].box.w = e->awardNameT[i].box.w;
 		else e->awardNameT[i].box.w = e->awardLabelT[i].box.w;
-		MH_Place( &e->awardValueT[i], x + MH_END_PODIUM_W - 1.0f - 14.0f - e->awardValueT[i].box.w,
+		MH_Place( &e->awardValueT[i], x + w - 1.0f - 14.0f - e->awardValueT[i].box.w,
 		          y + ( e->award[i].h - e->awardValueT[i].box.h ) * 0.5f );
+		e->columnBottom = y + e->award[i].h;
 		y += e->award[i].h + 10.0f;
 	}
 }
@@ -2873,8 +2880,8 @@ void MH_PodiumVoteLayout( mhPodiumVoteLayout_t *p ) {
 	MH_Set( &p->labelT, &label, p->label );
 	MH_Set( &p->statusT, &mono, p->status );
 
-	p->box.w = MH_PODIUM_VOTE_W;
-	p->box.x = ( p->viewWidth - p->box.w ) * 0.5f;
+	p->box.w = p->w > 0.0f ? p->w : MH_PODIUM_VOTE_W;
+	p->box.x = p->w > 0.0f ? p->x : ( p->viewWidth - p->box.w ) * 0.5f;
 	x = p->box.x + 1.0f + 12.0f;
 	w = p->box.w - 2.0f - 24.0f;
 	y = 2.0f + 9.0f;		/* relative to the top: the height comes first */
@@ -2908,7 +2915,7 @@ void MH_PodiumVoteLayout( mhPodiumVoteLayout_t *p ) {
 	p->box.h = y + h + 9.0f + 1.0f;
 
 	/* now at the bottom: move everything down */
-	p->box.y = MH_DESIGN_HEIGHT - MH_BOTTOM - p->box.h;
+	p->box.y = ( p->bottom > 0.0f ? p->bottom : MH_DESIGN_HEIGHT - MH_BOTTOM ) - p->box.h;
 	p->labelT.box.y += p->box.y;
 	p->statusT.box.y += p->box.y;
 	for ( i = 0; i < p->count; i++ ) {
@@ -2918,4 +2925,28 @@ void MH_PodiumVoteLayout( mhPodiumVoteLayout_t *p ) {
 		p->titleT[i].box.y += p->box.y;
 		p->noteT[i].box.y += p->box.y;
 	}
+}
+
+/* -------------------------------------------------------------------------
+   the frame rate chip (mhFPSLayout_t): in the top margin, over the right
+   column
+   ------------------------------------------------------------------------- */
+
+void MH_FPSLayout( mhFPSLayout_t *f ) {
+	wsTextStyle_t mono;
+
+	MH_Mono( &mono, 11.0f );
+	MH_Set( &f->textT, &mono, f->text );
+	f->textT.box.w = MH_Width( &f->textT );
+	f->box.w = f->textT.box.w + 16.0f;
+	f->box.h = 18.0f;
+	f->box.x = f->viewWidth - MH_SIDE - f->box.w;
+	f->box.y = MH_TOP - 4.0f - f->box.h;
+	MH_Place( &f->textT, f->box.x + 8.0f, f->box.y + ( f->box.h - f->textT.box.h ) * 0.5f );
+}
+
+/* the lower edge of the end screen's page (top: its e->top), MH_BOTTOM above
+ * the screen's */
+float MH_EndPageBottom( float top ) {
+	return top + MH_DESIGN_HEIGHT - MH_BOTTOM;
 }

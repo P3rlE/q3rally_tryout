@@ -146,6 +146,12 @@ void trap_Trace( trace_t *results, const vec3_t start, const vec3_t mins, const 
         return;
     }
 
+    /* only a trace straight down finds the ground; one along it (is a slot
+     * in reach of the grid) runs free */
+    if (start[0] != end[0] || start[1] != end[1]) {
+        return;
+    }
+
     if (!mockGroundAvailable || start[0] > mockGroundMaxX) {
         return;
     }
@@ -511,7 +517,7 @@ void test_checkpointless_map_starts_with_non_spectator_even_if_marked_observer(v
     assert(commandLogCount >= 1);
 }
 
-void test_overflow_grid_spawn_adds_spacing_and_message(void) {
+void test_overflow_grid_spawn_lines_up_behind_the_grid(void) {
     reset_environment();
     g_gametype.integer = GT_RACING;
 
@@ -549,11 +555,12 @@ void test_overflow_grid_spawn_adds_spacing_and_message(void) {
     assert(selected != &g_entities[1]);
     assert(selected != &g_entities[2]);
     assert(SpotWouldTelefrag(selected) == qfalse);
-    assert(commandLogCount >= 1);
-    assert(strstr(commandLog[0], "Grid overflow slot") != NULL);
+    // no centre print for the driver
+    assert(commandLogCount == 0);
 
-    // The overflow slot should not overlap the blocked grid entries
-    assert(origin[0] != g_entities[1].s.origin[0] || origin[1] != g_entities[1].s.origin[1]);
+    // one row behind the grid, in one of its two lanes
+    assert(origin[0] < -100.0f);
+    assert(origin[1] == 0.0f || origin[1] == 192.0f);
 }
 
 void test_overflow_grid_spawn_skips_slots_without_ground(void) {
@@ -666,7 +673,7 @@ int main(void) {
     test_ignoring_bots_prevents_ready_count();
     test_checkpointless_map_waits_for_player_before_start();
     test_checkpointless_map_starts_with_non_spectator_even_if_marked_observer();
-    test_overflow_grid_spawn_adds_spacing_and_message();
+    test_overflow_grid_spawn_lines_up_behind_the_grid();
     test_overflow_grid_spawn_skips_slots_without_ground();
     test_unnumbered_grid_starts_use_map_order_before_overflow();
     printf("ok\n");

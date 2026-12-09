@@ -2918,6 +2918,21 @@ void CG_ModernHUD_DrawVote( const char *label, const char *subject, int voteTime
 	MH_Str( &v.noT, voted ? mhMuted : mhLabel, 1.0f );
 }
 
+/* the frame rate, as a dark chip in the top margin */
+void CG_ModernHUD_DrawFPS( int fps ) {
+	mhFPSLayout_t f;
+	char text[24];
+
+	MH_Prepare();
+	memset( &f, 0, sizeof( f ) );
+	Com_sprintf( text, sizeof( text ), "FPS %d", fps );
+	f.viewWidth = mh.l.viewWidth;
+	f.text = text;
+	MH_FPSLayout( &f );
+	MH_FillRect( &f.box, mhPanel, 1.0f );
+	MH_Str( &f.textT, mhValue, 1.0f );
+}
+
 /* the next map, voted on the podium (CS_PODIUM_VOTE) */
 static struct {
 	int		end;		/* the vote we picked in (its end time) */
@@ -2945,8 +2960,14 @@ qboolean CG_PodiumVoteKey( int n ) {
 	return qtrue;
 }
 
-void CG_ModernHUD_DrawPodiumVote( void ) {
+static const mhEndLayout_t *MH_EndPage( void );
+
+/* frame: where it sits, MH_VOTE_CENTRED (the bracket), MH_VOTE_END (the end
+ * screen's middle column, under the highlights) or MH_VOTE_TABLE (as wide as
+ * the scoreboard above it) */
+void CG_ModernHUD_DrawPodiumVote( int frame ) {
 	mhPodiumVoteLayout_t p;
+	float base, scale = 1.0f;
 	char info[MAX_INFO_STRING], status[48], keys[MH_PODIUM_VOTE_MAX][4], votes[MH_PODIUM_VOTE_MAX][16];
 	char titles[MH_PODIUM_VOTE_MAX][MH_TEXT_MAX];
 	int count, end, winner, decided, left, i, n;
@@ -2963,8 +2984,22 @@ void CG_ModernHUD_DrawPodiumVote( void ) {
 	if ( left < 0 ) left = 0;
 
 	MH_Prepare();
+	base = mhScale;
 	memset( &p, 0, sizeof( p ) );
 	p.viewWidth = mh.l.viewWidth;
+	if ( frame == MH_VOTE_TABLE ) {
+		p.w = MH_TAB_W;
+		p.x = ( p.viewWidth - p.w ) * 0.5f;
+	} else if ( frame == MH_VOTE_END ) {
+		/* the end screen's frame, as MH_EndPrepare has it */
+		float viewWidth = cgs.glconfig.vidWidth / base;
+		scale = viewWidth < 1600.0f ? viewWidth / 1600.0f : 1.0f;
+		p.viewWidth = viewWidth / scale;
+		p.x = MH_EndPage()->columnX;
+		p.w = MH_EndPage()->columnW;
+		p.bottom = MH_EndPageBottom( MH_EndPage()->top );
+		mhScale = base * scale;
+	}
 	p.count = count;
 	p.label = "Next map";
 	if ( decided ) Q_strncpyz( status, winner ? "DECIDED" : "NO VOTES  ROTATION GOES ON", sizeof( status ) );
@@ -2982,6 +3017,13 @@ void CG_ModernHUD_DrawPodiumVote( void ) {
 		p.note[i] = ( i == 0 && atoi( Info_ValueForKey( info, "r" ) ) ) ? "Next in rotation" : "";
 	}
 	MH_PodiumVoteLayout( &p );
+	if ( frame == MH_VOTE_END && p.box.y < MH_EndPage()->columnBottom + 10.0f ) {
+		/* a tall column (drag slips): under it, as far as the page goes */
+		float frameBottom = MH_EndPage()->top + MH_DESIGN_HEIGHT - 8.0f;
+		p.bottom = MH_EndPage()->columnBottom + 10.0f + p.box.h;
+		if ( p.bottom > frameBottom ) p.bottom = frameBottom;
+		MH_PodiumVoteLayout( &p );
+	}
 
 	MH_Panel( &p.box, qtrue, 1.0f );
 	MH_Str( &p.labelT, mhAccent, 1.0f );
@@ -2995,6 +3037,7 @@ void CG_ModernHUD_DrawPodiumVote( void ) {
 		MH_Str( &p.titleT[i], winner && !picked ? mhMuted : mhWhite, 1.0f );
 		MH_Str( &p.noteT[i], mhMuted, 1.0f );
 	}
+	mhScale = base;
 }
 
 void CG_ModernHUD_DrawSpectator( void ) {
@@ -3140,6 +3183,11 @@ static struct {
 	char			goalMinute[MH_END_GOALS][8], goalName[MH_END_GOALS][40], goalShot[MH_END_GOALS][16], goalScore[MH_END_GOALS][8];
 	int				goalTeam[MH_END_GOALS];
 } mhEnd;
+
+/* the end screen as last laid out (the next-map vote sits in its column) */
+static const mhEndLayout_t *MH_EndPage( void ) {
+	return &mhEnd.e;
+}
 
 qboolean CG_ModernHUD_EndActive( void ) {
 	int i;

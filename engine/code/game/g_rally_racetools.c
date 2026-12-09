@@ -910,20 +910,79 @@ static qboolean RaceGridHasNumberedStarts( void ) {
 	return qfalse;
 }
 
-static void BuildTemporaryGridSlot( vec3_t baseOrigin, vec3_t baseAngles, int slotIndex, vec3_t outOrigin, vec3_t outAngles ) {
+static void BuildGridSlot( vec3_t baseOrigin, vec3_t baseAngles, int slotIndex, int columns, float laneSpacing, vec3_t outOrigin, vec3_t outAngles ) {
 	vec3_t forward, right;
 	float row;
 	float column;
 
 	AngleVectors( baseAngles, forward, right, NULL );
-	row = (float)( slotIndex / OVERFLOW_GRID_COLUMNS );
-	column = (float)( slotIndex % OVERFLOW_GRID_COLUMNS );
+	row = (float)( slotIndex / columns );
+	column = (float)( slotIndex % columns );
 
 	VectorCopy( baseOrigin, outOrigin );
 	VectorMA( outOrigin, -(( row + 1.0f ) * OVERFLOW_GRID_SPACING), forward, outOrigin );
-	VectorMA( outOrigin, ( column - ( ( OVERFLOW_GRID_COLUMNS - 1 ) * 0.5f ) ) * OVERFLOW_GRID_SPACING, right, outOrigin );
+	VectorMA( outOrigin, ( column - ( ( columns - 1 ) * 0.5f ) ) * laneSpacing, right, outOrigin );
 
 	VectorCopy( baseAngles, outAngles );
+}
+
+static void BuildTemporaryGridSlot( vec3_t baseOrigin, vec3_t baseAngles, int slotIndex, vec3_t outOrigin, vec3_t outAngles ) {
+	BuildGridSlot( baseOrigin, baseAngles, slotIndex, OVERFLOW_GRID_COLUMNS, OVERFLOW_GRID_SPACING, outOrigin, outAngles );
+}
+
+/*
+The frame extra cars line up in when a map has fewer starts than drivers: the
+rows continue behind the map's rearmost start, centred on its grid and as wide
+as its lanes (two lanes on a two-wide grid), instead of a fixed four-wide block
+hung off the first start, which put cars into the walls or beside the track.
+*/
+static void RaceGridOverflowFrame( gentity_t *firstSpot, vec3_t outOrigin, vec3_t outAngles, int *columns, float *laneSpacing ) {
+	gentity_t	*spot;
+	vec3_t		forward, right, delta, centre;
+	float		along, side, rear, sideMin, sideMax, width;
+	int			count;
+
+	AngleVectors( firstSpot->s.angles, forward, right, NULL );
+	VectorClear( centre );
+	rear = sideMin = sideMax = 0.0f;
+	count = 0;
+	spot = NULL;
+	while ( ( spot = G_Find( spot, FOFS(classname), "info_player_start" ) ) != NULL ) {
+		VectorSubtract( spot->s.origin, firstSpot->s.origin, delta );
+		along = DotProduct( delta, forward );
+		side = DotProduct( delta, right );
+		if ( !count || along < rear ) {
+			rear = along;
+		}
+		if ( !count || side < sideMin ) {
+			sideMin = side;
+		}
+		if ( !count || side > sideMax ) {
+			sideMax = side;
+		}
+		VectorAdd( centre, spot->s.origin, centre );
+		count++;
+	}
+
+	VectorScale( centre, 1.0f / (float)count, centre );
+	/* onto the rearmost row, keeping the grid's centre line */
+	VectorSubtract( centre, firstSpot->s.origin, delta );
+	VectorMA( centre, rear - DotProduct( delta, forward ), forward, outOrigin );
+	VectorCopy( firstSpot->s.angles, outAngles );
+
+	width = sideMax - sideMin;
+	*columns = (int)( width / 160.0f ) + 1;
+	if ( *columns < 2 ) {
+		*columns = 2;
+	} else if ( *columns > OVERFLOW_GRID_COLUMNS ) {
+		*columns = OVERFLOW_GRID_COLUMNS;
+	}
+	*laneSpacing = width / (float)( *columns - 1 );
+	if ( *laneSpacing < 120.0f ) {
+		*laneSpacing = 120.0f;
+	} else if ( *laneSpacing > 256.0f ) {
+		*laneSpacing = 256.0f;
+	}
 }
 
 static qboolean SnapTemporaryGridSlotToGround( vec3_t candidateOrigin, vec3_t outOrigin ) {
@@ -940,6 +999,11 @@ static qboolean SnapTemporaryGridSlotToGround( vec3_t candidateOrigin, vec3_t ou
 	end[2] -= TEMP_GRID_GROUND_TRACE_DOWN;
 
 	trap_Trace( &tr, start, mins, maxs, end, ENTITYNUM_NONE, MASK_PLAYERSOLID & ~CONTENTS_BODY );
+	if ( tr.startsolid ) {
+		/* something low overhead (a bridge, a banner): start at the slot itself */
+		VectorCopy( candidateOrigin, start );
+		trap_Trace( &tr, start, mins, maxs, end, ENTITYNUM_NONE, MASK_PLAYERSOLID & ~CONTENTS_BODY );
+	}
 	if ( tr.allsolid || tr.startsolid || tr.fraction == 1.0f ) {
 		return qfalse;
 	}
@@ -957,6 +1021,21 @@ static qboolean SnapTemporaryGridSlotToGround( vec3_t candidateOrigin, vec3_t ou
 	}
 
 	return qtrue;
+}
+
+/* an extra slot has to be drivable from the grid: no wall, rail or end of
+ * the course between the rearmost start and it */
+static qboolean GridSlotInReach( vec3_t gridOrigin, vec3_t slotOrigin ) {
+	trace_t tr;
+	vec3_t mins, maxs, from, to;
+
+	VectorSet( mins, -CAR_WIDTH / 2.0f, -CAR_WIDTH / 2.0f, -CAR_HEIGHT / 4.0f );
+	VectorSet( maxs, CAR_WIDTH / 2.0f, CAR_WIDTH / 2.0f, CAR_HEIGHT / 4.0f );
+	VectorCopy( gridOrigin, from );
+	VectorCopy( slotOrigin, to );
+	to[2] += CAR_HEIGHT / 2.0f;
+	trap_Trace( &tr, from, mins, maxs, to, ENTITYNUM_NONE, MASK_PLAYERSOLID & ~CONTENTS_BODY );
+	return !tr.startsolid && tr.fraction == 1.0f;
 }
 
 static qboolean FindTemporaryGridAnchor( vec3_t baseOrigin, vec3_t baseAngles ) {
@@ -983,12 +1062,27 @@ static qboolean FindTemporaryGridAnchor( vec3_t baseOrigin, vec3_t baseAngles ) 
 
 TESTABLE_STATIC gentity_t *SelectOverflowGridPosition( gentity_t *baseSpot, int overflowIndex, gentity_t *ent, vec3_t origin, vec3_t angles ) {
 	vec3_t			tempOrigin, tempAngles, groundedOrigin;
+	vec3_t			frameOrigin, frameAngles;
 	int				attempts = 0;
-	int				currentIndex = overflowIndex;
+	int				currentIndex;
+	int				columns;
+	float			laneSpacing;
 
+	/* overflowIndex counts the map's own starts; the extra rows begin at 0 */
+	currentIndex = overflowIndex - CountRaceGridStarts();
+	if ( currentIndex < 0 ) {
+		currentIndex = 0;
+	}
+	RaceGridOverflowFrame( baseSpot, frameOrigin, frameAngles, &columns, &laneSpacing );
 	while ( attempts < 16 ) {
-		BuildTemporaryGridSlot( baseSpot->s.origin, baseSpot->s.angles, currentIndex, tempOrigin, tempAngles );
+		BuildGridSlot( frameOrigin, frameAngles, currentIndex, columns, laneSpacing, tempOrigin, tempAngles );
 		if ( !SnapTemporaryGridSlotToGround( tempOrigin, groundedOrigin ) ) {
+			attempts++;
+			currentIndex++;
+			continue;
+		}
+
+		if ( !GridSlotInReach( frameOrigin, groundedOrigin ) ) {
 			attempts++;
 			currentIndex++;
 			continue;
@@ -1000,10 +1094,6 @@ TESTABLE_STATIC gentity_t *SelectOverflowGridPosition( gentity_t *baseSpot, int 
 		if ( !SpotWouldTelefrag( &overflowSpot ) ) {
 			VectorCopy( overflowSpot.s.origin, origin );
 			VectorCopy( overflowSpot.s.angles, angles );
-
-			if ( ent && ent->client ) {
-				trap_SendServerCommand( ent - g_entities, va( "cp \"Grid overflow slot %d assigned\"", currentIndex + 1 ) );
-			}
 
 			return &overflowSpot;
 		}

@@ -208,6 +208,16 @@ typedef struct {
 	mhText_t	labelT, nameT, hint1T, hint2T;
 } mhSpectatorLayout_t;
 
+/* the frame rate (cg_drawFPS): a small dark chip in the top margin, right
+ * aligned with the panels below it, readable on any sky or wall */
+typedef struct mhFPSLayout_s {
+	float		viewWidth;
+	const char	*text;		/* "FPS 102" */
+
+	wsRect_t	box;
+	mhText_t	textT;
+} mhFPSLayout_t;
+
 /* a running vote, at the top in the middle under the mirror and the toast:
  * "VOTE" and the seconds left, what is voted on, the time as a bar, then
  * the keys with the yes and no counts */
@@ -228,6 +238,7 @@ typedef struct mhVoteLayout_s {
 
 typedef struct mhPodiumVoteLayout_s {
 	float		viewWidth;
+	float		x, w, bottom;			/* the column on the end screen; 0: centred, at the bottom */
 	int			count;
 	const char	*label, *status;		/* "NEXT MAP" "PRESS 1-3  12 S" */
 	const char	*key[MH_PODIUM_VOTE_MAX], *title[MH_PODIUM_VOTE_MAX], *note[MH_PODIUM_VOTE_MAX], *votes[MH_PODIUM_VOTE_MAX];
@@ -274,6 +285,8 @@ typedef struct {
 	/* inputs */
 	float		viewWidth;			/* at least 1600 */
 	float		top;				/* the page's offset (a scaled-down page sits in the middle) */
+	float		columnX, columnW;	/* out: the middle column (podium or slips, highlights) */
+	float		columnBottom;		/* out: its lowest edge */
 	const char	*title, *subtitle;	/* "RACE RESULT" "DOWNTOWN · 5 LAPS · 8 DRIVERS" */
 	const char	*pos, *of;			/* "P2" "/ 8" */
 	const char	*doneLabel, *doneTime, *doneNote;	/* "FINISHED" "4:21.380" "+1.142 TO THE WINNER" */
@@ -577,6 +590,8 @@ void	MH_RaceLayout( mhRaceLayout_t *l );
 void	MH_MessageLayout( mhMessageLayout_t *m );
 void	MH_SpectatorLayout( mhSpectatorLayout_t *s );
 void	MH_VoteLayout( struct mhVoteLayout_s *v );
+void	MH_FPSLayout( struct mhFPSLayout_s *f );
 void	MH_PodiumVoteLayout( struct mhPodiumVoteLayout_s *p );
+float	MH_EndPageBottom( float top );
 
 #endif
