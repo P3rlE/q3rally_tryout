@@ -1428,6 +1428,44 @@ static qboolean UI_HeadExists( const char *head ) {
 
 /*
 =================
+UI_BindVoteKeys
+
+F1 and F2 answer votes. Configs from before they were default binds get
+them once, where the keys are free and nothing answers votes yet.
+=================
+*/
+static void UI_BindVoteKeys( void ) {
+	static const struct { int key; const char *command; } keys[] = {
+		{ K_F1, "vote yes" }, { K_F2, "vote no" }
+	};
+	char	binding[MAX_STRING_CHARS];
+	int		i, k;
+
+	if ( trap_Cvar_VariableValue( "ui_voteKeysBound" ) ) {
+		return;
+	}
+	trap_Cvar_Register( NULL, "ui_voteKeysBound", "0", CVAR_ARCHIVE );
+	trap_Cvar_Set( "ui_voteKeysBound", "1" );
+
+	for ( i = 0; i < ARRAY_LEN( keys ); i++ ) {
+		for ( k = 0; k < 256; k++ ) {
+			trap_Key_GetBindingBuf( k, binding, sizeof( binding ) );
+			if ( !Q_stricmp( binding, keys[i].command ) ) {
+				break;
+			}
+		}
+		if ( k < 256 ) {
+			continue;
+		}
+		trap_Key_GetBindingBuf( keys[i].key, binding, sizeof( binding ) );
+		if ( !binding[0] ) {
+			trap_Key_SetBinding( keys[i].key, keys[i].command );
+		}
+	}
+}
+
+/*
+=================
 UI_Init
 =================
 */
@@ -1439,6 +1477,7 @@ void UI_Init( void ) {
 // END
 
         UI_RegisterCvars();
+        UI_BindVoteKeys();
 
         UI_InitRand();
         UI_InitGameinfo();

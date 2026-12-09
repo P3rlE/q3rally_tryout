@@ -25,7 +25,7 @@ UI_WebConfigAction, like the client did for CEF.
 #include "ui_rally_library.h"
 #include "ui_rally_rivalslayout.h"
 
-#define CONFIG_LAST_PAGE	21
+#define CONFIG_LAST_PAGE	CONFIG_PAGE_VOTE
 
 static int Config_Page( void ) {
 	return UI_WebConfigScreen() ? UI_WebConfigNumber( 0, 0 ) : -1;
@@ -383,7 +383,7 @@ static void Config_DrawPopup( void ) {
 static qboolean Config_Secondary( const char *label ) {
 	static const char *primary[] = { "next", "join ladder", "register", "retry", "ok", "done", "start racing", "save" };
 	int i;
-	if ( s_config.layout.screen < 16 ) return qtrue;
+	if ( s_config.layout.screen < 16 || s_config.layout.screen == CONFIG_PAGE_VOTE ) return qtrue;
 	for ( i = 0; i < (int)ARRAY_LEN( primary ); i++ ) {
 		if ( !Q_stricmp( label, primary[i] ) ) return qfalse;
 	}

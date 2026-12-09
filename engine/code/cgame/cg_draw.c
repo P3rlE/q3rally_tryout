@@ -2113,8 +2113,6 @@ CG_DrawVote
 ===========
 */
 static void CG_DrawVote(void) {
-	char	*s;
-	int		sec;
 
 	if ( !cgs.voteTime ) {
 		return;
@@ -2128,19 +2126,8 @@ static void CG_DrawVote(void) {
 		trap_S_StartLocalSound( cgs.media.talkSound, CHAN_LOCAL_SOUND );
 	}
 
-	sec = ( VOTE_TIME - ( cg.time - cgs.voteTime ) ) / 1000;
-	if ( sec < 0 ) {
-		sec = 0;
-	}
-#ifdef MISSIONPACK
-	s = va("VOTE(%i):%s yes:%i no:%i", sec, cgs.voteString, cgs.voteYes, cgs.voteNo);
-	CG_DrawSmallString( 0, 58, s, 1.0F );
-	s = "or press ESC then click Vote";
-	CG_DrawSmallString( 0, 58 + SMALLCHAR_HEIGHT + 2, s, 1.0F );
-#else
-	s = va("VOTE(%i):%s yes:%i no:%i", sec, cgs.voteString, cgs.voteYes, cgs.voteNo );
-	CG_DrawSmallString( 0, 58, s, 1.0F );
-#endif
+	CG_ModernHUD_DrawVote( "Vote", cgs.voteString, cgs.voteTime, cgs.voteYes, cgs.voteNo,
+		( cg.snap && ( cg.snap->ps.eFlags & EF_VOTED ) ) ? qtrue : qfalse, "vote yes", "vote no" );
 }
 
 /*
@@ -2149,8 +2136,8 @@ CG_DrawTeamVote
 ===============
 */
 static void CG_DrawTeamVote(void) {
-	char	*s;
-	int		sec, cs_offset;
+	const char	*subject;
+	int			cs_offset;
 
 	if ( cgs.clientinfo[cg.clientNum].team == TEAM_RED )
 		cs_offset = 0;
@@ -2171,13 +2158,17 @@ static void CG_DrawTeamVote(void) {
 		trap_S_StartLocalSound( cgs.media.talkSound, CHAN_LOCAL_SOUND );
 	}
 
-	sec = ( VOTE_TIME - ( cg.time - cgs.teamVoteTime[cs_offset] ) ) / 1000;
-	if ( sec < 0 ) {
-		sec = 0;
+	// "leader 3": who the team wants to lead it
+	subject = cgs.teamVoteString[cs_offset];
+	if ( !Q_stricmpn( subject, "leader ", 7 ) ) {
+		int leader = atoi( subject + 7 );
+		if ( leader >= 0 && leader < MAX_CLIENTS && cgs.clientinfo[leader].infoValid ) {
+			subject = va( "Team leader: %s", cgs.clientinfo[leader].name );
+		}
 	}
-	s = va("TEAMVOTE(%i):%s yes:%i no:%i", sec, cgs.teamVoteString[cs_offset],
-							cgs.teamVoteYes[cs_offset], cgs.teamVoteNo[cs_offset] );
-	CG_DrawSmallString( 0, 90, s, 1.0F );
+	CG_ModernHUD_DrawVote( "Team vote", subject, cgs.teamVoteTime[cs_offset], cgs.teamVoteYes[cs_offset],
+		cgs.teamVoteNo[cs_offset], ( cg.snap && ( cg.snap->ps.eFlags & EF_TEAMVOTED ) ) ? qtrue : qfalse,
+		"teamvote yes", "teamvote no" );
 }
 
 
@@ -2270,6 +2261,7 @@ static void CG_DrawIntermission( stereoFrame_t stereoFrame ) {
 	 * match's own result had its moment */
 	if ( CG_ModernHUD_EndActive() && cgs.gametype == GT_DRAG && CG_DragTourneyDue() ) {
 		CG_ModernHUD_DrawTourney();
+		CG_ModernHUD_DrawPodiumVote();
 		cg.scoreBoardShowing = qtrue;
 		if ( stereoFrame == STEREO_CENTER ) CG_JukeboxFrame();
 		return;
@@ -2277,6 +2269,7 @@ static void CG_DrawIntermission( stereoFrame_t stereoFrame ) {
 	/* the v0.9 end screen; TAB shows the scoreboard */
 	if ( CG_ModernHUD_EndActive() && !cg.showScores ) {
 		CG_ModernHUD_DrawEnd();
+		CG_ModernHUD_DrawPodiumVote();
 		cg.scoreBoardShowing = qtrue;
 		if ( stereoFrame == STEREO_CENTER ) CG_JukeboxFrame();
 		return;
@@ -2284,6 +2277,7 @@ static void CG_DrawIntermission( stereoFrame_t stereoFrame ) {
 
 	/* TAB, or a mode without an end screen: the table */
 	cg.scoreBoardShowing = CG_DrawScoreboard();
+	CG_ModernHUD_DrawPodiumVote();
 	CG_DrawHUDOptionsMenu();
 	if ( stereoFrame == STEREO_CENTER ) {
 		CG_JukeboxFrame();
