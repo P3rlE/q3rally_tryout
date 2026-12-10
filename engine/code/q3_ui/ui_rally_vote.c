@@ -25,7 +25,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
  *
  * A web config page (ui_setup.c, page CONFIG_PAGE_VOTE): pick lists for a
  * map (in the running mode or one chosen above it), another mode for this
- * map, the time limit, the mode's own limit and a player to kick, buttons
+ * map, the time limit, the mode's own limit, the weather and a player to kick, buttons
  * to restart the map or go to the next one and, while a vote runs, to answer
  * it. Picking calls the vote and returns to the race. What the server allows
  * comes from CS_VOTE_OPTIONS (g_allowVote, g_voteAllow, g_voteMaps); maps
@@ -48,6 +48,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define ID_VOTE_YES			18
 #define ID_VOTE_NO			19
 #define ID_VOTE_BACK		20
+#define ID_VOTE_WEATHER		21
 
 typedef struct {
 	int			gametype;
@@ -83,6 +84,7 @@ typedef struct {
 	menulist_s		mode;
 	menulist_s		time;
 	menulist_s		limit;
+	menulist_s		weather;
 	menulist_s		kick;
 	menutext_s		restart;
 	menutext_s		nextmap;
@@ -126,6 +128,10 @@ typedef struct {
 } voteMenu_t;
 
 static voteMenu_t s_vote;
+
+/* g_weather 0..3, as callvote weather takes them */
+static const char *voteWeatherWords[] = { "dry", "map", "rain", "snow" };
+static const char *voteWeatherNames[] = { "Dry", "As the map has it", "Rain", "Snow", NULL };
 
 static const voteModeInfo_t *Vote_Mode( int gametype ) {
 	int i;
@@ -359,6 +365,8 @@ static void Vote_Refresh( void ) {
 	Vote_SetEnabled( &s_vote.time.generic, free && Vote_Allowed( "timelimit" ) );
 	Vote_SetShown( &s_vote.limit.generic, s_vote.limitWord != NULL );
 	Vote_SetEnabled( &s_vote.limit.generic, free && s_vote.limitWord && Vote_Allowed( s_vote.limitWord ) );
+	Vote_SetShown( &s_vote.weather.generic, s_vote.gametype != GT_GHOST );	/* always dry */
+	Vote_SetEnabled( &s_vote.weather.generic, free && Vote_Allowed( "weather" ) );
 	Vote_SetEnabled( &s_vote.kick.generic, free && Vote_Allowed( "kick" ) && s_vote.kick.numitems > 0 );
 	Vote_SetEnabled( &s_vote.restart.generic, free && Vote_Allowed( "restart" ) );
 	Vote_SetEnabled( &s_vote.nextmap.generic, free && Vote_Allowed( "nextmap" ) );
@@ -414,6 +422,11 @@ static void Vote_Event( void *ptr, int event ) {
 		i = s_vote.limit.curvalue;
 		if ( !s_vote.limitWord || i < 0 || i >= s_vote.limit.numitems ) return;
 		Vote_Call( va( "%s %d", s_vote.limitWord, s_vote.limitValue[i] ) );
+		break;
+	case ID_VOTE_WEATHER:
+		i = s_vote.weather.curvalue;
+		if ( i < 0 || i > 3 ) return;
+		Vote_Call( va( "weather %s", voteWeatherWords[i] ) );
 		break;
 	case ID_VOTE_KICK:
 		i = s_vote.kick.curvalue;
@@ -487,6 +500,9 @@ static void Vote_MenuInit( void ) {
 	Vote_InitList( &s_vote.mode, ID_VOTE_MODE, "Change mode on this map", MTYPE_SCROLLLIST );
 	Vote_InitList( &s_vote.time, ID_VOTE_TIME, "Time limit", MTYPE_SCROLLLIST );
 	Vote_InitList( &s_vote.limit, ID_VOTE_LIMIT, "Limit", MTYPE_SCROLLLIST );
+	Vote_InitList( &s_vote.weather, ID_VOTE_WEATHER, "Weather", MTYPE_SCROLLLIST );
+	s_vote.weather.itemnames = voteWeatherNames;
+	s_vote.weather.numitems = 4;
 	Vote_InitList( &s_vote.kick, ID_VOTE_KICK, "Kick player", MTYPE_SCROLLLIST );
 
 	Vote_BuildMapModes();
@@ -506,6 +522,7 @@ static void Vote_MenuInit( void ) {
 	Menu_AddItem( &s_vote.menu, &s_vote.mode );
 	Menu_AddItem( &s_vote.menu, &s_vote.time );
 	Menu_AddItem( &s_vote.menu, &s_vote.limit );
+	Menu_AddItem( &s_vote.menu, &s_vote.weather );
 	Menu_AddItem( &s_vote.menu, &s_vote.kick );
 	Vote_Refresh();
 }

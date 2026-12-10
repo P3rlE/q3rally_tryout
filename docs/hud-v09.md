@@ -76,6 +76,14 @@ snapshot has (in their team's colour in team modes), pinned smaller to the
 edge when off the map. Drivers out of sight of the server's PVS are not
 sent, so they are not shown.
 
+The weather strip sits over the cockpit (over the slipstream strip when
+both show), drawn like it: label, value and bar. RAIN or SNOW while it
+falls on the car, WET TRACK or SNOW ON TRACK while the ground still is,
+each with the grip the weather takes from the surface under the car
+("-12% GRIP"; the bar is full at 60 %); blue for rain, white for snow. A
+minute before a shower: FORECAST with "RAIN IN 45 S" and a bar filling up.
+Hidden in the drag tachometer, while dead and for observers.
+
 In these modes the big messages in the middle are in the menu fonts too
 (the `Meldungen.dc.html` board): the countdown ("3", "2", "1", "GO!" in the
 accent), WRONG WAY, and every centerprint (also target_print) with its first

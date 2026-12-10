@@ -29,7 +29,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
  * running mode. Maps and modes are checked against the "type" line of the
  * map's .arena file, so a vote can never load a map in a mode it has no
  * layout for; maps marked testmap are never offered. g_voteMaps narrows
- * the votable maps to a list.
+ * the votable maps to a list. The weather (g_weather) can be voted too:
+ * dry, as the map has it, rain or snow, with a short change over.
  */
 
 #include "g_local.h"
@@ -44,6 +45,7 @@ typedef enum {
 	VOTE_FRAGLIMIT,
 	VOTE_LAPLIMIT,
 	VOTE_CAPTURELIMIT,
+	VOTE_WEATHER,
 	VOTE_NUM_KINDS
 } voteKind_t;
 
@@ -63,7 +65,30 @@ static const voteOption_t voteOptions[VOTE_NUM_KINDS] = {
 	{ "fraglimit",		NULL,			"fraglimit <frags>" },
 	{ "laplimit",		NULL,			"laplimit <laps>" },
 	{ "capturelimit",	NULL,			"capturelimit <score>" },
+	{ "weather",		"g_weather",	"weather <dry|map|rain|snow>" },
 };
+
+/* the g_weather values by name, for a weather vote */
+static const char *const voteWeatherNames[] = { "dry", "map", "rain", "snow" };
+static const char *const voteWeatherTitles[] = { "Dry", "As the map has it", "Rain", "Snow" };
+
+/* a g_weather value from a vote's word or number; -1 if none */
+static int Vote_ParseWeather( const char *s ) {
+	int i;
+
+	for ( i = 0; i < 4; i++ ) {
+		if ( !Q_stricmp( s, voteWeatherNames[i] ) ) {
+			return i;
+		}
+	}
+	if ( !Q_stricmp( s, "off" ) || !Q_stricmp( s, "none" ) ) {
+		return 0;
+	}
+	if ( s[0] >= '0' && s[0] <= '3' && !s[1] ) {
+		return s[0] - '0';
+	}
+	return -1;
+}
 
 /* short names players type for a mode; the arena "type" line uses
    "q3r_" + the same name */
@@ -503,6 +528,24 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 			BG_GametypeDisplayName( gametype ) );
 		break;
 	}
+
+	case VOTE_WEATHER:
+		i = Vote_ParseWeather( arg2 );
+		if ( g_gametype.integer == GT_GHOST ) {
+			Vote_Print( ent, "Ghost Race is always dry." );
+			return;
+		}
+		if ( i < 0 ) {
+			Vote_Print( ent, "Usage: callvote weather <dry|map|rain|snow>" );
+			return;
+		}
+		if ( i == g_weather.integer ) {
+			Vote_Print( ent, va( "The weather is already: %s.", voteWeatherTitles[i] ) );
+			return;
+		}
+		Com_sprintf( level.voteString, sizeof( level.voteString ), "g_weather %i", i );
+		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "Weather: %s", voteWeatherTitles[i] );
+		break;
 
 	case VOTE_KICK:
 		// "kick" takes a name, the old "clientkick" a client number

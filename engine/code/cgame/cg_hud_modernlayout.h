@@ -121,6 +121,8 @@ typedef struct {
 	float		minimapSize;		/* its view, square (176) */
 	qboolean	slipstream;
 	const char	*slipValue;
+	qboolean	weather;			/* the weather panel: rain, snow, wet track, the next shower */
+	const char	*weatherLabel, *weatherValue;
 	const char	*speed, *unit, *gear, *nos, *fuel;
 
 	/* outputs ------------------------------------------------------------ */
@@ -175,6 +177,8 @@ typedef struct {
 
 	wsRect_t	slip, slipBar;
 	mhText_t	slipLabel, slipValueT;
+	wsRect_t	weatherBox, weatherBar;
+	mhText_t	weatherLabelT, weatherValueT;
 
 	wsRect_t	cockpit, gearBox, rpm, nosBar, fuelBar;
 	mhText_t	speedT, unitT, gearLabel, gearT, nosLabel, nosValue, fuelLabel, fuelValue;

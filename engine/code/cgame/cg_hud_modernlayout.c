@@ -842,31 +842,43 @@ static float MH_Cockpit( mhRaceLayout_t *l, float bottom ) {
 	return l->cockpit.y;
 }
 
-static float MH_Slipstream( mhRaceLayout_t *l, float bottom ) {
-	wsTextStyle_t label, mono13;
+/* a strip over the cockpit: a label, a value and a bar (the slipstream, the weather) */
+static float MH_Strip( mhRaceLayout_t *l, float bottom, const char *label, const char *value,
+	wsRect_t *box, mhText_t *labelT, mhText_t *valueT, wsRect_t *bar ) {
+	wsTextStyle_t labelStyle, mono13;
 	float x, w, rowH;
 
-	MH_Label( &label, 12.0f );
+	MH_Label( &labelStyle, 12.0f );
 	MH_Mono( &mono13, 13.0f );
-	MH_Set( &l->slipLabel, &label, "SLIPSTREAM" );
-	MH_Set( &l->slipValueT, &mono13, l->slipValue );
-	l->slip.w = MH_COCKPIT_W;
-	l->slip.x = l->viewWidth - MH_SIDE - MH_COCKPIT_W;
-	x = l->slip.x + 1.0f + MH_PAD_X;
-	w = l->slip.w - 2.0f - 2.0f * MH_PAD_X;
+	MH_Set( labelT, &labelStyle, label );
+	MH_Set( valueT, &mono13, value );
+	box->w = MH_COCKPIT_W;
+	box->x = l->viewWidth - MH_SIDE - MH_COCKPIT_W;
+	x = box->x + 1.0f + MH_PAD_X;
+	w = box->w - 2.0f - 2.0f * MH_PAD_X;
 	{
-		mhText_t a = l->slipLabel, b = l->slipValueT;
+		mhText_t a = *labelT, b = *valueT;
 		rowH = MH_BaselineRow( &a, &b, 0.0f, 0.0f, 100.0f );
 	}
 	/* padding 10px 16px, no accent */
-	l->slip.h = MH_PanelHeight( rowH + 6.0f + 4.0f, qfalse, 10.0f );
-	l->slip.y = bottom - l->slip.h;
-	MH_BaselineRow( &l->slipLabel, &l->slipValueT, x, l->slip.y + 1.0f + 10.0f, w );
-	l->slipBar.x = x;
-	l->slipBar.y = l->slip.y + 1.0f + 10.0f + rowH + 6.0f;
-	l->slipBar.w = w;
-	l->slipBar.h = 4.0f;
-	return l->slip.y;
+	box->h = MH_PanelHeight( rowH + 6.0f + 4.0f, qfalse, 10.0f );
+	box->y = bottom - box->h;
+	MH_BaselineRow( labelT, valueT, x, box->y + 1.0f + 10.0f, w );
+	bar->x = x;
+	bar->y = box->y + 1.0f + 10.0f + rowH + 6.0f;
+	bar->w = w;
+	bar->h = 4.0f;
+	return box->y;
+}
+
+static float MH_Slipstream( mhRaceLayout_t *l, float bottom ) {
+	return MH_Strip( l, bottom, "SLIPSTREAM", l->slipValue, &l->slip, &l->slipLabel, &l->slipValueT, &l->slipBar );
+}
+
+/* the weather (CG_WeatherHud): like the slipstream, above it */
+static float MH_Weather( mhRaceLayout_t *l, float bottom ) {
+	return MH_Strip( l, bottom, l->weatherLabel, l->weatherValue, &l->weatherBox, &l->weatherLabelT, &l->weatherValueT,
+		&l->weatherBar );
 }
 
 static float MH_Minimap( mhRaceLayout_t *l, float bottom ) {
@@ -1160,6 +1172,7 @@ void MH_RaceLayout( mhRaceLayout_t *l ) {
 	}
 	bottom = MH_Cockpit( l, MH_DESIGN_HEIGHT - MH_BOTTOM ) - MH_COLUMN_GAP;
 	if ( l->slipstream ) bottom = MH_Slipstream( l, bottom ) - MH_COLUMN_GAP;
+	if ( l->weather ) bottom = MH_Weather( l, bottom ) - MH_COLUMN_GAP;
 	if ( l->minimap ) MH_Minimap( l, bottom );
 }
 

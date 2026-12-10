@@ -134,7 +134,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define CS_WEATHERGRID                          (CS_WEATHER+1)
 #define CS_VOTE_OPTIONS                         (CS_WEATHERGRID+1)	// info: "on" voting allowed, "allow" g_voteAllow, "maps" g_voteMaps
 #define CS_PODIUM_VOTE                          (CS_WEATHERGRID+2)	// the next-map vote on the podium: end time, then "map yes" per candidate
-#define CS_MAX                                  (CS_WEATHERGRID+3)
+#define CS_WEATHERNEXT                          (CS_WEATHERGRID+3)	// the next shower: "type time" (WEATHER_*, level time it starts), "" none
+#define CS_MAX                                  (CS_WEATHERGRID+4)
 
 #if (CS_MAX) > MAX_CONFIGSTRINGS
 #error overflow: (CS_MAX) > MAX_CONFIGSTRINGS
@@ -309,6 +310,7 @@ typedef struct {
 void PM_UpdateViewAngles( playerState_t *ps, const usercmd_t *cmd, int controlMode );
 // END
 void Pmove (pmove_t *pmove);
+void BG_SurfaceGrip( int surfaceFlags, float wet, float snow, float *scof, float *kcof );	// Q3Rally (bg_physics.c)
 
 //
 // bg_weather.c -- Q3Rally weather shared by server and client

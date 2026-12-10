@@ -280,6 +280,7 @@ vmCvar_t	cg_developer;
 
 // cutom variable used in modified atmospheric effects from q3f
 vmCvar_t	cg_atmosphericLevel;
+vmCvar_t	cg_lightning;
 vmCvar_t	cg_mapEffects;
 vmCvar_t	cg_tireSmoke;
 vmCvar_t	cg_weatherAudio;
@@ -434,6 +435,7 @@ static cvarTable_t cvarTable[] = {
 	{ &cg_developer, "developer", "0", 0 },
 
 	{ &cg_atmosphericLevel, "cg_atmosphericLevel", "2", CVAR_ARCHIVE },
+	{ &cg_lightning, "cg_lightning", "1", CVAR_ARCHIVE },	/* thunderstorms: 0 leaves the flashes out */
 	{ &cg_weatherPreview, "cg_weatherPreview", "", CVAR_CHEAT },
 	{ &cg_startLightPreview, "cg_startLightPreview", "0", CVAR_CHEAT },	// Q3Rally: 1-3 red lamps, 4 green (rally_startlight)
 	{ &cg_mapEffects, "cg_mapEffects", "1", CVAR_ARCHIVE },
@@ -880,6 +882,10 @@ static void CG_RegisterSounds( void ) {
 	trap_S_SetSfxGroup( cgs.media.weatherSnowLoopSound, SOUND_GROUP_WEATHER );
 	cgs.media.weatherWindLoopSound = trap_S_RegisterSound( "sound/world/wind1.wav", qfalse );
 	trap_S_SetSfxGroup( cgs.media.weatherWindLoopSound, SOUND_GROUP_WEATHER );
+	cgs.media.thunderNearSound = trap_S_RegisterSound( "sound/weather/thunder_near.ogg", qfalse );
+	cgs.media.thunderFarSound = trap_S_RegisterSound( "sound/weather/thunder_far.ogg", qfalse );
+	trap_S_SetSfxGroup( cgs.media.thunderNearSound, SOUND_GROUP_WEATHER );
+	trap_S_SetSfxGroup( cgs.media.thunderFarSound, SOUND_GROUP_WEATHER );
 // Q3Rally Code END
 	cgs.media.wearOffSound = trap_S_RegisterSound( "sound/items/wearoff.ogg", qfalse );
 	cgs.media.useNothingSound = trap_S_RegisterSound( "sound/items/use_nothing.ogg", qfalse );

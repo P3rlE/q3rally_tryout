@@ -104,6 +104,10 @@ static struct {
 	float			integrityFrac;
 	char			slip[16];
 	float			slipFrac, slipAlpha;
+	int				weatherKind;		/* WEATHERHUD_* */
+	char			weatherValue[24];
+	float			weatherFrac;
+	qboolean		weatherSnow;
 	char			speed[16], gear[8], nos[8], fuel[8];
 	float			rpmFrac, nosFrac, fuelFrac;
 	qhandle_t		note, prev, play, next, chevron, message, gun, mine, smoke, flag, hill, dot, trophy, tick;
@@ -2223,6 +2227,30 @@ static void MH_Prepare( void ) {
 		Com_sprintf( mh.slip, sizeof( mh.slip ), "-%d%% DRAG", (int)( factor * 100.0f + 0.5f ) );
 		l->slipValue = mh.slip;
 	}
+	/* the weather: what falls, the grip it takes, the next shower */
+	mh.weatherKind = WEATHERHUD_NONE;
+	if ( !l->tach && cg.predictedPlayerState.stats[STAT_HEALTH] > 0 && cg.predictedPlayerState.pm_type == PM_NORMAL ) {
+		cgWeatherHud_t w;
+		if ( CG_WeatherHud( &w ) ) {
+			static const char *labels[] = { "", "RAIN", "SNOW", "WET TRACK", "SNOW ON TRACK", "FORECAST" };
+			int loss = (int)( w.loss * 100.0f + 0.5f );
+			l->weather = qtrue;
+			mh.weatherKind = w.kind;
+			l->weatherLabel = labels[w.kind];
+			if ( w.kind == WEATHERHUD_FORECAST ) {
+				Com_sprintf( mh.weatherValue, sizeof( mh.weatherValue ), "%s IN %d S",
+					w.nextType == WEATHER_SNOW ? "SNOW" : "RAIN", ( w.nextMs + 999 ) / 1000 );
+				mh.weatherFrac = 1.0f - w.nextMs / 60000.0f;
+				mh.weatherSnow = w.nextType == WEATHER_SNOW;
+			} else {
+				if ( loss > 0 ) Com_sprintf( mh.weatherValue, sizeof( mh.weatherValue ), "-%d%% GRIP", loss );
+				else Q_strncpyz( mh.weatherValue, "FULL GRIP", sizeof( mh.weatherValue ) );
+				mh.weatherFrac = w.loss / 0.6f;		/* about the most it takes (packed snow) */
+				mh.weatherSnow = w.kind == WEATHERHUD_SNOW || w.kind == WEATHERHUD_SNOW_COVER;
+			}
+			l->weatherValue = mh.weatherValue;
+		}
+	}
 	AngleVectors( ps->viewangles, forward, NULL, NULL );
 	Com_sprintf( mh.speed, sizeof( mh.speed ), "%d", (int)fabs( Q3VelocityToRL( DotProduct( ps->velocity, forward ) ) ) );
 	l->speed = mh.speed;
@@ -2888,6 +2916,13 @@ void CG_ModernHUD_Draw( void ) {
 		MH_Str( &l->slipLabel, mhFast, mh.slipAlpha );
 		MH_Str( &l->slipValueT, mhFast, mh.slipAlpha );
 		MH_Bar( &l->slipBar, mh.slipFrac, mhFast, mhTrack, mh.slipAlpha );
+	}
+	if ( l->weather ) {
+		const float *c = mh.weatherSnow ? mhLit : mhFast;	/* snow white, rain blue */
+		MH_Panel( &l->weatherBox, qfalse, 1.0f );
+		MH_Str( &l->weatherLabelT, mh.weatherKind == WEATHERHUD_FORECAST ? mhLabel : c, 1.0f );
+		MH_Str( &l->weatherValueT, c, 1.0f );
+		MH_Bar( &l->weatherBar, WS_Clamp( 0.0f, mh.weatherFrac, 1.0f ), c, mhTrack, 1.0f );
 	}
 	if ( l->tach ) MH_DrawTach( l );
 	else MH_DrawCockpit( l );

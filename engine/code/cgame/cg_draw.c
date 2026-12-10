@@ -857,6 +857,18 @@ static void CG_DrawRallyStatusBar( void ) {
 }
 #endif
 
+/* Q3Rally: lightning (CG_LightningFlash), a cold white over the 3D views */
+static void CG_DrawLightningFlash( void ) {
+	float a = CG_LightningFlash();
+	vec4_t c = { 0.82f, 0.88f, 1.0f, 0.0f };
+
+	if ( a <= 0.0f ) return;
+	c[3] = 0.45f * a;
+	trap_R_SetColor( c );
+	trap_R_DrawStretchPic( 0, 0, cgs.glconfig.vidWidth, cgs.glconfig.vidHeight, 0, 0, 1, 1, cgs.media.whiteShader );
+	trap_R_SetColor( NULL );
+}
+
 
 
 /*
@@ -2589,6 +2601,7 @@ void CG_DrawActive( stereoFrame_t stereoView ) {
 
 // Q3Rally Code Start
 	CG_ModernHUD_DrawViews();	/* the rear view and the minimap */
+	CG_DrawLightningFlash();	/* a thunderstorm lights it all, under the HUD */
 
 // Q3Rally Code END
 

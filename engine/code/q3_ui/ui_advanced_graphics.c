@@ -721,6 +721,7 @@ static const char *carrefl_sets[] = { "r_carReflections=0", "r_carReflections=1"
 static const char *water_sets[] = { "r_water=0", "r_water=1" };
 static const char *wet_sets[] = { "r_wetGround=0", "r_wetGround=1", "r_wetGround=2" };
 static const char *haze_sets[] = { "r_haze=0", "r_haze=1" };
+static const char *lightning_sets[] = { "cg_lightning=0", "cg_lightning=1" };	/* the flashes of a thunderstorm */
 static const char *ssao_sets[] = { "r_ssao=0", "r_ssao=1", "r_ssao=2" };
 static const char *relief_sets[] = { "r_genNormalMaps=0", "r_genNormalMaps=1" };
 static const char *smoke_names[] = { "Off", "Normal", "Thick", NULL };
@@ -745,6 +746,7 @@ static const gfxRow_t gfxEffectsRows[] = {
 	{ "Water", gfx_onoff, water_sets, GFXROW_RESTART | GFXROW_GL2 },
 	{ "Wet & snow", gfx_onoff_fine, wet_sets, GFXROW_RESTART | GFXROW_GL2 },
 	{ "Haze", gfx_onoff, haze_sets, GFXROW_GL2 },
+	{ "Lightning", gfx_onoff, lightning_sets, 0 },
 	{ "Colour look", look_names, look_sets, GFXROW_GL2 },
 	{ "Ambient occl.", gfx_onoff_fine, ssao_sets, GFXROW_RESTART | GFXROW_GL2 },
 	{ "Surface relief", gfx_onoff, relief_sets, GFXROW_RESTART | GFXROW_GL2 },

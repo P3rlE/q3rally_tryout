@@ -266,6 +266,46 @@ def engine_blow(sr=22050, seconds=1.4):
     return out * np.minimum(1, (n - np.arange(n)) / (sr * 0.1))   # fade the tail to zero
 
 
+def lowpass(x, sr, freq):
+    """One-pole low-pass (a soft roll-off), run once from the start."""
+    a = np.exp(-2 * np.pi * freq / sr)
+    y = np.empty(len(x))
+    s = 0.0
+    for i, v in enumerate(x):
+        s = (1 - a) * v + a * s
+        y[i] = s
+    return y
+
+
+def thunder(sr=22050, seconds=6.5, seed=90, near=True):
+    """A thunderclap: close by a sharp crack, the tearing of the air, then a
+    long rumble rolling round; far away only the rumble, darker and softer.
+    The rumble is brown noise under a chain of uneven rolls that die away."""
+    n = int(sr * seconds)
+    t = np.arange(n) / sr
+    rng = RNG(seed)
+    out = np.zeros(n)
+    if near:
+        crack = band_noise(n, sr, 300, 7000, seed + 1) * np.exp(-t / 0.035) * 1.6
+        tear = band_noise(n, sr, 150, 3500, seed + 2) * np.minimum(1, t / 0.02) * np.exp(-t / 0.35) * 0.8
+        out += crack + tear
+    # the rumble: low noise, rolls (swells) at uneven times, dying away
+    body = band_noise(n, sr, 20, 260 if near else 140, seed + 3, tilt=-3)
+    rolls = np.zeros(n)
+    at = 0.05 if near else 0.25
+    while at < seconds - 0.5:
+        k = int(at * sr)
+        w = rng.uniform(0.35, 0.9)
+        tt = (np.arange(n) - k) / sr
+        rolls += np.where(tt > 0, np.minimum(1, tt / (0.12 * w)) * np.exp(-tt / w), 0) * rng.uniform(0.5, 1.0)
+        at += rng.uniform(0.3, 1.1)
+    decay = np.exp(-t / (1.6 if near else 2.2))
+    swell = np.minimum(1, t / (0.03 if near else 0.6))
+    out += body * (0.35 + rolls) * decay * swell * (1.0 if near else 0.8)
+    out = lowpass(out, sr, 2400 if near else 700)
+    return out * np.minimum(1, (n - np.arange(n)) / (sr * 0.4))   # fade the tail to zero
+
+
 # target loudness (RMS) of each file, so the mix in the game stays as it was
 SOUNDS = [
     ('sound/world/lava1.ogg', lava, 22050, 0.099, 50),
@@ -279,6 +319,9 @@ SOUNDS = [
     ('sound/engines/default/shift2.wav', lambda sr: gear_clack(sr, 0.0556, 71, 1.15), 44100, 0.103, 0),
     # Drag Race: an over-revved engine blowing (16-bit wav like the other Drag signals)
     ('sound/feedback/drag_engine_blow.wav', engine_blow, 22050, 0.120, 0),
+    # thunderstorms (cg_atmospheric.c): a strike close by and one far away
+    ('sound/weather/thunder_near.ogg', thunder, 22050, 0.120, 64),
+    ('sound/weather/thunder_far.ogg', lambda sr: thunder(sr, 7.5, 95, False), 22050, 0.070, 48),
 ]
 
 

@@ -16,6 +16,29 @@ License:
 
 Changed:
 
+- Weather on the HUD: a strip over the cockpit (like the slipstream) says
+  what falls on the car (RAIN, SNOW) or that the ground is still wet or
+  snowed in (WET TRACK, SNOW ON TRACK), with the grip the weather takes
+  from the surface under the car ("-12% GRIP", as the physics has it:
+  BG_SurfaceGrip, shared by bg_physics.c and the HUD). A minute before a
+  shower it says what comes ("FORECAST  RAIN IN 45 S"): the server picks
+  the next shower when the dry spell starts and sends it in
+  CS_WEATHERNEXT.
+- Thunderstorms: rain from 0.6 up brings lightning now and then, the
+  picture flashes cold white (fainter under a roof and the further away)
+  and the thunder follows as late as the distance says (a crack close by,
+  a rumble far away; sound/weather/thunder_near.ogg, thunder_far.ogg, made
+  by tools/soundbuild). The strikes follow from the weather and the time,
+  the same for everybody. Graphics > Effects > Lightning (cg_lightning)
+  leaves the flashes out.
+- Weather vote and menu: "callvote weather dry|map|rain|snow" (g_weather,
+  in g_voteAllow by default; servers with their own g_voteAllow add
+  "weather"), a Weather list on the vote page, and Weather (Dry, As the
+  map, Rain, Snow) in the server options when starting a server (not in
+  Ghost Race, always dry).
+- Riviera Run and Quarry King get rain showers (Riviera 25 % of the time,
+  Quarry 30 %): worldspawn keys in the BSP and the generators, the bot
+  files restamped.
 - Achievements: 22 categories instead of 11, the new ones for the newer
   modes: Podiums, Top Speed, Drag Wins, Derby Wrecks, Last One Standing (LCS
   and Elimination), Zone Holder (Domination and King of the Hill), Autoball
