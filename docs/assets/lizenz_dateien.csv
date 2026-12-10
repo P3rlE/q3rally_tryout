@@ -4253,8 +4253,9 @@ sound/weapons/shotgun/sshotf1b.ogg,14861,OpenArena-Dateien (Sounds),Sounds,OpenA
 sound/weapons/weapon_hover.ogg,4873,OpenArena-Dateien (Sounds),Sounds,OpenArena,,B
 sound/weather/rain_loop_heavy.wav,352844,Sounds weather,Sounds,unbekannt,,F
 sound/weather/snow_wind_loop.wav,441044,Sounds weather,Sounds,unbekannt,,F
-sound/weather/thunder_far.ogg,31043,Sounds weather,Sounds,eigen (generiert),tools/soundbuild,
-sound/weather/thunder_near.ogg,46712,Sounds weather,Sounds,eigen (generiert),tools/soundbuild,
+sound/weather/thunder_far.ogg,42367,Sounds weather,Sounds,eigen (generiert),tools/soundbuild,
+sound/weather/thunder_mid.ogg,46204,Sounds weather,Sounds,eigen (generiert),tools/soundbuild,
+sound/weather/thunder_near.ogg,49718,Sounds weather,Sounds,eigen (generiert),tools/soundbuild,
 sound/weather/wet_tire_spray_loop.wav,176444,Sounds weather,Sounds,unbekannt,,F
 sound/world/1shot_greg_01.ogg,118678,Sounds world,Sounds,OpenArena,,B
 sound/world/ambience03.ogg,11442,Sounds world,Sounds,OpenArena,,B

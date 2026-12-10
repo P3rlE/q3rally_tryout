@@ -583,23 +583,16 @@ void CG_CheckLocalSounds( playerState_t *ps, playerState_t *ops ) {
 		}
 	}
 
-	// lead changes
-	if (!reward) {
-		//
-		if ( !cg.warmup ) {
-			// never play lead changes during warmup
-			if ( ps->persistant[PERS_RANK] != ops->persistant[PERS_RANK] ) {
-				if ( cgs.gametype < GT_TEAM) {
-					if (  ps->persistant[PERS_RANK] == 0 ) {
-						CG_AddBufferedSound(cgs.media.takenLeadSound);
-					} else if ( ps->persistant[PERS_RANK] == RANK_TIED_FLAG ) {
-						CG_AddBufferedSound(cgs.media.tiedLeadSound);
-					} else if ( ( ops->persistant[PERS_RANK] & ~RANK_TIED_FLAG ) == 0 ) {
-						CG_AddBufferedSound(cgs.media.lostLeadSound);
-					}
-				}
-			}
+	// lead changes: noted here, called by CG_LeadCalls once the order holds
+	if ( !cg.warmup && cgs.gametype < GT_TEAM && ps->persistant[PERS_RANK] != ops->persistant[PERS_RANK] ) {
+		if ( ps->persistant[PERS_RANK] == 0 ) {
+			cg.leadPending = LEADCALL_TAKEN;
+		} else if ( ps->persistant[PERS_RANK] == RANK_TIED_FLAG ) {
+			cg.leadPending = LEADCALL_TIED;
+		} else {
+			cg.leadPending = LEADCALL_LOST;
 		}
+		cg.leadPendingTime = cg.time + LEADCALL_HOLD;
 	}
 
 	// timelimit warnings
@@ -703,4 +696,36 @@ void CG_TransitionPlayerState( playerState_t *ps, playerState_t *ops ) {
 		cg.duckChange = ps->viewheight - ops->viewheight;
 		cg.duckTime = cg.time;
 	}
+}
+
+/*
+==================
+CG_LeadCalls
+
+Q3Rally: "You have taken the lead", "You are tied for the lead", "You have
+lost the lead". Side by side two cars swap places many times a second, and
+every swap used to queue a call: they ran over each other for a while. A
+call now waits until the order has held for LEADCALL_HOLD, is left out if
+it says what was called last, comes at most every LEADCALL_GAP, and "lost"
+only follows a lead that was called. Called every frame.
+==================
+*/
+void CG_LeadCalls( void ) {
+	int pending = cg.leadPending;
+
+	if ( !pending || cg.time < cg.leadPendingTime || cg.time < cg.leadNextTime ) {
+		return;
+	}
+	cg.leadPending = 0;
+	if ( pending == cg.leadCalled ) {
+		return;
+	}
+	if ( pending == LEADCALL_LOST && cg.leadCalled != LEADCALL_TAKEN && cg.leadCalled != LEADCALL_TIED ) {
+		cg.leadCalled = pending;	/* never had it: nothing to say */
+		return;
+	}
+	cg.leadCalled = pending;
+	cg.leadNextTime = cg.time + LEADCALL_GAP;
+	CG_AddBufferedSound( pending == LEADCALL_TAKEN ? cgs.media.takenLeadSound
+		: pending == LEADCALL_TIED ? cgs.media.tiedLeadSound : cgs.media.lostLeadSound );
 }

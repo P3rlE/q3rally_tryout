@@ -883,8 +883,10 @@ static void CG_RegisterSounds( void ) {
 	cgs.media.weatherWindLoopSound = trap_S_RegisterSound( "sound/world/wind1.wav", qfalse );
 	trap_S_SetSfxGroup( cgs.media.weatherWindLoopSound, SOUND_GROUP_WEATHER );
 	cgs.media.thunderNearSound = trap_S_RegisterSound( "sound/weather/thunder_near.ogg", qfalse );
+	cgs.media.thunderMidSound = trap_S_RegisterSound( "sound/weather/thunder_mid.ogg", qfalse );
 	cgs.media.thunderFarSound = trap_S_RegisterSound( "sound/weather/thunder_far.ogg", qfalse );
 	trap_S_SetSfxGroup( cgs.media.thunderNearSound, SOUND_GROUP_WEATHER );
+	trap_S_SetSfxGroup( cgs.media.thunderMidSound, SOUND_GROUP_WEATHER );
 	trap_S_SetSfxGroup( cgs.media.thunderFarSound, SOUND_GROUP_WEATHER );
 // Q3Rally Code END
 	cgs.media.wearOffSound = trap_S_RegisterSound( "sound/items/wearoff.ogg", qfalse );

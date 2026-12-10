@@ -751,6 +751,13 @@ typedef struct {
 
 #define MAX_SOUNDBUFFER		25
 
+// Q3Rally: the lead calls (CG_LeadCalls)
+#define LEADCALL_TAKEN		1
+#define LEADCALL_TIED		2
+#define LEADCALL_LOST		3
+#define LEADCALL_HOLD		1500	// the order has to hold this long
+#define LEADCALL_GAP		6000	// at most one call this often
+
 //======================================================================
 
 // all cg.stepTime, cg.duckTime, cg.landTime, etc are set to cg.time when the action
@@ -907,6 +914,11 @@ typedef struct {
 	int			soundBufferIn;
 	int			soundBufferOut;
 	int			soundTime;
+	// Q3Rally: the lead calls, held back until the order settles (cg_playerstate.c)
+	int			leadPending;		// LEADCALL_*: the state to call, 0 none
+	int			leadPendingTime;	// when it may be called, if it still holds
+	int			leadCalled;			// the state last called (or taken silently)
+	int			leadNextTime;		// no lead call before this
 	qhandle_t	soundBuffer[MAX_SOUNDBUFFER];
 
 	// warmup countdown
@@ -1371,7 +1383,8 @@ typedef struct {
 	sfxHandle_t	weatherSnowLoopSound;
 	sfxHandle_t	weatherWindLoopSound;
 	sfxHandle_t	thunderNearSound;		// a thunderstorm (cg_atmospheric.c): a crack close by
-	sfxHandle_t	thunderFarSound;		// a rumble further away
+	sfxHandle_t	thunderMidSound;		// a rumble a mile off
+	sfxHandle_t	thunderFarSound;		// further away
 	sfxHandle_t	shieldSound;
 	sfxHandle_t	sfx_lghit1;
 	sfxHandle_t	sfx_lghit2;
@@ -2284,6 +2297,7 @@ void CG_Respawn( void );
 void CG_TransitionPlayerState( playerState_t *ps, playerState_t *ops );
 void CG_ApplyDerbyDamageEvent( const playerState_t *ps, const playerState_t *ops );
 void CG_CheckChangedPredictableEvents( playerState_t *ps );
+void CG_LeadCalls( void );
 
 
 // Q3Rally Code Start

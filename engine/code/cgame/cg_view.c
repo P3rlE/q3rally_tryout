@@ -1090,6 +1090,7 @@ void CG_DrawActiveFrame( int serverTime, stereoFrame_t stereoView, qboolean demo
 	CG_AddViewWeapon( &cg.predictedPlayerState );
 
 	// add buffered sounds
+	CG_LeadCalls();
 	CG_PlayBufferedSounds();
 
 #ifdef MISSIONPACK

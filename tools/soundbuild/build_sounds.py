@@ -277,10 +277,13 @@ def lowpass(x, sr, freq):
     return y
 
 
-def thunder(sr=22050, seconds=6.5, seed=90, near=True):
-    """A thunderclap: close by a sharp crack, the tearing of the air, then a
-    long rumble rolling round; far away only the rumble, darker and softer.
-    The rumble is brown noise under a chain of uneven rolls that die away."""
+def thunder(sr=22050, seconds=6.5, seed=90, kind='near'):
+    """A thunderclap at three distances. Close by: a sharp crack, the tearing
+    of the air, then a long rumble rolling round. Further away the crack is
+    gone and the rumble darker, but it keeps its low middle (100 to 900 Hz):
+    the bass alone is lost on small speakers and under the rain. The rumble
+    is noise under a chain of uneven rolls that die away."""
+    near, mid = kind == 'near', kind == 'mid'
     n = int(sr * seconds)
     t = np.arange(n) / sr
     rng = RNG(seed)
@@ -289,20 +292,21 @@ def thunder(sr=22050, seconds=6.5, seed=90, near=True):
         crack = band_noise(n, sr, 300, 7000, seed + 1) * np.exp(-t / 0.035) * 1.6
         tear = band_noise(n, sr, 150, 3500, seed + 2) * np.minimum(1, t / 0.02) * np.exp(-t / 0.35) * 0.8
         out += crack + tear
-    # the rumble: low noise, rolls (swells) at uneven times, dying away
-    body = band_noise(n, sr, 20, 260 if near else 140, seed + 3, tilt=-3)
+    top = 1400 if near else (1000 if mid else 750)
+    body = band_noise(n, sr, 45, top, seed + 3, tilt=-1.2)		# the rolls: low middle
+    sub = band_noise(n, sr, 20, 110, seed + 4, tilt=-2)			# and the weight under it
     rolls = np.zeros(n)
-    at = 0.05 if near else 0.25
+    at = 0.05 if near else (0.15 if mid else 0.3)
     while at < seconds - 0.5:
         k = int(at * sr)
-        w = rng.uniform(0.35, 0.9)
+        w = rng.uniform(0.3, 0.8)
         tt = (np.arange(n) - k) / sr
-        rolls += np.where(tt > 0, np.minimum(1, tt / (0.12 * w)) * np.exp(-tt / w), 0) * rng.uniform(0.5, 1.0)
-        at += rng.uniform(0.3, 1.1)
-    decay = np.exp(-t / (1.6 if near else 2.2))
-    swell = np.minimum(1, t / (0.03 if near else 0.6))
-    out += body * (0.35 + rolls) * decay * swell * (1.0 if near else 0.8)
-    out = lowpass(out, sr, 2400 if near else 700)
+        rolls += np.where(tt > 0, np.minimum(1, tt / (0.08 * w)) * np.exp(-tt / w), 0) * rng.uniform(0.5, 1.0)
+        at += rng.uniform(0.25, 0.9)
+    decay = np.exp(-t / (1.6 if near else (1.9 if mid else 2.3)))
+    swell = np.minimum(1, t / (0.03 if near else (0.25 if mid else 0.5)))
+    out += (body * (0.25 + rolls) + 0.6 * sub * (0.5 + 0.5 * rolls)) * decay * swell
+    out = lowpass(out, sr, 3500 if near else (1800 if mid else 1200))
     return out * np.minimum(1, (n - np.arange(n)) / (sr * 0.4))   # fade the tail to zero
 
 
@@ -319,9 +323,12 @@ SOUNDS = [
     ('sound/engines/default/shift2.wav', lambda sr: gear_clack(sr, 0.0556, 71, 1.15), 44100, 0.103, 0),
     # Drag Race: an over-revved engine blowing (16-bit wav like the other Drag signals)
     ('sound/feedback/drag_engine_blow.wav', engine_blow, 22050, 0.120, 0),
-    # thunderstorms (cg_atmospheric.c): a strike close by and one far away
-    ('sound/weather/thunder_near.ogg', thunder, 22050, 0.120, 64),
-    ('sound/weather/thunder_far.ogg', lambda sr: thunder(sr, 7.5, 95, False), 22050, 0.070, 48),
+    # thunderstorms (cg_atmospheric.c): a strike close by, a mile off, far away;
+    # loud enough over heavy rain (A-weighted, the loudest 1.5 s: about +10,
+    # +6 and +3 dB over rain_loop_heavy)
+    ('sound/weather/thunder_near.ogg', thunder, 22050, 0.110, 64),
+    ('sound/weather/thunder_mid.ogg', lambda sr: thunder(sr, 7.0, 93, 'mid'), 22050, 0.080, 56),
+    ('sound/weather/thunder_far.ogg', lambda sr: thunder(sr, 7.5, 95, 'far'), 22050, 0.065, 48),
 ]
 
 

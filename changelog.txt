@@ -543,6 +543,15 @@ Removed:
 
 Fixed:
 
+- Lead calls ("You have taken the lead", "... lost the lead"): side by side
+  two cars swap places many times a second, every swap queued a call, and
+  they ran over each other. A call now waits until the order has held for
+  1.5 s, is left out when it repeats the last one, comes at most every
+  6 s, and "lost the lead" only after a lead that was called.
+- Thunder could not be heard: the far rumble (most strikes) was bass only,
+  about 10 dB(A) under the heavy rain. Now three distances (near under
+  800 m, mid under 2 km, far) with the low middle kept, about 3, 6 and 12
+  dB(A) over the rain loop on their own.
 - Minimap: on by default, and readable. The camera hangs 2800 units over
   the car (it was 8192: the car was a dot of one or two pixels, rivals did
   not show), drops under a solid roof instead of looking at it, and widens
