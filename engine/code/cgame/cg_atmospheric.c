@@ -1513,7 +1513,8 @@ thunder stays).
 */
 #define LIGHTNING_RAIN		0.6f	// rain at least this hard
 #define LIGHTNING_RATE		0.07f	// strikes per second in the heaviest rain
-#define LIGHTNING_NEAR		900.0f	// metres: closer, the loud crack
+#define LIGHTNING_NEAR		800.0f	// metres: closer, the loud crack
+#define LIGHTNING_MID		2000.0f	// closer, a rumble a mile off; further, far away
 #define LIGHTNING_FAR		3500.0f
 #define LIGHTNING_SOUND		343.0f	// metres per second
 #define LIGHTNING_FLASH_MS	900
@@ -1608,8 +1609,8 @@ static void CG_LightningThunder( void )
 		}
 		arrives = flashTime + (int)( 1000.0f * metres / LIGHTNING_SOUND );
 		if ( arrives > cg_thunderChecked && arrives <= cg.time ) {
-			trap_S_StartLocalSound( metres < LIGHTNING_NEAR ? cgs.media.thunderNearSound : cgs.media.thunderFarSound,
-				CHAN_LOCAL_SOUND );
+			trap_S_StartLocalSound( metres < LIGHTNING_NEAR ? cgs.media.thunderNearSound
+				: metres < LIGHTNING_MID ? cgs.media.thunderMidSound : cgs.media.thunderFarSound, CHAN_LOCAL_SOUND );
 		}
 	}
 	cg_thunderChecked = cg.time;
