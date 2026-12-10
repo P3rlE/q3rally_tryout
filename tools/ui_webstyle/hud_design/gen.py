@@ -847,13 +847,13 @@ board('EndRacing.dc.html', 'Race result', None, [
     f'<div style="display: flex; flex-direction: column; gap: 12px">{row(lab("Your laps"), lab("lost to your best", "#777777", 11))}'
     + lap_chart([53.81, 52.42, 51.20, 51.66, 52.29]) + '</div></div>',
     # the podium
-    f'<div style="position: absolute; left: 476px; top: 92px; width: 600px; height: 410px; display: flex; gap: 12px; '
+    f'<div style="position: absolute; left: 476px; top: 92px; width: 618px; height: 410px; display: flex; gap: 12px; '
     f'align-items: flex-end">'
     + podium_card(2, 'Player', 'viper', '4:21.380', '+1.142', 192, 176, me=True)
     + podium_card(1, 'Sam', 'murcielago', '4:20.238', '', 210, 236)
     + podium_card(3, 'Carla', 'db12', '4:24.145', '+3.907', 192, 140) + '</div>',
     # the awards under the podium
-    f'<div style="position: absolute; left: 476px; top: 530px; width: 600px; display: flex; flex-direction: column; gap: 10px">'
+    f'<div style="position: absolute; left: 476px; top: 530px; width: 618px; display: flex; flex-direction: column; gap: 10px">'
     f'{lab("Highlights")}'
     + award('trophy', 'Fastest lap', 'Sam', '0:50.871', PURPLE)
     + award('flag', 'Best sector', 'Player · S3', '0:11.402', FAST)
@@ -953,13 +953,13 @@ board('EndTeamRacing.dc.html', 'Team race result', None, [
                    ('red', [261.380, 269.008, 279.358], 269.915, '+3.537'),
                    ('green', [265.653, 271.242], 268.448, '+2.070')], 258.0, 281.0) + '</div></div>',
     # the teams on the podium
-    f'<div style="position: absolute; left: 476px; top: 92px; width: 600px; height: 410px; display: flex; gap: 12px; '
+    f'<div style="position: absolute; left: 476px; top: 92px; width: 618px; height: 410px; display: flex; gap: 12px; '
     f'align-items: flex-end">'
     + team_podium_card(2, 'green', 'db12', '4:28.448', '+2.070', [('P4', 'Tony', False), ('P6', 'Ivan', False)], 192, 128)
     + team_podium_card(1, 'blue', 'murcielago', '4:26.378', '', [('P1', 'Sam', False), ('P3', 'Player', True), ('P7', 'Minori', False)], 210, 172, me=True)
     + team_podium_card(3, 'red', 'viper', '4:29.915', '+3.537', [('P2', 'Carla', False), ('P5', 'Janine', False), ('P8', 'Bee', False)], 192, 92)
     + '</div>',
-    f'<div style="position: absolute; left: 476px; top: 530px; width: 600px; display: flex; flex-direction: column; gap: 10px">'
+    f'<div style="position: absolute; left: 476px; top: 530px; width: 618px; display: flex; flex-direction: column; gap: 10px">'
     f'{lab("Highlights")}'
     + award('trophy', 'Fastest lap', 'Sam', '0:50.871', PURPLE)
     + award('flag', 'Team player', 'Sam · 6.140 under blue', '-6.140', FAST)
@@ -1038,12 +1038,12 @@ board('EndSprint.dc.html', 'Sprint result', None, [
     f'<div style="display: flex; flex-direction: column; gap: 12px">{row(lab("Your sectors"), lab("lost to the quickest · your place", "#777777", 11))}'
     + sector_chart([0.42, 0.18, 0.0, 0.31, 0.12, 0.0, 0.27, 0.09], ['P4', 'P4', 'P3', 'P3', 'P3', 'P2', 'P2', 'P2']) + '</div></div>',
     # the podium
-    f'<div style="position: absolute; left: 476px; top: 92px; width: 600px; height: 410px; display: flex; gap: 12px; '
+    f'<div style="position: absolute; left: 476px; top: 92px; width: 618px; height: 410px; display: flex; gap: 12px; '
     f'align-items: flex-end">'
     + podium_card(2, 'Player', 'viper', '1:28.402', '+1.142', 192, 176, me=True)
     + podium_card(1, 'Sam', 'murcielago', '1:27.260', '', 210, 236)
     + podium_card(3, 'Carla', 'db12', '1:31.167', '+3.907', 192, 140) + '</div>',
-    f'<div style="position: absolute; left: 476px; top: 530px; width: 600px; display: flex; flex-direction: column; gap: 10px">'
+    f'<div style="position: absolute; left: 476px; top: 530px; width: 618px; display: flex; flex-direction: column; gap: 10px">'
     f'{lab("Highlights")}'
     + award('flag', 'Best sector', 'Player · S3', '0:09.814', FAST)
     + award('trophy', 'Closest finish', 'Tony · behind Carla', '0.214', PURPLE)
@@ -1231,12 +1231,12 @@ def end_header(title, sub):
 
 
 def end_awards(awards):
-    return (f'<div style="position: absolute; left: 476px; top: 530px; width: 600px; display: flex; flex-direction: column; gap: 10px">'
+    return (f'<div style="position: absolute; left: 476px; top: 530px; width: 618px; display: flex; flex-direction: column; gap: 10px">'
             f'{lab("Highlights")}' + ''.join(award(*a) for a in awards) + '</div>')
 
 
 def podium3(cards):
-    return (f'<div style="position: absolute; left: 476px; top: 92px; width: 600px; height: 410px; display: flex; gap: 12px; '
+    return (f'<div style="position: absolute; left: 476px; top: 92px; width: 618px; height: 410px; display: flex; gap: 12px; '
             f'align-items: flex-end">' + ''.join(cards) + '</div>')
 
 
@@ -1770,11 +1770,11 @@ board('TourneyEnd.dc.html', 'Drag tournament over', None, [
     f'<div style="display: flex; flex-direction: column; gap: 4px">{lab("Your way")}'
     + path_line('Quarter-final', 'beat Tony 2-1', 'won') + path_line('Semi-final', 'beat Vlad 2-0', 'won')
     + path_line('Final', 'lost to Sam 1-2', 'out') + '</div></div>',
-    f'<div style="position: absolute; left: 476px; top: 92px; width: 600px; height: 410px; display: flex; gap: 12px; align-items: flex-end">'
+    f'<div style="position: absolute; left: 476px; top: 92px; width: 618px; height: 410px; display: flex; gap: 12px; align-items: flex-end">'
     + podium_card(2, 'Player', 'viper', '2-1 · 2-0', '', 192, 176, me=True).replace('SECOND', 'FINALIST')
     + podium_card(1, 'Sam', 'murcielago', '2-0 · 2-1 · 2-1', '', 210, 236).replace('WINNER', 'CHAMPION')
     + podium_card(3, 'Vlad', 'db12', 'third place 2-1', '', 192, 140) + '</div>',
-    f'<div style="position: absolute; left: 476px; top: 530px; width: 600px; display: flex; flex-direction: column; gap: 10px">'
+    f'<div style="position: absolute; left: 476px; top: 530px; width: 618px; display: flex; flex-direction: column; gap: 10px">'
     f'{lab("Highlights")}'
     + award('flag', 'Clean sweep', 'Sam · no heat lost', '6-0', FAST)
     + award('trophy', 'Most heats won', 'Sam · three matches', '6', PURPLE) + '</div>',
@@ -1971,9 +1971,9 @@ def p_label(t, hint=None):
     return s + '</div>'
 
 
-def p_row(t, on, hint=None):
+def p_row(t, on, hint=None, opts=("Off", "On")):
     return (f'<div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px">'
-            f'{p_label(t, hint)}{p_seg(["Off", "On"], 1 if on else 0)}</div>')
+            f'{p_label(t, hint)}{p_seg(list(opts), 1 if on else 0)}</div>')
 
 
 def p_multi(t, opts, sel, hint=None):
@@ -1998,7 +1998,8 @@ def p_group(title, region, rows):
 
 
 def p_minimap(on=True):
-    return [p_row('Mini-map', on)] + ([p_slider('Size', '1.00', 37.5), p_slider('Field of view', '90', 66.6667)] if on else [])
+    return [p_row('Mini-map', on)] + ([p_row('Rotation', False, opts=('Fixed', 'With car')),
+                                       p_slider('Size', '1.00', 37.5), p_slider('Field of view', '90', 66.6667)] if on else [])
 
 
 def hud_panel(name, title, bg, crumb, noun, back, left, right, top):
@@ -2034,7 +2035,7 @@ hud_panel('PanelRace.dc.html', 'HUD options: race', BG.get('panel_race'), 'Race 
 hud_panel('PanelDeathmatch.dc.html', 'HUD options: deathmatch', BG.get('panel_dm'), 'Deathmatch · Battle Canyon', 'match', 'match',
           [p_group('Order', 'order', [p_row('Frag order', True)]),
            p_group('Car and cockpit', 'car', [p_row('HUD', True, 'Off hides every panel'), p_row('Rear view', False)])],
-          [p_group('Mini-map', 'map', p_minimap())], 221.5)
+          [p_group('Mini-map', 'map', p_minimap())], 214.5)
 hud_panel('PanelDerby.dc.html', 'HUD options: derby', BG.get('panel_derby'), 'Derby · Figure of 8', 'derby', 'match',
           [p_group('Order', 'order', [p_row('Derby order', True)]),
            p_group('Effects', 'fx', [p_row('Hit flash', True, 'Red flash when you are hit')]),

@@ -700,8 +700,84 @@ static void PM_SetFluidDensity(carPoint_t *points, int i){
 PM_CheckSurfaceFlags
 ===================
 */
+/*
+===================
+BG_SurfaceGrip
+
+Q3Rally: the friction of a surface (its flags) in the weather: how wet (0
+to 1) and how snowed in it is. The physics (PM_CheckSurfaceFlags) and the
+HUD's weather panel (how much grip the weather takes) both use it.
+===================
+*/
+void BG_SurfaceGrip( int surfaceFlags, float wet, float snow, float *scof, float *kcof ){
+	float f;
+
+	if (surfaceFlags & SURF_SLICK){
+		*kcof = CP_ICE_KCOF;
+		*scof = CP_ICE_SCOF;
+	}
+	else if (surfaceFlags & SURF_ICE){
+		*kcof = CP_ICE_KCOF;
+		*scof = CP_ICE_SCOF;
+	}
+	else if (surfaceFlags & SURF_SNOW){
+		*kcof = CP_SNOW_KCOF;
+		*scof = CP_SNOW_SCOF;
+	}
+	else if (surfaceFlags & SURF_SAND){
+		*kcof = CP_SAND_KCOF;
+		*scof = CP_SAND_SCOF;
+	}
+	else if (surfaceFlags & SURF_GRASS){
+		*kcof = CP_GRASS_KCOF;
+		*scof = CP_GRASS_SCOF;
+	}
+	else if (surfaceFlags & SURF_GRAVEL){
+		*kcof = CP_GRAVEL_KCOF;
+		*scof = CP_GRAVEL_SCOF;
+	}
+	else if (surfaceFlags & SURF_DIRT){
+		*kcof = CP_DIRT_KCOF;
+		*scof = CP_DIRT_SCOF;
+	}
+	else if (surfaceFlags & SURF_DUST){
+		*kcof = CP_DIRT_KCOF;
+		*scof = CP_DIRT_SCOF;
+	}
+	else if (surfaceFlags & SURF_METAL){
+		*kcof = CP_METAL_KCOF;
+		*scof = CP_METAL_SCOF;
+	}
+	else {
+		// default: dry asphalt (also covers SURF_ASPHALT)
+		*kcof = CP_KCOF;
+		*scof = CP_SCOF;
+	}
+
+	// fresh snow on the ground: from a dusting to packed snow
+	if ( snow > 0.05f && !( surfaceFlags & ( SURF_SNOW | SURF_ICE | SURF_SLICK ) ) ) {
+		f = ( snow - 0.05f ) / 0.55f;
+		if ( f > 1.0f ) {
+			f = 1.0f;
+		}
+		f = f * f * ( 3.0f - 2.0f * f );
+		*kcof += ( CP_SNOW_KCOF - *kcof ) * f;
+		*scof += ( CP_SNOW_SCOF - *scof ) * f;
+	}
+
+	// a wet surface loses grip in proportion to how wet it is
+	if ( wet > 0.0f ) {
+		if ( wet > 1.0f ) {
+			wet = 1.0f;
+		}
+		f = 1.0f - ( 1.0f - CP_WET_SCALE ) * wet;
+		*kcof *= f;
+		*scof *= f;
+	}
+}
+
 static void PM_CheckSurfaceFlags( const trace_t *trace, carPoint_t *point ){
-	float wet, snow, f;
+	float wet, snow;
 
 	// TODO: include rolling friction... harder to roll tires in sand or mud
 	point->surfaceFlags = trace->surfaceFlags;
@@ -720,68 +796,8 @@ static void PM_CheckSurfaceFlags( const trace_t *trace, carPoint_t *point ){
 
 		return;
 	}
-	else if (trace->surfaceFlags & SURF_SLICK){
-		point->kcof = CP_ICE_KCOF;
-		point->scof = CP_ICE_SCOF;
-	}
-	else if (trace->surfaceFlags & SURF_ICE){
-		point->kcof = CP_ICE_KCOF;
-		point->scof = CP_ICE_SCOF;
-	}
-	else if (trace->surfaceFlags & SURF_SNOW){
-		point->kcof = CP_SNOW_KCOF;
-		point->scof = CP_SNOW_SCOF;
-	}
-	else if (trace->surfaceFlags & SURF_SAND){
-		point->kcof = CP_SAND_KCOF;
-		point->scof = CP_SAND_SCOF;
-	}
-	else if (trace->surfaceFlags & SURF_GRASS){
-		point->kcof = CP_GRASS_KCOF;
-		point->scof = CP_GRASS_SCOF;
-	}
-	else if (trace->surfaceFlags & SURF_GRAVEL){
-		point->kcof = CP_GRAVEL_KCOF;
-		point->scof = CP_GRAVEL_SCOF;
-	}
-	else if (trace->surfaceFlags & SURF_DIRT){
-		point->kcof = CP_DIRT_KCOF;
-		point->scof = CP_DIRT_SCOF;
-	}
-	else if (trace->surfaceFlags & SURF_DUST){
-		point->kcof = CP_DIRT_KCOF;
-		point->scof = CP_DIRT_SCOF;
-	}
-	else if (trace->surfaceFlags & SURF_METAL){
-		point->kcof = CP_METAL_KCOF;
-		point->scof = CP_METAL_SCOF;
-	}
-	else {
-		// default: dry asphalt (also covers SURF_ASPHALT)
-		point->kcof = CP_KCOF;
-		point->scof = CP_SCOF;
-	}
 
-	// fresh snow on the ground: from a dusting to packed snow
-	if ( snow > 0.05f && !( trace->surfaceFlags & ( SURF_SNOW | SURF_ICE | SURF_SLICK ) ) ) {
-		f = ( snow - 0.05f ) / 0.55f;
-		if ( f > 1.0f ) {
-			f = 1.0f;
-		}
-		f = f * f * ( 3.0f - 2.0f * f );
-		point->kcof += ( CP_SNOW_KCOF - point->kcof ) * f;
-		point->scof += ( CP_SNOW_SCOF - point->scof ) * f;
-	}
-
-	// a wet surface loses grip in proportion to how wet it is
-	if ( wet > 0.0f ) {
-		if ( wet > 1.0f ) {
-			wet = 1.0f;
-		}
-		f = 1.0f - ( 1.0f - CP_WET_SCALE ) * wet;
-		point->kcof *= f;
-		point->scof *= f;
-	}
+	BG_SurfaceGrip( trace->surfaceFlags, wet, snow, &point->scof, &point->kcof );
 
 	    point->kcof *= pm->car_friction_scale;
 	    point->scof *= pm->car_friction_scale;

@@ -4,7 +4,7 @@
 	author "Q3Rally Team"
 	type "q3r_sprint"
 	bots "Alexandra Samuel Chloe"
-	starts "4"
+	starts "8"
 	checkpoints "6"
 	observerspots "0"
 	weapons "None"

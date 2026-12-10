@@ -298,7 +298,7 @@ static cvarTable_t		gameCvarTable[] = {
 	{ &g_podiumDrop, "g_podiumDrop", "70", 0, 0, qfalse },
 
 	{ &g_allowVote, "g_allowVote", "1", CVAR_ARCHIVE, 0, qtrue },
-	{ &g_voteAllow, "g_voteAllow", "restart nextmap map mode kick timelimit fraglimit laplimit capturelimit", CVAR_ARCHIVE, 0, qtrue },
+	{ &g_voteAllow, "g_voteAllow", "restart nextmap map mode kick timelimit fraglimit laplimit capturelimit weather", CVAR_ARCHIVE, 0, qtrue },
 	{ &g_voteMaps, "g_voteMaps", "", CVAR_ARCHIVE, 0, qfalse },
 	{ &g_voteDelay, "g_voteDelay", "30", CVAR_ARCHIVE, 0, qfalse },
 	{ &g_podiumVote, "g_podiumVote", "1", CVAR_ARCHIVE, 0, qfalse },

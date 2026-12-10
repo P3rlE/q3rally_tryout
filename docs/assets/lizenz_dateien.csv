@@ -861,8 +861,8 @@ maps/q3r_battlecanyon.bsp,1355648,Karte q3r_battlecanyon,Karten,unbekannt,,F
 maps/q3r_battlecanyon.map,392318,Karte q3r_battlecanyon,Karten,unbekannt,,F
 maps/q3r_canyonrush.aas,5419892,Karte q3r_canyonrush,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_canyonrush.bpd,345,Karte q3r_canyonrush,Karten,eigen (generiert),tools/maptools,F
-maps/q3r_canyonrush.bsp,16412428,Karte q3r_canyonrush,Karten,eigen (generiert),tools/maptools,F
-maps/q3r_canyonrush.map,19519285,Karte q3r_canyonrush,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_canyonrush.bsp,16414844,Karte q3r_canyonrush,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_canyonrush.map,19519581,Karte q3r_canyonrush,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_canyonrush_index.pcx,8016,Karte q3r_canyonrush,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_citydom.aas,857040,Karte q3r_citydom,Karten,unbekannt,,F
 maps/q3r_citydom.bsp,10103024,Karte q3r_citydom,Karten,unbekannt,,F
@@ -970,8 +970,8 @@ maps/q3r_nightcity/lm_0021.tga,49170,Karte q3r_nightcity,Karten,unbekannt,,F
 maps/q3r_nightcity_tl0.bpd,659,Karte q3r_nightcity,Karten,unbekannt,,F
 maps/q3r_nightcity_tl1.bpd,897,Karte q3r_nightcity,Karten,unbekannt,,F
 maps/q3r_quarry.aas,3971092,Karte q3r_quarry,Karten,eigen (generiert),tools/maptools,F
-maps/q3r_quarry.bsp,9640052,Karte q3r_quarry,Karten,eigen (generiert),tools/maptools,F
-maps/q3r_quarry.map,11771299,Karte q3r_quarry,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_quarry.bsp,9643128,Karte q3r_quarry,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_quarry.map,11771413,Karte q3r_quarry,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_quarry_index.pcx,3622,Karte q3r_quarry,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_ridgepass.aas,5642552,Karte q3r_ridgepass,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_ridgepass.bpd,965,Karte q3r_ridgepass,Karten,eigen (generiert),tools/maptools,F
@@ -984,8 +984,8 @@ maps/q3r_ridgeracer.bsp,9279392,Karte q3r_ridgeracer,Karten,unbekannt,,F
 maps/q3r_ridgeracer.map,439863,Karte q3r_ridgeracer,Karten,unbekannt,,F
 maps/q3r_riviera.aas,12585164,Karte q3r_riviera,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_riviera.bpd,804,Karte q3r_riviera,Karten,eigen (generiert),tools/maptools,F
-maps/q3r_riviera.bsp,17269656,Karte q3r_riviera,Karten,eigen (generiert),tools/maptools,F
-maps/q3r_riviera.map,15304028,Karte q3r_riviera,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_riviera.bsp,17275196,Karte q3r_riviera,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_riviera.map,15304142,Karte q3r_riviera,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_riviera_index.pcx,5651,Karte q3r_riviera,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_rooftop.aas,151276,Karte q3r_rooftop,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_rooftop.bsp,6024416,Karte q3r_rooftop,Karten,eigen (generiert),tools/maptools,F
@@ -4253,6 +4253,8 @@ sound/weapons/shotgun/sshotf1b.ogg,14861,OpenArena-Dateien (Sounds),Sounds,OpenA
 sound/weapons/weapon_hover.ogg,4873,OpenArena-Dateien (Sounds),Sounds,OpenArena,,B
 sound/weather/rain_loop_heavy.wav,352844,Sounds weather,Sounds,unbekannt,,F
 sound/weather/snow_wind_loop.wav,441044,Sounds weather,Sounds,unbekannt,,F
+sound/weather/thunder_far.ogg,31043,Sounds weather,Sounds,eigen (generiert),tools/soundbuild,
+sound/weather/thunder_near.ogg,46712,Sounds weather,Sounds,eigen (generiert),tools/soundbuild,
 sound/weather/wet_tire_spray_loop.wav,176444,Sounds weather,Sounds,unbekannt,,F
 sound/world/1shot_greg_01.ogg,118678,Sounds world,Sounds,OpenArena,,B
 sound/world/ambience03.ogg,11442,Sounds world,Sounds,OpenArena,,B

@@ -1370,6 +1370,8 @@ typedef struct {
 	sfxHandle_t	weatherRainLoopSound;
 	sfxHandle_t	weatherSnowLoopSound;
 	sfxHandle_t	weatherWindLoopSound;
+	sfxHandle_t	thunderNearSound;		// a thunderstorm (cg_atmospheric.c): a crack close by
+	sfxHandle_t	thunderFarSound;		// a rumble further away
 	sfxHandle_t	shieldSound;
 	sfxHandle_t	sfx_lghit1;
 	sfxHandle_t	sfx_lghit2;
@@ -1872,12 +1874,14 @@ extern	vmCvar_t		cg_drawMMap; //TBB - minimap
 extern	vmCvar_t		cg_mmap_fov;
 extern	vmCvar_t		cg_mmap_size;
 extern	vmCvar_t		cg_mmap_renderLevel;
+extern	vmCvar_t		cg_mmap_rotate;
 extern	vmCvar_t		cg_checkpointArrowMode;
 extern	vmCvar_t		cg_checkpointSound;
 extern      vmCvar_t                cg_distanceFormat;
 
 
 extern	vmCvar_t		cg_atmosphericLevel;
+extern	vmCvar_t		cg_lightning;
 extern	vmCvar_t		cg_mapEffects;
 extern	vmCvar_t		cg_tireSmoke;
 extern	vmCvar_t		cg_weatherAudio;
@@ -2311,11 +2315,33 @@ void CG_FX_Spray( const vec3_t origin, const vec3_t up, const vec3_t throwVel, i
 // cg_atmospheric.c
 //
 void CG_AddAtmosphericEffects( void );
+void CG_AddAtmosphericEffectsToView( const refdef_t *view );
 void CG_Atmospheric_Init( void );
 void CG_Atmospheric_Shutdown( void );
 void CG_WeatherInit( void );
 void CG_WeatherInfo_f( void );
 void CG_WeatherConfigStringModified( void );
+void CG_WeatherNextModified( void );
+float CG_LightningFlash( void );
+
+/* the HUD's weather panel (CG_WeatherHud) */
+typedef enum {
+	WEATHERHUD_NONE,
+	WEATHERHUD_RAIN,		/* falling on the car */
+	WEATHERHUD_SNOW,
+	WEATHERHUD_WET,			/* the ground still wet */
+	WEATHERHUD_SNOW_COVER,	/* or snowed in */
+	WEATHERHUD_FORECAST		/* the next shower, a minute or less away */
+} weatherHudKind_t;
+
+typedef struct {
+	weatherHudKind_t	kind;
+	float	loss;			/* the grip the weather takes, 0 to 1 */
+	int		nextType;		/* WEATHER_RAIN or WEATHER_SNOW, for the forecast */
+	int		nextMs;			/* until it starts */
+} cgWeatherHud_t;
+
+qboolean CG_WeatherHud( cgWeatherHud_t *h );
 void CG_WeatherUpdate( void );
 void CG_WeatherRefdef( refdef_t *refdef );
 qboolean CG_AtmosphericPointInWeather( const vec3_t point, int type );
@@ -2385,7 +2411,12 @@ void CG_ModernHUD_DrawMessages( void );
 void CG_ModernHUD_DrawSpectator( void );
 void CG_ModernHUD_DrawVote( const char *label, const char *subject, int voteTime, int yes, int no,
                             qboolean voted, const char *yesCmd, const char *noCmd );
-void CG_ModernHUD_DrawPodiumVote( void );
+#define MH_VOTE_CENTRED		0
+#define MH_VOTE_END			1
+#define MH_VOTE_TABLE		2
+void CG_ModernHUD_DrawPodiumVote( int frame );
+void CG_ModernHUD_DrawFPS( int fps );
+void CG_Minimap_SetupView( const playerState_t *ps );
 qboolean CG_PodiumVoteKey( int n );
 void CG_ModernHUD_Obituary( int target, int attacker, int mod );
 void CG_ModernHUD_CombatScores( void );

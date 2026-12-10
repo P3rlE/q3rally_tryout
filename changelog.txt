@@ -16,6 +16,29 @@ License:
 
 Changed:
 
+- Weather on the HUD: a strip over the cockpit (like the slipstream) says
+  what falls on the car (RAIN, SNOW) or that the ground is still wet or
+  snowed in (WET TRACK, SNOW ON TRACK), with the grip the weather takes
+  from the surface under the car ("-12% GRIP", as the physics has it:
+  BG_SurfaceGrip, shared by bg_physics.c and the HUD). A minute before a
+  shower it says what comes ("FORECAST  RAIN IN 45 S"): the server picks
+  the next shower when the dry spell starts and sends it in
+  CS_WEATHERNEXT.
+- Thunderstorms: rain from 0.6 up brings lightning now and then, the
+  picture flashes cold white (fainter under a roof and the further away)
+  and the thunder follows as late as the distance says (a crack close by,
+  a rumble far away; sound/weather/thunder_near.ogg, thunder_far.ogg, made
+  by tools/soundbuild). The strikes follow from the weather and the time,
+  the same for everybody. Graphics > Effects > Lightning (cg_lightning)
+  leaves the flashes out.
+- Weather vote and menu: "callvote weather dry|map|rain|snow" (g_weather,
+  in g_voteAllow by default; servers with their own g_voteAllow add
+  "weather"), a Weather list on the vote page, and Weather (Dry, As the
+  map, Rain, Snow) in the server options when starting a server (not in
+  Ghost Race, always dry).
+- Riviera Run and Quarry King get rain showers (Riviera 25 % of the time,
+  Quarry 30 %): worldspawn keys in the BSP and the generators, the bot
+  files restamped.
 - Achievements: 22 categories instead of 11, the new ones for the newer
   modes: Podiums, Top Speed, Drag Wins, Derby Wrecks, Last One Standing (LCS
   and Elimination), Zone Holder (Domination and King of the Hill), Autoball
@@ -520,6 +543,37 @@ Removed:
 
 Fixed:
 
+- Minimap: on by default, and readable. The camera hangs 2800 units over
+  the car (it was 8192: the car was a dot of one or two pixels, rivals did
+  not show), drops under a solid roof instead of looking at it, and widens
+  its field of view there. North is up (cg_mmap_rotate 1, "Rotation: With
+  car" in the HUD options, turns it with the car as before). An orange
+  arrow marks the car, dots the other drivers (team colours in team
+  modes), pinned to the edge when off the map. Beyond the edge of the
+  world it is dark; it showed the main view through.
+- Rear view and minimap: the weather reaches them. Both have the wet or
+  snowed in ground and the overcast sky of the main view, the rear view
+  also the rain and snow falling behind the car (not where the car has
+  just come out from under a roof). They showed dry ground and a clear
+  sky while it poured.
+- Rear view and minimap: hidden with the other panels while the car is
+  destroyed, for an observer and with cg_drawStatus 0; they stayed on
+  without their frames.
+- Frame rate (cg_drawFPS): on a dark chip in the top right corner, readable
+  over a bright sky or a sand wall; it was bare white text.
+- End screen: the highlights are as wide as the three podium cards above
+  them (the design's column is 618 wide now, tools/ui_webstyle/hud_design),
+  and the next-map vote sits in the same column under them (it was centred
+  on the screen and narrower). Over the scoreboard the vote is as wide as
+  the table.
+- Canyon Rush: eight starts in two rows of four (was four); the fifth to
+  eighth car landed on temporary slots beside and between the grid. The
+  bot file is restamped for the changed map, the Sprint rotations fill it
+  with eight drivers.
+- Race grid: when a map has fewer starts than drivers, the extra cars line
+  up behind its rearmost row, centred on its grid and as wide as its lanes,
+  and only where they can drive to the grid (no slot behind the end of the
+  course or a wall); the "Grid overflow slot" centre print is gone.
 - Voting has a menu: Vote in the pause menu opens "Call a vote" with pick
   lists for a map (in the running mode or another one), another mode for
   this map, the time limit, the mode's own limit and a player to kick, and

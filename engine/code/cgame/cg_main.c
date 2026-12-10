@@ -274,11 +274,13 @@ vmCvar_t        cg_drawMMap;	//TBB - minimap cvar
 vmCvar_t	cg_mmap_fov;
 vmCvar_t	cg_mmap_size;
 vmCvar_t	cg_mmap_renderLevel;
+vmCvar_t	cg_mmap_rotate;
 
 vmCvar_t	cg_developer;
 
 // cutom variable used in modified atmospheric effects from q3f
 vmCvar_t	cg_atmosphericLevel;
+vmCvar_t	cg_lightning;
 vmCvar_t	cg_mapEffects;
 vmCvar_t	cg_tireSmoke;
 vmCvar_t	cg_weatherAudio;
@@ -407,9 +409,10 @@ static cvarTable_t cvarTable[] = {
 	{ &cg_minSkidLength, "cg_minSkidLength", "20", CVAR_ARCHIVE },
 	{ &cg_drawRearView, "cg_drawRearView", "0", CVAR_ARCHIVE },
 	{ &cg_drawMMap, "cg_drawMMap", "1", CVAR_ARCHIVE }, //TBB minimap - default on
-	{ &cg_mmap_fov, "cg_mmap_fov", "70", CVAR_ARCHIVE },
+	{ &cg_mmap_fov, "cg_mmap_fov", "60", CVAR_ARCHIVE },
 	{ &cg_mmap_size, "cg_mmap_size", "0.7", CVAR_ARCHIVE },
 	{ &cg_mmap_renderLevel, "cg_mmap_renderLevel", "3", CVAR_ARCHIVE },
+	{ &cg_mmap_rotate, "cg_mmap_rotate", "0", CVAR_ARCHIVE },	/* 0: north up, 1: turns with the car */
 	{ &cg_controlMode, "cg_controlMode", "0", CVAR_ARCHIVE | CVAR_USERINFO },
 	{ &cg_manualShift, "cg_manualShift", "0", CVAR_ARCHIVE | CVAR_USERINFO },
 	{ &cg_transmissionMode, "cg_transmissionMode", "0", CVAR_ARCHIVE | CVAR_USERINFO },
@@ -432,6 +435,7 @@ static cvarTable_t cvarTable[] = {
 	{ &cg_developer, "developer", "0", 0 },
 
 	{ &cg_atmosphericLevel, "cg_atmosphericLevel", "2", CVAR_ARCHIVE },
+	{ &cg_lightning, "cg_lightning", "1", CVAR_ARCHIVE },	/* thunderstorms: 0 leaves the flashes out */
 	{ &cg_weatherPreview, "cg_weatherPreview", "", CVAR_CHEAT },
 	{ &cg_startLightPreview, "cg_startLightPreview", "0", CVAR_CHEAT },	// Q3Rally: 1-3 red lamps, 4 green (rally_startlight)
 	{ &cg_mapEffects, "cg_mapEffects", "1", CVAR_ARCHIVE },
@@ -878,6 +882,10 @@ static void CG_RegisterSounds( void ) {
 	trap_S_SetSfxGroup( cgs.media.weatherSnowLoopSound, SOUND_GROUP_WEATHER );
 	cgs.media.weatherWindLoopSound = trap_S_RegisterSound( "sound/world/wind1.wav", qfalse );
 	trap_S_SetSfxGroup( cgs.media.weatherWindLoopSound, SOUND_GROUP_WEATHER );
+	cgs.media.thunderNearSound = trap_S_RegisterSound( "sound/weather/thunder_near.ogg", qfalse );
+	cgs.media.thunderFarSound = trap_S_RegisterSound( "sound/weather/thunder_far.ogg", qfalse );
+	trap_S_SetSfxGroup( cgs.media.thunderNearSound, SOUND_GROUP_WEATHER );
+	trap_S_SetSfxGroup( cgs.media.thunderFarSound, SOUND_GROUP_WEATHER );
 // Q3Rally Code END
 	cgs.media.wearOffSound = trap_S_RegisterSound( "sound/items/wearoff.ogg", qfalse );
 	cgs.media.useNothingSound = trap_S_RegisterSound( "sound/items/use_nothing.ogg", qfalse );
@@ -1180,7 +1188,7 @@ static void CG_RegisterGraphics( void ) {
 
 // Q3Rally Code Start
 	cgs.media.rearviewMirrorShader = trap_R_RegisterShaderNoMip("gfx/rearview/frame" );
-	cgs.media.MMapShader = trap_R_RegisterShaderNoMip("gfx/hud/minimap" ); //TBB mmap
+	cgs.media.MMapShader = trap_R_RegisterShader( "gfx/hud/minimap_marker" );	/* the minimap's arrow and dots */
 
 	// skid shaders
 	cgs.media.SMAsphaltShader = trap_R_RegisterShader("gfx/skidmarks/asphalt" );

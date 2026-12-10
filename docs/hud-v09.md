@@ -65,6 +65,25 @@ old Derby panel) is gone. The HUD toggles (`cg_hudShowTimes`,
 `cg_drawMMap`, `cg_drawStatus`, `cg_checkpointArrowMode`) work as before; `cg_mmap_size` scales the
 minimap, `cg_mmap_fov` its zoom.
 
+The minimap (on by default) looks straight down from 2800 units above the
+car, about 3200 units across at `cg_mmap_fov 60`. Under a solid roof (a
+bridge, a tunnel, an indoor arena) the camera drops just under it, at once,
+and the field of view widens (up to 120) to show about as much; after the
+roof it rises again within 0.4 s. North (+y) is up; `cg_mmap_rotate 1`
+("Rotation: With car" in the HUD options) turns the map with the car. Over
+the picture: an orange arrow for the car, a dot for every other driver the
+snapshot has (in their team's colour in team modes), pinned smaller to the
+edge when off the map. Drivers out of sight of the server's PVS are not
+sent, so they are not shown.
+
+The weather strip sits over the cockpit (over the slipstream strip when
+both show), drawn like it: label, value and bar. RAIN or SNOW while it
+falls on the car, WET TRACK or SNOW ON TRACK while the ground still is,
+each with the grip the weather takes from the surface under the car
+("-12% GRIP"; the bar is full at 60 %); blue for rain, white for snow. A
+minute before a shower: FORECAST with "RAIN IN 45 S" and a bar filling up.
+Hidden in the drag tachometer, while dead and for observers.
+
 In these modes the big messages in the middle are in the menu fonts too
 (the `Meldungen.dc.html` board): the countdown ("3", "2", "1", "GO!" in the
 accent), WRONG WAY, and every centerprint (also target_print) with its first

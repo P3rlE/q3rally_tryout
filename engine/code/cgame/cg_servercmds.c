@@ -812,6 +812,9 @@ static void CG_ConfigStringModified( void ) {
 	else if ( num == CS_WEATHER ) {
 		CG_WeatherConfigStringModified();
 	}
+	else if ( num == CS_WEATHERNEXT ) {
+		CG_WeatherNextModified();
+	}
 	// Q3Rally Code END - Intro Camera
 	else if ( num == CS_SHADERSTATE ) {
 		CG_ShaderStateChanged();

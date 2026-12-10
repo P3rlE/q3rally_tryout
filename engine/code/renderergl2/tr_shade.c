@@ -1205,17 +1205,20 @@ static void RB_WetGroundPass( shaderCommands_t *input )
 	float wetness, reflection, darken, puddles, buildup;
 	vec3_t tint;
 	vec4_t vec;
-	qboolean ssr;
+	qboolean ssr, small;
 	image_t *lightmap = NULL;
 	int i;
 
 	if ( !sp->program || backEnd.depthFill || backEnd.currentEntity != &tr.worldEntity
 		|| ( backEnd.refdef.rdflags & RDF_NOWORLDMODEL ) || backEnd.viewParms.targetFbo || backEnd.viewParms.isPortal
-		|| ( backEnd.viewParms.flags & ( VPF_SHADOWMAP | VPF_DEPTHSHADOW | VPF_WATERREFLECTION | VPF_CARREFLECT ) )
-		|| backEnd.viewParms.viewportWidth < glConfig.vidWidth / 2 )
+		|| ( backEnd.viewParms.flags & ( VPF_SHADOWMAP | VPF_DEPTHSHADOW | VPF_WATERREFLECTION | VPF_CARREFLECT ) ) )
 	{
 		return;
 	}
+	// a small view (the rear view, the minimap) gets the wet and snowed in
+	// ground too, without the reflection and the sun shadow on the snow:
+	// both come from the main view's pictures
+	small = backEnd.viewParms.viewportWidth < glConfig.vidWidth / 2;
 	if ( shader->sort != SS_OPAQUE || shader->polygonOffset || shader->numDeforms || shader->isWater
 		|| ( shader->surfaceFlags & WET_SKIP_FLAGS ) )
 	{
@@ -1248,7 +1251,7 @@ static void RB_WetGroundPass( shaderCommands_t *input )
 
 	// the reflection needs this frame's depth and last frame's picture,
 	// taken from almost the same place
-	ssr = backEnd.wetDepthReady && tr.wetSceneValid && tr.hdrDepthImage && tr.wetSceneImage
+	ssr = !small && backEnd.wetDepthReady && tr.wetSceneValid && tr.hdrDepthImage && tr.wetSceneImage
 		&& backEnd.refdef.time - tr.wetSceneTime > 0 && backEnd.refdef.time - tr.wetSceneTime < 250
 		&& Distance( tr.wetScenePrevOrigin, backEnd.viewParms.or.origin ) < 400.0f;
 	if ( !ssr ) {
@@ -1299,7 +1302,7 @@ static void RB_WetGroundPass( shaderCommands_t *input )
 	vec[1] = buildup;
 	vec[2] = -1.0f;
 	vec[3] = 1.0f;
-	if ( backEnd.refdef.weather[1] > 0.0f && r_sunlightMode->integer == 1 && ( backEnd.viewParms.flags & VPF_USESUNLIGHT )
+	if ( !small && backEnd.refdef.weather[1] > 0.0f && r_sunlightMode->integer == 1 && ( backEnd.viewParms.flags & VPF_USESUNLIGHT )
 		&& tr.screenShadowImage ) {
 		GL_BindToTMU( tr.screenShadowImage, TB_SHADOWMAP );
 		vec[2] = backEnd.refdef.sunAmbCol[0];

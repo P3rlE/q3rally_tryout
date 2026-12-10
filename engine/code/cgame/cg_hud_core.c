@@ -130,6 +130,10 @@ static const char *const hudCheckpointArrowLabels[] = {
     "Off", "On HUD", "Above car", NULL
 };
 
+static const char *const hudMinimapRotateLabels[] = {
+    "Fixed", "With car", NULL
+};
+
 static const hudToggleEntry_t hudToggleTable[] = {
     { "Times",            "cg_hudShowTimes",        &cg_hudShowTimes,        1, HUDOPT_MODE_TIMES,    HUDG_CARD,  NULL, NULL, qfalse },
     { "Lap counter",      "cg_hudShowLaps",         &cg_hudShowLaps,         1, HUDOPT_MODE_LAPS,     HUDG_CARD,  NULL, NULL, qfalse },
@@ -144,6 +148,8 @@ static const hudToggleEntry_t hudToggleTable[] = {
     { "Rear view",        "cg_drawRearView",        &cg_drawRearView,        1, HUDOPT_MODE_VIEWS,    HUDG_CAR,   NULL, NULL, qfalse },
     { "Slipstream gauge", "cg_hudShowSlipstream",   &cg_hudShowSlipstream,   1, HUDOPT_MODE_COURSE,   HUDG_CAR,   NULL, NULL, qfalse },
     { "Mini-map",         "cg_drawMMap",            &cg_drawMMap,            1, HUDOPT_MODE_VIEWS,    HUDG_MAP,   NULL, NULL, qfalse },
+    /* listed under the minimap while it is on (CG_HUDOptions_Build) */
+    { "Rotation",         "cg_mmap_rotate",         &cg_mmap_rotate,         1, HUDOPT_MODE_VIEWS,    HUDG_MAP,   NULL, hudMinimapRotateLabels, qfalse },
 };
 
 #define HUDOPT_NUM_ENTRIES  ( (int)( sizeof(hudToggleTable) / sizeof(hudToggleTable[0]) ) )
@@ -232,6 +238,7 @@ void CG_HUDOptions_Build( mhOptionsLayout_t *o, int *entry, int *value ) {
             const hudToggleEntry_t *e = &hudToggleTable[i];
             int item, c;
             if ( e->group != g || HUDEntry_IsUnavail( e ) || o->itemCount >= MH_OPT_ITEMS ) continue;
+            if ( e->cvar == &cg_mmap_rotate ) continue;	/* with the minimap's own items */
             if ( groupOf[g] < 0 ) {
                 groupOf[g] = o->groupCount++;
                 o->groupTitle[groupOf[g]] = hudGroups[g].title;
@@ -255,8 +262,23 @@ void CG_HUDOptions_Build( mhOptionsLayout_t *o, int *entry, int *value ) {
             entry[item] = i;
             value[item] = e->cvar->integer;
 
-            /* the minimap's size and field of view, while it is on */
-            if ( e->cvar == &cg_drawMMap && e->cvar->integer && o->itemCount + 2 <= MH_OPT_ITEMS ) {
+            /* the minimap's rotation, size and field of view, while it is on */
+            if ( e->cvar == &cg_drawMMap && e->cvar->integer && o->itemCount + 3 <= MH_OPT_ITEMS ) {
+                const hudToggleEntry_t *r;
+                int k;
+                for ( k = 0; k < HUDOPT_NUM_ENTRIES && hudToggleTable[k].cvar != &cg_mmap_rotate; k++ ) {
+                }
+                r = &hudToggleTable[k];
+                trap_Cvar_Update( r->cvar );
+                item = o->itemCount++;
+                o->itemGroup[item] = groupOf[g];
+                o->itemLabel[item] = r->label;
+                o->itemHint[item] = r->hint;
+                o->itemChoices[item] = r->onValue + 1;
+                for ( c = 0; c <= r->onValue && c < MH_OPT_CHOICES; c++ ) o->itemChoice[item][c] = HUDEntry_Choice( r, c );
+                o->itemWide[item] = r->wide;
+                entry[item] = k;
+                value[item] = r->cvar->integer;
                 trap_Cvar_Update( &cg_mmap_size );
                 trap_Cvar_Update( &cg_mmap_fov );
                 size = (int)( cg_mmap_size.value * 100.0f + 0.5f );

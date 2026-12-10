@@ -104,6 +104,10 @@ static struct {
 	float			integrityFrac;
 	char			slip[16];
 	float			slipFrac, slipAlpha;
+	int				weatherKind;		/* WEATHERHUD_* */
+	char			weatherValue[24];
+	float			weatherFrac;
+	qboolean		weatherSnow;
 	char			speed[16], gear[8], nos[8], fuel[8];
 	float			rpmFrac, nosFrac, fuelFrac;
 	qhandle_t		note, prev, play, next, chevron, message, gun, mine, smoke, flag, hill, dot, trophy, tick;
@@ -1862,9 +1866,14 @@ static void MH_Register( void ) {
 	mh.medalRibbon = trap_R_RegisterShaderNoMip( "menu/art/hud_medal_ribbon" );
 }
 
+/* the rear view and the minimap: only with the panels around them, which
+ * CG_Draw2D leaves out while dead, for an observer or with cg_drawStatus 0
+ * (the 3D views are drawn before it and would show without their frames) */
 static qboolean MH_Views( void ) {
 	return cg.snap->ps.pm_type != PM_INTERMISSION && !cg.showScores &&
 	       cgs.clientinfo[cg.snap->ps.clientNum].team != TEAM_SPECTATOR &&
+	       !isRaceObserver( cg.snap->ps.clientNum ) &&
+	       cg.snap->ps.stats[STAT_HEALTH] > 0 && cg_drawStatus.integer &&
 	       !CG_IntroCam_IsActive();
 }
 
@@ -2218,6 +2227,30 @@ static void MH_Prepare( void ) {
 		Com_sprintf( mh.slip, sizeof( mh.slip ), "-%d%% DRAG", (int)( factor * 100.0f + 0.5f ) );
 		l->slipValue = mh.slip;
 	}
+	/* the weather: what falls, the grip it takes, the next shower */
+	mh.weatherKind = WEATHERHUD_NONE;
+	if ( !l->tach && cg.predictedPlayerState.stats[STAT_HEALTH] > 0 && cg.predictedPlayerState.pm_type == PM_NORMAL ) {
+		cgWeatherHud_t w;
+		if ( CG_WeatherHud( &w ) ) {
+			static const char *labels[] = { "", "RAIN", "SNOW", "WET TRACK", "SNOW ON TRACK", "FORECAST" };
+			int loss = (int)( w.loss * 100.0f + 0.5f );
+			l->weather = qtrue;
+			mh.weatherKind = w.kind;
+			l->weatherLabel = labels[w.kind];
+			if ( w.kind == WEATHERHUD_FORECAST ) {
+				Com_sprintf( mh.weatherValue, sizeof( mh.weatherValue ), "%s IN %d S",
+					w.nextType == WEATHER_SNOW ? "SNOW" : "RAIN", ( w.nextMs + 999 ) / 1000 );
+				mh.weatherFrac = 1.0f - w.nextMs / 60000.0f;
+				mh.weatherSnow = w.nextType == WEATHER_SNOW;
+			} else {
+				if ( loss > 0 ) Com_sprintf( mh.weatherValue, sizeof( mh.weatherValue ), "-%d%% GRIP", loss );
+				else Q_strncpyz( mh.weatherValue, "FULL GRIP", sizeof( mh.weatherValue ) );
+				mh.weatherFrac = w.loss / 0.6f;		/* about the most it takes (packed snow) */
+				mh.weatherSnow = w.kind == WEATHERHUD_SNOW || w.kind == WEATHERHUD_SNOW_COVER;
+			}
+			l->weatherValue = mh.weatherValue;
+		}
+	}
 	AngleVectors( ps->viewangles, forward, NULL, NULL );
 	Com_sprintf( mh.speed, sizeof( mh.speed ), "%d", (int)fabs( Q3VelocityToRL( DotProduct( ps->velocity, forward ) ) ) );
 	l->speed = mh.speed;
@@ -2256,6 +2289,173 @@ static void MH_ViewRect( const wsRect_t *r, refdef_t *view, float fovX ) {
 	view->fov_y = atan2( view->height, tmp ) * 360.0f / M_PI;
 	view->time = cg.time;
 	view->rdflags = 0;
+	/* the weather of the main view: wet or snowed in ground, the overcast sky */
+	view->wetness = cg.refdef.wetness;
+	Vector4Copy( cg.refdef.weather, view->weather );
+}
+
+/*
+The minimap: the world from straight above the car. The camera hangs
+MM_HEIGHT over it, or just under whatever solid roof is lower (a bridge, a
+tunnel, an indoor arena), never on top of it; cg_mmap_fov is the zoom at
+the full height, and under a roof the field of view widens to show about as
+much. North (+y) is up, unless cg_mmap_rotate turns the map with the car.
+Over the picture, in the same scene: an arrow for the car and a dot for
+every other driver the snapshot has, pinned to the edge when off the map.
+*/
+#define MM_HEIGHT		2800.0f		/* fov 60: about 3200 units across */
+#define MM_CLEARANCE	32.0f		/* under a roof */
+#define MM_LOWEST		128.0f
+#define MM_FOV_MAX		120.0f
+#define MM_RISE_MS		400.0f		/* back up after a roof; down at once */
+#define MM_MARK_DEPTH	48.0f		/* the markers, this far under the camera */
+#define MM_EDGE			0.9f		/* off the map: pinned here (1: the frame) */
+
+static float mmHeight = MM_HEIGHT, mmFov = 60.0f, mmYaw;
+static vec3_t mmCar;		/* where the camera was put: the arrow goes there */
+static int mmTime;
+
+void CG_Minimap_SetupView( const playerState_t *ps ) {
+	vec3_t angles, axis[3], end;
+	trace_t tr;
+	float target, fov, across;
+
+	VectorSet( angles, 0.0f, cg_mmap_rotate.integer ? ps->viewangles[YAW] : 90.0f, 0.0f );
+	AnglesToAxis( angles, axis );
+	/* looking down; ahead (or north) is the top of the picture */
+	VectorNegate( axis[2], cg.mmapRefdef.viewaxis[0] );
+	VectorCopy( axis[1], cg.mmapRefdef.viewaxis[1] );
+	VectorCopy( axis[0], cg.mmapRefdef.viewaxis[2] );
+
+	VectorCopy( ps->origin, end );
+	end[2] += MM_HEIGHT;
+	CG_Trace( &tr, ps->origin, NULL, NULL, end, ps->clientNum, MASK_SOLID );
+	target = MM_HEIGHT;
+	if ( tr.fraction < 1.0f && !tr.startsolid && !( tr.surfaceFlags & SURF_SKY ) ) {
+		target = tr.endpos[2] - ps->origin[2] - MM_CLEARANCE;
+		if ( target < MM_LOWEST ) target = MM_LOWEST;
+	}
+	if ( target < mmHeight || !mmTime || cg.time < mmTime ) mmHeight = target;
+	else mmHeight += ( target - mmHeight ) * WS_Clamp( 0.0f, ( cg.time - mmTime ) / MM_RISE_MS, 1.0f );
+	mmTime = cg.time;
+
+	VectorCopy( ps->origin, mmCar );
+	mmYaw = ps->viewangles[YAW];
+	VectorCopy( ps->origin, cg.mmapRefdef.vieworg );
+	cg.mmapRefdef.vieworg[2] += mmHeight;
+
+	/* as much ground across as at the full height */
+	fov = WS_Clamp( 10.0f, cg_mmap_fov.value, MM_FOV_MAX );
+	across = MM_HEIGHT * tan( DEG2RAD( fov * 0.5f ) );
+	mmFov = WS_Clamp( fov, RAD2DEG( 2.0f * atan2( across, mmHeight ) ), MM_FOV_MAX );
+}
+
+/* u, v: across the picture, -1..1, right and up */
+static void MM_Point( const refdef_t *view, float u, float v, float depth, vec3_t out ) {
+	VectorMA( view->vieworg, depth, view->viewaxis[0], out );
+	VectorMA( out, -u * depth * tan( DEG2RAD( view->fov_x * 0.5f ) ), view->viewaxis[1], out );
+	VectorMA( out, v * depth * tan( DEG2RAD( view->fov_y * 0.5f ) ), view->viewaxis[2], out );
+}
+
+/* where a point is in the picture; pinned to the edge: qtrue */
+static qboolean MM_Project( const refdef_t *view, const vec3_t p, float *u, float *v ) {
+	vec3_t d;
+	float depth, most;
+	VectorSubtract( p, view->vieworg, d );
+	depth = DotProduct( d, view->viewaxis[0] );
+	if ( depth < mmHeight ) depth = mmHeight;	/* above the car: as high as it */
+	*u = -DotProduct( d, view->viewaxis[1] ) / ( depth * tan( DEG2RAD( view->fov_x * 0.5f ) ) );
+	*v = DotProduct( d, view->viewaxis[2] ) / ( depth * tan( DEG2RAD( view->fov_y * 0.5f ) ) );
+	most = fabs( *u ) > fabs( *v ) ? fabs( *u ) : fabs( *v );
+	if ( most <= MM_EDGE ) return qfalse;
+	*u *= MM_EDGE / most;
+	*v *= MM_EDGE / most;
+	return qtrue;
+}
+
+/* a heading in the picture */
+static void MM_Heading( const refdef_t *view, float yaw, float *du, float *dv ) {
+	vec3_t f;
+	float len;
+	VectorSet( f, cos( DEG2RAD( yaw ) ), sin( DEG2RAD( yaw ) ), 0.0f );
+	*du = -DotProduct( f, view->viewaxis[1] );
+	*dv = DotProduct( f, view->viewaxis[2] );
+	len = sqrt( *du * *du + *dv * *dv );
+	if ( len < 0.001f ) {
+		*du = 0.0f;
+		*dv = 1.0f;
+	} else {
+		*du /= len;
+		*dv /= len;
+	}
+}
+
+static void MM_Poly( const refdef_t *view, int count, const float *uv, const float *color, float alpha ) {
+	polyVert_t verts[12];
+	int i;
+	if ( count > 12 ) count = 12;
+	for ( i = 0; i < count; i++ ) {
+		MM_Point( view, uv[i * 2], uv[i * 2 + 1], MM_MARK_DEPTH, verts[i].xyz );
+		verts[i].st[0] = verts[i].st[1] = 0.5f;
+		verts[i].modulate[0] = (byte)( 255 * color[0] );
+		verts[i].modulate[1] = (byte)( 255 * color[1] );
+		verts[i].modulate[2] = (byte)( 255 * color[2] );
+		verts[i].modulate[3] = (byte)( 255 * color[3] * alpha );
+	}
+	trap_R_AddPolyToScene( cgs.media.MMapShader, count, verts );
+}
+
+static void MM_Dot( const refdef_t *view, float u, float v, float r, const float *color, float alpha ) {
+	float uv[24];
+	int i;
+	for ( i = 0; i < 12; i++ ) {
+		uv[i * 2] = u + r * cos( i * M_PI / 6.0f );
+		uv[i * 2 + 1] = v + r * sin( i * M_PI / 6.0f );
+	}
+	MM_Poly( view, 12, uv, color, alpha );
+}
+
+/* a dart pointing du, dv, s long */
+static void MM_Arrow( const refdef_t *view, float u, float v, float du, float dv, float s, const float *color ) {
+	float uv[8];
+	uv[0] = u + du * s;					uv[1] = v + dv * s;
+	uv[2] = u - du * s * 0.7f + dv * s * 0.7f;	uv[3] = v - dv * s * 0.7f - du * s * 0.7f;
+	uv[4] = u - du * s * 0.35f;			uv[5] = v - dv * s * 0.35f;
+	uv[6] = u - du * s * 0.7f - dv * s * 0.7f;	uv[7] = v - dv * s * 0.7f + du * s * 0.7f;
+	MM_Poly( view, 4, uv, color, 1.0f );
+}
+
+static const vec4_t mmOutline = { 0.0f, 0.0f, 0.0f, 0.75f };
+static const vec4_t mmVoid = { 0.04f, 0.04f, 0.04f, 1.0f };
+
+static void MM_AddMarkers( const refdef_t *view ) {
+	const playerState_t *ps = &cg.snap->ps;
+	float u, v, du, dv;
+	qboolean pinned;
+	int i;
+
+	if ( !cgs.media.MMapShader ) return;
+	for ( i = 0; i < cg.snap->numEntities; i++ ) {
+		const entityState_t *es = &cg.snap->entities[i];
+		const centity_t *cent;
+		const float *color;
+		int team;
+		if ( es->eType != ET_PLAYER || es->clientNum == ps->clientNum || es->clientNum < 0 || es->clientNum >= MAX_CLIENTS ) continue;
+		if ( es->eFlags & EF_DEAD ) continue;
+		cent = &cg_entities[es->number];
+		if ( !cent->currentValid || !cgs.clientinfo[es->clientNum].infoValid ) continue;
+		team = MH_Team( es->clientNum );
+		color = team >= TEAM_RED && team < TEAM_RED + MH_TEAMS_MAX ? mhTeam[team - TEAM_RED] : mhWhite;
+		pinned = MM_Project( view, cent->lerpOrigin, &u, &v );
+		MM_Dot( view, u, v, pinned ? 0.055f : 0.07f, mmOutline, 1.0f );
+		MM_Dot( view, u, v, pinned ? 0.035f : 0.05f, color, pinned ? 0.7f : 1.0f );
+	}
+
+	/* the car itself, on top */
+	MM_Project( view, mmCar, &u, &v );
+	MM_Heading( view, mmYaw, &du, &dv );
+	MM_Arrow( view, u, v, du, dv, 0.16f, mmOutline );
+	MM_Arrow( view, u, v, du, dv, 0.11f, mhAccent );
 }
 
 void CG_ModernHUD_DrawViews( void ) {
@@ -2264,15 +2464,20 @@ void CG_ModernHUD_DrawViews( void ) {
 	if ( l->mirror ) {
 		MH_ViewRect( &l->mirrorBox, &cg.mirrorRefdef, 70.0f );
 		CG_AddObjectsToScene( cg_rearViewRenderLevel.integer );
+		CG_AddAtmosphericEffectsToView( &cg.mirrorRefdef );	/* the rain and snow behind */
 		trap_R_RenderScene( &cg.mirrorRefdef );
 	}
 	if ( l->minimap ) {
-		MH_ViewRect( &l->minimapView, &cg.mmapRefdef, cg_mmap_fov.value );
+		/* beyond the edge of the world the scene draws nothing: dark there,
+		 * not what the main view left behind */
+		MH_FillRect( &l->minimapView, mmVoid, 1.0f );
+		MH_ViewRect( &l->minimapView, &cg.mmapRefdef, mmFov );
 		CG_AddObjectsToScene( cg_mmap_renderLevel.integer );
 		CG_AddKOTHHillIndicatorToScene( qtrue );
 		if ( cg_mmap_renderLevel.integer & RL_PLAYERS ) {
 			CG_AddCEntity( &cg_entities[cg.snap->ps.clientNum] );
 		}
+		MM_AddMarkers( &cg.mmapRefdef );
 		trap_R_RenderScene( &cg.mmapRefdef );
 	}
 }
@@ -2712,6 +2917,13 @@ void CG_ModernHUD_Draw( void ) {
 		MH_Str( &l->slipValueT, mhFast, mh.slipAlpha );
 		MH_Bar( &l->slipBar, mh.slipFrac, mhFast, mhTrack, mh.slipAlpha );
 	}
+	if ( l->weather ) {
+		const float *c = mh.weatherSnow ? mhLit : mhFast;	/* snow white, rain blue */
+		MH_Panel( &l->weatherBox, qfalse, 1.0f );
+		MH_Str( &l->weatherLabelT, mh.weatherKind == WEATHERHUD_FORECAST ? mhLabel : c, 1.0f );
+		MH_Str( &l->weatherValueT, c, 1.0f );
+		MH_Bar( &l->weatherBar, WS_Clamp( 0.0f, mh.weatherFrac, 1.0f ), c, mhTrack, 1.0f );
+	}
 	if ( l->tach ) MH_DrawTach( l );
 	else MH_DrawCockpit( l );
 }
@@ -2918,6 +3130,21 @@ void CG_ModernHUD_DrawVote( const char *label, const char *subject, int voteTime
 	MH_Str( &v.noT, voted ? mhMuted : mhLabel, 1.0f );
 }
 
+/* the frame rate, as a dark chip in the top margin */
+void CG_ModernHUD_DrawFPS( int fps ) {
+	mhFPSLayout_t f;
+	char text[24];
+
+	MH_Prepare();
+	memset( &f, 0, sizeof( f ) );
+	Com_sprintf( text, sizeof( text ), "FPS %d", fps );
+	f.viewWidth = mh.l.viewWidth;
+	f.text = text;
+	MH_FPSLayout( &f );
+	MH_FillRect( &f.box, mhPanel, 1.0f );
+	MH_Str( &f.textT, mhValue, 1.0f );
+}
+
 /* the next map, voted on the podium (CS_PODIUM_VOTE) */
 static struct {
 	int		end;		/* the vote we picked in (its end time) */
@@ -2945,8 +3172,14 @@ qboolean CG_PodiumVoteKey( int n ) {
 	return qtrue;
 }
 
-void CG_ModernHUD_DrawPodiumVote( void ) {
+static const mhEndLayout_t *MH_EndPage( void );
+
+/* frame: where it sits, MH_VOTE_CENTRED (the bracket), MH_VOTE_END (the end
+ * screen's middle column, under the highlights) or MH_VOTE_TABLE (as wide as
+ * the scoreboard above it) */
+void CG_ModernHUD_DrawPodiumVote( int frame ) {
 	mhPodiumVoteLayout_t p;
+	float base, scale = 1.0f;
 	char info[MAX_INFO_STRING], status[48], keys[MH_PODIUM_VOTE_MAX][4], votes[MH_PODIUM_VOTE_MAX][16];
 	char titles[MH_PODIUM_VOTE_MAX][MH_TEXT_MAX];
 	int count, end, winner, decided, left, i, n;
@@ -2963,8 +3196,22 @@ void CG_ModernHUD_DrawPodiumVote( void ) {
 	if ( left < 0 ) left = 0;
 
 	MH_Prepare();
+	base = mhScale;
 	memset( &p, 0, sizeof( p ) );
 	p.viewWidth = mh.l.viewWidth;
+	if ( frame == MH_VOTE_TABLE ) {
+		p.w = MH_TAB_W;
+		p.x = ( p.viewWidth - p.w ) * 0.5f;
+	} else if ( frame == MH_VOTE_END ) {
+		/* the end screen's frame, as MH_EndPrepare has it */
+		float viewWidth = cgs.glconfig.vidWidth / base;
+		scale = viewWidth < 1600.0f ? viewWidth / 1600.0f : 1.0f;
+		p.viewWidth = viewWidth / scale;
+		p.x = MH_EndPage()->columnX;
+		p.w = MH_EndPage()->columnW;
+		p.bottom = MH_EndPageBottom( MH_EndPage()->top );
+		mhScale = base * scale;
+	}
 	p.count = count;
 	p.label = "Next map";
 	if ( decided ) Q_strncpyz( status, winner ? "DECIDED" : "NO VOTES  ROTATION GOES ON", sizeof( status ) );
@@ -2982,6 +3229,13 @@ void CG_ModernHUD_DrawPodiumVote( void ) {
 		p.note[i] = ( i == 0 && atoi( Info_ValueForKey( info, "r" ) ) ) ? "Next in rotation" : "";
 	}
 	MH_PodiumVoteLayout( &p );
+	if ( frame == MH_VOTE_END && p.box.y < MH_EndPage()->columnBottom + 10.0f ) {
+		/* a tall column (drag slips): under it, as far as the page goes */
+		float frameBottom = MH_EndPage()->top + MH_DESIGN_HEIGHT - 8.0f;
+		p.bottom = MH_EndPage()->columnBottom + 10.0f + p.box.h;
+		if ( p.bottom > frameBottom ) p.bottom = frameBottom;
+		MH_PodiumVoteLayout( &p );
+	}
 
 	MH_Panel( &p.box, qtrue, 1.0f );
 	MH_Str( &p.labelT, mhAccent, 1.0f );
@@ -2995,6 +3249,7 @@ void CG_ModernHUD_DrawPodiumVote( void ) {
 		MH_Str( &p.titleT[i], winner && !picked ? mhMuted : mhWhite, 1.0f );
 		MH_Str( &p.noteT[i], mhMuted, 1.0f );
 	}
+	mhScale = base;
 }
 
 void CG_ModernHUD_DrawSpectator( void ) {
@@ -3140,6 +3395,11 @@ static struct {
 	char			goalMinute[MH_END_GOALS][8], goalName[MH_END_GOALS][40], goalShot[MH_END_GOALS][16], goalScore[MH_END_GOALS][8];
 	int				goalTeam[MH_END_GOALS];
 } mhEnd;
+
+/* the end screen as last laid out (the next-map vote sits in its column) */
+static const mhEndLayout_t *MH_EndPage( void ) {
+	return &mhEnd.e;
+}
 
 qboolean CG_ModernHUD_EndActive( void ) {
 	int i;

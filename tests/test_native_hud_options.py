@@ -12,7 +12,7 @@ from test_native_gfxloading import ROOT, compile_harness, run, close
 
 CARD, ORDER, CAR, MAP, TRACK, FX = range(6)
 ON_OFF = 'Off,On'
-SLIDERS = ['4~Size~-~~0~1.00~0.375', '4~Field of view~-~~0~90~0.666667']
+SLIDERS = ['4~Rotation~-~Fixed,With car~0~~0', '4~Size~-~~0~1.00~0.375', '4~Field of view~-~~0~90~0.666667']
 
 # the boards' content, in the harness's terms (gen.py writes the same)
 MODELS = {

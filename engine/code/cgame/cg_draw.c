@@ -857,6 +857,18 @@ static void CG_DrawRallyStatusBar( void ) {
 }
 #endif
 
+/* Q3Rally: lightning (CG_LightningFlash), a cold white over the 3D views */
+static void CG_DrawLightningFlash( void ) {
+	float a = CG_LightningFlash();
+	vec4_t c = { 0.82f, 0.88f, 1.0f, 0.0f };
+
+	if ( a <= 0.0f ) return;
+	c[3] = 0.45f * a;
+	trap_R_SetColor( c );
+	trap_R_DrawStretchPic( 0, 0, cgs.glconfig.vidWidth, cgs.glconfig.vidHeight, 0, 0, 1, 1, cgs.media.whiteShader );
+	trap_R_SetColor( NULL );
+}
+
 
 
 /*
@@ -948,16 +960,12 @@ CG_DrawFPS
 */
 #define	FPS_FRAMES	4
 static float CG_DrawFPS( float y ) {
-	char		*s;
 	static int	previousTimes[FPS_FRAMES];
 	static int	index;
 	int		i, total;
 	int		fps;
 	static	int	previous;
 	int		t, frameTime;
-	screenPlacement_e savedHorizontalPlacement;
-	screenPlacement_e savedVerticalPlacement;
-	vec4_t fpsColor = { 0.480f, 0.610f, 0.650f, 0.90f };
 
 	// don't use serverTime, because that will be drifting to
 	// correct for internet lag changes, timescales, timedemos, etc
@@ -978,15 +986,9 @@ static float CG_DrawFPS( float y ) {
 		}
 		fps = 1000 * FPS_FRAMES / total;
 
-		s = va( "FPS %i", fps );
-		savedHorizontalPlacement = CG_GetScreenHorizontalPlacement();
-		savedVerticalPlacement = CG_GetScreenVerticalPlacement();
-		/* Keep the small readout in the upper-right margin, above the driver
-		 * order panel, and clear of the bottom telemetry strip. */
-		CG_SetScreenPlacement( PLACE_RIGHT, PLACE_TOP );
-		CG_DrawIngameString( 632, 0, s, UI_SMALLFONT | UI_RIGHT,
-		                     0.42f, fpsColor );
-		CG_SetScreenPlacement( savedHorizontalPlacement, savedVerticalPlacement );
+		/* a dark chip in the top margin over the driver order panel: plain
+		 * text was lost on bright skies */
+		CG_ModernHUD_DrawFPS( fps );
 	}
 
 	return y + BIGCHAR_HEIGHT + 4;
@@ -2261,7 +2263,7 @@ static void CG_DrawIntermission( stereoFrame_t stereoFrame ) {
 	 * match's own result had its moment */
 	if ( CG_ModernHUD_EndActive() && cgs.gametype == GT_DRAG && CG_DragTourneyDue() ) {
 		CG_ModernHUD_DrawTourney();
-		CG_ModernHUD_DrawPodiumVote();
+		CG_ModernHUD_DrawPodiumVote( MH_VOTE_CENTRED );
 		cg.scoreBoardShowing = qtrue;
 		if ( stereoFrame == STEREO_CENTER ) CG_JukeboxFrame();
 		return;
@@ -2269,7 +2271,7 @@ static void CG_DrawIntermission( stereoFrame_t stereoFrame ) {
 	/* the v0.9 end screen; TAB shows the scoreboard */
 	if ( CG_ModernHUD_EndActive() && !cg.showScores ) {
 		CG_ModernHUD_DrawEnd();
-		CG_ModernHUD_DrawPodiumVote();
+		CG_ModernHUD_DrawPodiumVote( MH_VOTE_END );
 		cg.scoreBoardShowing = qtrue;
 		if ( stereoFrame == STEREO_CENTER ) CG_JukeboxFrame();
 		return;
@@ -2277,7 +2279,7 @@ static void CG_DrawIntermission( stereoFrame_t stereoFrame ) {
 
 	/* TAB, or a mode without an end screen: the table */
 	cg.scoreBoardShowing = CG_DrawScoreboard();
-	CG_ModernHUD_DrawPodiumVote();
+	CG_ModernHUD_DrawPodiumVote( MH_VOTE_TABLE );
 	CG_DrawHUDOptionsMenu();
 	if ( stereoFrame == STEREO_CENTER ) {
 		CG_JukeboxFrame();
@@ -2599,6 +2601,7 @@ void CG_DrawActive( stereoFrame_t stereoView ) {
 
 // Q3Rally Code Start
 	CG_ModernHUD_DrawViews();	/* the rear view and the minimap */
+	CG_DrawLightningFlash();	/* a thunderstorm lights it all, under the HUD */
 
 // Q3Rally Code END
 

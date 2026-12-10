@@ -1344,6 +1344,7 @@ typedef struct {
 	menufield_s			dominationCaptureDelay;
 	menulist_s			trackLength;
 	menulist_s                      reversed;
+	menulist_s			weather;		/* g_weather */
         menuradiobutton_s       pure;
 	menuradiobutton_s       eliminationWeapons;
 	menufield_s				minPlayers;
@@ -1387,6 +1388,15 @@ static char *track_length_list[] = {
 static const char *reversed_list[] = {
 	"No",
 	"Yes",
+	0
+};
+
+/* g_weather 0..3 */
+static const char *weather_list[] = {
+	"Dry",
+	"As the map",
+	"Rain",
+	"Snow",
 	0
 };
 
@@ -1586,6 +1596,9 @@ static void ServerOptions_Start( void ) {
 	trackLengthValue = ServerOptions_TrackLengthValueFromIndex( trackLength );
 	reversed     = s_serveroptions.reversed.curvalue;
 	eliminationWeapons = s_serveroptions.eliminationWeapons.curvalue;
+	if ( s_serveroptions.gametype != GT_GHOST ) {		/* Ghost Race is always dry */
+		trap_Cvar_SetValue( "g_weather", s_serveroptions.weather.curvalue );
+	}
 
 	//set maxclients
 	for( n = 0, maxclients = 0; n < PLAYER_SLOTS; n++ ) {
@@ -2321,6 +2334,7 @@ static void ServerOptions_SetMenuItems( void ) {
 	s_serveroptions.pure.curvalue = Com_Clamp( 0, 1, trap_Cvar_VariableValue( "sv_pure" ) );
 	s_serveroptions.trackLength.curvalue = ServerOptions_TrackLengthIndexFromValue( (int)trap_Cvar_VariableValue( "ui_racing_tracklength" ) );
 	s_serveroptions.reversed.curvalue = (int)Com_Clamp( 0, 1, trap_Cvar_VariableValue( "ui_racing_trackreversed" ) );
+	s_serveroptions.weather.curvalue = (int)Com_Clamp( 0, 3, trap_Cvar_VariableValue( "g_weather" ) );
 
 	// set the map pic
 	Com_sprintf( picname, 64, "levelshots/%s", s_startserver.maplist[s_startserver.currentmap] );
@@ -3098,6 +3112,14 @@ static void ServerOptions_MenuInit( qboolean multiplayer ) {
 	s_serveroptions.reversed.generic.name			= "Track Reversed:";
 	s_serveroptions.reversed.itemnames				= reversed_list;
 
+	y += BIGCHAR_HEIGHT+2;
+	s_serveroptions.weather.generic.type			= MTYPE_SPINCONTROL;
+	s_serveroptions.weather.generic.flags			= QMF_PULSEIFFOCUS|QMF_SMALLFONT;
+	s_serveroptions.weather.generic.x				= OPTIONS_X;
+	s_serveroptions.weather.generic.y				= y;
+	s_serveroptions.weather.generic.name			= "Weather:";
+	s_serveroptions.weather.itemnames				= weather_list;
+
 	if( s_serveroptions.multiplayer ) {
 		y += BIGCHAR_HEIGHT+2;
 		s_serveroptions.dedicated.generic.type		= MTYPE_SPINCONTROL;
@@ -3298,6 +3320,10 @@ if (s_serveroptions.gametype == GT_DOMINATION) {
 
 		if ( reversable )
 			Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.reversed );
+	}
+
+	if ( s_serveroptions.gametype != GT_GHOST ) {
+		Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.weather );
 	}
 
 	if( s_serveroptions.multiplayer ) {
