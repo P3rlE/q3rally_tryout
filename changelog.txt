@@ -526,7 +526,11 @@ Fixed:
   its field of view there. North is up (cg_mmap_rotate 1, "Rotation: With
   car" in the HUD options, turns it with the car as before). An orange
   arrow marks the car, dots the other drivers (team colours in team
-  modes), pinned to the edge when off the map.
+  modes), pinned to the edge when off the map. Beyond the edge of the
+  world it is dark; it showed the main view through.
+- Rear view and minimap: hidden with the other panels while the car is
+  destroyed, for an observer and with cg_drawStatus 0; they stayed on
+  without their frames.
 - Frame rate (cg_drawFPS): on a dark chip in the top right corner, readable
   over a bright sky or a sand wall; it was bare white text.
 - End screen: the highlights are as wide as the three podium cards above

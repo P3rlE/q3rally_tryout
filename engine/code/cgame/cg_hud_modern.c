@@ -1862,9 +1862,14 @@ static void MH_Register( void ) {
 	mh.medalRibbon = trap_R_RegisterShaderNoMip( "menu/art/hud_medal_ribbon" );
 }
 
+/* the rear view and the minimap: only with the panels around them, which
+ * CG_Draw2D leaves out while dead, for an observer or with cg_drawStatus 0
+ * (the 3D views are drawn before it and would show without their frames) */
 static qboolean MH_Views( void ) {
 	return cg.snap->ps.pm_type != PM_INTERMISSION && !cg.showScores &&
 	       cgs.clientinfo[cg.snap->ps.clientNum].team != TEAM_SPECTATOR &&
+	       !isRaceObserver( cg.snap->ps.clientNum ) &&
+	       cg.snap->ps.stats[STAT_HEALTH] > 0 && cg_drawStatus.integer &&
 	       !CG_IntroCam_IsActive();
 }
 
@@ -2390,6 +2395,7 @@ static void MM_Arrow( const refdef_t *view, float u, float v, float du, float dv
 }
 
 static const vec4_t mmOutline = { 0.0f, 0.0f, 0.0f, 0.75f };
+static const vec4_t mmVoid = { 0.04f, 0.04f, 0.04f, 1.0f };
 
 static void MM_AddMarkers( const refdef_t *view ) {
 	const playerState_t *ps = &cg.snap->ps;
@@ -2430,6 +2436,9 @@ void CG_ModernHUD_DrawViews( void ) {
 		trap_R_RenderScene( &cg.mirrorRefdef );
 	}
 	if ( l->minimap ) {
+		/* beyond the edge of the world the scene draws nothing: dark there,
+		 * not what the main view left behind */
+		MH_FillRect( &l->minimapView, mmVoid, 1.0f );
 		MH_ViewRect( &l->minimapView, &cg.mmapRefdef, mmFov );
 		CG_AddObjectsToScene( cg_mmap_renderLevel.integer );
 		CG_AddKOTHHillIndicatorToScene( qtrue );
