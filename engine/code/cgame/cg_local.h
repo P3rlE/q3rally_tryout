@@ -2312,6 +2312,7 @@ void CG_FX_Spray( const vec3_t origin, const vec3_t up, const vec3_t throwVel, i
 // cg_atmospheric.c
 //
 void CG_AddAtmosphericEffects( void );
+void CG_AddAtmosphericEffectsToView( const refdef_t *view );
 void CG_Atmospheric_Init( void );
 void CG_Atmospheric_Shutdown( void );
 void CG_WeatherInit( void );

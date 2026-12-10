@@ -107,6 +107,25 @@ typedef struct cg_atmosphericZone_s {
 } cg_atmosphericZone_t;
 
 static cg_atmosphericEffect_t cg_atmFxList[NUM_ATMOSPHERIC_TYPES];
+
+// Q3Rally: the view the particles are drawn for. The main view makes and
+// moves them; the rear view draws the same drops and flakes again, turned
+// half round about its camera (atmFlip), where the weather reaches
+static const refdef_t	*atmView = &cg.refdef;
+static qboolean			atmFlip;
+static int				atmLastMax[NUM_ATMOSPHERIC_TYPES];	// drawn by the main view this frame
+
+#define ATMOSPHERIC_VIEW_DISTANCE		1500.0f		// the rear view: further is below a pixel
+#define ATMOSPHERIC_VIEW_POLY_BUDGET	500
+
+// turned half round about the view, around the vertical
+static void CG_AtmosphericFlip( vec3_t point )
+{
+	if ( atmFlip ) {
+		point[0] = 2.0f * atmView->vieworg[0] - point[0];
+		point[1] = 2.0f * atmView->vieworg[1] - point[1];
+	}
+}
 static cg_atmosphericZone_t cg_atmZones[NUM_ATMOSPHERIC_TYPES];
 
 #define WEATHER_RAIN_PARTICLES	1000
@@ -703,7 +722,7 @@ static void CG_RainParticleRender( int type, cg_atmosphericParticle_t *particle 
 
 // Q3Rally Code Start - replaced with a single cvar
 //		if( !cg_lowEffects.integer )
-		if( profile->splash && !particle->impacted && CG_AtmosphericZoneSplashesEnabled( particle->zoneId ) )
+		if( !atmFlip && profile->splash && !particle->impacted && CG_AtmosphericZoneSplashesEnabled( particle->zoneId ) )
 // END
 		{
 			frac = 0.65f + 0.35f * CG_AtmosphericDeterministic01( particle->zoneId, particle->id, 41 );
@@ -723,22 +742,29 @@ static void CG_RainParticleRender( int type, cg_atmosphericParticle_t *particle 
 						1, 1, 1, 0.32f * frac, qfalse, 1.5f + frac, qtrue );
 			}
 		}
-		particle->impacted = qtrue;
+		if ( !atmFlip ) {
+			particle->impacted = qtrue;
+		}
 	}
 	if( len <= 0 )
 		return;
 
 	VectorCopy( particle->deltaNormalized, forward );
+	if ( atmFlip ) {
+		forward[0] = -forward[0];
+		forward[1] = -forward[1];
+		CG_AtmosphericFlip( start );
+	}
 	VectorMA( start, -len, forward, finish );
 
-	line[0] = DotProduct( forward, cg.refdef.viewaxis[1] );
-	line[1] = DotProduct( forward, cg.refdef.viewaxis[2] );
+	line[0] = DotProduct( forward, atmView->viewaxis[1] );
+	line[1] = DotProduct( forward, atmView->viewaxis[2] );
 
-	VectorScale( cg.refdef.viewaxis[1], line[1], right );
-	VectorMA( right, -line[0], cg.refdef.viewaxis[2], right );
+	VectorScale( atmView->viewaxis[1], line[1], right );
+	VectorMA( right, -line[0], atmView->viewaxis[2], right );
 	VectorNormalize( right );
 
-	VectorSubtract( start, cg.refdef.vieworg, forward );
+	VectorSubtract( start, atmView->vieworg, forward );
 	dist = VectorLength( forward );
 	distanceFade = 1.0f - ( dist / profile->maxDistance );
 	if ( distanceFade < 0.15f ) {
@@ -918,11 +944,14 @@ static void CG_SnowParticleRender( int type, cg_atmosphericParticle_t *particle 
 
 	if( start[2] <= particle->minz )
 	{
-		particle->impacted = qtrue;
+		if ( !atmFlip ) {
+			particle->impacted = qtrue;
+		}
 		return;
 	}
+	CG_AtmosphericFlip( start );
 
-	VectorSubtract( start, cg.refdef.vieworg, toViewer );
+	VectorSubtract( start, atmView->vieworg, toViewer );
 	dist = VectorLength( toViewer );
 	distanceFade = 1.0f - ( dist / profile->maxDistance );
 	if ( distanceFade < 0.2f ) {
@@ -936,10 +965,10 @@ static void CG_SnowParticleRender( int type, cg_atmosphericParticle_t *particle 
 	alpha = (byte)( 230.0f * distanceFade );
 	particleSize = particle->weight * ( 0.72f + 0.28f * fabs( cosTumbling ) );
 
-	VectorScale( cg.refdef.viewaxis[1], cosTumbling * particleSize, right );
-	VectorMA( right, sinTumbling * particleSize, cg.refdef.viewaxis[2], right );
-	VectorScale( cg.refdef.viewaxis[2], cosTumbling * particleSize, up );
-	VectorMA( up, -sinTumbling * particleSize, cg.refdef.viewaxis[1], up );
+	VectorScale( atmView->viewaxis[1], cosTumbling * particleSize, right );
+	VectorMA( right, sinTumbling * particleSize, atmView->viewaxis[2], right );
+	VectorScale( atmView->viewaxis[2], cosTumbling * particleSize, up );
+	VectorMA( up, -sinTumbling * particleSize, atmView->viewaxis[1], up );
 
 	VectorAdd( start, right, verts[0].xyz );
 	VectorAdd( verts[0].xyz, up, verts[0].xyz );
@@ -1260,6 +1289,10 @@ void CG_AddAtmosphericEffects()
 	const cg_atmosphericProfile_t	*profile;
 
 // Q3Rally Code Start
+	atmView = &cg.refdef;
+	atmFlip = qfalse;
+	memset( atmLastMax, 0, sizeof( atmLastMax ) );
+
 	if ( !cg_atmosphericLevel.integer ) {
 		for ( i = 0; i < NUM_ATMOSPHERIC_TYPES; i++ ) {
 			cg_atmFxList[i].lastRainTime = cg.time;
@@ -1285,6 +1318,7 @@ void CG_AddAtmosphericEffects()
 			continue;
 		}
 		remainingPolys -= max;
+		atmLastMax[i] = max;
 // END
 		// Q3Rally: the drops and flakes start with the wind of the weather
 		// (the same for everybody); snow a little less (it would fly sideways)
@@ -1334,4 +1368,53 @@ void CG_AddAtmosphericEffects()
 
 		cg_atmFx->lastRainTime = cg.time;
 	}
+}
+
+/*
+=================
+CG_AddAtmosphericEffectsToView
+
+Q3Rally: the rain and snow of this frame again, for another view (the rear
+view): the drops and flakes the main view has, turned half round about the
+view's camera, the near ones only, and only where the weather reaches (not
+into the tunnel the car has just left). Call after CG_AddAtmosphericEffects,
+before rendering that view.
+=================
+*/
+void CG_AddAtmosphericEffectsToView( const refdef_t *view )
+{
+	int i, curr, polys;
+	cg_atmosphericEffect_t *cg_atmFx;
+	cg_atmosphericParticle_t *particle;
+	vec3_t point;
+
+	if ( !cg_atmosphericLevel.integer ) {
+		return;
+	}
+
+	atmView = view;
+	atmFlip = qtrue;
+	polys = 0;
+	for ( i = 0; i < NUM_ATMOSPHERIC_TYPES && polys < ATMOSPHERIC_VIEW_POLY_BUDGET; i++ ) {
+		cg_atmFx = &cg_atmFxList[i];
+		if ( cg_atmFx->numEffectShaders == 0 ) {
+			continue;
+		}
+		for ( curr = 0; curr < atmLastMax[i] && polys < ATMOSPHERIC_VIEW_POLY_BUDGET; curr++ ) {
+			particle = &cg_atmFx->particles[curr];
+			if ( !particle->active || particle->impacted ) {
+				continue;
+			}
+			VectorCopy( particle->pos, point );
+			CG_AtmosphericFlip( point );
+			if ( Distance( point, view->vieworg ) > ATMOSPHERIC_VIEW_DISTANCE
+				|| !BG_WeatherExposed( &cg_weatherGrid, point ) ) {
+				continue;
+			}
+			cg_atmFx->ParticleRender( i, particle );
+			polys++;
+		}
+	}
+	atmView = &cg.refdef;
+	atmFlip = qfalse;
 }

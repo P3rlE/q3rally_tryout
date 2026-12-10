@@ -2261,6 +2261,9 @@ static void MH_ViewRect( const wsRect_t *r, refdef_t *view, float fovX ) {
 	view->fov_y = atan2( view->height, tmp ) * 360.0f / M_PI;
 	view->time = cg.time;
 	view->rdflags = 0;
+	/* the weather of the main view: wet or snowed in ground, the overcast sky */
+	view->wetness = cg.refdef.wetness;
+	Vector4Copy( cg.refdef.weather, view->weather );
 }
 
 /*
@@ -2433,6 +2436,7 @@ void CG_ModernHUD_DrawViews( void ) {
 	if ( l->mirror ) {
 		MH_ViewRect( &l->mirrorBox, &cg.mirrorRefdef, 70.0f );
 		CG_AddObjectsToScene( cg_rearViewRenderLevel.integer );
+		CG_AddAtmosphericEffectsToView( &cg.mirrorRefdef );	/* the rain and snow behind */
 		trap_R_RenderScene( &cg.mirrorRefdef );
 	}
 	if ( l->minimap ) {

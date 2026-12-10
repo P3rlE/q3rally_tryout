@@ -528,6 +528,11 @@ Fixed:
   arrow marks the car, dots the other drivers (team colours in team
   modes), pinned to the edge when off the map. Beyond the edge of the
   world it is dark; it showed the main view through.
+- Rear view and minimap: the weather reaches them. Both have the wet or
+  snowed in ground and the overcast sky of the main view, the rear view
+  also the rain and snow falling behind the car (not where the car has
+  just come out from under a roof). They showed dry ground and a clear
+  sky while it poured.
 - Rear view and minimap: hidden with the other panels while the car is
   destroyed, for an observer and with cg_drawStatus 0; they stayed on
   without their frames.
