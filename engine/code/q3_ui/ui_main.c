@@ -354,7 +354,7 @@ static cvarTable_t		cvarTable[] = {
         // sent in userinfo: the server only uploads lap ghosts of drivers who share them
         { &ui_ghostShare, "cg_ghostShare", "1", CVAR_ARCHIVE | CVAR_USERINFO },
         { &ui_useFuel, "g_useFuel", "1", CVAR_ARCHIVE | CVAR_SERVERINFO },
-    { &ui_drawMinimap, "cg_drawMMap", "0", CVAR_ARCHIVE },
+    { &ui_drawMinimap, "cg_drawMMap", "1", CVAR_ARCHIVE },
 	{ &ui_controls_showDeveloper, "ui_controls_showDeveloper", "0", CVAR_ARCHIVE },
 	{ &ui_tightCamTracking, "cg_tightCamTracking", "1", CVAR_ARCHIVE },
 	{ &ui_rearViewRenderLevel, "cg_rearViewRenderLevel", "31", CVAR_ARCHIVE },

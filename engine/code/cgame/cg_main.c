@@ -274,6 +274,7 @@ vmCvar_t        cg_drawMMap;	//TBB - minimap cvar
 vmCvar_t	cg_mmap_fov;
 vmCvar_t	cg_mmap_size;
 vmCvar_t	cg_mmap_renderLevel;
+vmCvar_t	cg_mmap_rotate;
 
 vmCvar_t	cg_developer;
 
@@ -407,9 +408,10 @@ static cvarTable_t cvarTable[] = {
 	{ &cg_minSkidLength, "cg_minSkidLength", "20", CVAR_ARCHIVE },
 	{ &cg_drawRearView, "cg_drawRearView", "0", CVAR_ARCHIVE },
 	{ &cg_drawMMap, "cg_drawMMap", "1", CVAR_ARCHIVE }, //TBB minimap - default on
-	{ &cg_mmap_fov, "cg_mmap_fov", "70", CVAR_ARCHIVE },
+	{ &cg_mmap_fov, "cg_mmap_fov", "60", CVAR_ARCHIVE },
 	{ &cg_mmap_size, "cg_mmap_size", "0.7", CVAR_ARCHIVE },
 	{ &cg_mmap_renderLevel, "cg_mmap_renderLevel", "3", CVAR_ARCHIVE },
+	{ &cg_mmap_rotate, "cg_mmap_rotate", "0", CVAR_ARCHIVE },	/* 0: north up, 1: turns with the car */
 	{ &cg_controlMode, "cg_controlMode", "0", CVAR_ARCHIVE | CVAR_USERINFO },
 	{ &cg_manualShift, "cg_manualShift", "0", CVAR_ARCHIVE | CVAR_USERINFO },
 	{ &cg_transmissionMode, "cg_transmissionMode", "0", CVAR_ARCHIVE | CVAR_USERINFO },
@@ -1180,7 +1182,7 @@ static void CG_RegisterGraphics( void ) {
 
 // Q3Rally Code Start
 	cgs.media.rearviewMirrorShader = trap_R_RegisterShaderNoMip("gfx/rearview/frame" );
-	cgs.media.MMapShader = trap_R_RegisterShaderNoMip("gfx/hud/minimap" ); //TBB mmap
+	cgs.media.MMapShader = trap_R_RegisterShader( "gfx/hud/minimap_marker" );	/* the minimap's arrow and dots */
 
 	// skid shaders
 	cgs.media.SMAsphaltShader = trap_R_RegisterShader("gfx/skidmarks/asphalt" );

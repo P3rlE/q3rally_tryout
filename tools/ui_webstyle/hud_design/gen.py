@@ -1971,9 +1971,9 @@ def p_label(t, hint=None):
     return s + '</div>'
 
 
-def p_row(t, on, hint=None):
+def p_row(t, on, hint=None, opts=("Off", "On")):
     return (f'<div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px">'
-            f'{p_label(t, hint)}{p_seg(["Off", "On"], 1 if on else 0)}</div>')
+            f'{p_label(t, hint)}{p_seg(list(opts), 1 if on else 0)}</div>')
 
 
 def p_multi(t, opts, sel, hint=None):
@@ -1998,7 +1998,8 @@ def p_group(title, region, rows):
 
 
 def p_minimap(on=True):
-    return [p_row('Mini-map', on)] + ([p_slider('Size', '1.00', 37.5), p_slider('Field of view', '90', 66.6667)] if on else [])
+    return [p_row('Mini-map', on)] + ([p_row('Rotation', False, opts=('Fixed', 'With car')),
+                                       p_slider('Size', '1.00', 37.5), p_slider('Field of view', '90', 66.6667)] if on else [])
 
 
 def hud_panel(name, title, bg, crumb, noun, back, left, right, top):
@@ -2034,7 +2035,7 @@ hud_panel('PanelRace.dc.html', 'HUD options: race', BG.get('panel_race'), 'Race 
 hud_panel('PanelDeathmatch.dc.html', 'HUD options: deathmatch', BG.get('panel_dm'), 'Deathmatch · Battle Canyon', 'match', 'match',
           [p_group('Order', 'order', [p_row('Frag order', True)]),
            p_group('Car and cockpit', 'car', [p_row('HUD', True, 'Off hides every panel'), p_row('Rear view', False)])],
-          [p_group('Mini-map', 'map', p_minimap())], 221.5)
+          [p_group('Mini-map', 'map', p_minimap())], 214.5)
 hud_panel('PanelDerby.dc.html', 'HUD options: derby', BG.get('panel_derby'), 'Derby · Figure of 8', 'derby', 'match',
           [p_group('Order', 'order', [p_row('Derby order', True)]),
            p_group('Effects', 'fx', [p_row('Hit flash', True, 'Red flash when you are hit')]),

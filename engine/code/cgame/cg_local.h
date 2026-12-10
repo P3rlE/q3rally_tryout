@@ -1872,6 +1872,7 @@ extern	vmCvar_t		cg_drawMMap; //TBB - minimap
 extern	vmCvar_t		cg_mmap_fov;
 extern	vmCvar_t		cg_mmap_size;
 extern	vmCvar_t		cg_mmap_renderLevel;
+extern	vmCvar_t		cg_mmap_rotate;
 extern	vmCvar_t		cg_checkpointArrowMode;
 extern	vmCvar_t		cg_checkpointSound;
 extern      vmCvar_t                cg_distanceFormat;
@@ -2390,6 +2391,7 @@ void CG_ModernHUD_DrawVote( const char *label, const char *subject, int voteTime
 #define MH_VOTE_TABLE		2
 void CG_ModernHUD_DrawPodiumVote( int frame );
 void CG_ModernHUD_DrawFPS( int fps );
+void CG_Minimap_SetupView( const playerState_t *ps );
 qboolean CG_PodiumVoteKey( int n );
 void CG_ModernHUD_Obituary( int target, int attacker, int mod );
 void CG_ModernHUD_CombatScores( void );
