@@ -1689,14 +1689,6 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 			break;
 		}
 		
-		// show plume (if enabled)
-		if ( cg_oldRocket.integer == 0 ) {
-			dir[0] = 0;
-			dir[1] = 0;
-			dir[2] = 25;
-			CG_ParticleExplosion( "explode1", cent->lerpOrigin, dir, 1400, 20, 30 );
-		}
-		
 		// show explosion
 		dir[0] = 0;
 		dir[1] = 0;

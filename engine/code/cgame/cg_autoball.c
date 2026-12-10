@@ -824,19 +824,6 @@ void CG_Autoball_GoalExplosion( vec3_t origin, int team ) {
 		}
 	}
 
-	/* rising plume */
-	if ( cg_oldRocket.integer == 0 ) {
-		VectorSet( vel, 0, 0, 60 );
-		CG_ParticleExplosion( "explode1", origin, vel, 1800, 90, 240 );
-		for ( i = 0; i < 3; i++ ) {
-			VectorCopy( origin, pos );
-			pos[0] += crandom() * 70.0f;
-			pos[1] += crandom() * 70.0f;
-			VectorSet( vel, crandom() * 40.0f, crandom() * 40.0f, 90.0f );
-			CG_ParticleExplosion( "explode1", pos, vel, 1400, 60, 170 );
-		}
-	}
-
 	/* ground shock ring */
 	for ( i = 0; i < 28; i++ ) {
 		ang = i * ( 2.0f * M_PI / 28.0f );
