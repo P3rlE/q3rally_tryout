@@ -1930,9 +1930,10 @@ const void *RB_ExportCubemaps(const void *data)
 
 Q3Rally benchmark: GPU time per part of the frame
 
-A GL_TIMESTAMP query wherever the kind of work changes (shadow maps,
-reflections, the main view, the rear view and minimap, post-processing,
-2D); the time between two stamps goes to the kind of the first. The stamps
+A GL_TIMESTAMP query wherever the kind of work changes (shadow maps, the
+car reflection cube, the water mirror, cube maps, the main view, the rear
+view, the minimap, post-processing, 2D); the time between two stamps goes
+to the kind of the first. The stamps
 are read GT_FRAMES frames later, when the GPU is done with them, so
 measuring never waits for the GPU; a frame whose stamps are not ready yet
 is left out.
@@ -1940,8 +1941,8 @@ is left out.
 =============================================================================
 */
 
-enum { GT_OTHER, GT_SHADOWS, GT_REFLECTIONS, GT_MAIN, GT_SMALL, GT_POST, GT_NUM };
-static const char *gtNames[GT_NUM] = { "2d", "shadows", "reflections", "main view", "small views", "post" };
+enum { GT_OTHER, GT_SHADOWS, GT_CARREFLECT, GT_WATER, GT_CUBEMAP, GT_MAIN, GT_REAR, GT_MINIMAP, GT_POST, GT_NUM };
+static const char *gtNames[GT_NUM] = { "2d", "shadows", "car reflection", "water", "cube maps", "main view", "rear view", "minimap", "post" };
 
 #define GT_FRAMES	4
 #define GT_MARKS	128
@@ -2043,11 +2044,18 @@ static int RB_GpuKind( const void *data ) {
 	if ( view->flags & ( VPF_SHADOWMAP | VPF_DEPTHSHADOW ) ) {
 		return GT_SHADOWS;
 	}
-	if ( ( view->flags & ( VPF_CARREFLECT | VPF_WATERREFLECTION ) ) || ( tr.renderCubeFbo && view->targetFbo == tr.renderCubeFbo ) ) {
-		return GT_REFLECTIONS;
+	if ( view->flags & VPF_CARREFLECT ) {
+		return GT_CARREFLECT;
+	}
+	if ( view->flags & VPF_WATERREFLECTION ) {
+		return GT_WATER;
+	}
+	if ( tr.renderCubeFbo && view->targetFbo == tr.renderCubeFbo ) {
+		return GT_CUBEMAP;
 	}
 	if ( view->viewportWidth < glConfig.vidWidth / 2 ) {
-		return GT_SMALL;	// the rear view, the minimap
+		// small views: the minimap looks straight down, the rear view back
+		return view->or.axis[0][2] < -0.9f ? GT_MINIMAP : GT_REAR;
 	}
 	return *(const int *)data == RC_POSTPROCESS ? GT_POST : GT_MAIN;
 }
@@ -2102,6 +2110,9 @@ void RE_GpuTimers( qboolean start, char *report, int size ) {
 	}
 	for ( i = GT_SHADOWS; i <= GT_NUM; i++ ) {
 		int kind = i % GT_NUM;	// 2d last
+		if ( kind == GT_CUBEMAP && gt.nsec[kind] / gt.frames < 5000.0 ) {
+			continue;	// cube maps are made at load time; only when they cost
+		}
 		Com_sprintf( part, sizeof( part ), "%s%s %.2f", report[0] ? ";" : "", gtNames[kind], gt.nsec[kind] / 1.0e6 / gt.frames );
 		Q_strcat( report, size, part );
 	}

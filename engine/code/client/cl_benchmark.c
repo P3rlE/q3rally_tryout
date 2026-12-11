@@ -20,36 +20,57 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 /*
-The benchmark: "benchmark [demo]" plays a recorded race (demos/benchmark by
-default) as a timedemo, as fast as the machine renders it, and measures every
-frame in microseconds. Unlike a plain timedemo it steps the demo at 60 Hz
-(cgame interpolates between the 20 Hz snapshots, like in a race), leaves
-out the first second (textures and shaders still loading) and reports the
-average, the 1% low and the 0.1% low (the frame rate over the slowest 1% and
-0.1% of the frames), plus the GPU time per part of the frame where the
-renderer can measure it (re.GpuTimers).
+The benchmark: "benchmark [demo ...]" plays recorded races (cl_benchmarkDemo,
+by default demos/benchmark, Riviera Run in rain, and demos/benchmark_sun,
+Country in sunshine) one after the other as timedemos, as fast as the
+machine renders them, and measures every frame in microseconds. Unlike a
+plain timedemo it steps the demo at 60 Hz (cgame interpolates between the
+20 Hz snapshots, like in a race), leaves out the first second of each
+recording (textures and shaders still loading) and reports, over all the
+frames, the average, the 1% low and the 0.1% low (the frame rate over the
+slowest 1% and 0.1% of the frames), plus the GPU time per part of the frame
+where the renderer can measure it (re.GpuTimers, averaged over the
+recordings by their frames).
 
-Results: printed, appended to benchmark.log in the home folder, and set in
-cl_benchmarkResult ("avg low1 low01 frames vsync", or "aborted") and
-cl_benchmarkGpu for the settings page; cl_benchmarkRuns counts finished
-runs, so the page notices a new result. cl_benchmarkLabel (the preset, set
-by the page) goes into the log.
+Each frame is marked when a new snapshot came in during it (one in three
+at 60 Hz): the report compares those frames with the others, and
+benchmark_frames.csv in the home folder has every frame (recording, frame,
+microseconds, snapshot) of the last run, for the pattern behind the lows.
+
+Results: printed, appended to benchmark.log in the home folder (the whole
+run and each recording), and set in cl_benchmarkResult ("avg low1 low01
+frames vsync", or "aborted"/"missing") and cl_benchmarkGpu for the settings
+page; cl_benchmarkRuns counts finished runs, so the page notices a new
+result. cl_benchmarkLabel (the preset, set by the page) goes into the log.
 */
 
 #include "client.h"
 
 #define BENCH_MAX_FRAMES	65536
+#define BENCH_MAX_SCENES	4
+#define BENCH_MAX_GPU		16
 #define BENCH_WARMUP_FRAMES	60		// one second of demo time
 #define BENCH_STEP_NUM		50		// 50/3 ms per frame: 60 Hz of demo time
 #define BENCH_STEP_DEN		3
 
 static struct {
-	qboolean	active;
-	int			frames;			// frames seen, warm-up included
-	int			measured;		// durations stored
+	qboolean	running;		// a run, possibly between two recordings
+	qboolean	active;			// a recording is playing
+	int			scene;			// the recording playing
+	int			scenes;
+	char		names[BENCH_MAX_SCENES][MAX_QPATH];
+	int			start[BENCH_MAX_SCENES + 1];	// first measured frame of each recording
+	int			frames;			// frames of this recording, warm-up included
+	int			measured;		// durations stored (all recordings)
 	long long	last;
-	char		demo[MAX_QPATH];
+	int			lastMessage;
 	int			durations[BENCH_MAX_FRAMES];	// microseconds
+	byte		snapshot[BENCH_MAX_FRAMES];		// a new snapshot came in during the frame
+	// GPU times, summed over the recordings weighted by their frames
+	char		gpuNames[BENCH_MAX_GPU][32];
+	double		gpuSum[BENCH_MAX_GPU];
+	int			gpuCount;
+	int			gpuFrames;
 } bench;
 
 static cvar_t *cl_benchmarkDemo;
@@ -138,32 +159,86 @@ Called once per rendered timedemo frame, before it is drawn.
 */
 void CL_BenchmarkFrame( void ) {
 	long long now;
+	int message;
 
 	if ( !bench.active ) {
 		return;
 	}
 	now = Sys_Microseconds();
+	message = cl.snap.messageNum;
 	if ( bench.frames == BENCH_WARMUP_FRAMES ) {
 		re.GpuTimers( qtrue, NULL, 0 );
+		bench.start[bench.scene] = bench.measured;
 	} else if ( bench.frames > BENCH_WARMUP_FRAMES && bench.measured < BENCH_MAX_FRAMES ) {
 		long long duration = now - bench.last;
 
+		bench.snapshot[bench.measured] = message != bench.lastMessage;
 		bench.durations[bench.measured++] = duration > 0x7fffffff ? 0x7fffffff : (int)duration;
 	}
 	bench.last = now;
+	bench.lastMessage = message;
 	bench.frames++;
 }
 
-static void Bench_Stop( void ) {
+/* adds one recording's GPU report ("name ms;name ms;...") with its frames */
+static void Bench_AddGpu( const char *report, int frames ) {
+	char copy[MAX_CVAR_VALUE_STRING], *part, *next, *space;
+	int i;
+
+	if ( !report[0] || frames <= 0 ) {
+		return;
+	}
+	Q_strncpyz( copy, report, sizeof( copy ) );
+	for ( part = copy; part && *part; part = next ) {
+		next = strchr( part, ';' );
+		if ( next ) {
+			*next++ = '\0';
+		}
+		space = strrchr( part, ' ' );
+		if ( !space ) {
+			continue;
+		}
+		*space = '\0';
+		for ( i = 0; i < bench.gpuCount && Q_stricmp( bench.gpuNames[i], part ); i++ ) ;
+		if ( i == bench.gpuCount ) {
+			if ( i == BENCH_MAX_GPU ) {
+				continue;
+			}
+			Q_strncpyz( bench.gpuNames[i], part, sizeof( bench.gpuNames[i] ) );
+			bench.gpuSum[i] = 0.0;
+			bench.gpuCount++;
+		}
+		bench.gpuSum[i] += atof( space + 1 ) * frames;
+	}
+	bench.gpuFrames += frames;
+}
+
+static void Bench_GpuReport( char *out, int size ) {
+	int i;
+
+	out[0] = '\0';
+	if ( !bench.gpuFrames ) {
+		return;
+	}
+	for ( i = 0; i < bench.gpuCount; i++ ) {
+		Q_strcat( out, size, va( "%s%s %.2f", i ? ";" : "", bench.gpuNames[i], bench.gpuSum[i] / bench.gpuFrames ) );
+	}
+}
+
+static void Bench_Finish( const char *result ) {
 	bench.active = qfalse;
+	bench.running = qfalse;
 	Cvar_Set( "timedemo", "0" );
+	Cvar_Set( "cl_benchmarkPending", "" );
+	Cvar_Set( "cl_benchmarkResult", result );
+	Cvar_SetValue( "cl_benchmarkRuns", Cvar_VariableIntegerValue( "cl_benchmarkRuns" ) + 1 );
 }
 
 /*
 ==================
 CL_BenchmarkAbort
 
-The run ended before the demo did (disconnect, error, a new map).
+The run ended before the recordings did (disconnect, error, a new map).
 ==================
 */
 void CL_BenchmarkAbort( void ) {
@@ -173,72 +248,55 @@ void CL_BenchmarkAbort( void ) {
 		return;
 	}
 	re.GpuTimers( qfalse, gpu, sizeof( gpu ) );
-	Bench_Stop();
-	Cvar_Set( "cl_benchmarkResult", "aborted" );
 	Cvar_Set( "cl_benchmarkGpu", "" );
-	Cvar_SetValue( "cl_benchmarkRuns", Cvar_VariableIntegerValue( "cl_benchmarkRuns" ) + 1 );
+	Bench_Finish( "aborted" );
 	Com_Printf( "Benchmark aborted.\n" );
 }
 
-/*
-==================
-CL_BenchmarkCompleted
+/* the average frame time in ms of the frames with (with = 1) or without a new snapshot */
+static double Bench_SnapshotMsec( int first, int last, int with ) {
+	double total = 0.0;
+	int i, n = 0;
 
-The demo ran through: report and log.
-==================
-*/
-void CL_BenchmarkCompleted( void ) {
-	benchStats_t stats;
-	char gpu[MAX_CVAR_VALUE_STRING], line[MAX_STRING_CHARS], *s;
+	for ( i = first; i < last; i++ ) {
+		if ( bench.snapshot[i] == with ) {
+			total += bench.durations[i];
+			n++;
+		}
+	}
+	return n ? total / n / 1000.0 : 0.0;
+}
+
+/* every frame of the run, for the pattern behind the lows */
+static void Bench_WriteFrames( void ) {
+	fileHandle_t f = FS_FOpenFileWrite( "benchmark_frames.csv" );
+	int scene, i;
+
+	if ( !f ) {
+		return;
+	}
+	FS_Printf( f, "recording,frame,usec,snapshot\n" );
+	for ( scene = 0; scene < bench.scenes; scene++ ) {
+		for ( i = bench.start[scene]; i < bench.start[scene + 1]; i++ ) {
+			FS_Printf( f, "%s,%i,%i,%i\n", bench.names[scene], i - bench.start[scene], bench.durations[i], bench.snapshot[i] );
+		}
+	}
+	FS_FCloseFile( f );
+}
+
+static void Bench_Log( const char *label, const benchStats_t *stats, const char *gpu, int vsync, const char *scenes ) {
+	char line[MAX_STRING_CHARS * 2];
 	qtime_t now;
 	fileHandle_t f;
-	int vsync;
-
-	if ( !bench.active ) {
-		return;
-	}
-	re.GpuTimers( qfalse, gpu, sizeof( gpu ) );
-	Bench_Stop();
-
-	if ( bench.measured < 10 ) {
-		Cvar_Set( "cl_benchmarkResult", "aborted" );
-		Cvar_Set( "cl_benchmarkGpu", "" );
-		Cvar_SetValue( "cl_benchmarkRuns", Cvar_VariableIntegerValue( "cl_benchmarkRuns" ) + 1 );
-		Com_Printf( "Benchmark: the demo %s is too short.\n", bench.demo );
-		return;
-	}
-	CL_BenchmarkStats( bench.durations, bench.measured, &stats );
-	vsync = Cvar_VariableIntegerValue( "r_swapInterval" ) ? 1 : 0;
-
-	Cvar_Set( "cl_benchmarkResult", va( "%.1f %.1f %.1f %i %i", stats.average, stats.low1, stats.low01,
-		stats.frames, vsync ) );
-	Cvar_Set( "cl_benchmarkGpu", gpu );
-	Cvar_SetValue( "cl_benchmarkRuns", Cvar_VariableIntegerValue( "cl_benchmarkRuns" ) + 1 );
-
-	Com_Printf( "^3Benchmark^7 (%s, %i frames in %.1f s):\n", bench.demo, stats.frames, stats.seconds );
-	Com_Printf( "  average %.1f fps, 1%% low %.1f fps, 0.1%% low %.1f fps, slowest frame %.1f ms\n",
-		stats.average, stats.low1, stats.low01, stats.worstMsec );
-	if ( gpu[0] ) {
-		char list[MAX_CVAR_VALUE_STRING];
-
-		Q_strncpyz( list, gpu, sizeof( list ) );
-		for ( s = list; *s; s++ ) {
-			if ( *s == ';' ) *s = ',';
-		}
-		Com_Printf( "  GPU ms per frame: %s\n", list );
-	}
-	if ( vsync ) {
-		Com_Printf( "  VSync is on: the frame rate cannot rise above the display's refresh rate.\n" );
-	}
 
 	Com_RealTime( &now );
 	Com_sprintf( line, sizeof( line ),
-		"%04i-%02i-%02i %02i:%02i\t%s\t%s\t%s\t%ix%i\t%s\tvsync %i\tavg %.1f\t1%% low %.1f\t0.1%% low %.1f\tframes %i\tgpu %s\n",
+		"%04i-%02i-%02i %02i:%02i\t%s\t%s\t%s\t%ix%i\t%s\tvsync %i\tavg %.1f\t1%% low %.1f\t0.1%% low %.1f\tframes %i\tgpu %s%s%s\n",
 		1900 + now.tm_year, 1 + now.tm_mon, now.tm_mday, now.tm_hour, now.tm_min,
-		Cvar_VariableString( "version" ), cl_benchmarkLabel->string[0] ? cl_benchmarkLabel->string : "current",
-		Cvar_VariableString( "cl_renderer" ), cls.glconfig.vidWidth, cls.glconfig.vidHeight,
-		cls.glconfig.renderer_string, vsync, stats.average, stats.low1, stats.low01, stats.frames,
-		gpu[0] ? gpu : "-" );
+		Cvar_VariableString( "version" ), label, Cvar_VariableString( "cl_renderer" ),
+		cls.glconfig.vidWidth, cls.glconfig.vidHeight, cls.glconfig.renderer_string, vsync,
+		stats->average, stats->low1, stats->low01, stats->frames, gpu[0] ? gpu : "-",
+		scenes[0] ? "\t" : "", scenes );
 	f = FS_FOpenFileAppend( "benchmark.log" );
 	if ( f ) {
 		FS_Write( line, strlen( line ), f );
@@ -248,38 +306,136 @@ void CL_BenchmarkCompleted( void ) {
 
 /*
 ==================
-CL_Benchmark_f
+CL_BenchmarkCompleted
 
-benchmark [demo]
+A recording ran through: the next one, or the report.
 ==================
 */
-static void CL_Benchmark_f( void ) {
-	const char *name = Cmd_Argc() > 1 ? Cmd_Argv( 1 ) : cl_benchmarkDemo->string;
-	char path[MAX_QPATH];
+void CL_BenchmarkCompleted( void ) {
+	static int sorted[BENCH_MAX_FRAMES];
+	benchStats_t stats, sceneStats;
+	char gpu[MAX_CVAR_VALUE_STRING], scenes[MAX_STRING_CHARS], list[MAX_CVAR_VALUE_STRING], *s;
+	const char *label;
+	int vsync, scene, n;
 
-	Com_sprintf( path, sizeof( path ), "demos/%s.%s%d", name, DEMOEXT, com_protocol->integer );
-	if ( FS_ReadFile( path, NULL ) <= 0 ) {
-		Com_Printf( "Benchmark: %s not found.\n", path );
-		Cvar_Set( "cl_benchmarkResult", "missing" );
-		Cvar_SetValue( "cl_benchmarkRuns", Cvar_VariableIntegerValue( "cl_benchmarkRuns" ) + 1 );
+	if ( !bench.active ) {
+		return;
+	}
+	re.GpuTimers( qfalse, gpu, sizeof( gpu ) );
+	if ( bench.frames <= BENCH_WARMUP_FRAMES ) {
+		bench.start[bench.scene] = bench.measured;	// too short to measure anything
+	}
+	bench.start[bench.scene + 1] = bench.measured;
+	Bench_AddGpu( gpu, bench.measured - bench.start[bench.scene] );
+	bench.active = qfalse;
+	Cvar_Set( "timedemo", "0" );
+
+	if ( bench.scene + 1 < bench.scenes ) {
+		// the next recording; "demo" disconnects first, so it starts as
+		// a pending run (CL_BenchmarkStart)
+		bench.scene++;
+		Cvar_Set( "cl_benchmarkPending", bench.names[bench.scene] );
+		Cbuf_AddText( va( "demo %s\n", bench.names[bench.scene] ) );
 		return;
 	}
 
-	CL_BenchmarkAbort();
-	memset( &bench, 0, sizeof( bench ) );
-	Q_strncpyz( bench.demo, name, sizeof( bench.demo ) );
+	Bench_GpuReport( gpu, sizeof( gpu ) );
+	Cvar_Set( "cl_benchmarkGpu", gpu );
+	if ( bench.measured < 10 ) {
+		Bench_Finish( "aborted" );
+		Com_Printf( "Benchmark: the recordings are too short.\n" );
+		return;
+	}
+	vsync = Cvar_VariableIntegerValue( "r_swapInterval" ) ? 1 : 0;
+	label = cl_benchmarkLabel->string[0] ? cl_benchmarkLabel->string : "current";
 
-	// "demo" disconnects first, which would abort this run: start
-	// measuring when the demo is loaded (CL_BenchmarkStart)
-	Cvar_Set( "cl_benchmarkPending", name );
-	Cbuf_ExecuteText( EXEC_APPEND, va( "demo %s\n", name ) );
+	Com_Printf( "^3Benchmark^7 (%i recordings, %i frames):\n", bench.scenes, bench.measured );
+	scenes[0] = '\0';
+	for ( scene = 0; scene < bench.scenes; scene++ ) {
+		n = bench.start[scene + 1] - bench.start[scene];
+		Com_Memcpy( sorted, bench.durations + bench.start[scene], n * sizeof( int ) );
+		CL_BenchmarkStats( sorted, n, &sceneStats );
+		Com_Printf( "  %s: average %.1f fps, 1%% low %.1f, 0.1%% low %.1f; frames with a new snapshot %.2f ms, without %.2f ms\n",
+			bench.names[scene], sceneStats.average, sceneStats.low1, sceneStats.low01,
+			Bench_SnapshotMsec( bench.start[scene], bench.start[scene + 1], 1 ),
+			Bench_SnapshotMsec( bench.start[scene], bench.start[scene + 1], 0 ) );
+		Q_strcat( scenes, sizeof( scenes ), va( "%s%s avg %.1f 1%% low %.1f 0.1%% low %.1f snap %.2f/%.2f ms",
+			scene ? "\t" : "", bench.names[scene], sceneStats.average, sceneStats.low1, sceneStats.low01,
+			Bench_SnapshotMsec( bench.start[scene], bench.start[scene + 1], 1 ),
+			Bench_SnapshotMsec( bench.start[scene], bench.start[scene + 1], 0 ) ) );
+	}
+	Bench_WriteFrames();
+
+	Com_Memcpy( sorted, bench.durations, bench.measured * sizeof( int ) );
+	CL_BenchmarkStats( sorted, bench.measured, &stats );
+	Com_Printf( "  all: average %.1f fps, 1%% low %.1f fps, 0.1%% low %.1f fps, slowest frame %.1f ms\n",
+		stats.average, stats.low1, stats.low01, stats.worstMsec );
+	if ( gpu[0] ) {
+		Q_strncpyz( list, gpu, sizeof( list ) );
+		for ( s = list; *s; s++ ) {
+			if ( *s == ';' ) *s = ',';
+		}
+		Com_Printf( "  GPU ms per frame: %s\n", list );
+	}
+	if ( vsync ) {
+		Com_Printf( "  VSync is on: the frame rate cannot rise above the display's refresh rate.\n" );
+	}
+	Com_Printf( "  Every frame: benchmark_frames.csv\n" );
+
+	Bench_Log( label, &stats, gpu, vsync, scenes );
+	Bench_Finish( va( "%.1f %.1f %.1f %i %i", stats.average, stats.low1, stats.low01, stats.frames, vsync ) );
+}
+
+/*
+==================
+CL_Benchmark_f
+
+benchmark [demo ...]
+==================
+*/
+static void CL_Benchmark_f( void ) {
+	char list[MAX_CVAR_VALUE_STRING], path[MAX_QPATH], *token;
+	const char *p;
+	int i;
+
+	if ( Cmd_Argc() > 1 ) {
+		Q_strncpyz( list, Cmd_ArgsFrom( 1 ), sizeof( list ) );
+	} else {
+		Q_strncpyz( list, cl_benchmarkDemo->string, sizeof( list ) );
+	}
+
+	CL_BenchmarkAbort();
+	Com_Memset( &bench, 0, sizeof( bench ) );
+	for ( p = list; bench.scenes < BENCH_MAX_SCENES; ) {
+		token = COM_Parse( (char **)&p );
+		if ( !token[0] ) {
+			break;
+		}
+		Com_sprintf( path, sizeof( path ), "demos/%s.%s%d", token, DEMOEXT, com_protocol->integer );
+		if ( FS_ReadFile( path, NULL ) <= 0 ) {
+			Com_Printf( "Benchmark: %s not found.\n", path );
+			continue;
+		}
+		Q_strncpyz( bench.names[bench.scenes++], token, sizeof( bench.names[0] ) );
+	}
+	if ( !bench.scenes ) {
+		Cvar_Set( "cl_benchmarkGpu", "" );
+		Bench_Finish( "missing" );
+		return;
+	}
+	for ( i = 0; i <= BENCH_MAX_SCENES; i++ ) {
+		bench.start[i] = 0;
+	}
+	bench.running = qtrue;
+	Cvar_Set( "cl_benchmarkPending", bench.names[0] );
+	Cbuf_ExecuteText( EXEC_APPEND, va( "demo %s\n", bench.names[0] ) );
 }
 
 /*
 ==================
 CL_BenchmarkStart
 
-From CL_PlayDemo_f once the demo file is open: the pending run begins.
+From CL_PlayDemo_f once the demo file is open: the pending recording begins.
 ==================
 */
 void CL_BenchmarkStart( const char *name ) {
@@ -290,18 +446,20 @@ void CL_BenchmarkStart( const char *name ) {
 		return;
 	}
 	Cvar_Set( "cl_benchmarkPending", "" );
-	if ( Q_stricmpn( name, pending, strlen( pending ) ) ) {
-		return;		// a different demo was started meanwhile
+	if ( !bench.running || Q_stricmpn( name, pending, strlen( pending ) ) ) {
+		bench.running = qfalse;		// a different demo was started meanwhile
+		return;
 	}
-	memset( &bench, 0, sizeof( bench ) );
-	Q_strncpyz( bench.demo, pending, sizeof( bench.demo ) );
 	bench.active = qtrue;
+	bench.frames = 0;
+	bench.lastMessage = 0;
+	bench.start[bench.scene] = bench.measured;
 	Cvar_Set( "timedemo", "1" );
 }
 
 void CL_BenchmarkInit( void ) {
-	cl_benchmarkDemo = Cvar_Get( "cl_benchmarkDemo", "benchmark", 0 );
-	Cvar_SetDescription( cl_benchmarkDemo, "Q3Rally: the demo the benchmark plays (demos/<name>)" );
+	cl_benchmarkDemo = Cvar_Get( "cl_benchmarkDemo", "benchmark benchmark_sun", 0 );
+	Cvar_SetDescription( cl_benchmarkDemo, "Q3Rally: the recordings the benchmark plays, one after the other (demos/<name>)" );
 	cl_benchmarkLabel = Cvar_Get( "cl_benchmarkLabel", "", CVAR_TEMP );
 	Cvar_Get( "cl_benchmarkPending", "", CVAR_TEMP | CVAR_ROM );
 	Cvar_Get( "cl_benchmarkResult", "", CVAR_TEMP | CVAR_ROM );
