@@ -13,6 +13,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   native:
+    # merge commits of pull requests were built on the pull request (see build.yml)
+    if: ${{ !(github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Merge pull request ')) }}
     strategy:
       fail-fast: false
       matrix:
