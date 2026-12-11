@@ -10,9 +10,15 @@ concurrency:
   group: build-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# A pull request is built and tested on its merge ref already; the merge
+# commit GitHub then pushes to master/dev has the same content, so the jobs
+# skip it. Direct pushes (no pull request) are still built; a merge commit
+# can be built by hand with workflow_dispatch.
+
 jobs:
   tests:
     name: Unit tests
+    if: ${{ !(github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Merge pull request ')) }}
     runs-on: ubuntu-24.04
     steps:
     - uses: actions/checkout@v7
@@ -24,6 +30,7 @@ jobs:
       run: python3 -m pytest -q tests
   ladder-tests:
     name: Ladder service tests
+    if: ${{ !(github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Merge pull request ')) }}
     runs-on: ubuntu-24.04
     steps:
     - uses: actions/checkout@v7
@@ -44,6 +51,7 @@ jobs:
       run: python -m pytest -q ladder_service/tests
   linux:
     name: Linux ${{ matrix.arch }}
+    if: ${{ !(github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Merge pull request ')) }}
     runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
@@ -78,6 +86,7 @@ jobs:
         path: engine/build/*.zip
   windows:
     name: Windows ${{ matrix.arch }}
+    if: ${{ !(github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Merge pull request ')) }}
     runs-on: windows-2022
     strategy:
       fail-fast: false
@@ -123,6 +132,7 @@ jobs:
         path: engine/build/*.zip
   macos:
     name: macOS
+    if: ${{ !(github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Merge pull request ')) }}
     runs-on: macos-15
     steps:
     - uses: actions/checkout@v7

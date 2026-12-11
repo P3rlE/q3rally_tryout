@@ -30,6 +30,7 @@ def test_config_bridge_validates_values_and_invokes_native_callbacks():
 #define QM_ACTIVATED 1
 #define K_ESCAPE 27
 #define ID_CUSTOMIZEPLAYER 10
+#define CONFIG_PAGE_VOTE 22
 typedef struct {int type,flags,id;void(*callback)(void*,int);} menucommon_s;
 typedef struct {menucommon_s generic;int curvalue;} menulist_s;
 typedef menulist_s menuradiobutton_s;

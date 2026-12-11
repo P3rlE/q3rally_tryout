@@ -25,7 +25,7 @@ def test_paintshop_templates_match_the_stock_skins_and_icons():
 def test_paintshop_color_stripes_and_panels_preserve_the_factory_details():
     source = (CLIENT / "cl_paintshop.c").read_text()
     mask_start = source.index("static void CL_PaintshopPanelMask(")
-    mask_end = source.index("static qboolean CL_PaintshopLoad(", mask_start)
+    mask_end = source.index("static void CL_PaintshopFindExtras(", mask_start)
     start = source.index("static qboolean CL_PaintshopStripeAt(")
     end = source.index("static void CL_PaintshopDrawNumber(", start)
     definitions = source[source.index("typedef enum"):source.index("#include \"cl_paintshop_vehicles.h\"")]
@@ -185,7 +185,10 @@ def test_paintshop_reads_legacy_recipes_and_round_trips_numbers():
     editor = ROOT / "engine/code/q3_ui/ui_rally_paintshop.c"
     source = editor.read_text()
     start = source.index("static int Paintshop_HexDigit(")
-    end = source.index("static void Paintshop_Color(", start)
+    end = source.index("#define PAINTSHOP_NAMES_FILE", start)
+    # the design-name store between the number and colour parsers is file I/O
+    recipe_start = source.index("qboolean UI_PaintshopRecipe(", end)
+    recipe_end = source.index("static void Paintshop_Color(", recipe_start)
     engine = (CLIENT / "cl_paintshop.c").read_text()
     key_start = engine.index("static void CL_PaintshopRaceKey(")
     key_end = engine.index("static const paintshopVehicle_t *CL_PaintshopVehicle(", key_start)
@@ -199,7 +202,7 @@ typedef int qboolean;
 #define qfalse 0
 #define Q_strncmp strncmp
 #define Com_sprintf snprintf
-""" + source[start:end] + engine[key_start:key_end] + r"""
+""" + source[start:end] + source[recipe_start:recipe_end] + engine[key_start:key_end] + r"""
 int main(void) {
     paintshopRecipe_t recipe, readback;
     char key[PAINTSHOP_KEY_SIZE];
@@ -275,6 +278,7 @@ static const char *CL_DecalsStickerId(int item) { return item == 7 ? "logo" : 0;
 #define DotProduct(a,b) ((a)[0]*(b)[0]+(a)[1]*(b)[1]+(a)[2]*(b)[2])
 #define VectorSet(a,x,y,z) ((a)[0]=(x),(a)[1]=(y),(a)[2]=(z))
 #define VectorSubtract(a,b,c) VectorSet(c, (a)[0]-(b)[0], (a)[1]-(b)[1], (a)[2]-(b)[2])
+#define VectorCopy(a,b) VectorSet(b, (a)[0], (a)[1], (a)[2])
 #define CrossProduct(a,b,c) VectorSet(c, (a)[1]*(b)[2]-(a)[2]*(b)[1], (a)[2]*(b)[0]-(a)[0]*(b)[2], (a)[0]*(b)[1]-(a)[1]*(b)[0])
 #define DEG2RAD(a) ((a) * (3.14159265358979323846 / 180))
 #define RAD2DEG(a) ((a) * (180 / 3.14159265358979323846))
