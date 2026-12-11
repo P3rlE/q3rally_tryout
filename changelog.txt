@@ -1,6 +1,6 @@
 !!! --- Q3Rally Changelog --- !!!
 
-Unreleased
+v0.9 - unreleased
 
 License:
 
