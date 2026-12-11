@@ -16,6 +16,11 @@ License:
 
 Changed:
 
+- Settings > Graphics: Display mode (Window, Borderless, Fullscreen;
+  replaces the Fullscreen switch, r_noborder), VSync (r_swapInterval) and
+  Frame limit (30 to 240 or unlimited, com_maxfps; other values show as
+  Custom). Settings > Display: Field of view (cg_fov, 75 to 130 around the
+  default 106; a value set in the console keeps its own entry).
 - Weather on the HUD: a strip over the cockpit (like the slipstream) says
   what falls on the car (RAIN, SNOW) or that the ground is still wet or
   snowed in (WET TRACK, SNOW ON TRACK), with the grip the weather takes
