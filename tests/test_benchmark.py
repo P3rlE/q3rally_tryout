@@ -78,11 +78,27 @@ def test_benchmark_steps_the_demo_at_60_hz_and_plain_timedemo_at_50_ms():
     assert "cl.serverTime = clc.timeDemoBaseTime + CL_BenchmarkDemoTime( clc.timeDemoFrames );" in cgame
 
 
-def test_benchmark_recording_ships_and_is_listed():
-    demo = ROOT / "baseq3r/demos/benchmark.dm_71"
-    assert demo.is_file() and demo.stat().st_size > 50000
+def test_benchmark_recordings_ship_and_are_listed():
+    source = CLIENT.read_text()
+    assert 'Cvar_Get( "cl_benchmarkDemo", "benchmark benchmark_sun", 0 )' in source
     inventory = (ROOT / "docs/assets/lizenz_dateien.csv").read_text()
-    assert f"demos/benchmark.dm_71,{demo.stat().st_size}," in inventory
+    for name in ("benchmark", "benchmark_sun"):
+        demo = ROOT / f"baseq3r/demos/{name}.dm_71"
+        assert demo.is_file() and demo.stat().st_size > 30000
+        assert f"demos/{name}.dm_71,{demo.stat().st_size}," in inventory
+
+
+def test_benchmark_reports_snapshot_frames_and_writes_every_frame():
+    source = CLIENT.read_text()
+    assert "bench.snapshot[bench.measured] = message != bench.lastMessage;" in source
+    assert 'FS_FOpenFileWrite( "benchmark_frames.csv" )' in source
+    assert '"recording,frame,usec,snapshot\\n"' in source
+
+
+def test_gpu_timers_tell_the_views_apart():
+    backend = (ROOT / "engine/code/renderergl2/tr_backend.c").read_text()
+    assert '"car reflection", "water", "cube maps", "main view", "rear view", "minimap", "post"' in backend
+    assert "view->or.axis[0][2] < -0.9f ? GT_MINIMAP : GT_REAR" in backend
 
 
 def test_benchmark_page_is_on_the_graphics_settings():

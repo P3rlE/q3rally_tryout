@@ -16,11 +16,15 @@ License:
 
 Changed:
 
-- Benchmark (Settings > Graphics > Benchmark, console "benchmark"): plays a
-  recorded race on Riviera Run (demos/benchmark) as fast as the PC renders
-  it and reports the average frame rate, the 1% and 0.1% low and, with
-  OpenGL 2, the GPU time per frame for shadows, reflections, the main view,
-  rear view and minimap, post-processing and the HUD (GL_ARB_timer_query).
+- Benchmark (Settings > Graphics > Benchmark, console "benchmark"): plays
+  two recorded races, Riviera Run in rain and Country in sunshine
+  (demos/benchmark, demos/benchmark_sun), as fast as the PC renders them
+  and reports the average frame rate, the 1% and 0.1% low, both together
+  and each on its own, and, with OpenGL 2, the GPU time per frame for
+  shadows, the car reflection, the water mirror, the main view, the rear
+  view, the minimap, post-processing and the HUD (GL_ARB_timer_query).
+  Frames that take in a new snapshot are compared with the others, and
+  benchmark_frames.csv lists every frame of the last run.
   "All presets" measures Low to Ultra one after the other with VSync off
   and puts the settings back afterwards. Every run is added to
   benchmark.log in the home folder.

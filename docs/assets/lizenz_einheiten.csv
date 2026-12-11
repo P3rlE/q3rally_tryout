@@ -25,7 +25,7 @@ Autos,Autoteile allgemein,1,0.0,1 OpenArena,OpenArena,GPL,"frei, verträglich",n
 Autos,Autoteile heads,81,2.3,81 eigen (generiert),erzeugt von tools/carbuild/helmets,GPLv2 (Spiellizenz),"eigen, generiert",nichts mehr; steht unter der Spiellizenz,,
 Autos,Autoteile plates,56,0.44,56 unbekannt,für Q3Rally erstellt (laut Projekt),GPLv2 (Spiellizenz),eigen laut Projekt,nichts mehr; steht unter der Spiellizenz,,
 Autos,Autoteile wheels,374,4.12,374 unbekannt,für Q3Rally erstellt (laut Projekt),GPLv2 (Spiellizenz),eigen laut Projekt,nichts mehr; steht unter der Spiellizenz,,
-Demos,Benchmark-Aufnahme,1,0.08,1 eigen (laut Projekt),in Q3Rally aufgenommen (Riviera Run mit Bots),GPLv2 (Spiellizenz),eigen laut Projekt,nichts mehr; steht unter der Spiellizenz,,
+Demos,Benchmark-Aufnahmen,2,1.03,2 eigen (laut Projekt),in Q3Rally aufgenommen (Riviera Run und Country mit Bots),GPLv2 (Spiellizenz),eigen laut Projekt,nichts mehr; steht unter der Spiellizenz,,
 Himmel,Skybox ame_desert,7,4.72,7 unbekannt,"amethyst7 (Chris Matz), readme",GPLv2 (nur Version 2),"frei, verträglich",wie ame_nebula,,
 Himmel,Skybox ame_nebula,7,4.72,7 unbekannt,"amethyst7 (Chris Matz), readme",GPLv2 (nur Version 2),"frei, verträglich","nichts mehr; in documents/credits.txt genannt; nur GPLv2, deshalb bleibt das Spiel bei Version 2",,
 Himmel,Skybox arcsky,6,0.49,6 unbekannt,für Q3Rally erstellt (laut Projekt),GPLv2 (Spiellizenz),eigen laut Projekt,nichts mehr; steht unter der Spiellizenz,,

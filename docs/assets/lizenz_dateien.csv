@@ -111,7 +111,8 @@ botfiles/syn.h,1323,Bot-Dateien,Text/Code,OpenArena,,B
 botfiles/teamplay.h,10716,Bot-Dateien,Text/Code,OpenArena,,B
 botfiles/weapons.c,4064,Bot-Dateien,Text/Code,OpenArena,,B
 default.cfg,1426,"Skripte, Shader, Konfiguration",Text/Code,eigen (alter Name),,E
-demos/benchmark.dm_71,82660,Benchmark-Aufnahme,Demos,eigen (laut Projekt),,
+demos/benchmark.dm_71,489790,Benchmark-Aufnahmen,Demos,eigen (laut Projekt),,
+demos/benchmark_sun.dm_71,541376,Benchmark-Aufnahmen,Demos,eigen (laut Projekt),,
 documents/credits.txt,3446,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,
 documents/license.docx,10886,documents,Sonstiges,unbekannt,,F
 documents/license.txt,15148,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F

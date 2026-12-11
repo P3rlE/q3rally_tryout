@@ -187,9 +187,9 @@ const char *UI_WebBenchmarkDescription( void ) {
 	step = Bench_Step();
 
 	Q_strncpyz( s_bench.text,
-		"Plays a recorded race (Riviera Run in the rain, six cars) as fast as your PC renders it and "
-		"measures every frame; a key press stops it. All presets runs Low, Medium, High and Ultra one after "
-		"the other with VSync off and puts your settings back afterwards.\n\n", sizeof( s_bench.text ) );
+		"Plays two recorded races (Riviera Run in the rain, Country in sunshine) as fast as your PC "
+		"renders them and measures every frame; a key press stops it. All presets runs Low, Medium, High "
+		"and Ultra one after the other with VSync off and puts your settings back afterwards.\n\n", sizeof( s_bench.text ) );
 
 	if ( step == BENCH_STEP_SINGLE ) {
 		Q_strcat( s_bench.text, sizeof( s_bench.text ), "Running with the current settings...\n\n" );
