@@ -1758,6 +1758,7 @@ void RE_Shutdown( qboolean destroyWindow ) {
 
 	if ( tr.registered ) {
 		R_IssuePendingRenderCommands();
+		RB_GpuTimersShutdown();
 		R_ShutDownQueries();
 		if (glRefConfig.framebufferObject)
 			FBO_Shutdown();
@@ -1867,6 +1868,7 @@ refexport_t *GetRefAPI ( int apiVersion, refimport_t *rimp ) {
 	re.AddSpotLightToScene = RE_AddSpotLightToScene;
 	re.SetWeatherGrid = RE_SetWeatherGrid;
 	re.ReadPaintshopTexture = R_ReadPaintshopTexture;
+	re.GpuTimers = RE_GpuTimers;
 	re.UpdatePaintshopPreview = R_UpdatePaintshopPreview;
 
 	return &re;

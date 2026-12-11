@@ -398,6 +398,7 @@ static menuframework_s *WebConfig_Menu( int *page ) {
     if ( (menu = UI_WebPreferencesMenu()) ) { *page = 6; return menu; }
     if ( (menu = UI_WebRallyOptionsMenu()) ) { *page = 7; return menu; }
     if ( (menu = UI_WebDriverInfoMenu()) ) { *page = 8; return menu; }
+    if ( (menu = UI_WebBenchmarkMenu()) ) { *page = CONFIG_PAGE_BENCHMARK; return menu; }
     if ( (menu = UI_WebPauseMenu()) ) { *page = 10; return menu; }
     if ( (menu = UI_WebVoteMenu()) ) { *page = CONFIG_PAGE_VOTE; return menu; }
     if ( (menu = UI_WebAddBotsMenu()) ) { *page = 11; return menu; }
@@ -483,6 +484,7 @@ int UI_WebConfigChar( int kind, int index, int choice, int character ) {
         if ( page == 21 ) text = "Save demo recording";
         else if ( page == 16 ) text = "Register offline profile";
         else if ( page == CONFIG_PAGE_VOTE ) text = "Call a vote";
+        else if ( page == CONFIG_PAGE_BENCHMARK ) text = "Benchmark";
         else if ( page >= 17 ) { static const char *steps[] = {"Create your driver", "Make it yours", "Offline Ladder", "Ready to race"}; text = steps[page - 17]; }
         else text = page == 2 ? UI_WebGraphicsTitle() : titles[page];
         break;
@@ -507,6 +509,7 @@ int UI_WebConfigChar( int kind, int index, int choice, int character ) {
         break;
     case 4:
         if ( page == CONFIG_PAGE_VOTE ) text = UI_WebVoteDescription();
+        else if ( page == CONFIG_PAGE_BENCHMARK ) text = UI_WebBenchmarkDescription();
         else if ( page >= 16 ) text = page == 21 ? UI_WebDemoSaveDescription() : page == 16 ? UI_WebLadderWizardDescription() : UI_WebProfileWizardDescription();
         else if ( page == 9 || UI_WebControlsConfirm() ) {
             text = UI_WebConfirmQuestion();

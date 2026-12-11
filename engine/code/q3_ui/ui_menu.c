@@ -812,6 +812,12 @@ void UI_MainMenu( void ) {
          * UI_ProfileOverlay_MaybeShow and UI_LadderWizard_MaybeShow both
          * check for an active profile internally and will no-op when called
          * from here while the wizard is on screen. */
+        /* a benchmark run ended, or a step of the all-presets run: back to
+         * its page, without the wizards in between */
+        if ( uis.activemenu == &s_main.menu && UI_Benchmark_Resume( qtrue ) ) {
+                return;
+        }
+
         UI_ProfileWizard_MaybeShow();
 
         UI_ProfileOverlay_MaybeShow();

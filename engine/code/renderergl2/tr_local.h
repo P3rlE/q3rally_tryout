@@ -1514,6 +1514,7 @@ typedef struct {
 
 	qboolean vertexArrayObject;
 	qboolean directStateAccess;
+	qboolean timerQuery;		// Q3Rally: GL_ARB_timer_query (benchmark GPU times)
 
 	int maxVertexAttribs;
 	qboolean gpuVertexAnimation;
@@ -2703,6 +2704,15 @@ extern	backEndData_t	*backEndData;	// the second one may not be allocated
 
 void *R_GetCommandBuffer( int bytes );
 void RB_ExecuteRenderCommands( const void *data );
+
+// Q3Rally benchmark: GPU time per part of the frame (tr_backend.c)
+#ifndef GL_TIMESTAMP
+#define GL_TIMESTAMP	0x8E28
+#endif
+extern void ( APIENTRY *qglQueryCounter )( GLuint id, GLenum target );
+extern void ( APIENTRY *qglGetQueryObjectui64v )( GLuint id, GLenum pname, uint64_t *params );
+void RE_GpuTimers( qboolean start, char *report, int size );
+void RB_GpuTimersShutdown( void );
 
 void R_IssuePendingRenderCommands( void );
 

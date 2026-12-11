@@ -417,6 +417,15 @@ extern	cvar_t	*j_side_axis;
 extern	cvar_t	*j_up_axis;
 
 extern	cvar_t	*cl_timedemo;
+
+// cl_benchmark.c (Q3Rally)
+void		CL_BenchmarkInit( void );
+qboolean	CL_BenchmarkActive( void );
+void		CL_BenchmarkStart( const char *name );
+void		CL_BenchmarkFrame( void );
+int			CL_BenchmarkDemoTime( int frames );
+void		CL_BenchmarkCompleted( void );
+void		CL_BenchmarkAbort( void );
 extern	cvar_t	*cl_aviFrameRate;
 extern	cvar_t	*cl_aviMotionJpeg;
 

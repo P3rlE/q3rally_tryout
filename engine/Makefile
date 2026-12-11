@@ -1947,6 +1947,7 @@ Q3OBJ = \
   $(B)/client/cl_scrn.o \
   $(B)/client/cl_ui.o \
   $(B)/client/cl_avi.o \
+  $(B)/client/cl_benchmark.o \
   $(B)/client/cl_update.o \
   $(B)/client/cl_downloads.o \
   $(B)/client/cl_paintshop.o \
@@ -3032,6 +3033,7 @@ Q3UIOBJ_ = \
   $(B)/$(BASEGAME)/ui/ui_rally_paintshop.o \
   $(B)/$(BASEGAME)/ui/ui_rally_paintshop_gallery.o \
   $(B)/$(BASEGAME)/ui/ui_rally_vote.o \
+  $(B)/$(BASEGAME)/ui/ui_rally_benchmark.o \
   $(B)/$(BASEGAME)/ui/ui_rally_garagedata.o \
   $(B)/$(BASEGAME)/ui/ui_rally_garagelayout.o \
   $(B)/$(BASEGAME)/ui/ui_rally_webstyle.o \
