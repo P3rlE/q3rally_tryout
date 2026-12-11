@@ -1123,8 +1123,9 @@ void CL_SetCGameTime( void ) {
 				MAX_TIMEDEMO_DURATIONS ] = frameDuration;
 		}
 
+		CL_BenchmarkFrame();
 		clc.timeDemoFrames++;
-		cl.serverTime = clc.timeDemoBaseTime + clc.timeDemoFrames * 50;
+		cl.serverTime = clc.timeDemoBaseTime + CL_BenchmarkDemoTime( clc.timeDemoFrames );
 	}
 
 	while ( cl.serverTime >= cl.snap.serverTime ) {

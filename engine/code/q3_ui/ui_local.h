@@ -1305,6 +1305,14 @@ menuframework_s *UI_WebPauseMenu( void );
 // ui_rally_vote.c
 //
 #define CONFIG_PAGE_VOTE	22		/* the web config page "Call a vote" */
+#define CONFIG_PAGE_BENCHMARK	23	/* Settings > Graphics > Benchmark */
+
+// ui_rally_benchmark.c
+void			UI_BenchmarkMenu( void );
+menuframework_s	*UI_WebBenchmarkMenu( void );
+const char		*UI_WebBenchmarkDescription( void );
+qboolean		UI_Benchmark_Resume( qboolean showPage );
+void			UI_Benchmark_Register( void );
 void			UI_VoteMenu( void );
 menuframework_s	*UI_WebVoteMenu( void );
 const char		*UI_WebVoteDescription( void );

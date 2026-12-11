@@ -112,6 +112,11 @@ typedef struct {
 	// Native Paintshop source decoding and reusable live preview layers.
 	qboolean (*ReadPaintshopTexture)( const char *path, int size, byte *rgba );
 	qboolean (*UpdatePaintshopPreview)( int layer, byte *rgba );
+	// Q3Rally benchmark: GPU time per part of the frame. start resets the
+	// sums and starts measuring; otherwise measuring stops and report gets
+	// "name ms;name ms;..." (milliseconds per frame, averaged), or "" when
+	// the renderer or the driver cannot measure.
+	void	(*GpuTimers)( qboolean start, char *report, int size );
 } refexport_t;
 
 //

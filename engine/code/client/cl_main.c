@@ -929,6 +929,8 @@ void CL_DemoCompleted( void )
 {
 	char buffer[ MAX_STRING_CHARS ];
 
+	CL_BenchmarkCompleted();	// Q3Rally: report a benchmark run (turns timedemo off)
+
 	if( cl_timedemo && cl_timedemo->integer )
 	{
 		int	time;
@@ -1242,6 +1244,7 @@ void CL_PlayDemo_f( void ) {
 		return;
 	}
 	Q_strncpyz( clc.demoName, arg, sizeof( clc.demoName ) );
+	CL_BenchmarkStart( arg );	// Q3Rally: a pending "benchmark" run begins
 
 	Con_Close();
     if ( embedded ) Key_SetCatcher( KEYCATCH_UI );
@@ -1491,6 +1494,7 @@ This is also called on Com_Error and Com_Quit, so it shouldn't cause any errors
 =====================
 */
 void CL_Disconnect( qboolean showMainMenu ) {
+	CL_BenchmarkAbort();	// Q3Rally: a benchmark run that did not reach the end
     Cvar_Set( "cl_demoPlayer", "0" );
     Cvar_Set("cl_demoSeeking", "0");
     Cvar_Set("cl_demoTime", "0");
@@ -3908,6 +3912,7 @@ void CL_Init( void ) {
 	Cmd_AddCommand ("disconnect", CL_Disconnect_f);
 	Cmd_AddCommand ("record", CL_Record_f);
 	Cmd_AddCommand ("demo", CL_PlayDemo_f);
+	CL_BenchmarkInit();
     Cvar_Get( "cl_demoPlayer", "0", CVAR_ROM );
     Cvar_Get("cl_demoSeeking", "0", CVAR_ROM);
     Cvar_Get("cl_demoTime", "0", CVAR_ROM);

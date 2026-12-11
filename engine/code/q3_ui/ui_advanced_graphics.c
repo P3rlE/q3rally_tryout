@@ -65,6 +65,7 @@ once; when a changed cvar needs a renderer restart, the pages show "Apply"
 
 #define GFX_MAX_PAGES			3
 #define GFX_MAX_ROWS			16
+#define GFX_MAX_NAV				5
 
 #define ID_GFX_ROW				100
 #define ID_GFX_NAV				200
@@ -82,7 +83,7 @@ typedef struct {
 	menuframework_s		menu;		// first, menu items point back to it
 	const gfxPageDef_t	*def;
 	menulist_s			rows[GFX_MAX_ROWS];
-	menutext_s			nav[4];		// gfxNav
+	menutext_s			nav[GFX_MAX_NAV];	// gfxNav
 	menutext_s			back;
 	menutext_s			apply;
 } gfxPage_t;
@@ -101,10 +102,12 @@ static const gfxNav_t gfxNav[] = {
 	{ "Graphics", UI_GraphicsOptionsMenu, qtrue },
 	{ "Effects", UI_GfxEffects_Open, qtrue },
 	{ "Lighting & shadows", UI_GfxLighting_Open, qtrue },
-	{ "Driver info", UI_DriverInfoMenu, qfalse }
+	{ "Driver info", UI_DriverInfoMenu, qfalse },
+	{ "Benchmark", UI_BenchmarkMenu, qfalse }
 };
 
 #define GFX_NUM_NAV		ARRAY_LEN( gfxNav )
+typedef char gfxNavFits[GFX_NUM_NAV <= GFX_MAX_NAV ? 1 : -1];	// page->nav holds them all
 
 static gfxPage_t	gfxPages[GFX_MAX_PAGES];
 static qboolean		gfxRestart;		// a changed cvar needs vid_restart
