@@ -35,16 +35,18 @@ qboolean loadBezierPathFile(char *filename) {
 
 	len = trap_FS_FOpenFile( filename, &f, FS_READ );
 	if ( !f ) {
-		G_Printf( "[BPD-DEBUG] Bezier path file not found: %s\n", filename );
+		G_Printf( "WARNING: bezier path file not found: %s\n", filename );
 		return qfalse;
 	}
 	if ( !len ) {
-		G_Printf( "[BPD-DEBUG] Bezier path file is empty: %s\n", filename );
+		G_Printf( "WARNING: bezier path file is empty: %s\n", filename );
 		trap_FS_FCloseFile( f );
 		return qfalse;
 	}
 
-	G_Printf( "[BPD-DEBUG] Loading bezier path file: %s\n", filename );
+	if ( trap_Cvar_VariableIntegerValue( "developer" ) ) {
+		G_Printf( "Loading bezier path file: %s\n", filename );
+	}
 	buf = G_Alloc( len + 1 );
 	trap_FS_Read( buf, len, f );
 	trap_FS_FCloseFile( f );
@@ -59,7 +61,7 @@ qboolean loadBezierPathFile(char *filename) {
 
 		Q_strncpyz(token, COM_Parse( &p ), sizeof(token));
 		if ( !token[0] || token[0] != ':' ) {
-			G_Printf("[BPD-DEBUG] Parse error: expected ':', got '%s'. Stopping.\n", token);
+			G_Printf( "WARNING: %s: parse error, expected ':', got '%s'\n", filename, token );
 			break;
 		}
 
@@ -69,7 +71,7 @@ qboolean loadBezierPathFile(char *filename) {
 
 		Q_strncpyz(token, COM_Parse( &p ), sizeof(token));
 		if ( !token[0] || token[0] != ':' ) {
-			G_Printf("[BPD-DEBUG] Parse error: expected ':', got '%s'. Stopping.\n", token);
+			G_Printf( "WARNING: %s: parse error, expected ':', got '%s'\n", filename, token );
 			break;
 		}
 
@@ -93,7 +95,9 @@ qboolean loadBezierPathFile(char *filename) {
 		}
 	}
 
-	G_Printf( "[BPD-DEBUG] Finished loading bezier path file.\n" );
+	if ( trap_Cvar_VariableIntegerValue( "developer" ) ) {
+		G_Printf( "Finished loading bezier path file.\n" );
+	}
 	return qtrue;
 }
 

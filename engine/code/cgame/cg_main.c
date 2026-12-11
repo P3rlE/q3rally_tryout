@@ -233,7 +233,6 @@ vmCvar_t	cg_noTaunt;
 #endif
 vmCvar_t	cg_noProjectileTrail;
 vmCvar_t	cg_oldRail;
-vmCvar_t	cg_oldRocket;
 vmCvar_t	cg_oldPlasma;
 vmCvar_t	cg_trueLightning;
 vmCvar_t    cg_sigilLocator;
@@ -526,7 +525,6 @@ static cvarTable_t cvarTable[] = {
 #endif
 	{ &cg_noProjectileTrail, "cg_noProjectileTrail", "0", CVAR_ARCHIVE},
 	{ &cg_oldRail, "cg_oldRail", "1", CVAR_ARCHIVE},
-	{ &cg_oldRocket, "cg_oldRocket", "1", CVAR_ARCHIVE},
 	{ &cg_oldPlasma, "cg_oldPlasma", "1", CVAR_ARCHIVE},
 	{ &cg_trueLightning, "cg_trueLightning", "0.0", CVAR_ARCHIVE},
     { &cg_sigilLocator, "cg_sigilLocator", "1", CVAR_ARCHIVE}

@@ -4969,9 +4969,9 @@ async function showPlayerProfile(playerId, playerName) {
   } catch (err) {
     loading.innerHTML = `<div style="text-align:center;padding:32px 16px">
       <div style="font-size:2.5rem;margin-bottom:16px">🏎️</div>
-      <div style="font-size:1rem;font-weight:700;color:var(--text);margin-bottom:10px">Coming in v0.8</div>
+      <div style="font-size:1rem;font-weight:700;color:var(--text);margin-bottom:10px">Profile not available</div>
       <div style="font-size:.88rem;color:var(--text-muted);line-height:1.6;max-width:340px;margin:0 auto">
-        Full player profile tracking will be available in <strong style="color:var(--accent)">Q3Rally v0.8</strong>.
+        This player profile could not be loaded. Please try again later.
       </div>
     </div>`;
   }

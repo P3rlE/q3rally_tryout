@@ -458,6 +458,31 @@ static void MainMenu_DrawQuit( const mainLayout_t *l ) {
 
 /*
 ===============
+MainMenu_DrawVersion
+
+The game version in the header's label type, muted: under the status
+label on the right, or after it when the status has its own line.
+===============
+*/
+static void MainMenu_DrawVersion( const wsFrontPage_t *page, const char *status ) {
+        wsTextStyle_t label;
+        wsLines_t     lines;
+        float         x, y;
+
+        WS_LabelStyle( &label );
+        WS_Wrap( &label, PRODUCT_VERSION, 1.0e6f, &lines );
+        if ( page->statusY == page->pad ) {
+                x = page->contentX + page->contentW - lines.width[0];
+                y = page->statusY + WS_LABEL_LINE;
+        } else {
+                x = page->statusX + WS_StyledWidth( &label, status ) + WS_REM;
+                y = page->statusY;
+        }
+        WS_DrawLines( &label, x, y, PRODUCT_VERSION, &lines, wsMuted );
+}
+
+/*
+===============
 Main_MenuDraw
 ===============
 */
@@ -482,6 +507,7 @@ static void Main_MenuDraw( void ) {
 
         WS_DrawBackground( l->pageWidth, l->pageHeight );
         WS_DrawFrontHeader( &l->page, "Ready to ", "race.", "Main menu" );
+        MainMenu_DrawVersion( &l->page, "Main menu" );
         MainMenu_DrawNav( l );
         WS_DrawShowroom( &l->room, l->vehicle, l->status, &s_main.playerinfo,
                          s_viewYaw, s_viewElevation, s_viewDistance );
