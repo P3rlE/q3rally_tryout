@@ -355,6 +355,7 @@ typedef struct centity_s {
 	float			tyreDirtRate;		// dirt the tyres throw up
 	vec3_t			tyreDirtColor;		// its colour, weighted by the rate
 	int				tyreMudContacts;	// tyres on wet loose ground
+	int				tyreRoadContacts;	// tyres on a road (dry or wet)
 	int				tyreDryRoadContacts;	// tyres on a dry road
 	int				tyreWaterContacts;	// tyres in water
 
@@ -364,6 +365,7 @@ typedef struct centity_s {
 	float			dirtMud;			// 0 dry dust to 1 wet mud
 	float			dirtWet;			// wet paint
 	float			dirtSnow;			// snow on the top
+	float			dirtRubber;			// tyre rubber and brake dust from the road
 	int				dirtTime;			// last update, 0 = not seen yet
 	qboolean		dirtDead;			// destroyed at the last update
 

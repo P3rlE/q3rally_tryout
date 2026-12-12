@@ -1358,6 +1358,7 @@ static void RB_CarDirtPass( shaderCommands_t *input )
 	GLSL_SetUniformFloat( sp, UNIFORM_VERTEXLERP, glState.vertexAnimation ? glState.vertexAttribsInterpolation : 0.0f );
 
 	GLSL_SetUniformVec4( sp, UNIFORM_CARDIRT, ent->e.dirt );
+	GLSL_SetUniformFloat( sp, UNIFORM_CARDIRTPART, ( ent->e.renderfx & RF_CARDIRT_WHEEL ) ? 1.0f : ( input->shader->carGlass ? 2.0f : 0.0f ) );
 	VectorSet4( vec, ent->e.dirtColor[0] / 255.0f, ent->e.dirtColor[1] / 255.0f, ent->e.dirtColor[2] / 255.0f, ent->e.dirtColor[3] / 255.0f );
 	GLSL_SetUniformVec4( sp, UNIFORM_CARDIRTCOLOR, vec );
 

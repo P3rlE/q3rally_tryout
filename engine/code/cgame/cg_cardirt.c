@@ -24,7 +24,11 @@ or (at your option) any later version.
 // - wet: the rain where the sky is above the car, the spray of a wet
 //   road, water; dries off afterwards, faster when driving.
 // - snow: the snowfall settles on the top while the car stands or drives
-//   slowly, blows off at speed and melts in the rain.
+//   slowly, blows off at speed and melts in the rain. The windows stay free
+//   (heated), see cardirt_fp.glsl.
+// - rubber: tyre rubber, tar and brake dust from the road settle slowly as
+//   a dark film low on the car and on the wheels, faster when the tyres
+//   skid; only water and rain take it off, slowly.
 //
 // The state is kept on the entity of the client (cg_entities[clientNum]),
 // cleaned when the car respawns after it was destroyed.
@@ -99,8 +103,9 @@ void CG_CarDirtContact( centity_t *cent, int surfaceFlags, qboolean snowSurface,
 			}
 		}
 		if ( !color ) {
+			cent->tyreRoadContacts++;			// a road: rubber and brake dust
 			if ( !wetSurface ) {
-				cent->tyreDryRoadContacts++;	// a road: dry dust blows off
+				cent->tyreDryRoadContacts++;	// dry dust blows off
 				return;
 			}
 			color = dirtRoadColor;
@@ -156,7 +161,7 @@ which keeps the state and gets the tyre contacts; drawn is the one drawn
 void CG_CarDirtUpdate( centity_t *cent, const centity_t *drawn )
 {
 	centity_t *self;
-	float dt, speed, sf, rain, snowfall, tyres, mud, dryRoad, water, wetRoad;
+	float dt, speed, sf, rain, snowfall, tyres, mud, dryRoad, road, water, wetRoad;
 	vec3_t color, top;
 
 	if ( drawn->currentState.eFlags & EF_DEAD ) {
@@ -167,7 +172,7 @@ void CG_CarDirtUpdate( centity_t *cent, const centity_t *drawn )
 	// a new car after it was destroyed is clean
 	if ( cent->dirtDead ) {
 		cent->dirtDead = qfalse;
-		cent->dirt = cent->dirtWet = cent->dirtSnow = cent->dirtMud = 0.0f;
+		cent->dirt = cent->dirtWet = cent->dirtSnow = cent->dirtMud = cent->dirtRubber = 0.0f;
 		cent->dirtTime = cg.time;
 	}
 
@@ -179,6 +184,7 @@ void CG_CarDirtUpdate( centity_t *cent, const centity_t *drawn )
 			cent->dirt = self->dirt;
 			cent->dirtWet = self->dirtWet;
 			cent->dirtSnow = self->dirtSnow;
+			cent->dirtRubber = self->dirtRubber;
 			cent->dirtMud = self->dirtMud;
 			VectorCopy( self->dirtColor, cent->dirtColor );
 		}
@@ -204,6 +210,7 @@ void CG_CarDirtUpdate( centity_t *cent, const centity_t *drawn )
 	tyres = cent->tyreSamples > 0 ? 1.0f / cent->tyreSamples : 0.0f;
 	mud = cent->tyreMudContacts * tyres;
 	dryRoad = cent->tyreDryRoadContacts * tyres;
+	road = cent->tyreRoadContacts * tyres;
 	water = cent->tyreWaterContacts * tyres;
 	wetRoad = ( cent->tyreWetContacts + cent->tyreMudContacts ) * tyres;
 
@@ -223,6 +230,18 @@ void CG_CarDirtUpdate( centity_t *cent, const centity_t *drawn )
 	}
 	cent->dirt -= 0.004f * rain * dt;
 	cent->dirt = Com_Clamp( 0.0f, 1.0f, cent->dirt );
+
+	// rubber and brake dust: slowly on a road (full after about ten minutes
+	// at 100 km/h), faster when the tyres skid; water and rain wash it
+	cent->dirtRubber += 0.0016f * road * DIRT_MIN( sf, 1.5f ) * dt;
+	if ( cent->tyreHardSkid && speed > 100.0f ) {
+		cent->dirtRubber += 0.01f * dt;
+	}
+	if ( water > 0.0f && speed > 150.0f ) {
+		cent->dirtRubber -= 0.1f * water * dt;
+	}
+	cent->dirtRubber -= 0.0015f * rain * dt;
+	cent->dirtRubber = Com_Clamp( 0.0f, 1.0f, cent->dirtRubber );
 
 	// the rain turns dust into mud, the mud dries when the car does
 	if ( rain > 0.0f ) {
@@ -260,26 +279,27 @@ void CG_CarDirtUpdate( centity_t *cent, const centity_t *drawn )
 CG_CarDirtApply
 
 Hands the state to a refEntity of the car (wheel: the wheels, which get
-dirtier and no snow). cg_carDirtDebug "dirt wet snow mud" (cheat) sets
-it for every car, for screenshots and tests.
+dirtier, more brake dust and no snow). cg_carDirtDebug "dirt wet snow mud
+rubber" (cheat) sets it for every car, for screenshots and tests.
 =================
 */
 void CG_CarDirtApply( const centity_t *cent, refEntity_t *ent, qboolean wheel )
 {
-	float dirt = cent->dirt, wet = cent->dirtWet, snow = cent->dirtSnow, mud = cent->dirtMud;
+	float dirt = cent->dirt, wet = cent->dirtWet, snow = cent->dirtSnow, mud = cent->dirtMud, rubber = cent->dirtRubber;
 	vec3_t color;
 	int i;
 
 	VectorCopy( cent->dirtColor, color );
 
 	if ( cg_carDirtDebug.string[0] ) {
-		float d[4] = { -1.0f, -1.0f, -1.0f, -1.0f };
+		float d[5] = { -1.0f, -1.0f, -1.0f, -1.0f, -1.0f };
 
-		sscanf( cg_carDirtDebug.string, "%f %f %f %f", &d[0], &d[1], &d[2], &d[3] );
+		sscanf( cg_carDirtDebug.string, "%f %f %f %f %f", &d[0], &d[1], &d[2], &d[3], &d[4] );
 		if ( d[0] >= 0.0f ) dirt = d[0];
 		if ( d[1] >= 0.0f ) wet = d[1];
 		if ( d[2] >= 0.0f ) snow = d[2];
 		if ( d[3] >= 0.0f ) mud = d[3];
+		if ( d[4] >= 0.0f ) rubber = d[4];
 		if ( dirt > 0.0f && !color[0] && !color[1] && !color[2] ) {
 			VectorCopy( dirtSurfaces[0].color, color );
 		}
@@ -287,17 +307,18 @@ void CG_CarDirtApply( const centity_t *cent, refEntity_t *ent, qboolean wheel )
 
 	if ( wheel ) {
 		dirt = DIRT_MIN( 1.0f, dirt * 1.4f );
+		rubber = DIRT_MIN( 1.0f, rubber * 1.5f );
 		snow = 0.0f;
 	}
-	if ( dirt <= 0.002f && wet <= 0.002f && snow <= 0.002f ) {
+	if ( dirt <= 0.002f && wet <= 0.002f && snow <= 0.002f && rubber <= 0.002f ) {
 		return;
 	}
 
-	ent->renderfx |= RF_CARDIRT;
+	ent->renderfx |= RF_CARDIRT | ( wheel ? RF_CARDIRT_WHEEL : 0 );
 	ent->dirt[0] = Com_Clamp( 0.0f, 1.0f, dirt );
 	ent->dirt[1] = Com_Clamp( 0.0f, 1.0f, wet );
 	ent->dirt[2] = Com_Clamp( 0.0f, 1.0f, snow );
-	ent->dirt[3] = wheel ? 1.0f : 0.0f;
+	ent->dirt[3] = Com_Clamp( 0.0f, 1.0f, rubber );
 	for ( i = 0; i < 3; i++ ) {
 		ent->dirtColor[i] = (byte)( Com_Clamp( 0.0f, 1.0f, color[i] ) * 255.0f );
 	}
@@ -309,6 +330,6 @@ void CG_CarDirt_f( void )
 {
 	const centity_t *cent = &cg_entities[cg.snap ? cg.snap->ps.clientNum : 0];
 
-	CG_Printf( "dirt %.2f (colour %.2f %.2f %.2f, mud %.2f), wet %.2f, snow %.2f\n", cent->dirt,
-		cent->dirtColor[0], cent->dirtColor[1], cent->dirtColor[2], cent->dirtMud, cent->dirtWet, cent->dirtSnow );
+	CG_Printf( "dirt %.2f (colour %.2f %.2f %.2f, mud %.2f), wet %.2f, snow %.2f, rubber %.2f\n", cent->dirt,
+		cent->dirtColor[0], cent->dirtColor[1], cent->dirtColor[2], cent->dirtMud, cent->dirtWet, cent->dirtSnow, cent->dirtRubber );
 }

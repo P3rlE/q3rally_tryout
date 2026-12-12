@@ -6,10 +6,15 @@
 //
 // - wet paint: a little darker, a stronger reflection and drops (streaks
 //   on the sides) that catch the light;
+// - rubber: tyre rubber, tar and brake dust from the road, a dark film low
+//   on the body with tar spots, all over the wheels;
 // - dirt: from the bottom up, more at the rear and the sides, in blotches
 //   and splatter; it covers more of the car the dirtier it is. Dry dust is
 //   light and matt, mud dark, wet and shiny;
 // - snow: on the parts facing up (roof, bonnet, boot), in drifts.
+//
+// Windows and lamp glass (u_CarDirtPart 2) are heated: no snow, no rubber,
+// only a thin film of dust and the drops.
 //
 // Everything is placed in model space (x forward, z up), so it sticks to
 // the car and works with every car model and paint without textures. The
@@ -20,7 +25,8 @@ uniform sampler2D   u_ShadowMap;
 uniform samplerCube u_CubeMap;
 
 uniform vec3   u_ViewOrigin;
-uniform vec4   u_CarDirt;			// x = dirt, y = wet, z = snow, w = 0 body, 1 wheel
+uniform vec4   u_CarDirt;			// x = dirt, y = wet, z = snow, w = rubber
+uniform float  u_CarDirtPart;		// 0 body, 1 wheel, 2 glass
 uniform vec4   u_CarDirtColor;		// rgb = colour of the dirt, a = mud
 uniform vec4   u_CarBoundsMin;		// xyz = model bounds, w = sun ambient (< 0: no sun shadow)
 uniform vec4   u_CarBoundsMax;		// xyz = model bounds, w = 1 with the car reflection cube map
@@ -101,12 +107,14 @@ void main()
 	vec3  V = normalize(u_ViewOrigin - var_Position);
 	vec3  size = max(u_CarBoundsMax.xyz - u_CarBoundsMin.xyz, vec3(1.0));
 	vec3  rel = clamp((p - u_CarBoundsMin.xyz) / size, 0.0, 1.0);
-	bool  wheel = u_CarDirt.w > 0.5;
+	bool  wheel = u_CarDirtPart > 0.5 && u_CarDirtPart < 1.5;
+	bool  glass = u_CarDirtPart > 1.5;
 
 	float dirt = u_CarDirt.x;
 	float wet  = u_CarDirt.y;
 	float snow = u_CarDirt.z;
 	float mud  = u_CarDirtColor.a;
+	float rubber = glass ? 0.0 : u_CarDirt.w;
 
 	// lit like the paint, darkened by the sun shadow
 	vec3 light = u_AmbientLight + u_DirectedLight * max(dot(Nm, u_ModelLightDir), 0.0);
@@ -133,8 +141,38 @@ void main()
 		float drop = max(Drops(q * 0.8, density), Drops(q * 1.7 + 11.0, density));
 		vec3  glint = (env * 0.9 + light * 0.35) * drop;
 
-		alpha = 0.16 * wet;
+		alpha = glass ? 0.0 : 0.16 * wet;
 		color = env * fresnel * 0.6 * wet + glint;
+	}
+
+	// rubber, tar and brake dust from the road
+	if (rubber > 0.002)
+	{
+		float film = Fbm(p / 4.0 + 7.0);
+		float cover;
+		vec3  albedo;
+
+		if (wheel)
+		{
+			// brake dust all over the wheel, thicker in patches
+			cover = rubber * (0.55 + 0.45 * film);
+			albedo = vec3(0.13, 0.11, 0.09);
+		}
+		else
+		{
+			// a dark film low on the body, higher the more there is, and tar spots
+			float field = (1.0 - rel.z) * 1.1 + (1.0 - rel.x) * 0.15 - max(Nm.z, 0.0) * 0.3 + (film - 0.5) * 0.45;
+			float threshold = 1.2 - 0.6 * rubber;
+			float spots = Drops(Turn * p * 1.4 + 23.0, 0.25 * rubber) * smoothstep(0.75, 0.35, rel.z);
+
+			cover = smoothstep(threshold, threshold + 0.3, field) * (0.45 + 0.25 * film);
+			cover = max(cover, spots * 0.85);
+			albedo = vec3(0.07, 0.065, 0.06);
+		}
+
+		cover = clamp(cover, 0.0, 0.9);
+		color = color * (1.0 - cover) + albedo * light * cover;
+		alpha = alpha * (1.0 - cover) + cover;
 	}
 
 	// dirt
@@ -144,7 +182,12 @@ void main()
 		float splatter = Noise(Turn * p / 1.1);
 		float cover;
 
-		if (wheel)
+		if (glass)
+		{
+			// the windows: a thin film of dust
+			cover = smoothstep(0.3, 1.0, dirt) * 0.25 * (0.4 + blotch);
+		}
+		else if (wheel)
 		{
 			// the wheel: all over, thicker in blotches
 			cover = smoothstep(0.0, 0.35, dirt + (blotch - 0.5) * 0.6) * (0.55 + 0.45 * smoothstep(0.3, 0.7, splatter));
@@ -178,7 +221,7 @@ void main()
 	}
 
 	// snow on the parts facing up
-	if (snow > 0.002 && !wheel)
+	if (snow > 0.002 && !wheel && !glass)
 	{
 		float up = smoothstep(0.35, 0.8, Nm.z);
 		float drift = Fbm(p / 9.0 + 3.0);

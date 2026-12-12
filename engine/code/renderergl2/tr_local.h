@@ -481,6 +481,7 @@ typedef struct shader_s {
 	qboolean	entityMergable;			// merge across entites optimizable (smoke, blood)
 
 	qboolean	isSky;
+	qboolean	carGlass;		// Q3Rally: a car window or lamp glass (name with "glass" or "window"): no snow, little dirt
 	skyParms_t	sky;
 	fogParms_t	fogParms;
 
@@ -688,6 +689,7 @@ typedef enum
 	UNIFORM_CARDIRTCOLOR,	// Q3Rally: car dirt, rgb = colour, a = mud
 	UNIFORM_CARBOUNDSMIN,	// Q3Rally: car dirt, xyz = model bounds, w = sun ambient (< 0: no sun shadow)
 	UNIFORM_CARBOUNDSMAX,	// Q3Rally: car dirt, xyz = model bounds, w = 1 with the car reflection
+	UNIFORM_CARDIRTPART,	// Q3Rally: car dirt, 0 body, 1 wheel, 2 glass
 
 	UNIFORM_ENABLETEXTURES,
 
