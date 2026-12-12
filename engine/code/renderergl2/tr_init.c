@@ -1473,8 +1473,8 @@ void R_Register( void )
 	ri.Cvar_CheckRange( r_headlightIntensity, 0, 4, qfalse );
 	ri.Cvar_SetDescription( r_headlightIntensity, "Q3Rally: brightness of the headlights (0-4)" );
 	r_carReflections = ri.Cvar_Get( "r_carReflections", "1", CVAR_ARCHIVE );
-	ri.Cvar_CheckRange( r_carReflections, 0, 2, qtrue );
-	ri.Cvar_SetDescription( r_carReflections, "Q3Rally: car paint reflects the surroundings: 0 = old fixed reflection map, 1 = live cube map (one side per frame), 2 = live cube map (all sides every frame)" );
+	ri.Cvar_CheckRange( r_carReflections, 0, 3, qtrue );
+	ri.Cvar_SetDescription( r_carReflections, "Q3Rally: car paint reflects the surroundings: 0 = old fixed reflection map, 1 = live cube map (one side per frame), 2 = live cube map (two sides per frame), 3 = live cube map (all sides every frame)" );
 	r_carReflectionSize = ri.Cvar_Get( "r_carReflectionSize", "256", CVAR_ARCHIVE | CVAR_LATCH );
 	ri.Cvar_CheckRange( r_carReflectionSize, 64, 1024, qtrue );
 	ri.Cvar_SetDescription( r_carReflectionSize, "Q3Rally: resolution of a side of the car reflection cube map (64-1024)" );

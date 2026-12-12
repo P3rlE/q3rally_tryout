@@ -157,7 +157,7 @@ static const gfxPresetCvar_t gfxPresetTable[] = {
     { "r_colorLut", { "", "", "", "" } }, // use the map look, not a previous override
     { "cg_tireSmoke", { "1", "1", "1", "1" } },
 	{ "r_carReflections",					{ "0", "1", "1", "2" } },
-	{ "r_carReflectionSize",				{ "128", "256", "256", "512" } },
+	{ "r_carReflectionSize",				{ "128", "256", "512", "512" } },
 	{ "r_water",							{ "0", "1", "1", "1" } },
 	{ "r_wetGround",						{ "0", "1", "1", "2" } },
 	{ "r_softParticles",					{ "0", "24", "24", "24" } },
@@ -719,8 +719,8 @@ static const char *gfx_onoff_fine[] = { "Off", "On", "Fine", NULL };
 static const char *bloom_sets[] = { "r_bloom=0", "r_bloom=1" };
 static const char *motionblur_names[] = { "Off", "Low", "Medium", "High", NULL };
 static const char *motionblur_sets[] = { "r_motionBlur=0", "r_motionBlur=0.3", "r_motionBlur=0.5", "r_motionBlur=0.8" };
-static const char *carrefl_names[] = { "Static", "Live", "Every frame", NULL };
-static const char *carrefl_sets[] = { "r_carReflections=0", "r_carReflections=1", "r_carReflections=2" };
+static const char *carrefl_names[] = { "Static", "Live", "Smooth", "Every frame", NULL };
+static const char *carrefl_sets[] = { "r_carReflections=0", "r_carReflections=1", "r_carReflections=2", "r_carReflections=3" };
 static const char *water_sets[] = { "r_water=0", "r_water=1" };
 static const char *wet_sets[] = { "r_wetGround=0", "r_wetGround=1", "r_wetGround=2" };
 static const char *haze_sets[] = { "r_haze=0", "r_haze=1" };

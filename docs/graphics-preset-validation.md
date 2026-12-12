@@ -25,7 +25,7 @@ Corrections made during this audit:
 | Anisotropy | Off | 4x | 8x | 16x |
 | MSAA | Off | Off | 2x | 4x |
 | HDR / bloom | Off | On | On | On |
-| Live car reflections | Off | One face/frame, 256 | One face/frame, 256 | All faces/frame, 512 |
+| Live car reflections | Off | One face/frame, 256 | One face/frame, 512 | Two faces/frame, 512 |
 | Water reflections | Off | On | On | On |
 | Ambient occlusion | Off | Off | On | Fine |
 | Sun shadows | Off | 1024 | 1024 | 2048, finer filter |
