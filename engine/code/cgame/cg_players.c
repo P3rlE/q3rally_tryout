@@ -3741,7 +3741,7 @@ static void CG_SurfaceEffects( centity_t *cent, vec3_t curOrigin, vec3_t up, int
 		cent->tyreSamples = 0;
 		cent->tyreDirtRate = 0.0f;
 		VectorClear( cent->tyreDirtColor );
-		cent->tyreMudContacts = cent->tyreDryRoadContacts = cent->tyreWaterContacts = 0;
+		cent->tyreMudContacts = cent->tyreRoadContacts = cent->tyreDryRoadContacts = cent->tyreWaterContacts = 0;
 	}
 	if ( tr.fraction < 1.0f ) {
 		if ( snowSurface || ( tr.surfaceFlags & SURF_ICE ) ) {

@@ -16,6 +16,13 @@ License:
 
 Changed:
 
+- Car dirt: the windows (and lamp glass) stay free of snow, they are
+  heated, and get only a thin film of dust. On the road tyre rubber and
+  brake dust slowly leave a dark film low on the car and on the wheels
+  (full after about ten minutes at speed, faster when the tyres skid);
+  only water and rain take it off. cg_carDirtDebug takes it as a fifth
+  value.
+
 - Cars get dirty, wet and snowed in during a race (OpenGL2, menu Effects >
   Car dirt, cvar r_carDirt, off in the Low preset). The tyres throw the
   ground onto the car from the bottom up, in its colour: dust, dirt, gravel,

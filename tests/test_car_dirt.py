@@ -21,6 +21,7 @@ def test_refentity_carries_the_dirt():
     assert "byte\t\tdirtColor[4];" in struct
     flags = {int(value, 16): name for name, value in re.findall(r"#define\s+(RF_\w+)\s+(0x[0-9a-fA-F]+)", types)}
     assert flags[0x0400] == "RF_CARDIRT"
+    assert flags[0x0800] == "RF_CARDIRT_WHEEL"
 
 
 def test_cgame_feeds_and_applies_the_dirt():
@@ -32,12 +33,13 @@ def test_cgame_feeds_and_applies_the_dirt():
     # the per frame counts are reset with the other tyre counts
     reset = players[players.index("if ( cent->tyreSoundFrame != cg.clientFrame )"):]
     reset = reset[:reset.index("}")]
-    for field in ("tyreSamples", "tyreDirtRate", "tyreDirtColor", "tyreWaterContacts"):
+    for field in ("tyreSamples", "tyreDirtRate", "tyreDirtColor", "tyreWaterContacts", "tyreRoadContacts"):
         assert field in reset
 
     dirt = read("cgame/cg_cardirt.c")
-    assert "ent->renderfx |= RF_CARDIRT;" in dirt
     assert "EF_DEAD" in dirt
+    assert "RF_CARDIRT | ( wheel ? RF_CARDIRT_WHEEL : 0 )" in dirt
+    assert "ent->dirt[3] = Com_Clamp( 0.0f, 1.0f, rubber );" in dirt
     assert "$(B)/$(BASEGAME)/cgame/cg_cardirt.o" in (ROOT / "engine/Makefile").read_text()
 
 
@@ -51,7 +53,8 @@ def test_uniforms_line_up_with_the_table():
     entries = re.findall(r'\{\s*"(u_\w+)"', table)
     assert len(names) == len(entries)
     for enum_name, uniform in (("UNIFORM_CARDIRT", "u_CarDirt"), ("UNIFORM_CARDIRTCOLOR", "u_CarDirtColor"),
-                               ("UNIFORM_CARBOUNDSMIN", "u_CarBoundsMin"), ("UNIFORM_CARBOUNDSMAX", "u_CarBoundsMax")):
+                               ("UNIFORM_CARBOUNDSMIN", "u_CarBoundsMin"), ("UNIFORM_CARBOUNDSMAX", "u_CarBoundsMax"),
+                               ("UNIFORM_CARDIRTPART", "u_CarDirtPart")):
         assert entries[names.index(enum_name)] == uniform
 
     shader = read("renderergl2/glsl/cardirt_fp.glsl")
@@ -67,3 +70,12 @@ def test_menu_and_presets():
     assert '{ "r_carDirt",\t\t\t\t\t\t\t{ "0", "1", "1", "1" } },' in ui
     assert '{ "Car dirt", gfx_onoff, cardirt_sets, GFXROW_GL2 },' in ui
     assert 'r_carDirt = ri.Cvar_Get( "r_carDirt", "1", CVAR_ARCHIVE );' in read("renderergl2/tr_init.c")
+
+
+def test_windows_stay_free_of_snow():
+    shader = read("renderergl2/tr_shader.c")
+    assert 'strstr( lower, "glass" ) || strstr( lower, "window" )' in shader
+    assert "input->shader->carGlass ? 2.0f : 0.0f" in read("renderergl2/tr_shade.c")
+    glsl = read("renderergl2/glsl/cardirt_fp.glsl")
+    assert "if (snow > 0.002 && !wheel && !glass)" in glsl
+    assert "float rubber = glass ? 0.0 : u_CarDirt.w;" in glsl
