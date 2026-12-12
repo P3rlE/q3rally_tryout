@@ -327,6 +327,27 @@ void CG_WeatherWindAt( const vec3_t point, vec3_t out )
 	VectorScale( cg_weatherState.wind, BG_WeatherExposed( &cg_weatherGrid, point ) ? 1.0f : 0.25f, out );
 }
 
+/*
+=================
+CG_WeatherFallAt
+
+How hard it rains and snows on a point, 0 when a roof or a bridge is
+above it or the map has no sky grid.
+=================
+*/
+void CG_WeatherFallAt( const vec3_t point, float *rain, float *snowfall )
+{
+	*rain = *snowfall = 0.0f;
+	if ( cg_weatherState.intensity <= 0.01f || !BG_WeatherExposed( &cg_weatherGrid, point ) ) {
+		return;
+	}
+	if ( cg_weatherState.anchor.type == WEATHER_RAIN ) {
+		*rain = cg_weatherState.intensity;
+	} else if ( cg_weatherState.anchor.type == WEATHER_SNOW ) {
+		*snowfall = cg_weatherState.intensity;
+	}
+}
+
 float CG_AtmosphericPointWet( const vec3_t point )
 {
 	return BG_WeatherWetness( &cg_weatherState, &cg_weatherGrid, point );

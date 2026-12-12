@@ -2135,6 +2135,8 @@ Q3R2STRINGOBJ = \
   $(B)/renderergl2/glsl/spotlight_vp.o \
   $(B)/renderergl2/glsl/carreflect_fp.o \
   $(B)/renderergl2/glsl/carreflect_vp.o \
+  $(B)/renderergl2/glsl/cardirt_fp.o \
+  $(B)/renderergl2/glsl/cardirt_vp.o \
   $(B)/renderergl2/glsl/motionblur_fp.o \
   $(B)/renderergl2/glsl/motionblur_vp.o \
   $(B)/renderergl2/glsl/wetground_fp.o \
@@ -2762,6 +2764,7 @@ Q3CGOBJ_ = \
   $(B)/$(BASEGAME)/cgame/cg_rally_rearweapons.o \
   $(B)/$(BASEGAME)/cgame/cg_rally_scripted_objects.o \
   $(B)/$(BASEGAME)/cgame/cg_rally_fx.o \
+  $(B)/$(BASEGAME)/cgame/cg_cardirt.o \
   $(B)/$(BASEGAME)/cgame/cg_autoball.o \
   $(B)/$(BASEGAME)/cgame/cg_rally_tools.o \
   $(B)/$(BASEGAME)/cgame/cg_rally_intro_cam.o \

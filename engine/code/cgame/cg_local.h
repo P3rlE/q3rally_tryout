@@ -351,6 +351,21 @@ typedef struct centity_s {
 	int				tyreWetContacts;	// tyres on wet ground
 	qboolean		tyreHardSkid;		// a tyre squeals (the skid loop plays)
 	qboolean		tyreSoftSkid;		// a tyre slides on snow or ice (no squeal)
+	int				tyreSamples;		// Q3Rally: tyre samples this frame (cg_cardirt.c)
+	float			tyreDirtRate;		// dirt the tyres throw up
+	vec3_t			tyreDirtColor;		// its colour, weighted by the rate
+	int				tyreMudContacts;	// tyres on wet loose ground
+	int				tyreDryRoadContacts;	// tyres on a dry road
+	int				tyreWaterContacts;	// tyres in water
+
+	// Q3Rally: dirt on the car (cg_cardirt.c), on the entity of the client
+	float			dirt;				// 0 clean to 1
+	vec3_t			dirtColor;
+	float			dirtMud;			// 0 dry dust to 1 wet mud
+	float			dirtWet;			// wet paint
+	float			dirtSnow;			// snow on the top
+	int				dirtTime;			// last update, 0 = not seen yet
+	qboolean		dirtDead;			// destroyed at the last update
 
 	// scripted object variables
 	qboolean		scriptLoadAttempted;
@@ -1898,6 +1913,7 @@ extern	vmCvar_t		cg_mapEffects;
 extern	vmCvar_t		cg_tireSmoke;
 extern	vmCvar_t		cg_weatherAudio;
 extern	vmCvar_t		cg_weatherPreview;
+extern	vmCvar_t		cg_carDirtDebug;
 extern	vmCvar_t		cg_startLightPreview;
 extern	vmCvar_t		cg_developer;
 
@@ -2363,6 +2379,15 @@ void CG_UpdateWetness( void );
 float CG_AtmosphericPointSnow( const vec3_t point );
 void CG_AtmosphericAddLoopingSounds( void );
 void CG_WeatherWindAt( const vec3_t point, vec3_t out );
+void CG_WeatherFallAt( const vec3_t point, float *rain, float *snowfall );
+
+//
+// cg_cardirt.c
+//
+void CG_CarDirtContact( centity_t *cent, int surfaceFlags, qboolean snowSurface, qboolean wetSurface, qboolean inWater );
+void CG_CarDirtUpdate( centity_t *cent, const centity_t *drawn );
+void CG_CarDirtApply( const centity_t *cent, refEntity_t *ent, qboolean wheel );
+void CG_CarDirt_f( void );
 
 //
 // cg_rally_scripted_objects.c

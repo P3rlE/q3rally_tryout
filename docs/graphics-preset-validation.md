@@ -27,6 +27,7 @@ Corrections made during this audit:
 | HDR / bloom | Off | On | On | On |
 | Live car reflections | Off | One face/frame, 256 | One face/frame, 512 | Two faces/frame, 512 |
 | Water reflections | Off | On | On | On |
+| Car dirt, wet and snow | Off | On | On | On |
 | Ambient occlusion | Off | Off | On | Fine |
 | Sun shadows | Off | 1024 | 1024 | 2048, finer filter |
 | Shadow-casting lamps | 0 | 1 | 2 | 4 |

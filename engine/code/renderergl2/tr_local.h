@@ -684,6 +684,10 @@ typedef enum
 	UNIFORM_HAZESUN,		// Q3Rally: haze, direction to the sun + glow
 	UNIFORM_HAZEWEATHER,	// Q3Rally: haze, x = overcast sky cover, y = time
 	UNIFORM_OVERCAST,		// Q3Rally: lightall, how overcast the sky is (dims the baked sunlight)
+	UNIFORM_CARDIRT,		// Q3Rally: car dirt, x = dirt, y = wet, z = snow, w = 0 body, 1 wheel
+	UNIFORM_CARDIRTCOLOR,	// Q3Rally: car dirt, rgb = colour, a = mud
+	UNIFORM_CARBOUNDSMIN,	// Q3Rally: car dirt, xyz = model bounds, w = sun ambient (< 0: no sun shadow)
+	UNIFORM_CARBOUNDSMAX,	// Q3Rally: car dirt, xyz = model bounds, w = 1 with the car reflection
 
 	UNIFORM_ENABLETEXTURES,
 
@@ -1740,6 +1744,7 @@ typedef struct {
 	shaderProgram_t fxaaShader;			// Q3Rally
 	shaderProgram_t spotlightShader;	// Q3Rally: headlight pass
 	shaderProgram_t carReflectShader;	// Q3Rally: car paint reflection
+	shaderProgram_t carDirtShader;		// Q3Rally: dirt, wet paint and snow on the cars
 	shaderProgram_t motionBlurShader;	// Q3Rally: camera motion blur
 	shaderProgram_t wetGroundShader;	// Q3Rally: wet ground, darkening and screen space reflection
 	image_t     *weatherGridImage;		// Q3Rally: sky grid, height + 32768 in r (high) and g (low)
@@ -2002,6 +2007,7 @@ extern  cvar_t  *r_headlightIntensity;
 extern  cvar_t  *r_carReflections;
 extern  cvar_t  *r_carReflectionSize;
 extern  cvar_t  *r_carReflectionStrength;
+extern  cvar_t  *r_carDirt;
 
 // Q3Rally: models-only sun shadow casters (r_sunShadowCasters) need baked
 // sunlight, i.e. r_sunlightMode 1; mode 2 adds the sun in the shader and

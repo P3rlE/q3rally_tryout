@@ -3719,6 +3719,7 @@ static void CG_SurfaceEffects( centity_t *cent, vec3_t curOrigin, vec3_t up, int
 	qboolean		snowSurface;
 	qboolean		skidding;
 	qboolean		ribbon = qfalse;
+	qboolean		splash;
 
 	VectorMA(curOrigin, -(WHEEL_RADIUS * 2.0f), up, end);
 	CG_Trace(&tr, curOrigin, NULL, NULL, end, cent->currentState.number, CONTENTS_SOLID);
@@ -3737,6 +3738,10 @@ static void CG_SurfaceEffects( centity_t *cent, vec3_t curOrigin, vec3_t up, int
 		cent->tyreSoundFrame = cg.clientFrame;
 		cent->tyreSnowContacts = cent->tyreWetContacts = 0;
 		cent->tyreHardSkid = cent->tyreSoftSkid = qfalse;
+		cent->tyreSamples = 0;
+		cent->tyreDirtRate = 0.0f;
+		VectorClear( cent->tyreDirtColor );
+		cent->tyreMudContacts = cent->tyreDryRoadContacts = cent->tyreWaterContacts = 0;
 	}
 	if ( tr.fraction < 1.0f ) {
 		if ( snowSurface || ( tr.surfaceFlags & SURF_ICE ) ) {
@@ -3746,8 +3751,14 @@ static void CG_SurfaceEffects( centity_t *cent, vec3_t curOrigin, vec3_t up, int
 		}
 	}
 
+	// Q3Rally: what the tyre throws onto the car (cg_cardirt.c)
+	splash = CG_AddSplash( cent, curOrigin );
+	if ( splash || tr.fraction < 1.0f ) {
+		CG_CarDirtContact( cent, tr.surfaceFlags, snowSurface, wetSurface, splash );
+	}
+
 	// teleportFlag - teleported so dont use old skid origin
-	if ( !CG_AddSplash(cent, curOrigin) && tr.fraction != 1.0 && !cent->teleportFlag ){
+	if ( !splash && tr.fraction != 1.0 && !cent->teleportFlag ){
 
 		// FIXME: add leaves
 		if (tr.surfaceFlags & SURF_SLICK){
@@ -4020,6 +4031,7 @@ static void CG_AddWheels( centity_t *cent, refEntity_t *body, float angle )
 //			VectorMA(wheel_fl.origin, 8.2 - CP_SPRING_MINLEN - cg.snap->ps.legsTimer / CP_SPRING_SCALE, body->axis[2], wheel_fl.origin);
 			VectorMA(wheel_fl.origin, 8.2 - CP_SPRING_MINLEN - cg.predictedPlayerState.legsTimer / CP_SPRING_SCALE, body->axis[2], wheel_fl.origin);
 		}
+		CG_CarDirtApply( cent2, &wheel_fl, qtrue );
 		CG_AddRefEntityWithPowerups( &wheel_fl, &cent->currentState, ci->team );
 
 		// skids
@@ -4052,6 +4064,7 @@ static void CG_AddWheels( centity_t *cent, refEntity_t *body, float angle )
 //			VectorMA(wheel_fr.origin, 8.2 - CP_SPRING_MINLEN - cg.predictedPlayerState.legsAnim / CP_SPRING_SCALE, body->axis[2], wheel_fr.origin);
 			VectorMA(wheel_fr.origin, springLength, body->axis[2], wheel_fr.origin);
 		}
+		CG_CarDirtApply( cent2, &wheel_fr, qtrue );
 		CG_AddRefEntityWithPowerups( &wheel_fr, &cent->currentState, ci->team );
 
 		// skids
@@ -4081,6 +4094,7 @@ static void CG_AddWheels( centity_t *cent, refEntity_t *body, float angle )
 //			VectorMA(wheel_rl.origin, 8.2 - CP_SPRING_MINLEN - cg.snap->ps.torsoTimer / CP_SPRING_SCALE, body->axis[2], wheel_rl.origin);
 			VectorMA(wheel_rl.origin, 8.2 - CP_SPRING_MINLEN - cg.predictedPlayerState.torsoTimer / CP_SPRING_SCALE, body->axis[2], wheel_rl.origin);
 		}
+		CG_CarDirtApply( cent2, &wheel_rl, qtrue );
 		CG_AddRefEntityWithPowerups( &wheel_rl, &cent->currentState, ci->team );
 
 		// skids
@@ -4113,6 +4127,7 @@ static void CG_AddWheels( centity_t *cent, refEntity_t *body, float angle )
 //			VectorMA(wheel_rr.origin, 8.2 - CP_SPRING_MINLEN - cg.predictedPlayerState.torsoAnim / CP_SPRING_SCALE, body->axis[2], wheel_rr.origin);
 			VectorMA(wheel_rr.origin, springLength, body->axis[2], wheel_rr.origin);
 		}
+		CG_CarDirtApply( cent2, &wheel_rr, qtrue );
 		CG_AddRefEntityWithPowerups( &wheel_rr, &cent->currentState, ci->team );
 
 		// skids
@@ -4459,6 +4474,12 @@ void CG_Player( centity_t *cent ) {
 	if (ci->oppositeRoll)
 		angles[ROLL] *= -1.0f;
 	AnglesToAxis( angles, body.axis );
+
+	// Q3Rally: dirt, wet and snow on the car
+	if ( cent == &cg_entities[clientNum] || cent == &cg.predictedPlayerEntity ) {
+		CG_CarDirtUpdate( &cg_entities[clientNum], cent );
+	}
+	CG_CarDirtApply( &cg_entities[clientNum], &body, qfalse );
 
 //	if (cg_entities[clientNum].finishRaceTime)
 //		trap_R_AddRefEntityToScene( &body );

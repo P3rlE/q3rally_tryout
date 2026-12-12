@@ -1323,6 +1323,76 @@ static void RB_WetGroundPass( shaderCommands_t *input )
 	R_DrawElements( input->numIndexes, input->firstIndex );
 }
 
+/*
+==================
+RB_CarDirtPass
+
+Q3Rally: dirt, wet paint and snow on a car body or wheel (refEntity dirt,
+set by cgame/cg_cardirt.c), drawn over its opaque surfaces after their
+stages, see glsl/cardirt_fp.glsl.
+==================
+*/
+static void RB_CarDirtPass( shaderCommands_t *input )
+{
+	trRefEntity_t *ent = backEnd.currentEntity;
+	shaderProgram_t *sp = &tr.carDirtShader;
+	vec3_t bounds[2];
+	vec4_t vec;
+	qboolean small;
+
+	if ( !r_carDirt->integer || !sp->program || backEnd.depthFill || !ent || ent == &tr.worldEntity
+		|| !( ent->e.renderfx & RF_CARDIRT ) || ent->e.customShader
+		|| ( backEnd.viewParms.flags & ( VPF_SHADOWMAP | VPF_DEPTHSHADOW | VPF_CARREFLECT ) ) )
+	{
+		return;
+	}
+	if ( input->shader->sort != SS_OPAQUE || input->shader->numDeforms || glState.boneAnimation ) {
+		return;
+	}
+
+	GLSL_BindProgram( sp );
+
+	GLSL_SetUniformMat4( sp, UNIFORM_MODELVIEWPROJECTIONMATRIX, glState.modelviewProjection );
+	GLSL_SetUniformMat4( sp, UNIFORM_MODELMATRIX, backEnd.or.transformMatrix );
+	GLSL_SetUniformVec3( sp, UNIFORM_VIEWORIGIN, backEnd.viewParms.or.origin );
+	GLSL_SetUniformFloat( sp, UNIFORM_VERTEXLERP, glState.vertexAnimation ? glState.vertexAttribsInterpolation : 0.0f );
+
+	GLSL_SetUniformVec4( sp, UNIFORM_CARDIRT, ent->e.dirt );
+	VectorSet4( vec, ent->e.dirtColor[0] / 255.0f, ent->e.dirtColor[1] / 255.0f, ent->e.dirtColor[2] / 255.0f, ent->e.dirtColor[3] / 255.0f );
+	GLSL_SetUniformVec4( sp, UNIFORM_CARDIRTCOLOR, vec );
+
+	// lit like rgbGen lightingdiffuse
+	VectorScale( ent->ambientLight, 1.0f / 255.0f, vec );
+	GLSL_SetUniformVec3( sp, UNIFORM_AMBIENTLIGHT, vec );
+	VectorScale( ent->directedLight, 1.0f / 255.0f, vec );
+	GLSL_SetUniformVec3( sp, UNIFORM_DIRECTEDLIGHT, vec );
+	GLSL_SetUniformVec3( sp, UNIFORM_MODELLIGHTDIR, ent->modelLightDir );
+
+	// where on the car: the bounds of the model; the sun shadow of the main
+	// view (the small views have none of their own)
+	R_ModelBounds( ent->e.hModel, bounds[0], bounds[1] );
+	small = backEnd.viewParms.viewportWidth < glConfig.vidWidth / 2;
+	VectorCopy( bounds[0], vec );
+	vec[3] = -1.0f;
+	if ( !small && r_sunlightMode->integer == 1 && ( backEnd.viewParms.flags & VPF_USESUNLIGHT ) && tr.screenShadowImage ) {
+		GL_BindToTMU( tr.screenShadowImage, TB_SHADOWMAP );
+		vec[3] = backEnd.refdef.sunAmbCol[0];
+	}
+	GLSL_SetUniformVec4( sp, UNIFORM_CARBOUNDSMIN, vec );
+
+	VectorCopy( bounds[1], vec );
+	vec[3] = 0.0f;
+	if ( r_carReflections->integer && tr.carReflectImage ) {
+		GL_BindToTMU( tr.carReflectImage, TB_CUBEMAP );
+		vec[3] = 1.0f;
+	}
+	GLSL_SetUniformVec4( sp, UNIFORM_CARBOUNDSMAX, vec );
+
+	GL_State( GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA | GLS_DEPTHFUNC_EQUAL );
+
+	R_DrawElements( input->numIndexes, input->firstIndex );
+}
+
 static void RB_IterateStagesGeneric( shaderCommands_t *input )
 {
 	int stage;
@@ -1813,6 +1883,9 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input )
 		RB_DrawCarReflection( input, r_carReflectionStrength->value * CAR_REFLECT_COAT, CAR_REFLECT_COAT_FACING, 0.0f,
 			GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE | GLS_DEPTHFUNC_EQUAL );
 	}
+
+	// Q3Rally: dirt, wet paint and snow on the cars
+	RB_CarDirtPass( input );
 
 	// Q3Rally: wet ground
 	RB_WetGroundPass( input );
