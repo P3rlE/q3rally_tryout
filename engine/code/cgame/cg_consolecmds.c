@@ -697,6 +697,7 @@ static consoleCommand_t	commands[] = {
 	{ "prevskin", CG_TestModelPrevSkin_f },
 	{ "viewpos", CG_Viewpos_f },
 	{ "weatherinfo", CG_WeatherInfo_f },
+	{ "carDirt", CG_CarDirt_f },
 	{ "+scores", CG_ScoresDown_f },
 	{ "ghostpicker", CG_LadderGhost_TogglePicker_f },
 	{ "-scores", CG_ScoresUp_f },

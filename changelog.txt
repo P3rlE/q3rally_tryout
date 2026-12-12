@@ -16,6 +16,17 @@ License:
 
 Changed:
 
+- Cars get dirty, wet and snowed in during a race (OpenGL2, menu Effects >
+  Car dirt, cvar r_carDirt, off in the Low preset). The tyres throw the
+  ground onto the car from the bottom up, in its colour: dust, dirt, gravel,
+  sand and grass, mud when it is wet, slush from snow, a grey film from a
+  wet road. Rain wets the paint (darker, with drops), snow settles on the
+  roof and the bonnet while the car stands or crawls. Water and rain wash
+  it off slowly, dry dust blows off on a dry road, snow blows off at speed
+  and melts in the rain; a car is clean again after a respawn. Every
+  client works it out itself, nothing goes over the network. Console:
+  carDirt; cg_carDirtDebug "dirt wet snow mud" (cheat).
+
 - Car reflection presets after the benchmark: Ultra renders two sides of
   the reflection cube per frame instead of all six (each side costs about
   1 ms on a laptop RTX 5050, so the reflection on Ultra should drop from
