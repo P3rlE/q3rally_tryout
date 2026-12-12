@@ -1069,6 +1069,7 @@ qboolean R_UpdatePaintshopPreview( int layer, byte *rgba ) {
 	char name[MAX_QPATH];
 	image_t *image;
 
+	if ( layer >= PAINTSHOP_LAYERS && layer < 2 * PAINTSHOP_LAYERS ) return qtrue;	/* the flake masks: OpenGL2 only */
 	if ( layer < 0 || layer >= PAINTSHOP_LAYERS ) return qfalse;
 	Com_sprintf( name, sizeof( name ), PAINTSHOP_PREVIEW_IMAGE, layer );
 	R_IssuePendingRenderCommands();

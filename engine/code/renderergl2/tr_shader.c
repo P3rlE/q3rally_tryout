@@ -3480,6 +3480,16 @@ static shader_t *FinishShader( void ) {
 	// determine which vertex attributes this shader needs
 	ComputeVertexAttribs();
 
+	// Q3Rally: car windows and lamp glass stay free of snow (heated) and get
+	// little dirt (RB_CarDirtPass)
+	{
+		char lower[MAX_QPATH];
+
+		Q_strncpyz( lower, shader.name, sizeof( lower ) );
+		Q_strlwr( lower );
+		shader.carGlass = ( strstr( lower, "glass" ) || strstr( lower, "window" ) ) ? qtrue : qfalse;
+	}
+
 	return GeneratePermanentShader();
 }
 
@@ -3617,22 +3627,27 @@ most world construction surfaces.
 R_FindShaderSubstitute
 
 A skin line "base|from|to[|from|to...]": the script shader base with every
-stage image from replaced by to (Q3Rally Paintshop: glass shaders that map
-the stock paint get the design's paint). base without a script is loaded
-as usual. Up to four pairs.
+stage image from replaced by to (Q3Rally Paintshop: the paint and the glass
+shaders that map the stock paint get the design's paint). base without a
+script is loaded as usual. Up to six pairs; two are not images: "$finish|n"
+is the paint's finish (paintshopFinish_t) and "$flakes|image" its flake
+mask (RB_CarFlakesPass).
 ===============
 */
+#define SUBSTITUTE_PAIRS	6
+
 shader_t *R_FindShaderSubstitute( const char *spec ) {
-	char base[MAX_QPATH], from[4][MAX_QPATH], to[4][MAX_QPATH], name[MAX_QPATH], part[MAX_QPATH];
+	char base[MAX_QPATH], from[SUBSTITUTE_PAIRS][MAX_QPATH], to[SUBSTITUTE_PAIRS][MAX_QPATH], name[MAX_QPATH], part[MAX_QPATH];
 	const char *p = spec;
 	char *shaderText;
 	unsigned checksum = 2166136261u;
-	int pairs = 0, i, b, k, length;
+	int pairs = 0, i, b, k, length, finish = 0;
 	long hash;
 	shader_t *sh;
+	image_t *flakes = NULL;
 
 	for ( i = 0; spec[i]; i++ ) checksum = ( checksum ^ (unsigned char)tolower( spec[i] ) ) * 16777619u;
-	for ( k = 0; *p && k < 1 + 2 * 4; k++ ) {
+	for ( k = 0; *p && k < 1 + 2 * SUBSTITUTE_PAIRS; k++ ) {
 		const char *bar = strchr( p, '|' );
 		length = bar ? bar - p : (int)strlen( p );
 		if ( length >= MAX_QPATH ) length = MAX_QPATH - 1;
@@ -3664,8 +3679,17 @@ shader_t *R_FindShaderSubstitute( const char *spec ) {
 		return R_FindShader( base, LIGHTMAP_NONE, qtrue );
 	}
 
+	for ( k = 0; k < pairs; k++ ) {
+		if ( !Q_stricmp( from[k], "$finish" ) ) finish = atoi( to[k] );
+		else if ( !Q_stricmp( from[k], "$flakes" ) ) flakes = R_FindImageFile( to[k], IMGTYPE_COLORALPHA, IMGFLAG_MIPMAP | IMGFLAG_NOLIGHTSCALE );
+	}
+
 	InitShader( name, LIGHTMAP_NONE );
 	if ( !ParseShader( &shaderText ) ) return R_FindShader( base, LIGHTMAP_NONE, qtrue );
+	if ( finish > 0 && flakes ) {
+		shader.paintFinish = finish;
+		shader.flakeMask = flakes;
+	}
 	for ( i = 0; i < MAX_SHADER_STAGES; i++ ) {
 		if ( !stages[i].active ) continue;
 		for ( b = 0; b < NUM_TEXTURE_BUNDLES; b++ ) {

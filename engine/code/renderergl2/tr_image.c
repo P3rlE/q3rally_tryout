@@ -2721,7 +2721,7 @@ qboolean R_UpdatePaintshopPreview( int layer, byte *rgba ) {
 	char name[MAX_QPATH];
 	image_t *image;
 
-	if ( layer < 0 || layer >= PAINTSHOP_LAYERS ) return qfalse;
+	if ( layer < 0 || layer >= 2 * PAINTSHOP_LAYERS ) return qfalse;	/* the paint, then the flake masks */
 	Com_sprintf( name, sizeof( name ), PAINTSHOP_PREVIEW_IMAGE, layer );
 	R_IssuePendingRenderCommands();
 	for ( image = hashTable[generateHashValue( name )]; image; image = image->next ) {
