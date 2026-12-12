@@ -309,7 +309,7 @@ footer{border-top:1px solid #1a1a1a;padding:24px 40px;display:flex;align-items:c
   <div class="callout orange"><strong>Notes</strong>Surfaces with GPU vertex deforms get no headlight (the depth test of the extra pass does not match). Fog volumes do not fog the headlight pass. A light origin inside a wall (car pushed against it) shadows everything.</div>
 
   <h3>Car Paint Reflections — Implementation</h3>
-  <p>OpenGL2 only. Cvars: <code>r_carReflections</code> (archive, 1; 0 = old fixed sphere map, 2 = all six sides every frame), <code>r_carReflectionSize</code> (archive, latched, 256), <code>r_carReflectionStrength</code> (archive, 1). The car shaders are unchanged: every stage with <code>map $dynamicreflection</code> (tcGen environment) is the reflection.</p>
+  <p>OpenGL2 only. Cvars: <code>r_carReflections</code> (archive, 1; 0 = old fixed sphere map, 2 = two sides per frame, 3 = all six sides every frame), <code>r_carReflectionSize</code> (archive, latched, 256), <code>r_carReflectionStrength</code> (archive, 1). The car shaders are unchanged: every stage with <code>map $dynamicreflection</code> (tcGen environment) is the reflection.</p>
   <div class="table-wrap"><table>
     <thead><tr><th>Part</th><th>Where</th><th>What it does</th></tr></thead>
     <tbody>

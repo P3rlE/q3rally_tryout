@@ -16,6 +16,13 @@ License:
 
 Changed:
 
+- Car reflection presets after the benchmark: Ultra renders two sides of
+  the reflection cube per frame instead of all six (each side costs about
+  1 ms on a laptop RTX 5050, so the reflection on Ultra should drop from
+  6.3 to about 2 ms), High renders it in 512 instead of 256. r_carReflections
+  gets a new step: 2 = two sides per frame ("Smooth"), 3 = all six
+  ("Every frame", what 2 was before).
+
 - Benchmark (Settings > Graphics > Benchmark, console "benchmark"): plays
   two recorded races, Riviera Run in rain and Country in sunshine
   (demos/benchmark, demos/benchmark_sun), as fast as the PC renders them
