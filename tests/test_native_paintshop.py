@@ -126,6 +126,7 @@ typedef int qboolean;
 #define qfalse 0
 #define ARRAY_LEN(x) (sizeof(x) / sizeof((x)[0]))
 #define Com_Memcpy memcpy
+#define Com_Memset memset
 #define PAINTSHOP_PANEL_VERTICES 24
 #define MIN(a,b) ((a) < (b) ? (a) : (b))
 #define MAX(a,b) ((a) > (b) ? (a) : (b))
@@ -214,7 +215,14 @@ int main(void) {
     assert(UI_PaintshopRecipe("livery_ff681f25242a0000002", &recipe));
     assert(recipe.color[PAINTSHOP_PANEL_COLOR] == 0);
     assert(!UI_PaintshopRecipe("livery_ff681f25242aqqqqqq2", &recipe));
-    assert(!UI_PaintshopRecipe("livery_ff681f25242a36a15f8", &recipe));
+    assert(!UI_PaintshopRecipe("livery_ff681f25242a36a15f9", &recipe));
+    /* the stripes digit also holds the finish: stripes + 3 * finish */
+    assert(UI_PaintshopRecipe("livery_ff681f25242a36a15f8", &readback));
+    assert(readback.stripes == PAINTSHOP_TWIN_STRIPES && readback.finish == PAINTSHOP_FINISH_PEARL);
+    assert(UI_PaintshopRecipe("paintshop_ff681f25242a3", &readback));
+    assert(readback.stripes == PAINTSHOP_NO_STRIPES && readback.finish == PAINTSHOP_FINISH_METALLIC);
+    assert(UI_PaintshopRecipe("paintshop_ff681f25242a2", &readback) && readback.finish == PAINTSHOP_FINISH_SOLID);
+    assert(UI_PaintshopRecipe("livery_ff681f25242a0000002", &recipe));
     assert(!UI_PaintshopRecipe("livery_ff681f25242a2", &recipe));
     assert(sizeof("models/players/murcielago/icon_livery_ff681f25242a0000002.tga") <= 64);
     assert(!recipe.number[0]);
@@ -232,6 +240,11 @@ int main(void) {
     recipe.color[PAINTSHOP_PANEL_COLOR] = PAINTSHOP_FACTORY_COLOR;
     CL_PaintshopRaceKey(&recipe, key);
     assert(UI_PaintshopRecipe(key, &readback) && readback.color[PAINTSHOP_PANEL_COLOR] == PAINTSHOP_FACTORY_COLOR);
+    recipe.finish = PAINTSHOP_FINISH_METALLIC;
+    CL_PaintshopRaceKey(&recipe, key);
+    assert(UI_PaintshopRecipe(key, &readback) && readback.finish == PAINTSHOP_FINISH_METALLIC);
+    assert(readback.stripes == PAINTSHOP_TWIN_STRIPES && !strcmp(readback.number, "007"));
+    recipe.finish = PAINTSHOP_FINISH_SOLID;
     key[strlen(key) - 1] = 'x';
     assert(!UI_PaintshopRecipe(key, &readback));
 }
@@ -417,6 +430,18 @@ int main(void) {
     assert(!CL_PaintshopParseDesign(invalid, &saved));
     assert(CL_PaintshopParseDesign(plain, &saved));
     assert(saved.stickerCount == 0 && !strcmp(saved.number, "007") && saved.numberPosition == 1);
+    /* paintshop3: the mask always, then the finish; a solid paint keeps the old text */
+    recipe.flippedStickers = 0;
+    recipe.finish = PAINTSHOP_FINISH_PEARL;
+    assert(CL_PaintshopDesignText(&recipe, output, sizeof(output)));
+    assert(!strncmp(output, "paintshop3 1 2 -1 0 0 - 2 0 2\n", 30));
+    assert(CL_PaintshopParseDesign(output, &saved) && saved.finish == PAINTSHOP_FINISH_PEARL && !saved.flippedStickers);
+    {
+        char badFinish[] = "paintshop3 1 2 -1 0 0 - 0 0 3";
+        char solidV3[] = "paintshop3 1 2 -1 0 0 - 0 0 0";
+        assert(!CL_PaintshopParseDesign(badFinish, &saved));
+        assert(!CL_PaintshopParseDesign(solidV3, &saved));
+    }
     /* QVM structures have word-aligned strides, including gallery rows. */
     assert(sizeof(galleryEntry_t) % 4 == 0 && sizeof(galleryPage_t) % 4 == 0);
 }

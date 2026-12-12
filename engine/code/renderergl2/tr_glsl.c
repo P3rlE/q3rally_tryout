@@ -58,6 +58,8 @@ extern const char *fallbackShader_carreflect_vp;
 extern const char *fallbackShader_carreflect_fp;
 extern const char *fallbackShader_cardirt_vp;
 extern const char *fallbackShader_cardirt_fp;
+extern const char *fallbackShader_carflakes_vp;
+extern const char *fallbackShader_carflakes_fp;
 extern const char *fallbackShader_motionblur_vp;
 extern const char *fallbackShader_motionblur_fp;
 extern const char *fallbackShader_wetground_vp;
@@ -1655,6 +1657,26 @@ void GLSL_InitGPUShaders(void)
 		numEtcShaders++;
 	}
 
+	// Q3Rally Paintshop: metallic and pearl flakes in the car paint
+	{
+		attribs = ATTR_POSITION | ATTR_NORMAL | ATTR_TEXCOORD | ATTR_POSITION2 | ATTR_NORMAL2;
+		extradefines[0] = '\0';
+
+		if (!GLSL_InitGPUShader(&tr.carFlakesShader, "carflakes", attribs, qtrue, extradefines, qtrue, fallbackShader_carflakes_vp, fallbackShader_carflakes_fp))
+		{
+			ri.Error(ERR_FATAL, "Could not load carflakes shader!");
+		}
+
+		GLSL_InitUniforms(&tr.carFlakesShader);
+		GLSL_SetUniformInt(&tr.carFlakesShader, UNIFORM_DIFFUSEMAP, TB_DIFFUSEMAP);
+		GLSL_SetUniformInt(&tr.carFlakesShader, UNIFORM_LIGHTMAP, TB_LIGHTMAP);
+		GLSL_SetUniformInt(&tr.carFlakesShader, UNIFORM_SHADOWMAP, TB_SHADOWMAP);
+		GLSL_SetUniformInt(&tr.carFlakesShader, UNIFORM_CUBEMAP, TB_CUBEMAP);
+		GLSL_FinishGPUShader(&tr.carFlakesShader);
+
+		numEtcShaders++;
+	}
+
 	// Q3Rally: camera motion blur
 	if (glRefConfig.framebufferObject)
 	{
@@ -1847,6 +1869,7 @@ void GLSL_ShutdownGPUShaders(void)
 	GLSL_DeleteGPUShader(&tr.spotlightShader);
 	GLSL_DeleteGPUShader(&tr.carReflectShader);
 	GLSL_DeleteGPUShader(&tr.carDirtShader);
+	GLSL_DeleteGPUShader(&tr.carFlakesShader);
 	GLSL_DeleteGPUShader(&tr.motionBlurShader);
 	GLSL_DeleteGPUShader(&tr.wetGroundShader);
 	GLSL_DeleteGPUShader(&tr.hazeShader);

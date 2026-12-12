@@ -221,15 +221,17 @@ static void Garage_PaintLabel( const char *vehicle, const char *key, char *name 
 		/* the name given in the Paintshop or the gallery's */
 		Q_strncpyz( name, given, GARAGE_NAME );
 	} else if ( UI_PaintshopRecipe( key, &recipe ) ) {
+		const char *kind = recipe.finish == PAINTSHOP_FINISH_METALLIC ? "Metallic" :
+		                   recipe.finish == PAINTSHOP_FINISH_PEARL ? "Pearl" : "Custom";
 		if ( recipe.number[0] ) {
-			Com_sprintf( name, GARAGE_NAME, "Custom #%06X / No. %s", recipe.color[PAINTSHOP_BODY_COLOR], recipe.number );
+			Com_sprintf( name, GARAGE_NAME, "%s #%06X / No. %s", kind, recipe.color[PAINTSHOP_BODY_COLOR], recipe.number );
 		} else if ( recipe.color[PAINTSHOP_PANEL_COLOR] != PAINTSHOP_FACTORY_COLOR ) {
-			Com_sprintf( name, GARAGE_NAME, "Custom #%06X + #%06X",
+			Com_sprintf( name, GARAGE_NAME, "%s #%06X + #%06X", kind,
 			             recipe.color[PAINTSHOP_BODY_COLOR], recipe.color[PAINTSHOP_PANEL_COLOR] );
 		} else {
 			const char *style = recipe.stripes == PAINTSHOP_TWIN_STRIPES ? " / Twin stripes" :
 			                    recipe.stripes == PAINTSHOP_SINGLE_STRIPE ? " / Single stripe" : "";
-			Com_sprintf( name, GARAGE_NAME, "Custom #%06X%s", recipe.color[PAINTSHOP_BODY_COLOR], style );
+			Com_sprintf( name, GARAGE_NAME, "%s #%06X%s", kind, recipe.color[PAINTSHOP_BODY_COLOR], style );
 		}
 	} else if ( !Q_strncmp( key, PAINTSHOP_DESIGN_KEY_PREFIX, sizeof( PAINTSHOP_DESIGN_KEY_PREFIX ) - 1 ) ) {
 		Q_strncpyz( name, "Custom decals", GARAGE_NAME );

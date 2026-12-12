@@ -1394,6 +1394,76 @@ static void RB_CarDirtPass( shaderCommands_t *input )
 	R_DrawElements( input->numIndexes, input->firstIndex );
 }
 
+/*
+==================
+RB_CarFlakesPass
+
+Q3Rally Paintshop: the flakes of a metallic or pearl paint (a skin line with
+"$finish" and "$flakes", R_FindShaderSubstitute), drawn over the paint after
+its clear coat (premultiplied: the flakes add, the metallic flop darkens the
+edges), see glsl/carflakes_fp.glsl.
+==================
+*/
+static void RB_CarFlakesPass( shaderCommands_t *input )
+{
+	trRefEntity_t *ent = backEnd.currentEntity;
+	shaderProgram_t *sp = &tr.carFlakesShader;
+	shader_t *shader = input->shader;
+	image_t *paint = NULL;
+	vec4_t vec;
+	qboolean small;
+	int i;
+
+	if ( !r_carPaintFinish->value || !sp->program || backEnd.depthFill || !shader->paintFinish || !shader->flakeMask || !ent
+		|| ( backEnd.viewParms.flags & ( VPF_SHADOWMAP | VPF_DEPTHSHADOW | VPF_CARREFLECT ) ) || glState.boneAnimation )
+	{
+		return;
+	}
+	// the paint: the first stage that is not the reflection
+	for ( i = 0; i < MAX_SHADER_STAGES && input->xstages[i]; i++ ) {
+		image_t *image = input->xstages[i]->bundle[0].image[0];
+		if ( image && image != tr.dynamicReflectionImage ) {
+			paint = image;
+			break;
+		}
+	}
+	if ( !paint ) {
+		return;
+	}
+
+	GLSL_BindProgram( sp );
+
+	GLSL_SetUniformMat4( sp, UNIFORM_MODELVIEWPROJECTIONMATRIX, glState.modelviewProjection );
+	GLSL_SetUniformMat4( sp, UNIFORM_MODELMATRIX, backEnd.or.transformMatrix );
+	GLSL_SetUniformVec3( sp, UNIFORM_VIEWORIGIN, backEnd.viewParms.or.origin );
+	GLSL_SetUniformFloat( sp, UNIFORM_VERTEXLERP, glState.vertexAnimation ? glState.vertexAttribsInterpolation : 0.0f );
+
+	VectorScale( ent->ambientLight, 1.0f / 255.0f, vec );
+	GLSL_SetUniformVec3( sp, UNIFORM_AMBIENTLIGHT, vec );
+	VectorScale( ent->directedLight, 1.0f / 255.0f, vec );
+	GLSL_SetUniformVec3( sp, UNIFORM_DIRECTEDLIGHT, vec );
+	GLSL_SetUniformVec3( sp, UNIFORM_MODELLIGHTDIR, ent->modelLightDir );
+
+	GL_BindToTMU( paint, TB_DIFFUSEMAP );
+	GL_BindToTMU( shader->flakeMask, TB_LIGHTMAP );
+
+	small = backEnd.viewParms.viewportWidth < glConfig.vidWidth / 2;
+	VectorSet4( vec, shader->paintFinish, r_carPaintFinish->value, 0.0f, -1.0f );
+	if ( r_carReflections->integer && tr.carReflectImage ) {
+		GL_BindToTMU( tr.carReflectImage, TB_CUBEMAP );
+		vec[2] = 1.0f;
+	}
+	if ( !small && r_sunlightMode->integer == 1 && ( backEnd.viewParms.flags & VPF_USESUNLIGHT ) && tr.screenShadowImage ) {
+		GL_BindToTMU( tr.screenShadowImage, TB_SHADOWMAP );
+		vec[3] = backEnd.refdef.sunAmbCol[0];
+	}
+	GLSL_SetUniformVec4( sp, UNIFORM_COLOR, vec );
+
+	GL_State( GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA | GLS_DEPTHFUNC_EQUAL );
+
+	R_DrawElements( input->numIndexes, input->firstIndex );
+}
+
 static void RB_IterateStagesGeneric( shaderCommands_t *input )
 {
 	int stage;
@@ -1884,6 +1954,9 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input )
 		RB_DrawCarReflection( input, r_carReflectionStrength->value * CAR_REFLECT_COAT, CAR_REFLECT_COAT_FACING, 0.0f,
 			GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE | GLS_DEPTHFUNC_EQUAL );
 	}
+
+	// Q3Rally Paintshop: metallic and pearl flakes
+	RB_CarFlakesPass( input );
 
 	// Q3Rally: dirt, wet paint and snow on the cars
 	RB_CarDirtPass( input );

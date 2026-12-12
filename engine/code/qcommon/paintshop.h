@@ -38,6 +38,18 @@ typedef enum {
     PAINTSHOP_TWIN_STRIPES
 } paintshopStripes_t;
 
+/* the finish of the paint (OpenGL2 draws the flakes, RB_CarFlakesPass). It
+ * rides in the keys' stripes digit (stripes + 3 * finish), so the keys of a
+ * solid paint stay as they were */
+typedef enum {
+    PAINTSHOP_FINISH_SOLID,
+    PAINTSHOP_FINISH_METALLIC,
+    PAINTSHOP_FINISH_PEARL,
+    PAINTSHOP_FINISH_COUNT
+} paintshopFinish_t;
+
+#define PAINTSHOP_STRIPE_STYLES 3	/* stripes digit = stripes + PAINTSHOP_STRIPE_STYLES * finish */
+
 typedef enum {
     PAINTSHOP_UNAVAILABLE,
     PAINTSHOP_BODY_ONLY,
@@ -97,6 +109,7 @@ typedef struct {
     int stickerCount;
     paintshopSticker_t stickers[PAINTSHOP_MAX_STICKERS];
     unsigned flippedStickers;
+    int finish;					/* paintshopFinish_t */
 } paintshopRecipe_t;
 
 #endif

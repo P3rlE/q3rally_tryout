@@ -482,6 +482,8 @@ typedef struct shader_s {
 
 	qboolean	isSky;
 	qboolean	carGlass;		// Q3Rally: a car window or lamp glass (name with "glass" or "window"): no snow, little dirt
+	int			paintFinish;	// Q3Rally Paintshop: 1 metallic, 2 pearl (RB_CarFlakesPass)
+	image_t		*flakeMask;		// Q3Rally Paintshop: where the paint has flakes
 	skyParms_t	sky;
 	fogParms_t	fogParms;
 
@@ -1747,6 +1749,7 @@ typedef struct {
 	shaderProgram_t spotlightShader;	// Q3Rally: headlight pass
 	shaderProgram_t carReflectShader;	// Q3Rally: car paint reflection
 	shaderProgram_t carDirtShader;		// Q3Rally: dirt, wet paint and snow on the cars
+	shaderProgram_t carFlakesShader;	// Q3Rally Paintshop: metallic and pearl flakes
 	shaderProgram_t motionBlurShader;	// Q3Rally: camera motion blur
 	shaderProgram_t wetGroundShader;	// Q3Rally: wet ground, darkening and screen space reflection
 	image_t     *weatherGridImage;		// Q3Rally: sky grid, height + 32768 in r (high) and g (low)
@@ -2010,6 +2013,7 @@ extern  cvar_t  *r_carReflections;
 extern  cvar_t  *r_carReflectionSize;
 extern  cvar_t  *r_carReflectionStrength;
 extern  cvar_t  *r_carDirt;
+extern  cvar_t  *r_carPaintFinish;
 
 // Q3Rally: models-only sun shadow casters (r_sunShadowCasters) need baked
 // sunlight, i.e. r_sunlightMode 1; mode 2 adds the sun in the shader and

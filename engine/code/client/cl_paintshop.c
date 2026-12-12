@@ -38,6 +38,11 @@ typedef struct {
 	paintshopNumber_t numbers[PAINTSHOP_NUMBER_POSITION_COUNT];
 } paintshopVehicle_t;
 
+/* where a layer is paint (body, stripes, panel), for the flakes of a
+ * metallic or pearl finish; numbers and stickers have none */
+static byte flakeMask[PAINTSHOP_SIZE * PAINTSHOP_SIZE];
+static byte undecorated[PAINTSHOP_SIZE * PAINTSHOP_SIZE * 4];
+
 #include "cl_paintshop_vehicles.h"
 
 static const paintshopVehicle_t *sourceVehicle;
@@ -243,6 +248,7 @@ static void CL_PaintshopTint( const paintshopVehicle_t *vehicle, const byte *sto
 	int color, i, x, y;
 
 	Com_Memcpy( painted, stock, size * size * 4 );
+	if ( size == PAINTSHOP_SIZE ) Com_Memset( flakeMask, 0, sizeof( flakeMask ) );
 	if ( tint == TINT_NONE && !panelMask ) return;
 	for ( color = 0; color < PAINTSHOP_COLOR_COUNT; color++ ) {
 		for ( i = 0; i < 3; i++ ) {
@@ -275,6 +281,7 @@ static void CL_PaintshopTint( const paintshopVehicle_t *vehicle, const byte *sto
 
 			panelShade = shade;
 			panelOpacity = mask;
+			if ( size == PAINTSHOP_SIZE ) flakeMask[texel] = (byte)( 255.0f * MAX( mask, coverage ) + 0.5f );
 			if ( coverage && panel->neutral ) {
 				panelShade = ( pixel[0] * 0.21f + pixel[1] * 0.72f + pixel[2] * 0.07f ) / panel->neutral;
 				panelOpacity = panel->preserveWindow ? Com_Clamp( 0, 1, ( pixel[0] - pixel[2] - 9 ) / 24.0f ) : 1.0f;
@@ -362,12 +369,25 @@ static void CL_PaintshopDrawNumber( const paintshopNumber_t *position, const cha
 static void CL_PaintshopTintLayer( const paintshopVehicle_t *vehicle, int layer, const paintshopRecipe_t *recipe ) {
 	const byte *mask = recipe->color[PAINTSHOP_PANEL_COLOR] != PAINTSHOP_FACTORY_COLOR && layer == vehicle->panel.layer
 		? sourcePanelMask : NULL;
+	int texel, c;
+
 	CL_PaintshopTint( vehicle, sourceLayers[layer], PAINTSHOP_SIZE, layer, recipe, mask );
+	if ( !recipe->number[0] && !recipe->stickerCount ) return;
+	Com_Memcpy( undecorated, painted, sizeof( painted ) );
 	if ( recipe->number[0] ) {
 		const paintshopNumber_t *position = &vehicle->numbers[recipe->numberPosition];
 		if ( layer == position->layer ) CL_PaintshopDrawNumber( position, recipe->number );
 	}
 	if ( recipe->stickerCount ) CL_DecalsDraw( painted, layer, recipe );
+	/* no flakes under a number or a sticker */
+	for ( texel = 0; texel < PAINTSHOP_SIZE * PAINTSHOP_SIZE; texel++ ) {
+		for ( c = 0; c < 3; c++ ) {
+			if ( abs( painted[texel * 4 + c] - undecorated[texel * 4 + c] ) > 6 ) {
+				flakeMask[texel] = 0;
+				break;
+			}
+		}
+	}
 }
 
 static qboolean CL_PaintshopWrite( const char *path, const void *content, int length ) {
@@ -382,6 +402,41 @@ static qboolean CL_PaintshopWrite( const char *path, const void *content, int le
 static void CL_PaintshopLayerPath( char *path, const char *vehicle, const char *paint, int layer ) {
 	if ( layer ) Com_sprintf( path, MAX_QPATH, "models/players/%s/%s_%d.tga", vehicle, paint, layer + 1 );
 	else Com_sprintf( path, MAX_QPATH, "models/players/%s/%s.tga", vehicle, paint );
+}
+
+/* the flake mask of a layer: <paint>_f.tga, <paint>_2f.tga, ... */
+static void CL_PaintshopFlakePath( char *path, const char *vehicle, const char *paint, int layer ) {
+	if ( layer ) Com_sprintf( path, MAX_QPATH, "models/players/%s/%s_%df.tga", vehicle, paint, layer + 1 );
+	else Com_sprintf( path, MAX_QPATH, "models/players/%s/%s_f.tga", vehicle, paint );
+}
+
+/* flakeMask as an 8 bit grey TGA */
+static qboolean CL_PaintshopWriteFlakeMask( const char *path ) {
+	int y;
+	byte *out = tga + 18;
+
+	Com_Memset( tga, 0, 18 );
+	tga[2] = 3;  /* Uncompressed grey. */
+	tga[12] = tga[14] = PAINTSHOP_SIZE & 255;
+	tga[13] = tga[15] = PAINTSHOP_SIZE >> 8;
+	tga[16] = 8;
+	for ( y = PAINTSHOP_SIZE - 1; y >= 0; y-- ) {
+		Com_Memcpy( out, flakeMask + y * PAINTSHOP_SIZE, PAINTSHOP_SIZE );
+		out += PAINTSHOP_SIZE;
+	}
+	return CL_PaintshopWrite( path, tga, out - tga );
+}
+
+/* flakeMask to the renderer's preview (layer PAINTSHOP_LAYERS + layer) */
+static qboolean CL_PaintshopPreviewFlakeMask( int layer ) {
+	int texel;
+
+	for ( texel = 0; texel < PAINTSHOP_SIZE * PAINTSHOP_SIZE; texel++ ) {
+		byte *pixel = undecorated + texel * 4;
+		pixel[0] = pixel[1] = pixel[2] = flakeMask[texel];
+		pixel[3] = 255;
+	}
+	return re.UpdatePaintshopPreview( PAINTSHOP_LAYERS + layer, undecorated );
 }
 
 static qboolean CL_PaintshopWriteImage( const char *path, int size ) {
@@ -406,11 +461,14 @@ static qboolean CL_PaintshopWriteImage( const char *path, int size ) {
 	return CL_PaintshopWrite( path, tga, out - tga );
 }
 
-/* Preserve the stock mappings for glass, lights, trim and all other surfaces. */
-static qboolean CL_PaintshopSkin( const paintshopVehicle_t *vehicle, const char *paint, const char *path ) {
+/* Preserve the stock mappings for glass, lights, trim and all other surfaces.
+ * The paint layers keep their stock shader too (the reflection and the clear
+ * coat of the car paint) with the design's images swapped in, and the finish
+ * with its flake mask: "stock|from|to...|$finish|1|$flakes|mask" */
+static qboolean CL_PaintshopSkin( const paintshopVehicle_t *vehicle, const char *paint, const char *path, int finish ) {
 	static char skin[16384];
-	char *stock, images[PAINTSHOP_LAYERS][MAX_QPATH], temp[MAX_QPATH];
-	char pairs[PAINTSHOP_LAYERS * 2 * MAX_QPATH + 8] = "", substitute[PAINTSHOP_LAYERS * 2 * MAX_QPATH + 8];
+	char *stock, images[PAINTSHOP_LAYERS][MAX_QPATH], temp[MAX_QPATH], flakes[PAINTSHOP_LAYERS][MAX_QPATH];
+	char pairs[PAINTSHOP_LAYERS * 2 * MAX_QPATH + 8] = "", substitute[( PAINTSHOP_LAYERS + 2 ) * 2 * MAX_QPATH + 8];
 	const char *line, *next;
 	int used = 0, layer, count = CL_PaintshopLayerCount( vehicle );
 	unsigned replaced = 0;
@@ -419,6 +477,10 @@ static qboolean CL_PaintshopSkin( const paintshopVehicle_t *vehicle, const char 
 	for ( layer = 0; layer < count + extraCount; layer++ ) {
 		if ( paint ) CL_PaintshopLayerPath( images[layer], vehicle->vehicle, paint, layer );
 		else Com_sprintf( images[layer], sizeof( images[layer] ), PAINTSHOP_PREVIEW_IMAGE, layer );
+		if ( layer < count ) {
+			if ( paint ) CL_PaintshopFlakePath( flakes[layer], vehicle->vehicle, paint, layer );
+			else Com_sprintf( flakes[layer], sizeof( flakes[layer] ), PAINTSHOP_PREVIEW_IMAGE, PAINTSHOP_LAYERS + layer );
+		}
 		Q_strcat( pairs, sizeof( pairs ), va( "|%s|%s", layer < count ? vehicle->texture[layer] : extraImages[layer - count],
 		                                      images[layer] ) );
 	}
@@ -436,8 +498,8 @@ static qboolean CL_PaintshopSkin( const paintshopVehicle_t *vehicle, const char 
 		substitute[0] = '\0';
 		for ( layer = 0; layer < count; layer++ ) {
 			if ( length == strlen( vehicle->texture[layer] ) && !Q_stricmpn( image, vehicle->texture[layer], length ) ) {
-				image = images[layer];
-				length = strlen( image );
+				Q_strcat( substitute, sizeof( substitute ), pairs );
+				if ( finish ) Q_strcat( substitute, sizeof( substitute ), va( "|$finish|%d|$flakes|%s", finish, flakes[layer] ) );
 				replaced |= 1U << layer;
 				break;
 			}
@@ -502,7 +564,7 @@ static void CL_PaintshopRaceKey( const paintshopRecipe_t *recipe, char key[PAINT
 	}
 	colors[sizeof( colors ) - 1] = '\0';
 	Com_sprintf( key, PAINTSHOP_KEY_SIZE, PAINTSHOP_NUMBER_KEY_PREFIX "%s%d%d%s",
-	             colors, recipe->stripes, recipe->numberPosition, recipe->number );
+	             colors, recipe->stripes + PAINTSHOP_STRIPE_STYLES * recipe->finish, recipe->numberPosition, recipe->number );
 }
 
 static const paintshopVehicle_t *CL_PaintshopVehicle( const char *vehicle ) {
@@ -591,6 +653,7 @@ static qboolean CL_PaintshopRecipeValid( const paintshopVehicle_t *entry, const 
 	int i;
 
 	if ( !recipe || recipe->stripes < PAINTSHOP_NO_STRIPES || recipe->stripes > PAINTSHOP_TWIN_STRIPES ||
+	     recipe->finish < PAINTSHOP_FINISH_SOLID || recipe->finish >= PAINTSHOP_FINISH_COUNT ||
 	     recipe->stickerCount < 0 || recipe->stickerCount > PAINTSHOP_MAX_STICKERS ) return qfalse;
 	for ( i = 0; i < PAINTSHOP_COLOR_COUNT; i++ ) {
 		int minimum = i == PAINTSHOP_PANEL_COLOR ? PAINTSHOP_FACTORY_COLOR : 0;
@@ -608,8 +671,11 @@ static int CL_PaintshopDesignText( const paintshopRecipe_t *recipe, char *out, i
 	const char *number = recipe->number[0] ? recipe->number : "-";
 	char flipMask[16] = "";
 
-	if ( recipe->flippedStickers ) Com_sprintf( flipMask, sizeof( flipMask ), " %u", recipe->flippedStickers );
-	written = Com_sprintf( out, size, "paintshop%d %d %d %d %d %d %s %d%s\n", recipe->flippedStickers ? 2 : 1,
+	/* paintshop1: no mirrored artwork, paintshop2: + the mask of mirrored
+	 * stickers, paintshop3: + the mask (always) and the finish */
+	if ( recipe->finish ) Com_sprintf( flipMask, sizeof( flipMask ), " %u %d", recipe->flippedStickers, recipe->finish );
+	else if ( recipe->flippedStickers ) Com_sprintf( flipMask, sizeof( flipMask ), " %u", recipe->flippedStickers );
+	written = Com_sprintf( out, size, "paintshop%d %d %d %d %d %d %s %d%s\n", recipe->finish ? 3 : recipe->flippedStickers ? 2 : 1,
 	                       recipe->color[0], recipe->color[1], recipe->color[2], recipe->stripes,
 	                       recipe->number[0] ? recipe->numberPosition : 0, number, recipe->stickerCount, flipMask );
 	if ( written < 0 || written >= size ) return 0;
@@ -648,7 +714,8 @@ static qboolean CL_PaintshopDesignInt( char **cursor, int *out ) {
 
 static qboolean CL_PaintshopParseDesign( char *cursor, paintshopRecipe_t *recipe ) {
 	const char *number, *version = COM_Parse( &cursor );
-	qboolean hasFlipMask = !strcmp( version, "paintshop2" );
+	qboolean hasFinish = !strcmp( version, "paintshop3" );
+	qboolean hasFlipMask = hasFinish || !strcmp( version, "paintshop2" );
 	int i, flipMask;
 
 	Com_Memset( recipe, 0, sizeof( *recipe ) );
@@ -669,6 +736,8 @@ static qboolean CL_PaintshopParseDesign( char *cursor, paintshopRecipe_t *recipe
 		if ( !CL_PaintshopDesignInt( &cursor, &flipMask ) || flipMask < 0 || (unsigned)flipMask >> recipe->stickerCount ) return qfalse;
 		recipe->flippedStickers = (unsigned)flipMask;
 	}
+	if ( hasFinish && ( !CL_PaintshopDesignInt( &cursor, &recipe->finish ) ||
+	                    recipe->finish <= PAINTSHOP_FINISH_SOLID || recipe->finish >= PAINTSHOP_FINISH_COUNT ) ) return qfalse;
 	for ( i = 0; i < recipe->stickerCount; i++ ) {
 		paintshopSticker_t *sticker = &recipe->stickers[i];
 		sticker->item = CL_DecalsFindSticker( COM_Parse( &cursor ) );
@@ -784,16 +853,18 @@ int CL_Paintshop( int action, const char *vehicle, paintshopRecipe_t *recipe, ch
 	count = CL_PaintshopLayerCount( entry );
 
 	if ( action == PAINTSHOP_PREVIEW ) {
-		Com_sprintf( skin, sizeof( skin ), "paintshop/preview2_%s.skin", vehicle );	/* 2: with the glass */
+		/* 3: the paint keeps its stock shader, one skin per finish */
+		Com_sprintf( skin, sizeof( skin ), "paintshop/preview3_%s_%d.skin", vehicle, recipe->finish );
 		for ( layer = 0; layer < count; layer++ ) {
 			CL_PaintshopTintLayer( entry, layer, recipe );
 			if ( !re.UpdatePaintshopPreview( layer, painted ) ) return 0;
+			if ( recipe->finish && !CL_PaintshopPreviewFlakeMask( layer ) ) return 0;
 		}
 		for ( layer = 0; layer < extraCount; layer++ ) {
 			CL_PaintshopTintExtra( entry, count + layer, recipe );
 			if ( !re.UpdatePaintshopPreview( count + layer, painted ) ) return 0;
 		}
-		if ( !FS_FOpenFileRead( skin, NULL, qfalse ) && !CL_PaintshopSkin( entry, NULL, skin ) ) return 0;
+		if ( !FS_FOpenFileRead( skin, NULL, qfalse ) && !CL_PaintshopSkin( entry, NULL, skin, recipe->finish ) ) return 0;
 		return re.RegisterSkin( skin );
 	}
 
@@ -805,10 +876,12 @@ int CL_Paintshop( int action, const char *vehicle, paintshopRecipe_t *recipe, ch
 		CL_PaintshopRaceKey( recipe, key );
 	} else if ( panelColor == PAINTSHOP_FACTORY_COLOR ) {
 		Com_sprintf( key, sizeof( key ), PAINTSHOP_KEY_PREFIX "%06x%06x%d",
-		             recipe->color[PAINTSHOP_BODY_COLOR], recipe->color[PAINTSHOP_STRIPE_COLOR], recipe->stripes );
+		             recipe->color[PAINTSHOP_BODY_COLOR], recipe->color[PAINTSHOP_STRIPE_COLOR],
+		             recipe->stripes + PAINTSHOP_STRIPE_STYLES * recipe->finish );
 	} else {
 		Com_sprintf( key, sizeof( key ), PAINTSHOP_PANEL_KEY_PREFIX "%06x%06x%06x%d",
-		             recipe->color[PAINTSHOP_BODY_COLOR], recipe->color[PAINTSHOP_STRIPE_COLOR], panelColor, recipe->stripes );
+		             recipe->color[PAINTSHOP_BODY_COLOR], recipe->color[PAINTSHOP_STRIPE_COLOR], panelColor,
+		             recipe->stripes + PAINTSHOP_STRIPE_STYLES * recipe->finish );
 	}
 	Com_sprintf( skin, sizeof( skin ), "models/players/%s/%s.skin", vehicle, key );
 	if ( !FS_FOpenFileRead( skin, NULL, qfalse ) ) {
@@ -816,6 +889,10 @@ int CL_Paintshop( int action, const char *vehicle, paintshopRecipe_t *recipe, ch
 			CL_PaintshopTintLayer( entry, layer, recipe );
 			CL_PaintshopLayerPath( path, vehicle, key, layer );
 			if ( !CL_PaintshopWriteImage( path, PAINTSHOP_SIZE ) ) return 0;
+			if ( recipe->finish ) {
+				CL_PaintshopFlakePath( path, vehicle, key, layer );
+				if ( !CL_PaintshopWriteFlakeMask( path ) ) return 0;
+			}
 		}
 		for ( layer = 0; layer < extraCount; layer++ ) {
 			CL_PaintshopTintExtra( entry, count + layer, recipe );
@@ -831,17 +908,17 @@ int CL_Paintshop( int action, const char *vehicle, paintshopRecipe_t *recipe, ch
 			Com_sprintf( path, sizeof( path ), "models/players/%s/%s.livery", vehicle, key );
 			if ( !CL_PaintshopWrite( path, design, designLength ) ) return 0;
 		}
-		if ( !CL_PaintshopSkin( entry, key, skin ) ) return 0;
+		if ( !CL_PaintshopSkin( entry, key, skin, recipe->finish ) ) return 0;
 	} else {
-		/* a design saved before its skin knew the glass and the lamp rims:
-		 * the rims' images, then the skin again */
+		/* a design saved before its skin knew the glass, the lamp rims or the
+		 * stock paint shader: the rims' images, then the skin again */
 		for ( layer = 0; layer < extraCount; layer++ ) {
 			CL_PaintshopLayerPath( path, vehicle, key, count + layer );
 			if ( FS_ReadFile( path, NULL ) > 0 ) continue;
 			CL_PaintshopTintExtra( entry, count + layer, recipe );
 			if ( !CL_PaintshopWriteImage( path, PAINTSHOP_SIZE ) ) return 0;
 		}
-		CL_PaintshopSkin( entry, key, skin );
+		CL_PaintshopSkin( entry, key, skin, recipe->finish );
 	}
 	Q_strncpyz( paint, key, PAINTSHOP_KEY_SIZE );
 	return 1;
