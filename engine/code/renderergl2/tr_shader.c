@@ -3480,6 +3480,16 @@ static shader_t *FinishShader( void ) {
 	// determine which vertex attributes this shader needs
 	ComputeVertexAttribs();
 
+	// Q3Rally: car windows and lamp glass stay free of snow (heated) and get
+	// little dirt (RB_CarDirtPass)
+	{
+		char lower[MAX_QPATH];
+
+		Q_strncpyz( lower, shader.name, sizeof( lower ) );
+		Q_strlwr( lower );
+		shader.carGlass = ( strstr( lower, "glass" ) || strstr( lower, "window" ) ) ? qtrue : qfalse;
+	}
+
 	return GeneratePermanentShader();
 }
 

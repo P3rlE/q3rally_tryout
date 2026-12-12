@@ -437,7 +437,7 @@ static cvarTable_t cvarTable[] = {
 	{ &cg_atmosphericLevel, "cg_atmosphericLevel", "2", CVAR_ARCHIVE },
 	{ &cg_lightning, "cg_lightning", "1", CVAR_ARCHIVE },	/* thunderstorms: 0 leaves the flashes out */
 	{ &cg_weatherPreview, "cg_weatherPreview", "", CVAR_CHEAT },
-	{ &cg_carDirtDebug, "cg_carDirtDebug", "", CVAR_CHEAT },	// "dirt wet snow mud" for every car, -1 = as it is
+	{ &cg_carDirtDebug, "cg_carDirtDebug", "", CVAR_CHEAT },	// "dirt wet snow mud rubber" for every car, -1 = as it is
 	{ &cg_startLightPreview, "cg_startLightPreview", "0", CVAR_CHEAT },	// Q3Rally: 1-3 red lamps, 4 green (rally_startlight)
 	{ &cg_mapEffects, "cg_mapEffects", "1", CVAR_ARCHIVE },
 	{ &cg_tireSmoke, "cg_tireSmoke", "1", CVAR_ARCHIVE },
