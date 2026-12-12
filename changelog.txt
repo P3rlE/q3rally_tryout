@@ -16,6 +16,16 @@ License:
 
 Changed:
 
+- Paintshop: a finish for the body paint, Solid, Metallic or Pearl (the
+  buttons under Body color). Metallic paint sparkles with fine flakes in
+  the sun and the surroundings and gets darker towards the edges, pearl
+  shifts its colour at the edges; stickers and numbers stay without
+  flakes (OpenGL2, menu Effects > Paint flakes, cvar r_carPaintFinish, off
+  in the Low preset). Paintshop paints now keep the reflection and the
+  clear coat of the factory paint, which they lost before; a paint saved
+  with an older version gets them when it is saved again. The finish rides
+  in the paint's name, a solid paint keeps the name it had.
+
 - Car dirt: the windows (and lamp glass) stay free of snow, they are
   heated, and get only a thin film of dust. On the road tyre rubber and
   brake dust slowly leave a dark film low on the car and on the wheels

@@ -161,6 +161,7 @@ static const gfxPresetCvar_t gfxPresetTable[] = {
 	{ "r_water",							{ "0", "1", "1", "1" } },
 	{ "r_wetGround",						{ "0", "1", "1", "2" } },
 	{ "r_carDirt",							{ "0", "1", "1", "1" } },
+	{ "r_carPaintFinish",					{ "0", "1", "1", "1" } },
 	{ "r_softParticles",					{ "0", "24", "24", "24" } },
 	{ "r_ssao",								{ "0", "0", "1", "2" } },
 	{ "r_haze",								{ "0", "1", "1", "1" } },
@@ -725,6 +726,7 @@ static const char *carrefl_sets[] = { "r_carReflections=0", "r_carReflections=1"
 static const char *water_sets[] = { "r_water=0", "r_water=1" };
 static const char *wet_sets[] = { "r_wetGround=0", "r_wetGround=1", "r_wetGround=2" };
 static const char *cardirt_sets[] = { "r_carDirt=0", "r_carDirt=1" };	/* dirt, rain and snow on the cars */
+static const char *paintfinish_sets[] = { "r_carPaintFinish=0", "r_carPaintFinish=1" };	/* metallic and pearl flakes (Paintshop) */
 static const char *haze_sets[] = { "r_haze=0", "r_haze=1" };
 static const char *lightning_sets[] = { "cg_lightning=0", "cg_lightning=1" };	/* the flashes of a thunderstorm */
 static const char *ssao_sets[] = { "r_ssao=0", "r_ssao=1", "r_ssao=2" };
@@ -751,6 +753,7 @@ static const gfxRow_t gfxEffectsRows[] = {
 	{ "Water", gfx_onoff, water_sets, GFXROW_RESTART | GFXROW_GL2 },
 	{ "Wet & snow", gfx_onoff_fine, wet_sets, GFXROW_RESTART | GFXROW_GL2 },
 	{ "Car dirt", gfx_onoff, cardirt_sets, GFXROW_GL2 },
+	{ "Paint flakes", gfx_onoff, paintfinish_sets, GFXROW_GL2 },
 	{ "Haze", gfx_onoff, haze_sets, GFXROW_GL2 },
 	{ "Lightning", gfx_onoff, lightning_sets, 0 },
 	{ "Colour look", look_names, look_sets, GFXROW_GL2 },

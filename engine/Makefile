@@ -2137,6 +2137,8 @@ Q3R2STRINGOBJ = \
   $(B)/renderergl2/glsl/carreflect_vp.o \
   $(B)/renderergl2/glsl/cardirt_fp.o \
   $(B)/renderergl2/glsl/cardirt_vp.o \
+  $(B)/renderergl2/glsl/carflakes_fp.o \
+  $(B)/renderergl2/glsl/carflakes_vp.o \
   $(B)/renderergl2/glsl/motionblur_fp.o \
   $(B)/renderergl2/glsl/motionblur_vp.o \
   $(B)/renderergl2/glsl/wetground_fp.o \

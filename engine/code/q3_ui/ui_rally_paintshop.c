@@ -18,6 +18,7 @@ static const int palette[] = {
 static const char *const stripeNames[] = { "Off", "Single", "Twin" };
 static const char *const toolNames[] = { "Body", "Stripes" };
 static const char *const panelStyles[] = { "Factory color", "Custom color" };
+static const char *const finishNames[] = { "Solid", "Metallic", "Pearl" };	/* paintshopFinish_t */
 static const char *const positionNames[] = { "Hood", "Roof", "Rear" };
 static const char copyOppositeLabel[] = "Copy to opposite side";
 static const char mirrorArtworkLabel[] = "Mirror artwork";
@@ -117,9 +118,14 @@ static qboolean Paintshop_ReadNumberRecipe( const char *key, paintshopRecipe_t *
 		}
 		recipe->color[color] = value;
 	}
-	recipe->stripes = *key++ - '0';
+	/* the stripes digit also holds the finish */
+	recipe->stripes = *key - '0';
+	recipe->finish = recipe->stripes / PAINTSHOP_STRIPE_STYLES;
+	recipe->stripes -= recipe->finish * PAINTSHOP_STRIPE_STYLES;
+	key++;
 	recipe->numberPosition = *key++ - '0';
 	if ( recipe->stripes < PAINTSHOP_NO_STRIPES || recipe->stripes > PAINTSHOP_TWIN_STRIPES ||
+	     recipe->finish < PAINTSHOP_FINISH_SOLID || recipe->finish >= PAINTSHOP_FINISH_COUNT ||
 	     recipe->numberPosition < 0 || recipe->numberPosition >= PAINTSHOP_NUMBER_POSITION_COUNT ) return qfalse;
 	for ( i = 0; key[i]; i++ ) {
 		if ( key[i] < '0' || key[i] > '9' ) return qfalse;
@@ -268,8 +274,11 @@ qboolean UI_PaintshopRecipe( const char *paint, paintshopRecipe_t *recipe ) {
 		}
 		parsed.color[color] = rgb;
 	}
+	/* the stripes digit also holds the finish */
 	parsed.stripes = *paint - '0';
-	if ( parsed.stripes < PAINTSHOP_NO_STRIPES || parsed.stripes > PAINTSHOP_TWIN_STRIPES ) return qfalse;
+	if ( parsed.stripes < 0 || parsed.stripes >= PAINTSHOP_STRIPE_STYLES * PAINTSHOP_FINISH_COUNT ) return qfalse;
+	parsed.finish = parsed.stripes / PAINTSHOP_STRIPE_STYLES;
+	parsed.stripes -= parsed.finish * PAINTSHOP_STRIPE_STYLES;
 	*recipe = parsed;
 	return qtrue;
 }
@@ -826,7 +835,8 @@ static void Paintshop_Draw( void ) {
 	qboolean numberTool = shop.tool == PAINTSHOP_TOOL_NUMBER;
 	qboolean stickerTool = shop.tool == PAINTSHOP_TOOL_STICKERS;
 	int styleCount = shop.tool == PAINTSHOP_STRIPE_COLOR ? ARRAY_LEN( stripeNames ) :
-	                 shop.tool == PAINTSHOP_PANEL_COLOR ? ARRAY_LEN( panelStyles ) : 0;
+	                 shop.tool == PAINTSHOP_PANEL_COLOR ? ARRAY_LEN( panelStyles ) :
+	                 shop.tool == PAINTSHOP_BODY_COLOR ? ARRAY_LEN( finishNames ) : 0;
 	qboolean customPanel = shop.recipe.color[PAINTSHOP_PANEL_COLOR] != PAINTSHOP_FACTORY_COLOR;
 	qboolean stacked = width < 760.0f;
 	qboolean showPalette = shop.tool == PAINTSHOP_BODY_COLOR ||
@@ -1034,9 +1044,9 @@ static void Paintshop_Draw( void ) {
 		WS_DrawButton( &shop.tools[i], Paintshop_ToolLabel( i ), i != shop.tool, qfalse );
 	}
 	for ( i = 0; i < styleCount; i++ ) {
-		qboolean stripes = shop.tool == PAINTSHOP_STRIPE_COLOR;
-		const char *label = stripes ? stripeNames[i] : panelStyles[i];
-		int current = stripes ? shop.recipe.stripes : customPanel;
+		qboolean stripes = shop.tool == PAINTSHOP_STRIPE_COLOR, finish = shop.tool == PAINTSHOP_BODY_COLOR;
+		const char *label = stripes ? stripeNames[i] : finish ? finishNames[i] : panelStyles[i];
+		int current = stripes ? shop.recipe.stripes : finish ? shop.recipe.finish : customPanel;
 		shop.styles[i].y += dy;
 		WS_DrawButton( &shop.styles[i], label, i != current, qfalse );
 	}
@@ -1134,7 +1144,7 @@ static qboolean Paintshop_SameRecipe( const paintshopRecipe_t *a, const paintsho
 	unsigned used;
 
 	for ( i = 0; i < PAINTSHOP_COLOR_COUNT; i++ ) if ( a->color[i] != b->color[i] ) return qfalse;
-	if ( a->stripes != b->stripes || strcmp( a->number, b->number ) || a->stickerCount != b->stickerCount ) return qfalse;
+	if ( a->stripes != b->stripes || a->finish != b->finish || strcmp( a->number, b->number ) || a->stickerCount != b->stickerCount ) return qfalse;
 	if ( a->number[0] && a->numberPosition != b->numberPosition ) return qfalse;
 	for ( i = 0; i < a->stickerCount; i++ ) {
 		if ( memcmp( &a->stickers[i], &b->stickers[i], sizeof( a->stickers[i] ) ) ) return qfalse;
@@ -1253,6 +1263,7 @@ static void Paintshop_Click( float x, float y ) {
 	for ( i = 0; i < ARRAY_LEN( shop.styles ); i++ ) {
 		if ( Library_Inside( &shop.styles[i], x, y ) ) {
 			if ( shop.tool == PAINTSHOP_STRIPE_COLOR ) shop.recipe.stripes = i;
+			else if ( shop.tool == PAINTSHOP_BODY_COLOR ) shop.recipe.finish = i;
 			else shop.recipe.color[PAINTSHOP_PANEL_COLOR] = i ? shop.lastPanelColor : PAINTSHOP_FACTORY_COLOR;
 			shop.repaint = qtrue;
 			return;

@@ -195,6 +195,7 @@ cvar_t  *r_carReflections;
 cvar_t  *r_carReflectionSize;
 cvar_t  *r_carReflectionStrength;
 cvar_t  *r_carDirt;
+cvar_t  *r_carPaintFinish;
 cvar_t  *r_shadowFilter;
 cvar_t  *r_shadowBlur;
 cvar_t  *r_shadowMapSize;
@@ -1485,6 +1486,9 @@ void R_Register( void )
 	r_carDirt = ri.Cvar_Get( "r_carDirt", "1", CVAR_ARCHIVE );
 	ri.Cvar_CheckRange( r_carDirt, 0, 1, qtrue );
 	ri.Cvar_SetDescription( r_carDirt, "Q3Rally: the cars get dirty, wet and snowed in during a race (0 = always clean)" );
+	r_carPaintFinish = ri.Cvar_Get( "r_carPaintFinish", "1", CVAR_ARCHIVE );
+	ri.Cvar_CheckRange( r_carPaintFinish, 0, 2, qfalse );
+	ri.Cvar_SetDescription( r_carPaintFinish, "Q3Rally: how strong the flakes of metallic and pearl paints from the Paintshop sparkle (0 = off, 1 = normal, up to 2)" );
 
 	r_shadowFilter = ri.Cvar_Get( "r_shadowFilter", "1", CVAR_ARCHIVE | CVAR_LATCH );
 	r_shadowBlur = ri.Cvar_Get("r_shadowBlur", "0", CVAR_ARCHIVE | CVAR_LATCH);
