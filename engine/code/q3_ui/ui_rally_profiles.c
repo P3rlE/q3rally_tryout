@@ -2163,7 +2163,7 @@ static void UI_ProfileOverlay_Draw( void ) {
                        "Choose a driver profile or create a new one",
                        UI_LEFT | UI_SMALLFONT, mutedColor );
     Frontend_DrawText( PROFILE_FRONTEND_PANEL_X + 24, PROFILE_FRONTEND_PANEL_Y + 46,
-                       "Web profile: not linked (available in v0.9)", UI_LEFT | UI_SMALLFONT, mutedColor );
+                       "Web profile: not linked (coming in a later version)", UI_LEFT | UI_SMALLFONT, mutedColor );
     Frontend_DrawStatusChip( PROFILE_FRONTEND_PANEL_X +
                              PROFILE_FRONTEND_PANEL_W - 104,
                              PROFILE_FRONTEND_PANEL_Y + 26,

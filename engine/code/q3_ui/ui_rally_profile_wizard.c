@@ -800,7 +800,7 @@ static void PW_DrawPageDone( void ) {
                        "Use CONFIG > CONTROLS to set your key bindings.",
                        UI_LEFT | UI_SMALLFONT, pwMuted );
     Frontend_DrawText( PW_CONTENT_X, PW_BODY_Y + 76,
-                       "Web profile: not linked. Website linking follows in v0.9.",
+                       "Web profile: not linked. Website linking follows in a later version.",
                        UI_LEFT | UI_SMALLFONT, pwMuted );
 }
 
