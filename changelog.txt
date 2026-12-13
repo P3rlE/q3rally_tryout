@@ -1,6 +1,13 @@
 !!! --- Q3Rally Changelog --- !!!
 
-v0.9 - unreleased
+v1.0 DevBuild - unreleased
+
+Changed:
+
+- Development builds after v0.9 report themselves as v1.0-DevBuild.
+
+
+v0.9 - 2026-12-12
 
 License:
 
