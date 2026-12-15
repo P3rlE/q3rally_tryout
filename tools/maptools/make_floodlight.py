@@ -53,7 +53,7 @@ TUNNEL = math.radians(15)      # half angle of the tunnel under each turn apex
 SIDE_WALL = 32                 # walls of the other roads
 PAD = (4800, 7000)             # base yard, local NE frame (x and y)
 FLAG = 6250
-HALF = 8768                    # half size of the sky box
+HALF = 10240                   # half size of the sky box (trees stand beyond the ring)
 SKY_TOP = 4096
 RACING = "racing racing_dm team_racing team_racing_dm elimination"
 RACING_DM = "racing_dm team_racing_dm elimination"
@@ -321,6 +321,25 @@ def spline_road(name, ctrl, hw, zfun, kind):
     return Road(name, c, hw, kind)
 
 
+BRIDGE_X, BRIDGE_H = -2600, 288      # the outer ring crosses the access road on a bridge (north)
+
+
+def bridge_lift(x, y):
+    """Crest of the ring over the access road: flat top 600 wide, ramps of 1800."""
+    if y < 7400:
+        return 0.0
+    return BRIDGE_H * (1 - smooth(300, 2100, abs(x - BRIDGE_X)))
+
+
+def on_bridge(road, i):
+    x, y = road.course.path[i]
+    return road.name == "ring" and y > 7400 and abs(x - BRIDGE_X) < 460
+
+
+def ring_z(x, y, i, n):
+    return ramp_to_oval(x, y, i, n) + bridge_lift(x, y)
+
+
 def ramp_to_oval(x, y, i, n, near=250, far=1650):
     """Road height that climbs onto the oval: 256 on and beside it, 4 far away."""
     d = abs(oval_lat(x, y)) - HW
@@ -349,7 +368,9 @@ def build_roads():
             (-8150, -3900), (-8050, -5600), (-7800, -7000), (-7000, -7900), (-5600, -8150), (-4000, -8150),
             (-2700, -8100), (-1800, -7800), (-1250, -7100), (-1000, -6100), (-950, -5100), (-850, -4500),
             (-500, -4050), (100, -3830), (300, -3800)]
-    ROADS.append(spline_road("ring", ring, 384, ramp_to_oval, "ring"))
+    ROADS.append(spline_road("ring", ring, 384, ring_z, "ring"))
+    access = [(BRIDGE_X, 10000), (BRIDGE_X, 9000), (BRIDGE_X, 8000), (BRIDGE_X, 7000), (BRIDGE_X, 6250)]
+    ROADS.append(spline_road("access", access, 224, lambda x, y, i, n: 4, "access"))
     link = [(3200, 8050), (1900, 8000), (1000, 7300), (500, 6300), (250, 5200), (0, 4500), (-500, 4000),
             (-1300, 3800)]
     ROADS.append(spline_road("link", link, 384, ramp_to_oval, "link"))
@@ -443,10 +464,12 @@ def build_road(road):
         walls = ((-1, HW, HW + OUT_WALL, 176, 640), (1, HW, HW + IN_WALL, 96, 0))
     else:
         hw = road.hw
-        bps = breakpoints(road)
+        bps = breakpoints(road, fine=lambda i: on_bridge(road, i) != on_bridge(road, max(0, i - 2)))
         for a, b in zip(bps, bps[1:]):
-            surface(road, a, b, -hw - SIDE_WALL, hw + SIDE_WALL, lambda j, lat: -16,
-                    lambda j, lat: road.z(j, lat), {"top": asphalt, "bottom": caulk, "side": conc})
+            deck = on_bridge(road, a) and on_bridge(road, b)
+            bot = (lambda j, lat: road.z(j, lat) - 32) if deck else (lambda j, lat: -16)
+            surface(road, a, b, -hw - SIDE_WALL, hw + SIDE_WALL, bot,
+                    lambda j, lat: road.z(j, lat), {"top": asphalt, "bottom": conc if deck else caulk, "side": conc})
         walls = ((-1, hw, hw + SIDE_WALL, 128, 0), (1, hw, hw + SIDE_WALL, 128, 0))
     # walls, open where another road's surface reaches them
     pieces = []
@@ -1158,6 +1181,123 @@ def start_gantry(oval):
         entity("rally_startlight", x - 32, -Y + ly, zb0 - 30, angle="180", gametype=RACING)
 
 
+FIG8 = "models/mapobjects/q3r_figure8/"
+CARS = ("models/mapobjects/carmodels/raptor/raptor_mapmodel.md3",
+        "models/mapobjects/carmodels/raptor2/raptor2_mapmodel.md3",
+        "models/mapobjects/carmodels/sidepipe/sidepipe_mapmodel.md3",
+        "models/mapobjects/carmodels/reaper/body.md3")
+
+
+def model(path, x, y, z, angle=0, scale=None):
+    keys = {"model": path, "angle": f"{angle:.0f}"}
+    if scale:
+        keys["modelscale"] = f"{scale:g}"
+    entity("misc_model", x, y, z, **keys)
+
+
+def slab(x0, y0, x1, y1, mat, z=4):
+    box((x0, y0, -16), (x1, y1, z), TEX + "concrete", faces={"top": mat})
+
+
+def paddock():
+    """Paddock inside the ring's north-east chicane: race transporters with
+    awnings, cars, tyre stacks."""
+    slab(5950, 1900, 7050, 4500, TEX + "concrete")
+    for m, y in enumerate((2250, 2950, 3650)):
+        # transporter: 40ft trailer (model) and a cab (brushes), awning on the -x side
+        model(FIG8 + ("container40_red.md3" if m % 2 else "container40_blue.md3"), 6700, y, 4, angle=90, scale=1.5)
+        box((6640, y + 225, 4), (6760, y + 345, 150), TEX + "truckcab", faces={"top": TEX + "steel"})
+        box((6400, y - 200, 150), (6655, y + 200, 160), TEX + "awning")
+        for py in (y - 190, y + 180):
+            box((6402, py, 4), (6412, py + 10, 150), TEX + "steel")
+        for k, (dx, dy, a) in enumerate(((6250, y - 120, 180), (6250, y + 110, 0))):
+            model(CARS[(m + k) % len(CARS)], dx, dy, 20, angle=a)
+        model(FIG8 + "tyre_stack5.md3", 6480, y - 150, 4, scale=1.5)
+        model(FIG8 + "tyre_stack3.md3", 6480, y + 150, 4, scale=1.5)
+    for y in (2000, 4350):
+        model(FIG8 + "tyre_wall.md3", 6500, y, 4, scale=1.5)
+    entity("light", 6300, 2900, 320, light="2500", _color="1 0.9 0.75")
+    entity("light", 6300, 3900, 320, light="2500", _color="1 0.9 0.75")
+
+
+def car_park():
+    """Spectators' car park between the back straight grandstand and the ring (west)."""
+    x0, x1, y0, y1 = -6900, -5450, -2200, 2200
+    slab(x0, y0, x1, y1, TEX + "lot")
+    rows = (-6600, -6150, -5750)
+    n = 0
+    for r, x in enumerate(rows):
+        facing = 0 if r % 2 else 180
+        y = y0 + 120
+        while y < y1 - 100:
+            # painted bay lines, a car in most bays
+            box((x - 70, y - 3, 4), (x + 70, y + 3, 5), TEX + "line", collide=False)
+            if (n * 7) % 10 < 3:
+                model(CARS[n % len(CARS)], x, y + 40, 20, angle=facing + (n % 3 - 1) * 4)
+            n += 1
+            y += 85
+    for x, y in ((-6450, -1100), (-6450, 1100), (-5800, 0)):
+        model(LANTERNS + "streetlamp.md3", x, y, -8, angle=0)
+        entity("light", x + 88, y, 282, light="1300", _color="1 0.72 0.38")
+    REPORT["parked_cars"] = sum(1 for k in range(n) if (k * 7) % 10 < 3)
+
+
+def service_area():
+    """Fuel station with a shop and a workshop inside the ring's south-west bend."""
+    x0, x1, y0, y1 = -4600, -2300, -7600, -5900
+    slab(x0, y0, x1, y1, TEX + "concrete")
+    # canopy on four posts over two islands of pumps
+    cx0, cx1, cy0, cy1 = -3900, -3000, -7100, -6450
+    box((cx0, cy0, 300), (cx1, cy1, 340), TEX + "canopy", faces={"bot": TEX + "canopylight"})
+    for px, py in ((cx0 + 40, cy0 + 40), (cx1 - 60, cy0 + 40), (cx0 + 40, cy1 - 60), (cx1 - 60, cy1 - 60)):
+        box((px, py, 4), (px + 20, py + 20, 300), TEX + "steel")
+    for ix in (-3650, -3250):
+        box((ix - 40, cy0 + 120, 4), (ix + 40, cy1 - 120, 16), TEX + "concrete")
+        for py in (cy0 + 220, cy1 - 220):
+            model(FIG8 + "fuelpump.md3", ix, py, 16, angle=0, scale=2)
+    entity("light", -3450, -6775, 280, light="3500", _color="1 1 0.95")
+    # shop with a glass front, workshop with a garage door
+    box((-4500, -7500, 4), (-4100, -6900, 260), TEX + "hallwall", faces={"+x": TEX + "glass", "top": TEX + "roof"})
+    box((-2900, -7500, 4), (-2400, -6950, 300), TEX + "hallwall", faces={"-x": TEX + "garage", "top": TEX + "roof"})
+    model(FIG8 + "tyre_stack5.md3", -2600, -6800, 4, scale=1.5)
+    model(FIG8 + "tyre_stack3.md3", -2500, -6800, 4, scale=1.5)
+    model(CARS[1], -3450, -6300, 20, angle=90)
+    entity("light", -2650, -7000, 260, light="1500", _color="1 0.85 0.6")
+
+
+def marshal_post():
+    """Where the access road under the bridge ends: a small marshals' yard."""
+    slab(BRIDGE_X - 500, 5750, BRIDGE_X + 500, 6450, TEX + "concrete")
+    box((BRIDGE_X - 450, 5800, 4), (BRIDGE_X - 150, 6050, 220), TEX + "hallwall", faces={"top": TEX + "roof"})
+    model(CARS[2], BRIDGE_X + 200, 6000, 20, angle=90)
+    model(CARS[0], BRIDGE_X + 350, 6000, 20, angle=90)
+    model(LANTERNS + "streetlamp.md3", BRIDGE_X - 300, 6350, -8, angle=0)
+    entity("light", BRIDGE_X - 212, 6350, 282, light="1300", _color="1 0.72 0.38")
+
+
+def trees():
+    """A belt of trees beyond the ring, dark against the night sky."""
+    import random
+    rnd = random.Random(7)
+    kinds = ("cross_oak.md3", "cross_beech_g.md3", "cross_spruce.md3", "cross_beech_y.md3", "cross_spruce.md3")
+    count = 0
+    for side in range(4):
+        u = -9800.0
+        while u < 9800:
+            for depth in (9000, 9650):
+                d = depth + rnd.uniform(-200, 200)
+                x, y = rot(d, u + rnd.uniform(-120, 120), side)
+                # keep the access road clear
+                if abs(x - BRIDGE_X) < 400 and y > 8600:
+                    continue
+                kind = kinds[rnd.randrange(len(kinds))]
+                model("models/mapobjects/q3r_timberrun/" + kind, x, y, 0, angle=rnd.uniform(0, 360),
+                      scale=round(rnd.uniform(2.6, 3.6), 2))
+                count += 1
+            u += rnd.uniform(380, 520)
+    REPORT["trees"] = count
+
+
 def shell():
     sky = TEX + "sky"
     m = 64
@@ -1207,6 +1347,15 @@ def write_shader():
     out += kit.lit("glass", "textures/q3r_building/windows21A.jpg", ("\tsurfaceparm SURF_METAL",))
     out += kit.lit("crowd", "textures/q3r_people/crowd01.jpg", ("\tq3map_lightmapSampleSize 64",))
     out += kit.lit("startbanner", "textures/q3r_signage/q3rstart.jpg")
+    out += kit.lit("lot", "textures/q3r_road/asph02.jpg", ("\tsurfaceparm SURF_ASPHALT", "\tq3map_lightmapSampleSize 64"))
+    out += kit.tinted("truckcab", "textures/q3r_layout/white.jpg", (0.85, 0.85, 0.88), ("\tsurfaceparm SURF_METAL",))
+    out += kit.tinted("awning", "textures/q3r_layout/white.jpg", (0.75, 0.12, 0.10))
+    out += kit.tinted("canopy", "textures/q3r_layout/white.jpg", (0.92, 0.92, 0.94), ("\tsurfaceparm SURF_METAL",))
+    out += kit.glow("canopylight", (1.0, 1.0, 0.95), 600)
+    out += [f"textures/{TEX}line", "{", "\tqer_editorimage textures/q3r_layout/white.jpg", "\tsurfaceparm nonsolid",
+            "\tsurfaceparm nomarks", "\tsurfaceparm trans", "\tpolygonOffset", "\t{",
+            "\t\tmap textures/q3r_layout/white.jpg", "\t\trgbGen identity", "\t}", "\t{", "\t\tmap $lightmap",
+            "\t\tblendFunc GL_DST_COLOR GL_ZERO", "\t\trgbGen identity", "\t}", "}", ""]
     for name, image, extra in (("crowdrow", "textures/q3r_people/peeprow01.tga", ()),
                                ("fence", "textures/base_trim/proto_fence.tga", ("\tsurfaceparm nolightmap",))):
         out += [f"textures/{TEX}{name}", "{", f"\tqer_editorimage {image}", "\tsurfaceparm nonsolid",
@@ -1303,7 +1452,7 @@ def overview(routes):
 
     for r in ROADS:
         col = {"oval": (120, 120, 128), "ring": (98, 98, 104), "link": (98, 98, 104), "lane": (150, 140, 120),
-               "tunnel": (90, 80, 70), "infield": (150, 140, 120)}[r.kind]
+               "tunnel": (90, 80, 70), "infield": (150, 140, 120), "access": (90, 90, 90)}[r.kind]
         w = max(2, r.hw * 2 / span * size)
         dr.line([px(*p) for p in r.course.path], fill=col, width=int(w))
     for k, team in enumerate(TEAMS):
@@ -1350,6 +1499,11 @@ def main():
     lights_and_misc(oval)
     grandstands()
     start_gantry(oval)
+    paddock()
+    car_park()
+    service_area()
+    marshal_post()
+    trees()
     shell()
     validate()
     if PROXY:

@@ -6,10 +6,10 @@ Streckenlängen, alle auch rückwärts. Nachfolger der Blockout-Box „Flag Fren
 Speedway" (`q3r_ctf4_01`). Erzeugt von `tools/maptools/make_floodlight.py`
 (Python 3 + Pillow, nutzt `tools/maptools/q3r_mapgen`).
 
-**Stand: Stufe 2b (Bauten).** Geometrie und alle Entities, schlichte Texturen
-(`q3r_layout`, Asphalt, Beton), Flutlicht und Nachthimmel, Tribünen, Fangzaun,
-Startportal und Boxengebäude. Fahrerlager, Brücke, Parkplatz und Tankstelle (2c)
-folgen, danach Stufe 3.
+**Stand: Stufe 2 fertig (2c: Umgebung).** Geometrie und alle Entities, schlichte
+Texturen (`q3r_layout`, Asphalt, Beton), Flutlicht und Nachthimmel, Tribünen,
+Fangzaun, Startportal, Boxengebäude, Fahrerlager, Brücke, Parkplatz, Tankstelle und
+ein Waldgürtel. Als Nächstes Stufe 3.
 
 ![Übersicht](floodlight_layout.png)
 
@@ -117,6 +117,25 @@ läuft als `racing` mit. Alle Sperren sind `func_static` (81 Brushes).
   und Vordach über den Toren (336 über dem Hof, Autos fahren darunter durch).
 - Zwischenszene von der Haupttribüne aus.
 
+## Umgebung
+
+- **Brücke (Nord):** Der Außenring steigt bei x −2.600 mit einer Kuppe 288 Units an
+  (Rampen je 1.800, oben 600 flach, höchstens etwa 24 Prozent) und überquert dort eine
+  Zufahrtsstraße. Unter der Brücke 256 Units lichte Höhe, die Fahrbahn der Brücke liegt
+  auf einer 32 Units dicken Platte. Die Zufahrt endet südlich an einem kleinen
+  Streckenposten mit zwei Autos; sie ist nicht befahrbar (keine Verbindung).
+- **Fahrerlager (Nordost, in der Schikane):** drei Renntransporter (40-Fuß-Auflieger aus
+  Figure 8, `modelscale 1.5`, dazu Zugmaschine), rote Markisen, Autos, Reifenstapel und
+  Reifenwände.
+- **Parkplatz (West, hinter der Gegentribüne):** Asphalt mit Stellplatzlinien, 45
+  abgestellte Autos in drei Reihen, drei Laternen.
+- **Tankstelle (Südwest, im Bogen):** Dach mit Leuchtfläche über zwei Zapfsäuleninseln,
+  Shop mit Glasfront, Werkstatt mit Garagentor, Reifenstapel.
+- **Waldgürtel:** 347 Bäume (Kreuz-Modelle aus Timber Run, `modelscale` 2,6 bis 3,6) in
+  zwei Reihen hinter dem Ring. Der Himmel reicht dafür jetzt bis ±10.240; die
+  unsichtbare Grenze bleibt bei ±8.640.
+- Alles in der Umgebung ist außerhalb der Fahrbereiche und ohne Einfluss auf die Routen.
+
 ## Pickups
 
 - **CTF4** (`gametype "ctf4"`): pro Basis Raketenwerfer, Granatwerfer, Munition, große
@@ -139,7 +158,7 @@ python tools/maptools/make_aas_proxy.py --checksum baseq3r/maps/q3r_floodlight_a
 python tools/maptools/inject_lights.py baseq3r/maps/q3r_floodlight.map
 ```
 
-Der Licht-Durchgang dauert mit den großen Spots in der Cloud rund 8 Minuten.
+Der Licht-Durchgang dauert mit den großen Spots und den Modellen in der Cloud rund 14 Minuten.
 
 Der Generator schreibt die Map, `scripts/q3r_floodlight.shader` (und den Eintrag in
 `shaderlist.txt`), `scripts/q3r_floodlight.arena`, die drei Entwurfs-BPDs,
@@ -149,14 +168,15 @@ Gebaut mit q3map2 aus NetRadiant Custom 20241217 und bspc von TTimo.
 
 ## Geprüft
 
-- **Kompilieren:** kein Leak; 11.940 Brushes, 137 Lichter.
+- **Kompilieren:** kein Leak; 12.206 Brushes, 145 Lichter, BSP 26,5 MB; der Licht-Durchgang
+  dauert in der Cloud rund 14 Minuten.
 - **Fahrbahn:** auf allen Straßen in 7 Spuren alle 4 Units abgetastet: keine Lücke, an
   keiner Blockgrenze ein Sprung über 1 Unit. Ecken näher als 2 Units an einer
   1024er-Blockgrenze (`_blocksize`) liegen genau darauf, sonst fällt ein Splitter des
   Brushes aus dem Blatt und lässt einen Spalt.
 - **AAS:** über die Ersatzkarte (`make_floodlight.py --aasproxy`, siehe
   `docs/maps/aas_proxy.md`), weil bspc die Dreiecks-Fahrbahn nicht schafft (zu viele
-  Brush-Seiten): 17.411 Areas, 4 Cluster.
+  Brush-Seiten): 18.083 Areas, 4 Cluster.
 - **BSP-Prüfung:** kein Startpunkt, keine Flagge und kein Pickup in einem Brush. Alle
   drei Routen auf Fahrhöhe frei (Mitte und beide Ränder), ebenso Boxengassen, Tunnel
   und Infield-Rampen.
@@ -168,4 +188,4 @@ Gebaut mit q3map2 aus NetRadiant Custom 20241217 und bspc von TTimo.
 - CTF-Bots: Ob bspc die `func_static`-Sperren in die AAS übernimmt, ist offen. Wenn
   nicht, planen Bots im CTF über den gesperrten Ring; der Umweg ist aber nie kürzer.
 - BPDs verfeinern, danach in die Racing-Rotationen aufnehmen.
-- Stufe 2c: Fahrerlager, Brücke im Norden, Parkplatz, Tankstelle, Bäume hinter dem Ring. Stufe 3: Texturen, Anzeigeturm mit Live-Score, Banner, Levelshot.
+- Stufe 3: Texturen, Anzeigeturm mit Live-Score, Banner, Levelshot.
