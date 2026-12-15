@@ -220,6 +220,98 @@ textures/q3r_floodlight/startbanner
 	}
 }
 
+textures/q3r_floodlight/lot
+{
+	qer_editorimage textures/q3r_road/asph02.jpg
+	surfaceparm SURF_ASPHALT
+	q3map_lightmapSampleSize 64
+	{
+		map textures/q3r_road/asph02.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_floodlight/truckcab
+{
+	qer_editorimage textures/q3r_layout/white.jpg
+	surfaceparm SURF_METAL
+	{
+		map textures/q3r_layout/white.jpg
+		rgbGen const ( 0.85 0.85 0.88 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_floodlight/awning
+{
+	qer_editorimage textures/q3r_layout/white.jpg
+	{
+		map textures/q3r_layout/white.jpg
+		rgbGen const ( 0.75 0.12 0.10 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_floodlight/canopy
+{
+	qer_editorimage textures/q3r_layout/white.jpg
+	surfaceparm SURF_METAL
+	{
+		map textures/q3r_layout/white.jpg
+		rgbGen const ( 0.92 0.92 0.94 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_floodlight/canopylight
+{
+	qer_editorimage textures/q3r_signage/white.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	surfaceparm nonsolid
+	q3map_surfacelight 600
+	q3map_lightRGB 1.0 1.0 0.95
+	{
+		map textures/q3r_signage/white.jpg
+		rgbGen const ( 1.0 1.0 0.95 )
+	}
+}
+
+textures/q3r_floodlight/line
+{
+	qer_editorimage textures/q3r_layout/white.jpg
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	surfaceparm trans
+	polygonOffset
+	{
+		map textures/q3r_layout/white.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
 textures/q3r_floodlight/crowdrow
 {
 	qer_editorimage textures/q3r_people/peeprow01.tga
