@@ -2,8 +2,8 @@
 {
 "classname" "worldspawn"
 "message" "Floodlight Speedway"
-"_ambient" "10"
-"_minlight" "28"
+"_ambient" "6"
+"_minlight" "12"
 "gridsize" "128 128 256"
 "_blocksize" "1024 1024 4096"
 "reversable" "1"
@@ -82947,6 +82947,102 @@
 ( 907.8867 -3288 257 ) ( 907.8867 -3288 385 ) ( 779.8867 -3288 257 ) q3r_floodlight/checker 0 0 0 0.5 0.5 134217728 0 0
 }
 {
+( 4930.4 6830.4 256 ) ( 5058.4 6830.4 256 ) ( 4930.4 6958.4 256 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 4969.6 6869.6 914 ) ( 5097.6 6869.6 914 ) ( 4969.6 6741.6 914 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 4930.4 6830.4 256 ) ( 4930.4 6830.4 384 ) ( 4930.4 6702.4 256 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 4969.6 6869.6 914 ) ( 4969.6 6869.6 1042 ) ( 4969.6 6997.6 914 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 4930.4 6830.4 256 ) ( 4930.4 6830.4 384 ) ( 5058.4 6830.4 256 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 4969.6 6869.6 914 ) ( 4969.6 6869.6 1042 ) ( 4841.6 6869.6 914 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+}
+{
+( 6830.4 4930.4 256 ) ( 6958.4 4930.4 256 ) ( 6830.4 5058.4 256 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 6869.6 4969.6 914 ) ( 6997.6 4969.6 914 ) ( 6869.6 4841.6 914 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 6830.4 4930.4 256 ) ( 6830.4 4930.4 384 ) ( 6830.4 4802.4 256 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 6869.6 4969.6 914 ) ( 6869.6 4969.6 1042 ) ( 6869.6 5097.6 914 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 6830.4 4930.4 256 ) ( 6830.4 4930.4 384 ) ( 6958.4 4930.4 256 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 6869.6 4969.6 914 ) ( 6869.6 4969.6 1042 ) ( 6741.6 4969.6 914 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+}
+{
+( -6869.6 4930.4 256 ) ( -6741.6 4930.4 256 ) ( -6869.6 5058.4 256 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -6830.4 4969.6 914 ) ( -6702.4 4969.6 914 ) ( -6830.4 4841.6 914 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -6869.6 4930.4 256 ) ( -6869.6 4930.4 384 ) ( -6869.6 4802.4 256 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -6830.4 4969.6 914 ) ( -6830.4 4969.6 1042 ) ( -6830.4 5097.6 914 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -6869.6 4930.4 256 ) ( -6869.6 4930.4 384 ) ( -6741.6 4930.4 256 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -6830.4 4969.6 914 ) ( -6830.4 4969.6 1042 ) ( -6958.4 4969.6 914 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+}
+{
+( -4969.6 6830.4 256 ) ( -4841.6 6830.4 256 ) ( -4969.6 6958.4 256 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -4930.4 6869.6 914 ) ( -4802.4 6869.6 914 ) ( -4930.4 6741.6 914 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -4969.6 6830.4 256 ) ( -4969.6 6830.4 384 ) ( -4969.6 6702.4 256 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -4930.4 6869.6 914 ) ( -4930.4 6869.6 1042 ) ( -4930.4 6997.6 914 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -4969.6 6830.4 256 ) ( -4969.6 6830.4 384 ) ( -4841.6 6830.4 256 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -4930.4 6869.6 914 ) ( -4930.4 6869.6 1042 ) ( -5058.4 6869.6 914 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+}
+{
+( -4969.6 -6869.6 256 ) ( -4841.6 -6869.6 256 ) ( -4969.6 -6741.6 256 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -4930.4 -6830.4 914 ) ( -4802.4 -6830.4 914 ) ( -4930.4 -6958.4 914 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -4969.6 -6869.6 256 ) ( -4969.6 -6869.6 384 ) ( -4969.6 -6997.6 256 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -4930.4 -6830.4 914 ) ( -4930.4 -6830.4 1042 ) ( -4930.4 -6702.4 914 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -4969.6 -6869.6 256 ) ( -4969.6 -6869.6 384 ) ( -4841.6 -6869.6 256 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -4930.4 -6830.4 914 ) ( -4930.4 -6830.4 1042 ) ( -5058.4 -6830.4 914 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+}
+{
+( -6869.6 -4969.6 256 ) ( -6741.6 -4969.6 256 ) ( -6869.6 -4841.6 256 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -6830.4 -4930.4 914 ) ( -6702.4 -4930.4 914 ) ( -6830.4 -5058.4 914 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -6869.6 -4969.6 256 ) ( -6869.6 -4969.6 384 ) ( -6869.6 -5097.6 256 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -6830.4 -4930.4 914 ) ( -6830.4 -4930.4 1042 ) ( -6830.4 -4802.4 914 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -6869.6 -4969.6 256 ) ( -6869.6 -4969.6 384 ) ( -6741.6 -4969.6 256 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -6830.4 -4930.4 914 ) ( -6830.4 -4930.4 1042 ) ( -6958.4 -4930.4 914 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+}
+{
+( 6830.4 -4969.6 256 ) ( 6958.4 -4969.6 256 ) ( 6830.4 -4841.6 256 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 6869.6 -4930.4 914 ) ( 6997.6 -4930.4 914 ) ( 6869.6 -5058.4 914 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 6830.4 -4969.6 256 ) ( 6830.4 -4969.6 384 ) ( 6830.4 -5097.6 256 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 6869.6 -4930.4 914 ) ( 6869.6 -4930.4 1042 ) ( 6869.6 -4802.4 914 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 6830.4 -4969.6 256 ) ( 6830.4 -4969.6 384 ) ( 6958.4 -4969.6 256 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 6869.6 -4930.4 914 ) ( 6869.6 -4930.4 1042 ) ( 6741.6 -4930.4 914 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+}
+{
+( 4930.4 -6869.6 256 ) ( 5058.4 -6869.6 256 ) ( 4930.4 -6741.6 256 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 4969.6 -6830.4 914 ) ( 5097.6 -6830.4 914 ) ( 4969.6 -6958.4 914 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 4930.4 -6869.6 256 ) ( 4930.4 -6869.6 384 ) ( 4930.4 -6997.6 256 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 4969.6 -6830.4 914 ) ( 4969.6 -6830.4 1042 ) ( 4969.6 -6702.4 914 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 4930.4 -6869.6 256 ) ( 4930.4 -6869.6 384 ) ( 5058.4 -6869.6 256 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 4969.6 -6830.4 914 ) ( 4969.6 -6830.4 1042 ) ( 4841.6 -6830.4 914 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+}
+{
+( 1483.2 1483.2 0 ) ( 1611.2 1483.2 0 ) ( 1483.2 1611.2 0 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 1516.8 1516.8 564 ) ( 1644.8 1516.8 564 ) ( 1516.8 1388.8 564 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 1483.2 1483.2 0 ) ( 1483.2 1483.2 128 ) ( 1483.2 1355.2 0 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 1516.8 1516.8 564 ) ( 1516.8 1516.8 692 ) ( 1516.8 1644.8 564 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 1483.2 1483.2 0 ) ( 1483.2 1483.2 128 ) ( 1611.2 1483.2 0 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 1516.8 1516.8 564 ) ( 1516.8 1516.8 692 ) ( 1388.8 1516.8 564 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+}
+{
+( -1516.8 1483.2 0 ) ( -1388.8 1483.2 0 ) ( -1516.8 1611.2 0 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -1483.2 1516.8 564 ) ( -1355.2 1516.8 564 ) ( -1483.2 1388.8 564 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -1516.8 1483.2 0 ) ( -1516.8 1483.2 128 ) ( -1516.8 1355.2 0 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -1483.2 1516.8 564 ) ( -1483.2 1516.8 692 ) ( -1483.2 1644.8 564 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -1516.8 1483.2 0 ) ( -1516.8 1483.2 128 ) ( -1388.8 1483.2 0 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -1483.2 1516.8 564 ) ( -1483.2 1516.8 692 ) ( -1611.2 1516.8 564 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+}
+{
+( -1516.8 -1516.8 0 ) ( -1388.8 -1516.8 0 ) ( -1516.8 -1388.8 0 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -1483.2 -1483.2 564 ) ( -1355.2 -1483.2 564 ) ( -1483.2 -1611.2 564 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -1516.8 -1516.8 0 ) ( -1516.8 -1516.8 128 ) ( -1516.8 -1644.8 0 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -1483.2 -1483.2 564 ) ( -1483.2 -1483.2 692 ) ( -1483.2 -1355.2 564 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -1516.8 -1516.8 0 ) ( -1516.8 -1516.8 128 ) ( -1388.8 -1516.8 0 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( -1483.2 -1483.2 564 ) ( -1483.2 -1483.2 692 ) ( -1611.2 -1483.2 564 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+}
+{
+( 1483.2 -1516.8 0 ) ( 1611.2 -1516.8 0 ) ( 1483.2 -1388.8 0 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 1516.8 -1483.2 564 ) ( 1644.8 -1483.2 564 ) ( 1516.8 -1611.2 564 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 1483.2 -1516.8 0 ) ( 1483.2 -1516.8 128 ) ( 1483.2 -1644.8 0 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 1516.8 -1483.2 564 ) ( 1516.8 -1483.2 692 ) ( 1516.8 -1355.2 564 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 1483.2 -1516.8 0 ) ( 1483.2 -1516.8 128 ) ( 1611.2 -1516.8 0 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+( 1516.8 -1483.2 564 ) ( 1516.8 -1483.2 692 ) ( 1388.8 -1483.2 564 ) q3r_floodlight/invisible 0 0 0 0.5 0.5 134217728 0 0
+}
+{
 ( -8768 -8768 -128 ) ( -8640 -8768 -128 ) ( -8768 -8640 -128 ) common/caulk 0 0 0 0.5 0.5 0 0 0
 ( 8768 8768 -64 ) ( 8896 8768 -64 ) ( 8768 8640 -64 ) common/caulk 0 0 0 0.5 0.5 0 0 0
 ( -8768 -8768 -128 ) ( -8768 -8768 0 ) ( -8768 -8896 -128 ) common/caulk 0 0 0 0.5 0.5 0 0 0
@@ -82955,44 +83051,44 @@
 ( 8768 8768 -64 ) ( 8768 8768 64 ) ( 8640 8768 -64 ) common/caulk 0 0 0 0.5 0.5 0 0 0
 }
 {
-( -8768 -8768 -64 ) ( -8640 -8768 -64 ) ( -8768 -8640 -64 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( -8704 8768 4096 ) ( -8576 8768 4096 ) ( -8704 8640 4096 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( -8768 -8768 -64 ) ( -8768 -8768 64 ) ( -8768 -8896 -64 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( -8704 8768 4096 ) ( -8704 8768 4224 ) ( -8704 8896 4096 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( -8768 -8768 -64 ) ( -8768 -8768 64 ) ( -8640 -8768 -64 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( -8704 8768 4096 ) ( -8704 8768 4224 ) ( -8832 8768 4096 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
+( -8768 -8768 -64 ) ( -8640 -8768 -64 ) ( -8768 -8640 -64 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( -8704 8768 4096 ) ( -8576 8768 4096 ) ( -8704 8640 4096 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( -8768 -8768 -64 ) ( -8768 -8768 64 ) ( -8768 -8896 -64 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( -8704 8768 4096 ) ( -8704 8768 4224 ) ( -8704 8896 4096 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( -8768 -8768 -64 ) ( -8768 -8768 64 ) ( -8640 -8768 -64 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( -8704 8768 4096 ) ( -8704 8768 4224 ) ( -8832 8768 4096 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
 }
 {
-( 8704 -8768 -64 ) ( 8832 -8768 -64 ) ( 8704 -8640 -64 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( 8768 8768 4096 ) ( 8896 8768 4096 ) ( 8768 8640 4096 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( 8704 -8768 -64 ) ( 8704 -8768 64 ) ( 8704 -8896 -64 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( 8768 8768 4096 ) ( 8768 8768 4224 ) ( 8768 8896 4096 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( 8704 -8768 -64 ) ( 8704 -8768 64 ) ( 8832 -8768 -64 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( 8768 8768 4096 ) ( 8768 8768 4224 ) ( 8640 8768 4096 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
+( 8704 -8768 -64 ) ( 8832 -8768 -64 ) ( 8704 -8640 -64 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( 8768 8768 4096 ) ( 8896 8768 4096 ) ( 8768 8640 4096 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( 8704 -8768 -64 ) ( 8704 -8768 64 ) ( 8704 -8896 -64 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( 8768 8768 4096 ) ( 8768 8768 4224 ) ( 8768 8896 4096 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( 8704 -8768 -64 ) ( 8704 -8768 64 ) ( 8832 -8768 -64 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( 8768 8768 4096 ) ( 8768 8768 4224 ) ( 8640 8768 4096 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
 }
 {
-( -8704 -8768 -64 ) ( -8576 -8768 -64 ) ( -8704 -8640 -64 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( 8704 -8704 4096 ) ( 8832 -8704 4096 ) ( 8704 -8832 4096 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( -8704 -8768 -64 ) ( -8704 -8768 64 ) ( -8704 -8896 -64 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( 8704 -8704 4096 ) ( 8704 -8704 4224 ) ( 8704 -8576 4096 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( -8704 -8768 -64 ) ( -8704 -8768 64 ) ( -8576 -8768 -64 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( 8704 -8704 4096 ) ( 8704 -8704 4224 ) ( 8576 -8704 4096 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
+( -8704 -8768 -64 ) ( -8576 -8768 -64 ) ( -8704 -8640 -64 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( 8704 -8704 4096 ) ( 8832 -8704 4096 ) ( 8704 -8832 4096 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( -8704 -8768 -64 ) ( -8704 -8768 64 ) ( -8704 -8896 -64 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( 8704 -8704 4096 ) ( 8704 -8704 4224 ) ( 8704 -8576 4096 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( -8704 -8768 -64 ) ( -8704 -8768 64 ) ( -8576 -8768 -64 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( 8704 -8704 4096 ) ( 8704 -8704 4224 ) ( 8576 -8704 4096 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
 }
 {
-( -8704 8704 -64 ) ( -8576 8704 -64 ) ( -8704 8832 -64 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( 8704 8768 4096 ) ( 8832 8768 4096 ) ( 8704 8640 4096 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( -8704 8704 -64 ) ( -8704 8704 64 ) ( -8704 8576 -64 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( 8704 8768 4096 ) ( 8704 8768 4224 ) ( 8704 8896 4096 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( -8704 8704 -64 ) ( -8704 8704 64 ) ( -8576 8704 -64 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( 8704 8768 4096 ) ( 8704 8768 4224 ) ( 8576 8768 4096 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
+( -8704 8704 -64 ) ( -8576 8704 -64 ) ( -8704 8832 -64 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( 8704 8768 4096 ) ( 8832 8768 4096 ) ( 8704 8640 4096 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( -8704 8704 -64 ) ( -8704 8704 64 ) ( -8704 8576 -64 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( 8704 8768 4096 ) ( 8704 8768 4224 ) ( 8704 8896 4096 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( -8704 8704 -64 ) ( -8704 8704 64 ) ( -8576 8704 -64 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( 8704 8768 4096 ) ( 8704 8768 4224 ) ( 8576 8768 4096 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
 }
 {
-( -8768 -8768 4096 ) ( -8640 -8768 4096 ) ( -8768 -8640 4096 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( 8768 8768 4160 ) ( 8896 8768 4160 ) ( 8768 8640 4160 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( -8768 -8768 4096 ) ( -8768 -8768 4224 ) ( -8768 -8896 4096 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( 8768 8768 4160 ) ( 8768 8768 4288 ) ( 8768 8896 4160 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( -8768 -8768 4096 ) ( -8768 -8768 4224 ) ( -8640 -8768 4096 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
-( 8768 8768 4160 ) ( 8768 8768 4288 ) ( 8640 8768 4160 ) q3r_drag/sky_night 0 0 0 0.5 0.5 0 0 0
+( -8768 -8768 4096 ) ( -8640 -8768 4096 ) ( -8768 -8640 4096 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( 8768 8768 4160 ) ( 8896 8768 4160 ) ( 8768 8640 4160 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( -8768 -8768 4096 ) ( -8768 -8768 4224 ) ( -8768 -8896 4096 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( 8768 8768 4160 ) ( 8768 8768 4288 ) ( 8768 8896 4160 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( -8768 -8768 4096 ) ( -8768 -8768 4224 ) ( -8640 -8768 4096 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
+( 8768 8768 4160 ) ( 8768 8768 4288 ) ( 8640 8768 4160 ) q3r_floodlight/sky 0 0 0 0.5 0.5 0 0 0
 }
 {
 ( -8640 -8640 0 ) ( -8512 -8640 0 ) ( -8640 -8512 0 ) common/clip 0 0 0 0.5 0.5 134217728 0 0
@@ -85847,466 +85943,1168 @@
 "gametype" "racing racing_dm team_racing team_racing_dm elimination"
 }
 {
+"classname" "misc_model"
+"origin" "4658 2717 0"
+"model" "models/mapobjects/q3r_lanterns/floodmast.md3"
+"modelscale" "2"
+"angle" "-109"
+}
+{
+"classname" "info_null"
+"origin" "3800 200 256"
+"targetname" "flood1"
+}
+{
+"classname" "light"
+"origin" "4606 2566 910"
+"light" "60000"
+"target" "flood1"
+"radius" "1400"
+"_color" "1 0.97 0.9"
+}
+{
+"classname" "misc_model"
+"origin" "4375 3540 0"
+"model" "models/mapobjects/q3r_lanterns/floodmast.md3"
+"modelscale" "2"
+"angle" "-150"
+}
+{
+"classname" "info_null"
+"origin" "3612 3100 396"
+"targetname" "flood2"
+}
+{
+"classname" "light"
+"origin" "4236 3460 910"
+"light" "40000"
+"target" "flood2"
+"radius" "900"
+"_color" "1 0.97 0.9"
+}
+{
+"classname" "misc_model"
+"origin" "3540 4375 0"
+"model" "models/mapobjects/q3r_lanterns/floodmast.md3"
+"modelscale" "2"
+"angle" "-120"
+}
+{
+"classname" "info_null"
+"origin" "3100 3612 396"
+"targetname" "flood3"
+}
+{
+"classname" "light"
+"origin" "3460 4236 910"
+"light" "40000"
+"target" "flood3"
+"radius" "900"
+"_color" "1 0.97 0.9"
+}
+{
+"classname" "misc_model"
+"origin" "2717 4658 0"
+"model" "models/mapobjects/q3r_lanterns/floodmast.md3"
+"modelscale" "2"
+"angle" "-161"
+}
+{
+"classname" "info_null"
+"origin" "200 3800 256"
+"targetname" "flood4"
+}
+{
+"classname" "light"
+"origin" "2566 4606 910"
+"light" "60000"
+"target" "flood4"
+"radius" "1400"
+"_color" "1 0.97 0.9"
+}
+{
+"classname" "misc_model"
+"origin" "-2717 4658 0"
+"model" "models/mapobjects/q3r_lanterns/floodmast.md3"
+"modelscale" "2"
+"angle" "-19"
+}
+{
+"classname" "info_null"
+"origin" "-200 3800 256"
+"targetname" "flood5"
+}
+{
 "classname" "light"
-"origin" "0 -4612 900"
-"light" "9000"
-"_color" "1 0.96 0.88"
+"origin" "-2566 4606 910"
+"light" "60000"
+"target" "flood5"
+"radius" "1400"
+"_color" "1 0.97 0.9"
+}
+{
+"classname" "misc_model"
+"origin" "-3540 4375 0"
+"model" "models/mapobjects/q3r_lanterns/floodmast.md3"
+"modelscale" "2"
+"angle" "-60"
 }
 {
+"classname" "info_null"
+"origin" "-3100 3612 396"
+"targetname" "flood6"
+}
+{
 "classname" "light"
-"origin" "0 -3028 700"
-"light" "5000"
-"_color" "1 0.96 0.88"
+"origin" "-3460 4236 910"
+"light" "40000"
+"target" "flood6"
+"radius" "900"
+"_color" "1 0.97 0.9"
+}
+{
+"classname" "misc_model"
+"origin" "-4375 3540 0"
+"model" "models/mapobjects/q3r_lanterns/floodmast.md3"
+"modelscale" "2"
+"angle" "-30"
+}
+{
+"classname" "info_null"
+"origin" "-3612 3100 396"
+"targetname" "flood7"
 }
 {
 "classname" "light"
-"origin" "1536 -4612 900"
-"light" "9000"
-"_color" "1 0.96 0.88"
+"origin" "-4236 3460 910"
+"light" "40000"
+"target" "flood7"
+"radius" "900"
+"_color" "1 0.97 0.9"
+}
+{
+"classname" "misc_model"
+"origin" "-4658 2717 0"
+"model" "models/mapobjects/q3r_lanterns/floodmast.md3"
+"modelscale" "2"
+"angle" "-71"
+}
+{
+"classname" "info_null"
+"origin" "-3800 200 256"
+"targetname" "flood8"
 }
 {
 "classname" "light"
-"origin" "1536 -3028 700"
-"light" "5000"
-"_color" "1 0.96 0.88"
+"origin" "-4606 2566 910"
+"light" "60000"
+"target" "flood8"
+"radius" "1400"
+"_color" "1 0.97 0.9"
+}
+{
+"classname" "misc_model"
+"origin" "-4658 -2717 0"
+"model" "models/mapobjects/q3r_lanterns/floodmast.md3"
+"modelscale" "2"
+"angle" "71"
+}
+{
+"classname" "info_null"
+"origin" "-3800 -200 256"
+"targetname" "flood9"
 }
 {
 "classname" "light"
-"origin" "3421 -4362 900"
-"light" "9000"
-"_color" "1 0.96 0.88"
+"origin" "-4606 -2566 910"
+"light" "60000"
+"target" "flood9"
+"radius" "1400"
+"_color" "1 0.97 0.9"
 }
 {
+"classname" "misc_model"
+"origin" "-4375 -3540 0"
+"model" "models/mapobjects/q3r_lanterns/floodmast.md3"
+"modelscale" "2"
+"angle" "30"
+}
+{
+"classname" "info_null"
+"origin" "-3612 -3100 396"
+"targetname" "flood10"
+}
+{
 "classname" "light"
-"origin" "2690 -2957 700"
-"light" "5000"
-"_color" "1 0.96 0.88"
+"origin" "-4236 -3460 910"
+"light" "40000"
+"target" "flood10"
+"radius" "900"
+"_color" "1 0.97 0.9"
+}
+{
+"classname" "misc_model"
+"origin" "-3540 -4375 0"
+"model" "models/mapobjects/q3r_lanterns/floodmast.md3"
+"modelscale" "2"
+"angle" "60"
+}
+{
+"classname" "info_null"
+"origin" "-3100 -3612 396"
+"targetname" "flood11"
 }
 {
 "classname" "light"
-"origin" "4612 -2392 900"
-"light" "9000"
-"_color" "1 0.96 0.88"
+"origin" "-3460 -4236 910"
+"light" "40000"
+"target" "flood11"
+"radius" "900"
+"_color" "1 0.97 0.9"
+}
+{
+"classname" "misc_model"
+"origin" "-2717 -4658 0"
+"model" "models/mapobjects/q3r_lanterns/floodmast.md3"
+"modelscale" "2"
+"angle" "19"
 }
 {
+"classname" "info_null"
+"origin" "-200 -3800 256"
+"targetname" "flood12"
+}
+{
 "classname" "light"
-"origin" "3028 -2392 700"
-"light" "5000"
-"_color" "1 0.96 0.88"
+"origin" "-2566 -4606 910"
+"light" "60000"
+"target" "flood12"
+"radius" "1400"
+"_color" "1 0.97 0.9"
+}
+{
+"classname" "misc_model"
+"origin" "2717 -4658 0"
+"model" "models/mapobjects/q3r_lanterns/floodmast.md3"
+"modelscale" "2"
+"angle" "161"
 }
 {
+"classname" "info_null"
+"origin" "200 -3800 256"
+"targetname" "flood13"
+}
+{
 "classname" "light"
-"origin" "4612 -856 900"
-"light" "9000"
-"_color" "1 0.96 0.88"
+"origin" "2566 -4606 910"
+"light" "60000"
+"target" "flood13"
+"radius" "1400"
+"_color" "1 0.97 0.9"
+}
+{
+"classname" "misc_model"
+"origin" "3540 -4375 0"
+"model" "models/mapobjects/q3r_lanterns/floodmast.md3"
+"modelscale" "2"
+"angle" "120"
+}
+{
+"classname" "info_null"
+"origin" "3100 -3612 396"
+"targetname" "flood14"
 }
 {
 "classname" "light"
-"origin" "3028 -856 700"
-"light" "5000"
-"_color" "1 0.96 0.88"
+"origin" "3460 -4236 910"
+"light" "40000"
+"target" "flood14"
+"radius" "900"
+"_color" "1 0.97 0.9"
+}
+{
+"classname" "misc_model"
+"origin" "4375 -3540 0"
+"model" "models/mapobjects/q3r_lanterns/floodmast.md3"
+"modelscale" "2"
+"angle" "150"
+}
+{
+"classname" "info_null"
+"origin" "3612 -3100 396"
+"targetname" "flood15"
 }
 {
 "classname" "light"
-"origin" "4612 680 900"
-"light" "9000"
-"_color" "1 0.96 0.88"
+"origin" "4236 -3460 910"
+"light" "40000"
+"target" "flood15"
+"radius" "900"
+"_color" "1 0.97 0.9"
+}
+{
+"classname" "misc_model"
+"origin" "4658 -2717 0"
+"model" "models/mapobjects/q3r_lanterns/floodmast.md3"
+"modelscale" "2"
+"angle" "109"
+}
+{
+"classname" "info_null"
+"origin" "3800 -200 256"
+"targetname" "flood16"
 }
 {
 "classname" "light"
-"origin" "3028 680 700"
-"light" "5000"
-"_color" "1 0.96 0.88"
+"origin" "4606 -2566 910"
+"light" "60000"
+"target" "flood16"
+"radius" "1400"
+"_color" "1 0.97 0.9"
 }
 {
+"classname" "misc_model"
+"origin" "4950 6850 256"
+"model" "models/mapobjects/q3r_lanterns/floodmast_blue.md3"
+"modelscale" "1.4"
+"angle" "-25"
+}
+{
+"classname" "info_null"
+"origin" "6250 6250 256"
+"targetname" "flood17"
+}
+{
 "classname" "light"
-"origin" "4612 2216 900"
-"light" "9000"
-"_color" "1 0.96 0.88"
+"origin" "5052 6803 893"
+"light" "60000"
+"target" "flood17"
+"radius" "1300"
+"_color" "0.8 0.88 1"
+}
+{
+"classname" "misc_model"
+"origin" "6850 4950 256"
+"model" "models/mapobjects/q3r_lanterns/floodmast_blue.md3"
+"modelscale" "1.4"
+"angle" "115"
+}
+{
+"classname" "info_null"
+"origin" "6250 6250 256"
+"targetname" "flood18"
 }
 {
 "classname" "light"
-"origin" "3028 2216 700"
-"light" "5000"
-"_color" "1 0.96 0.88"
+"origin" "6803 5052 893"
+"light" "60000"
+"target" "flood18"
+"radius" "1300"
+"_color" "0.8 0.88 1"
+}
+{
+"classname" "misc_model"
+"origin" "-6850 4950 256"
+"model" "models/mapobjects/q3r_lanterns/floodmast_red.md3"
+"modelscale" "1.4"
+"angle" "65"
 }
 {
+"classname" "info_null"
+"origin" "-6250 6250 256"
+"targetname" "flood19"
+}
+{
 "classname" "light"
-"origin" "3659 4219 900"
-"light" "9000"
-"_color" "1 0.96 0.88"
+"origin" "-6803 5052 893"
+"light" "60000"
+"target" "flood19"
+"radius" "1300"
+"_color" "1 0.8 0.75"
+}
+{
+"classname" "misc_model"
+"origin" "-4950 6850 256"
+"model" "models/mapobjects/q3r_lanterns/floodmast_red.md3"
+"modelscale" "1.4"
+"angle" "-155"
 }
 {
+"classname" "info_null"
+"origin" "-6250 6250 256"
+"targetname" "flood20"
+}
+{
 "classname" "light"
-"origin" "2757 2916 700"
-"light" "5000"
-"_color" "1 0.96 0.88"
+"origin" "-5052 6803 893"
+"light" "60000"
+"target" "flood20"
+"radius" "1300"
+"_color" "1 0.8 0.75"
+}
+{
+"classname" "misc_model"
+"origin" "-4950 -6850 256"
+"model" "models/mapobjects/q3r_lanterns/floodmast_green.md3"
+"modelscale" "1.4"
+"angle" "155"
+}
+{
+"classname" "info_null"
+"origin" "-6250 -6250 256"
+"targetname" "flood21"
 }
 {
 "classname" "light"
-"origin" "1712 4612 900"
-"light" "9000"
-"_color" "1 0.96 0.88"
+"origin" "-5052 -6803 893"
+"light" "60000"
+"target" "flood21"
+"radius" "1300"
+"_color" "0.82 1 0.84"
+}
+{
+"classname" "misc_model"
+"origin" "-6850 -4950 256"
+"model" "models/mapobjects/q3r_lanterns/floodmast_green.md3"
+"modelscale" "1.4"
+"angle" "-65"
+}
+{
+"classname" "info_null"
+"origin" "-6250 -6250 256"
+"targetname" "flood22"
 }
 {
 "classname" "light"
-"origin" "1712 3028 700"
-"light" "5000"
-"_color" "1 0.96 0.88"
+"origin" "-6803 -5052 893"
+"light" "60000"
+"target" "flood22"
+"radius" "1300"
+"_color" "0.82 1 0.84"
+}
+{
+"classname" "misc_model"
+"origin" "6850 -4950 256"
+"model" "models/mapobjects/q3r_lanterns/floodmast_yellow.md3"
+"modelscale" "1.4"
+"angle" "-115"
+}
+{
+"classname" "info_null"
+"origin" "6250 -6250 256"
+"targetname" "flood23"
 }
 {
 "classname" "light"
-"origin" "176 4612 900"
-"light" "9000"
-"_color" "1 0.96 0.88"
+"origin" "6803 -5052 893"
+"light" "60000"
+"target" "flood23"
+"radius" "1300"
+"_color" "1 0.95 0.75"
 }
 {
+"classname" "misc_model"
+"origin" "4950 -6850 256"
+"model" "models/mapobjects/q3r_lanterns/floodmast_yellow.md3"
+"modelscale" "1.4"
+"angle" "25"
+}
+{
+"classname" "info_null"
+"origin" "6250 -6250 256"
+"targetname" "flood24"
+}
+{
 "classname" "light"
-"origin" "176 3028 700"
-"light" "5000"
-"_color" "1 0.96 0.88"
+"origin" "5052 -6803 893"
+"light" "60000"
+"target" "flood24"
+"radius" "1300"
+"_color" "1 0.95 0.75"
+}
+{
+"classname" "misc_model"
+"origin" "5329 1192 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-71"
 }
 {
 "classname" "light"
-"origin" "-1360 4612 900"
-"light" "9000"
-"_color" "1 0.96 0.88"
+"origin" "5357 1109 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "6547 458 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "105"
 }
 {
 "classname" "light"
-"origin" "-1360 3028 700"
-"light" "5000"
-"_color" "1 0.96 0.88"
+"origin" "6525 543 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "7099 1666 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-62"
 }
 {
 "classname" "light"
-"origin" "-3167 4475 900"
-"light" "9000"
-"_color" "1 0.96 0.88"
+"origin" "7141 1589 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
 }
 {
+"classname" "misc_model"
+"origin" "8386 1742 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "154"
+}
+{
 "classname" "light"
-"origin" "-2618 2989 700"
-"light" "5000"
-"_color" "1 0.96 0.88"
+"origin" "8307 1780 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "7654 2840 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "5"
 }
 {
 "classname" "light"
-"origin" "-4596 2664 900"
-"light" "9000"
-"_color" "1 0.96 0.88"
+"origin" "7742 2848 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "8065 3950 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-147"
 }
 {
 "classname" "light"
-"origin" "-3024 2475 700"
-"light" "5000"
-"_color" "1 0.96 0.88"
+"origin" "7991 3902 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
 }
 {
+"classname" "misc_model"
+"origin" "7157 4800 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-23"
+}
+{
 "classname" "light"
-"origin" "-4612 1032 900"
-"light" "9000"
-"_color" "1 0.96 0.88"
+"origin" "7238 4766 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "8644 5265 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "167"
 }
 {
 "classname" "light"
-"origin" "-3028 1032 700"
-"light" "5000"
-"_color" "1 0.96 0.88"
+"origin" "8558 5285 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
 }
 {
+"classname" "misc_model"
+"origin" "7663 6281 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "6"
+}
+{
 "classname" "light"
-"origin" "-4612 -504 900"
-"light" "9000"
-"_color" "1 0.96 0.88"
+"origin" "7751 6290 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "8407 7473 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-155"
 }
 {
 "classname" "light"
-"origin" "-3028 -504 700"
-"light" "5000"
-"_color" "1 0.96 0.88"
+"origin" "8327 7435 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "7084 7515 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "62"
 }
 {
 "classname" "light"
-"origin" "-4612 -2040 900"
-"light" "9000"
-"_color" "1 0.96 0.88"
+"origin" "7125 7593 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "6417 8628 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-95"
 }
 {
 "classname" "light"
-"origin" "-3028 -2040 700"
-"light" "5000"
-"_color" "1 0.96 0.88"
+"origin" "6410 8540 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "5426 7681 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "91"
 }
 {
 "classname" "light"
-"origin" "-3877 -4047 900"
-"light" "9000"
-"_color" "1 0.96 0.88"
+"origin" "5425 7769 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
 }
 {
+"classname" "misc_model"
+"origin" "4429 8618 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-86"
+}
+{
 "classname" "light"
-"origin" "-2819 -2868 700"
-"light" "5000"
-"_color" "1 0.96 0.88"
+"origin" "4434 8531 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "3531 7580 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "94"
 }
 {
 "classname" "light"
-"origin" "-1888 -4612 900"
-"light" "9000"
-"_color" "1 0.96 0.88"
+"origin" "3526 7668 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
 }
 {
+"classname" "misc_model"
+"origin" "2541 8524 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-90"
+}
+{
 "classname" "light"
-"origin" "-1888 -3028 700"
-"light" "5000"
-"_color" "1 0.96 0.88"
+"origin" "2541 8436 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "1542 7586 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "85"
 }
 {
 "classname" "light"
-"origin" "-352 -4612 900"
-"light" "9000"
-"_color" "1 0.96 0.88"
+"origin" "1549 7674 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "645 8635 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-92"
 }
 {
 "classname" "light"
-"origin" "-352 -3028 700"
-"light" "5000"
-"_color" "1 0.96 0.88"
+"origin" "641 8547 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-331 7676 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "90"
 }
 {
 "classname" "light"
-"origin" "3274 -847 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-332 7764 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-1326 8620 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-86"
 }
 {
 "classname" "light"
-"origin" "4704 982 790"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-1320 8532 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
 }
 {
+"classname" "misc_model"
+"origin" "-2224 7575 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "93"
+}
+{
 "classname" "light"
-"origin" "6793 1647 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-2229 7663 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-3172 8563 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-94"
 }
 {
 "classname" "light"
-"origin" "7556 2672 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-3178 8475 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
 }
 {
+"classname" "misc_model"
+"origin" "-4184 7663 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "88"
+}
+{
 "classname" "light"
-"origin" "7000 4631 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-4181 7751 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-5122 8666 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-90"
 }
 {
 "classname" "light"
-"origin" "7566 6272 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-5123 8578 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-6019 7634 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "98"
 }
 {
 "classname" "light"
-"origin" "6976 7457 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-6031 7721 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-7206 8341 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-67"
 }
 {
 "classname" "light"
-"origin" "5178 7577 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-7171 8260 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-7376 7002 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "142"
 }
 {
 "classname" "light"
-"origin" "3136 7464 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-7445 7057 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
 }
 {
+"classname" "misc_model"
+"origin" "-8629 6527 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-11"
+}
+{
 "classname" "light"
-"origin" "1020 7537 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-8542 6511 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-7689 5569 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-170"
 }
 {
 "classname" "light"
-"origin" "-956 7567 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-7776 5553 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
 }
 {
+"classname" "misc_model"
+"origin" "-8001 4422 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "38"
+}
+{
 "classname" "light"
-"origin" "-3054 7482 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-7931 4476 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-6933 3789 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "179"
 }
 {
 "classname" "light"
-"origin" "-5071 7595 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-7021 3790 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-8040 3232 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-43"
 }
 {
 "classname" "light"
-"origin" "-6822 7340 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-7976 3172 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-7710 2035 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "171"
 }
 {
 "classname" "light"
-"origin" "-7600 6180 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-7797 2049 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-8695 1107 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "6"
 }
 {
 "classname" "light"
-"origin" "-6915 4572 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-8608 1116 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
 }
 {
+"classname" "misc_model"
+"origin" "-7472 672 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-134"
+}
+{
 "classname" "light"
-"origin" "-7547 2211 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-7532 609 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-7912 -563 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "4"
 }
 {
 "classname" "light"
-"origin" "-7571 921 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-7824 -556 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
 }
 {
+"classname" "misc_model"
+"origin" "-7084 -1673 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "156"
+}
+{
 "classname" "light"
-"origin" "-6885 -1333 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-7164 -1637 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-8574 -2036 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-22"
 }
 {
 "classname" "light"
-"origin" "-7614 -3017 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-8492 -2069 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-7706 -3142 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-177"
 }
 {
 "classname" "light"
-"origin" "-7513 -5045 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-7794 -3147 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-8628 -4143 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "2"
 }
 {
 "classname" "light"
-"origin" "-7234 -6829 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-8541 -4140 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-7611 -5051 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-176"
 }
 {
 "classname" "light"
-"origin" "-6051 -7528 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-7699 -5058 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
 }
 {
+"classname" "misc_model"
+"origin" "-8489 -6090 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "6"
+}
+{
 "classname" "light"
-"origin" "-4072 -7567 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-8401 -6081 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-7365 -6783 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-156"
 }
 {
 "classname" "light"
-"origin" "-2267 -7393 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-7445 -6818 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
 }
 {
+"classname" "misc_model"
+"origin" "-7546 -8122 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "52"
+}
+{
 "classname" "light"
-"origin" "-1601 -6162 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-7492 -8053 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-6292 -7599 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-98"
 }
 {
 "classname" "light"
-"origin" "-1181 -3911 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-6305 -7686 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-5426 -8648 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "87"
 }
 {
 "classname" "light"
-"origin" "3211 7466 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-5422 -8560 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-4457 -7675 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-88"
 }
 {
 "classname" "light"
-"origin" "1682 7179 604"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-4455 -7763 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-3480 -8632 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "90"
 }
 {
 "classname" "light"
-"origin" "947 5694 613"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-3481 -8544 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
 }
 {
+"classname" "misc_model"
+"origin" "-2620 -7593 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-79"
+}
+{
 "classname" "light"
-"origin" "-180 3510 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-2603 -7679 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-1333 -8047 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "133"
 }
 {
 "classname" "light"
-"origin" "4879 5032 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-1393 -7983 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
 }
 {
+"classname" "misc_model"
+"origin" "-1627 -6731 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-18"
+}
+{
 "classname" "light"
-"origin" "3613 5041 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-1543 -6758 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-497 -5980 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "175"
 }
 {
 "classname" "light"
-"origin" "2592 4720 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "-585 -5973 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "2556 7583 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "89"
 }
 {
 "classname" "light"
-"origin" "1839 3920 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "2557 7671 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "1386 8294 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-59"
 }
 {
 "classname" "light"
-"origin" "5880 4881 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "1431 8218 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "1332 6935 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "144"
 }
 {
 "classname" "light"
-"origin" "5889 3587 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "1261 6987 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
 }
 {
+"classname" "misc_model"
+"origin" "65 6527 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-20"
+}
+{
 "classname" "light"
-"origin" "5465 2187 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "148 6497 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "779 5333 -8"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "169"
 }
 {
 "classname" "light"
-"origin" "4465 1189 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
+"origin" "693 5351 282"
+"light" "1300"
+"_color" "1 0.72 0.38"
 }
 {
 "classname" "light"
@@ -86358,54 +87156,6 @@
 }
 {
 "classname" "light"
-"origin" "-5032 4879 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
-}
-{
-"classname" "light"
-"origin" "-5041 3613 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
-}
-{
-"classname" "light"
-"origin" "-4720 2592 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
-}
-{
-"classname" "light"
-"origin" "-3920 1839 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
-}
-{
-"classname" "light"
-"origin" "-4881 5880 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
-}
-{
-"classname" "light"
-"origin" "-3587 5889 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
-}
-{
-"classname" "light"
-"origin" "-2187 5465 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
-}
-{
-"classname" "light"
-"origin" "-1189 4465 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
-}
-{
-"classname" "light"
 "origin" "-2700 2700 154"
 "light" "900"
 "_color" "1 0.9 0.7"
@@ -86454,54 +87204,6 @@
 }
 {
 "classname" "light"
-"origin" "-4879 -5032 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
-}
-{
-"classname" "light"
-"origin" "-3613 -5041 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
-}
-{
-"classname" "light"
-"origin" "-2592 -4720 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
-}
-{
-"classname" "light"
-"origin" "-1839 -3920 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
-}
-{
-"classname" "light"
-"origin" "-5880 -4881 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
-}
-{
-"classname" "light"
-"origin" "-5889 -3587 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
-}
-{
-"classname" "light"
-"origin" "-5465 -2187 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
-}
-{
-"classname" "light"
-"origin" "-4465 -1189 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
-}
-{
-"classname" "light"
 "origin" "-2700 -2700 154"
 "light" "900"
 "_color" "1 0.9 0.7"
@@ -86547,54 +87249,6 @@
 "origin" "-4601 -4601 375"
 "light" "900"
 "_color" "1 0.9 0.7"
-}
-{
-"classname" "light"
-"origin" "5032 -4879 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
-}
-{
-"classname" "light"
-"origin" "5041 -3613 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
-}
-{
-"classname" "light"
-"origin" "4720 -2592 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
-}
-{
-"classname" "light"
-"origin" "3920 -1839 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
-}
-{
-"classname" "light"
-"origin" "4881 -5880 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
-}
-{
-"classname" "light"
-"origin" "3587 -5889 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
-}
-{
-"classname" "light"
-"origin" "2187 -5465 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
-}
-{
-"classname" "light"
-"origin" "1189 -4465 856"
-"light" "4500"
-"_color" "1 0.95 0.85"
 }
 {
 "classname" "light"
@@ -86669,28 +87323,276 @@
 "_color" "1 0.95 0.85"
 }
 {
-"classname" "light"
-"origin" "5900 5900 956"
-"light" "9000"
-"_color" "1 0.96 0.88"
+"classname" "misc_model"
+"origin" "1500 1500 0"
+"model" "models/mapobjects/q3r_lanterns/floodmast.md3"
+"modelscale" "1.2"
+"angle" "-68"
+}
+{
+"classname" "info_null"
+"origin" "2100 0 0"
+"targetname" "flood25"
 }
 {
 "classname" "light"
-"origin" "-5900 5900 956"
-"light" "9000"
-"_color" "1 0.96 0.88"
+"origin" "1536 1411 546"
+"light" "30000"
+"target" "flood25"
+"radius" "1100"
+"_color" "1 0.97 0.9"
+}
+{
+"classname" "misc_model"
+"origin" "-1500 1500 0"
+"model" "models/mapobjects/q3r_lanterns/floodmast.md3"
+"modelscale" "1.2"
+"angle" "22"
+}
+{
+"classname" "info_null"
+"origin" "0 2100 0"
+"targetname" "flood26"
 }
 {
 "classname" "light"
-"origin" "-5900 -5900 956"
-"light" "9000"
-"_color" "1 0.96 0.88"
+"origin" "-1411 1536 546"
+"light" "30000"
+"target" "flood26"
+"radius" "1100"
+"_color" "1 0.97 0.9"
+}
+{
+"classname" "misc_model"
+"origin" "-1500 -1500 0"
+"model" "models/mapobjects/q3r_lanterns/floodmast.md3"
+"modelscale" "1.2"
+"angle" "112"
+}
+{
+"classname" "info_null"
+"origin" "-2100 0 0"
+"targetname" "flood27"
 }
 {
 "classname" "light"
-"origin" "5900 -5900 956"
-"light" "9000"
-"_color" "1 0.96 0.88"
+"origin" "-1536 -1411 546"
+"light" "30000"
+"target" "flood27"
+"radius" "1100"
+"_color" "1 0.97 0.9"
+}
+{
+"classname" "misc_model"
+"origin" "1500 -1500 0"
+"model" "models/mapobjects/q3r_lanterns/floodmast.md3"
+"modelscale" "1.2"
+"angle" "-158"
+}
+{
+"classname" "info_null"
+"origin" "0 -2100 0"
+"targetname" "flood28"
+}
+{
+"classname" "light"
+"origin" "1411 -1536 546"
+"light" "30000"
+"target" "flood28"
+"radius" "1100"
+"_color" "1 0.97 0.9"
+}
+{
+"classname" "misc_model"
+"origin" "3518 5221 384"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "93"
+}
+{
+"classname" "light"
+"origin" "3513 5309 674"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "2328 4777 384"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "123"
+}
+{
+"classname" "light"
+"origin" "2280 4851 674"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "5700 3491 384"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "177"
+}
+{
+"classname" "light"
+"origin" "5612 3496 674"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "5180 2067 384"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "147"
+}
+{
+"classname" "light"
+"origin" "5106 2115 674"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-5221 3518 384"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-177"
+}
+{
+"classname" "light"
+"origin" "-5309 3513 674"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-4777 2328 384"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-147"
+}
+{
+"classname" "light"
+"origin" "-4851 2280 674"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-3491 5700 384"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-93"
+}
+{
+"classname" "light"
+"origin" "-3496 5612 674"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-2067 5180 384"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-123"
+}
+{
+"classname" "light"
+"origin" "-2115 5106 674"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-3518 -5221 384"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-87"
+}
+{
+"classname" "light"
+"origin" "-3513 -5309 674"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-2328 -4777 384"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-57"
+}
+{
+"classname" "light"
+"origin" "-2280 -4851 674"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-5700 -3491 384"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-3"
+}
+{
+"classname" "light"
+"origin" "-5612 -3496 674"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "-5180 -2067 384"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "-33"
+}
+{
+"classname" "light"
+"origin" "-5106 -2115 674"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "5221 -3518 384"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "3"
+}
+{
+"classname" "light"
+"origin" "5309 -3513 674"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "4777 -2328 384"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "33"
+}
+{
+"classname" "light"
+"origin" "4851 -2280 674"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "3491 -5700 384"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "87"
+}
+{
+"classname" "light"
+"origin" "3496 -5612 674"
+"light" "1300"
+"_color" "1 0.72 0.38"
+}
+{
+"classname" "misc_model"
+"origin" "2067 -5180 384"
+"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
+"angle" "57"
+}
+{
+"classname" "light"
+"origin" "2115 -5106 674"
+"light" "1300"
+"_color" "1 0.72 0.38"
 }
 {
 "classname" "info_player_intermission"

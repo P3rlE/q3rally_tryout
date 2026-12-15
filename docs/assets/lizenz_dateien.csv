@@ -925,9 +925,9 @@ maps/q3r_drag_night.bsp,1521836,Karte q3r_drag_night,Karten,eigen (generiert),to
 maps/q3r_drag_night.map,205305,Karte q3r_drag_night,Karten,eigen (generiert),tools/maptools,
 maps/q3r_dragstrip.bsp,3053836,Karte q3r_dragstrip,Karten,eigen (generiert),tools/maptools,
 maps/q3r_dragstrip.map,226136,Karte q3r_dragstrip,Karten,eigen (generiert),tools/maptools,
-maps/q3r_floodlight.aas,5263180,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
-maps/q3r_floodlight.bsp,14182040,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
-maps/q3r_floodlight.map,8322030,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_floodlight.aas,5291984,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_floodlight.bsp,21948136,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_floodlight.map,8346571,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_floodlight_tl0.bpd,707,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_floodlight_tl1.bpd,1206,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_floodlight_tl2.bpd,1654,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
@@ -1768,10 +1768,14 @@ models/mapobjects/q3r_funland/ferris_wheel.md3,156580,Eigene generierte Dateien 
 models/mapobjects/q3r_lanterns/flame.tga,12306,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,F
 models/mapobjects/q3r_lanterns/floodlens.tga,36882,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,F
 models/mapobjects/q3r_lanterns/floodlens_blue.tga,36882,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,F
+models/mapobjects/q3r_lanterns/floodlens_green.tga,36882,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,F
 models/mapobjects/q3r_lanterns/floodlens_red.tga,36882,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,F
+models/mapobjects/q3r_lanterns/floodlens_yellow.tga,36882,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,F
 models/mapobjects/q3r_lanterns/floodmast.md3,129044,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,F
 models/mapobjects/q3r_lanterns/floodmast_blue.md3,129044,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,F
+models/mapobjects/q3r_lanterns/floodmast_green.md3,129044,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,F
 models/mapobjects/q3r_lanterns/floodmast_red.md3,129044,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,F
+models/mapobjects/q3r_lanterns/floodmast_yellow.md3,129044,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,F
 models/mapobjects/q3r_lanterns/galv.tga,49170,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,F
 models/mapobjects/q3r_lanterns/glass.tga,49170,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,F
 models/mapobjects/q3r_lanterns/housing.tga,49170,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,F
@@ -3951,12 +3955,12 @@ scripts/q3r_drag_night.arena,203,Karte q3r_drag_night,Karten,eigen (generiert),t
 scripts/q3r_dragstrip.arena,206,Karte q3r_dragstrip,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_figure8.shader,302,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/maptools/make_figure8_models.py,F
 scripts/q3r_floodlight.arena,400,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
-scripts/q3r_floodlight.shader,3605,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+scripts/q3r_floodlight.shader,4198,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_funland.arena,265,Karte q3r_funland,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_funland.shader,18515,Karte q3r_funland,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_fx.shader,872,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/q3r_koth.shader,1635,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-scripts/q3r_lanterns.shader,2613,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+scripts/q3r_lanterns.shader,3108,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/q3r_lavafalls.arena,377,Karte q3r_lavafalls,Karten,unbekannt,,F
 scripts/q3r_lcs1.arena,212,Karte q3r_lcs1,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_mesaking.arena,235,Karte q3r_mesaking,Karten,eigen (generiert),tools/maptools,F
