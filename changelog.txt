@@ -34,6 +34,11 @@ Changed:
 - Floodlight Speedway: guardrails (W-beam rail with posts) instead of the
   concrete walls on the outer ring, the link, the pit lanes and the access
   road; the walls stay behind them as invisible solids.
+- Floodlight Speedway stage 3a: textures and markings: white edge lines,
+  red and white kerbs on the inside of the turns, painted grid boxes, light
+  concrete wall panels with a red band on the oval, team-coloured yard walls
+  and flag-zone outlines at the bases, stadium lawn and paths in the
+  infield, corrugated metal crane hall.
 
 
 v0.9 - 2026-12-12

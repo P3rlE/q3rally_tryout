@@ -6,10 +6,10 @@ Streckenlängen, alle auch rückwärts. Nachfolger der Blockout-Box „Flag Fren
 Speedway" (`q3r_ctf4_01`). Erzeugt von `tools/maptools/make_floodlight.py`
 (Python 3 + Pillow, nutzt `tools/maptools/q3r_mapgen`).
 
-**Stand: Stufe 2 fertig (2c: Umgebung).** Geometrie und alle Entities, schlichte
-Texturen (`q3r_layout`, Asphalt, Beton), Flutlicht und Nachthimmel, Tribünen,
-Fangzaun, Startportal, Boxengebäude, Fahrerlager, Brücke, Parkplatz, Tankstelle und
-ein Waldgürtel. Als Nächstes Stufe 3.
+**Stand: Stufe 3a (Texturen und Markierungen).** Geometrie und alle Entities, Flutlicht
+und Nachthimmel, Tribünen, Fangzaun, Startportal, Boxengebäude, Fahrerlager, Brücke,
+Parkplatz, Tankstelle, Waldgürtel, Leitplanken, Texturen und Fahrbahnmarkierungen.
+Als Nächstes 3b (Anzeigeturm, Banner) und 3c (Levelshot, Intro, Rotationen).
 
 ![Übersicht](floodlight_layout.png)
 
@@ -117,6 +117,21 @@ läuft als `racing` mit. Alle Sperren sind `func_static` (81 Brushes).
   und Vordach über den Toren (336 über dem Hof, Autos fahren darunter durch).
 - Zwischenszene von der Haupttribüne aus.
 
+## Texturen und Markierungen
+
+- **Oval:** weiße Randlinien innen und außen, rot-weiße Curbs (Blöcke von 64 Units,
+  immer quer zur Fahrtrichtung) an der Innenkante der vier Steilkurven, aufgemalte
+  Startaufstellung (Frontbalken und Seitenstrich je Platz), breitere Schachbrett-Linie.
+- **Ovalmauern:** helle Betonplatten mit Fugen zur Strecke (eigene Textur
+  `textures/q3r_floodlight/wall.jpg`, vom Generator erzeugt), rotes Band entlang der Mauer.
+- **Außenring, Verbindung, Boxengassen, Zufahrt:** weiße Randlinien.
+- **Basen:** Hofmauern in Teamfarbe, weißer Rahmen um die Flaggenzone.
+- **Infield:** Stadionrasen (`lawn01`), Betonwege von den Hallentoren zu den Rampen,
+  Betonboden in der Halle. Die Kranhalle hat Wellblech, Dach und Stahl `tin`, der Kran ist gelb.
+- **Gebäude:** Beton (`concrete02`) statt der Layout-Texturen; Gelände außen `grass07`.
+- Alle Markierungen sind nicht-feste Brushes knapp über der Fahrbahn (`polygonOffset`);
+  die AAS-Ersatzkarte lässt sie weg.
+
 ## Leitplanken
 
 Außenring, Verbindung, Boxengassen und Zufahrt haben statt Betonmauern Leitplanken:
@@ -167,7 +182,7 @@ python tools/maptools/make_aas_proxy.py --checksum baseq3r/maps/q3r_floodlight_a
 python tools/maptools/inject_lights.py baseq3r/maps/q3r_floodlight.map
 ```
 
-Der Licht-Durchgang dauert mit den großen Spots und den Modellen in der Cloud rund 15 Minuten.
+Der Licht-Durchgang dauert mit den großen Spots und den Modellen in der Cloud rund 18 Minuten.
 
 Der Generator schreibt die Map, `scripts/q3r_floodlight.shader` (und den Eintrag in
 `shaderlist.txt`), `scripts/q3r_floodlight.arena`, die drei Entwurfs-BPDs,
@@ -177,16 +192,16 @@ Gebaut mit q3map2 aus NetRadiant Custom 20241217 und bspc von TTimo.
 
 ## Geprüft
 
-- **Kompilieren:** kein Leak; 15.816 Brushes, 145 Lichter, BSP 31,7 MB; der Licht-Durchgang
-  dauert in der Cloud rund 15 Minuten.
+- **Kompilieren:** kein Leak; 19.319 Brushes, 145 Lichter, BSP 38,8 MB; der Licht-Durchgang
+  dauert in der Cloud rund 18 Minuten.
 - **Fahrbahn:** auf allen Straßen in 7 Spuren alle 4 Units abgetastet: keine Lücke, an
   keiner Blockgrenze ein Sprung über 1 Unit. Ecken näher als 2 Units an einer
   1024er-Blockgrenze (`_blocksize`) liegen genau darauf, sonst fällt ein Splitter des
   Brushes aus dem Blatt und lässt einen Spalt.
 - **AAS:** über die Ersatzkarte (`make_floodlight.py --aasproxy`, siehe
   `docs/maps/aas_proxy.md`), weil bspc die Dreiecks-Fahrbahn nicht schafft (zu viele
-  Brush-Seiten): 17.985 Areas, 4 Cluster. Die Ersatzkarte lässt die rein optischen
-  Teile weg (Leitplanken, Pfosten, Zaunpfähle), sonst stürzt bspc ab.
+  Brush-Seiten): 18.007 Areas, 4 Cluster. Die Ersatzkarte lässt die rein optischen
+  Teile weg (Leitplanken, Pfosten, Zaunpfähle, Markierungen), sonst stürzt bspc ab.
 - **BSP-Prüfung:** kein Startpunkt, keine Flagge und kein Pickup in einem Brush. Alle
   drei Routen auf Fahrhöhe frei (Mitte und beide Ränder), ebenso Boxengassen, Tunnel
   und Infield-Rampen.
@@ -198,4 +213,5 @@ Gebaut mit q3map2 aus NetRadiant Custom 20241217 und bspc von TTimo.
 - CTF-Bots: Ob bspc die `func_static`-Sperren in die AAS übernimmt, ist offen. Wenn
   nicht, planen Bots im CTF über den gesperrten Ring; der Umweg ist aber nie kürzer.
 - BPDs verfeinern, danach in die Racing-Rotationen aufnehmen.
-- Stufe 3: Texturen, Anzeigeturm mit Live-Score, Banner, Levelshot.
+- Stufe 3b: Anzeigeturm mit Live-Score, Banner, eventuell Wetter. Stufe 3c: Levelshot,
+  Intro-Kamerafahrten, Rotationen.

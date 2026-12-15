@@ -502,10 +502,11 @@
   },
   "race_pickups": 24,
   "grandstands": 6,
+  "kerb_blocks": 178,
   "parked_cars": 45,
   "trees": 347,
   "entities_in_solid": [],
-  "brushes": 15816,
+  "brushes": 19319,
   "brush_entities": 134,
   "openings": [
     "infield_0 <- oval",
