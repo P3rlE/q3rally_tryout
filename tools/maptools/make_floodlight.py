@@ -484,7 +484,19 @@ def build_road(road):
                     # catch fence on the wall, inside the clip (no collision of its own)
                     f0, f1 = sorted((side * (w0 + 22), side * (w0 + 24)))
                     zf = (lambda j, lat: road.z(j, edge) + clip - 40)
-                    solid(hexa_planes(corners(road, c0, c1, f0, f1, zt, zf), TEX + "fence"), collide=False)
+                    solid(hexa_planes(corners(road, c0, c1, f0, f1, zt, zf), TEX + "fence"), collide=False,
+                          scale=0.125)
+                    # top rail
+                    r0, r1 = sorted((side * (w0 + 20), side * (w0 + 26)))
+                    solid(hexa_planes(corners(road, c0, c1, r0, r1, lambda j, lat: zf(j, lat) - 6, zf), TEX + "steel"))
+            if clip:
+                # fence posts: every 8 samples (about 256 units) and at both ends of the run
+                posts = list(range(a, b, 8)) + [b]
+                for j in posts:
+                    x, y, _ = road.point(j, side * (w0 + 23))
+                    t = road.course.tan[j]
+                    zp0, zp1 = road.z(j, side * w0) + height, road.z(j, side * w0) + clip - 34
+                    MAP.obox(x, y, t, 5, 5, zp0, zp1, TEX + "steel")
 
 
 # ---------------------------------------------------------------- the rest of the site

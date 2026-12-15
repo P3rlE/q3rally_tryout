@@ -109,7 +109,8 @@ läuft als `racing` mit. Alle Sperren sind `func_static` (81 Brushes).
 - **Infield-Tribünen:** vier kleine Tribünen innen an jeder Geraden, für alle Teams
   gleich (CTF: Deckung im Infield).
 - **Fangzaun** auf der Außenmauer des Ovals, bis zur Clip-Fläche darüber; ohne eigene
-  Kollision.
+  Kollision. Feines Maschengitter (32 Units pro Kachel), Pfähle etwa alle 256 Units und an
+  jedem Zaunende, Oberholm.
 - **Startportal** über Start/Ziel: Pfosten auf Innen- und Außenmauer, Balken mit
   Q3Rally-Startbanner, zwei Startampeln (`rally_startlight`, zum Feld gerichtet).
 - **Boxengebäude der Basen:** die L-Halle mit Garagenfront zum Hof, Band in Teamfarbe
@@ -148,14 +149,14 @@ Gebaut mit q3map2 aus NetRadiant Custom 20241217 und bspc von TTimo.
 
 ## Geprüft
 
-- **Kompilieren:** kein Leak; 11.628 Brushes, 137 Lichter, BSP 22,9 MB.
+- **Kompilieren:** kein Leak; 11.940 Brushes, 137 Lichter.
 - **Fahrbahn:** auf allen Straßen in 7 Spuren alle 4 Units abgetastet: keine Lücke, an
   keiner Blockgrenze ein Sprung über 1 Unit. Ecken näher als 2 Units an einer
   1024er-Blockgrenze (`_blocksize`) liegen genau darauf, sonst fällt ein Splitter des
   Brushes aus dem Blatt und lässt einen Spalt.
 - **AAS:** über die Ersatzkarte (`make_floodlight.py --aasproxy`, siehe
   `docs/maps/aas_proxy.md`), weil bspc die Dreiecks-Fahrbahn nicht schafft (zu viele
-  Brush-Seiten): 17.305 Areas, 4 Cluster.
+  Brush-Seiten): 17.411 Areas, 4 Cluster.
 - **BSP-Prüfung:** kein Startpunkt, keine Flagge und kein Pickup in einem Brush. Alle
   drei Routen auf Fahrhöhe frei (Mitte und beide Ränder), ebenso Boxengassen, Tunnel
   und Infield-Rampen.
