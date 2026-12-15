@@ -162,6 +162,97 @@ textures/q3r_floodlight/barrier
 	}
 }
 
+textures/q3r_floodlight/garage
+{
+	qer_editorimage textures/q3r_building/garage_np.jpg
+	{
+		map textures/q3r_building/garage_np.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_floodlight/glass
+{
+	qer_editorimage textures/q3r_building/windows21A.jpg
+	surfaceparm SURF_METAL
+	{
+		map textures/q3r_building/windows21A.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_floodlight/crowd
+{
+	qer_editorimage textures/q3r_people/crowd01.jpg
+	q3map_lightmapSampleSize 64
+	{
+		map textures/q3r_people/crowd01.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_floodlight/startbanner
+{
+	qer_editorimage textures/q3r_signage/q3rstart.jpg
+	{
+		map textures/q3r_signage/q3rstart.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_floodlight/crowdrow
+{
+	qer_editorimage textures/q3r_people/peeprow01.tga
+	surfaceparm nonsolid
+	surfaceparm trans
+	surfaceparm nomarks
+	surfaceparm alphashadow
+	cull none
+	{
+		map textures/q3r_people/peeprow01.tga
+		alphaFunc GE128
+		depthWrite
+		rgbGen vertex
+	}
+}
+
+textures/q3r_floodlight/fence
+{
+	qer_editorimage textures/base_trim/proto_fence.tga
+	surfaceparm nonsolid
+	surfaceparm trans
+	surfaceparm nomarks
+	surfaceparm alphashadow
+	surfaceparm nolightmap
+	cull none
+	{
+		map textures/base_trim/proto_fence.tga
+		alphaFunc GE128
+		depthWrite
+		rgbGen identityLighting
+	}
+}
+
 textures/q3r_floodlight/checker
 {
 	qer_editorimage textures/q3r_dirt_grass/checker01.tga

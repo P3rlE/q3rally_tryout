@@ -34,7 +34,7 @@ import json
 import math
 from pathlib import Path
 
-from q3r_mapgen import Course, MapBuilder, ShaderKit, cross, plane, smooth
+from q3r_mapgen import Course, MapBuilder, ShaderKit, cross, fitted, plane, smooth
 
 ROOT = Path(__file__).resolve().parents[2]
 NAME = "q3r_floodlight"
@@ -162,12 +162,15 @@ def surface(road, a, b, l0, l1, zb, zt, mats):
 
 
 def box(lo, hi, mat, faces=None, collide=True, scale=0.5):
+    """Axis box; faces: per side a material or (material, texture fit)."""
     (x1, y1, z1), (x2, y2, z2) = lo, hi
     faces = faces or {}
     planes = [((0, 0, -1), (x1, y1, z1), faces.get("bot", mat)), ((0, 0, 1), (x2, y2, z2), faces.get("top", mat)),
               ((-1, 0, 0), (x1, y1, z1), faces.get("-x", mat)), ((1, 0, 0), (x2, y2, z2), faces.get("+x", mat)),
               ((0, -1, 0), (x1, y1, z1), faces.get("-y", mat)), ((0, 1, 0), (x2, y2, z2), faces.get("+y", mat))]
-    solid(planes, collide, scale)
+    MAP.brush([MAP.face(plane(n, p), m[0], scale=scale, tex=m[1]) if isinstance(m, tuple)
+               else MAP.face(plane(n, p), m, scale=scale) for n, p, m in planes])
+    CONVEX.append(([(n, p, m[0] if isinstance(m, tuple) else m) for n, p, m in planes], collide))
 
 
 def rbox(k, lo, hi, z0, z1, mat, faces=None, collide=True):
@@ -178,6 +181,19 @@ def rbox(k, lo, hi, z0, z1, mat, faces=None, collide=True):
         xs.append(rx)
         ys.append(ry)
     box((min(xs), min(ys), z0), (max(xs), max(ys), z1), mat, faces, collide)
+
+
+def rfaces(k, faces):
+    """Face keys of an rbox given in the local NE frame, turned to quadrant k."""
+    out = {}
+    for key, mat in faces.items():
+        if key in ("top", "bot"):
+            out[key] = mat
+            continue
+        v = {"+x": (1, 0), "-x": (-1, 0), "+y": (0, 1), "-y": (0, -1)}[key]
+        rx, ry = rot(v[0], v[1], k)
+        out[("+" if rx + ry > 0 else "-") + ("x" if rx else "y")] = mat
+    return out
 
 
 def brush_entity(keys, planes):
@@ -465,6 +481,10 @@ def build_road(road):
                 if clip:
                     zc = (lambda h: lambda j, lat: road.z(j, edge) + h)(clip)
                     solid(hexa_planes(corners(road, c0, c1, l0, l1, zt, zc), "common/clip"), collide=True)
+                    # catch fence on the wall, inside the clip (no collision of its own)
+                    f0, f1 = sorted((side * (w0 + 22), side * (w0 + 24)))
+                    zf = (lambda j, lat: road.z(j, edge) + clip - 40)
+                    solid(hexa_planes(corners(road, c0, c1, f0, f1, zt, zf), TEX + "fence"), collide=False)
 
 
 # ---------------------------------------------------------------- the rest of the site
@@ -520,8 +540,15 @@ def base(k, team):
                 continue
             rbox(k, lo, hi, TRACK_Z, TRACK_Z + 128, TEX + "concrete")
     # L-shaped team hall in the outer corner, canopy over the flag
-    rbox(k, (5500, 6720), (x1, x1), TRACK_Z, TRACK_Z + 384, TEX + "hallwall", faces={"top": TEX + "roof"})
-    rbox(k, (6720, 5500), (x1, 6720), TRACK_Z, TRACK_Z + 384, TEX + "hallwall", faces={"top": TEX + "roof"})
+    # pit building: garages facing the yard, the team colour as a band, a canopy over the doors
+    rbox(k, (5500, 6720), (x1, x1), TRACK_Z, TRACK_Z + 384, TEX + "hallwall",
+         faces=rfaces(k, {"top": TEX + "roof", "-y": TEX + "garage"}))
+    rbox(k, (6720, 5500), (x1, 6720), TRACK_Z, TRACK_Z + 384, TEX + "hallwall",
+         faces=rfaces(k, {"top": TEX + "roof", "-x": TEX + "garage"}))
+    rbox(k, (5500, 6712), (x1, 6720), TRACK_Z + 288, TRACK_Z + 328, paint, collide=False)
+    rbox(k, (6712, 5500), (6720, 6712), TRACK_Z + 288, TRACK_Z + 328, paint, collide=False)
+    rbox(k, (5500, 6560), (x1, 6712), TRACK_Z + 336, TRACK_Z + 352, TEX + "steel")
+    rbox(k, (6560, 5500), (6712, 6560), TRACK_Z + 336, TRACK_Z + 352, TEX + "steel")
     rbox(k, (FLAG - 200, FLAG - 200), (FLAG + 200, FLAG + 200), TRACK_Z + 300, TRACK_Z + 320, paint)
     for px, py in ((FLAG - 190, FLAG - 190), (FLAG - 190, FLAG + 170), (FLAG + 170, FLAG - 190)):
         rbox(k, (px, py), (px + 20, py + 20), TRACK_Z, TRACK_Z + 300, TEX + "steel")
@@ -1033,11 +1060,90 @@ def lights_and_misc(oval):
         if r.kind == "lane":
             for m in (r.n // 3, 2 * r.n // 3):
                 streetlamp(r, m, 1)
-    entity("info_player_intermission", -5200, -5200, 2200, angles="20 45 0")
+    entity("info_player_intermission", 820, -5300, 1350, angles="16 90 0")
     for k in range(4):
         x, y = rot(5200, 0, k)
         entity("info_observer_spot", x, y, 1400, angles=f"25 {180 + 90 * k} 0", spawnflags="1")
     entity("info_observer_spot", 0, -2600, 1200, angles="30 90 0", spawnflags="1")
+
+
+def stand(k, along0, along1, front, depth, z_front, rise, roof=False):
+    """Grandstand in the local frame of the east straight (x across, y along),
+    turned to quadrant k. depth > 0: outward (outside the oval), < 0: into the
+    infield. A solid wedge of seats with the crowd on top, a back wall, a row
+    of people standing at the front; optionally a roof on columns."""
+    back = front + depth
+    z_back = z_front + rise
+
+    def P(x, y, z):
+        rx, ry = rot(x, y, k)
+        return (rx, ry, z)
+    out = 1 if depth > 0 else -1
+    pts = [P(front, along0, 0), P(back, along0, 0), P(back, along0, z_back), P(front, along0, z_front),
+           P(front, along1, 0), P(back, along1, 0), P(back, along1, z_back), P(front, along1, z_front)]
+    conc = TEX + "concrete"
+    solid(hexa_planes(pts, {0: conc, 1: conc, 2: "common/caulk", 3: TEX + "hallwall", 4: TEX + "crowd", 5: conc}))
+    # back wall
+    bw = [P(back, along0, 0), P(back + out * 32, along0, 0), P(back + out * 32, along0, z_back + 260),
+          P(back, along0, z_back + 260), P(back, along1, 0), P(back + out * 32, along1, 0),
+          P(back + out * 32, along1, z_back + 260), P(back, along1, z_back + 260)]
+    solid(hexa_planes(bw, TEX + "hallwall"))
+    # people standing at the front rail (cut-outs, not solid)
+    pr = [P(front - out * 12, along0, z_front), P(front - out * 10, along0, z_front),
+          P(front - out * 10, along0, z_front + 64), P(front - out * 12, along0, z_front + 64),
+          P(front - out * 12, along1, z_front), P(front - out * 10, along1, z_front),
+          P(front - out * 10, along1, z_front + 64), P(front - out * 12, along1, z_front + 64)]
+    solid(hexa_planes(pr, TEX + "crowdrow"), collide=False)
+    if roof:
+        zr_back, zr_front = z_back + 270, z_back + 170
+        rf = [P(front - out * 80, along0 - 40, zr_front), P(back + out * 32, along0 - 40, zr_back),
+              P(back + out * 32, along0 - 40, zr_back + 16), P(front - out * 80, along0 - 40, zr_front + 16),
+              P(front - out * 80, along1 + 40, zr_front), P(back + out * 32, along1 + 40, zr_back),
+              P(back + out * 32, along1 + 40, zr_back + 16), P(front - out * 80, along1 + 40, zr_front + 16)]
+        solid(hexa_planes(rf, {"default": TEX + "roof", 2: TEX + "steel"}))
+        n = max(2, round((along1 - along0) / 320))
+        for m in range(n + 1):
+            yy = along0 + (along1 - along0) * m / n
+            c = [P(front - out * 8, yy - 8, z_front), P(front + out * 8, yy - 8, z_front),
+                 P(front + out * 8, yy - 8, zr_front + 8), P(front - out * 8, yy - 8, zr_front + 8),
+                 P(front - out * 8, yy + 8, z_front), P(front + out * 8, yy + 8, z_front),
+                 P(front + out * 8, yy + 8, zr_front + 8), P(front - out * 8, yy + 8, zr_front + 8)]
+            solid(hexa_planes(c, TEX + "steel"))
+    return z_back
+
+
+def grandstands():
+    outside = Y + HW + OUT_WALL + 40
+    # main grandstand at the start/finish (south), roofed, race control on top
+    zb = stand(3, 330, 1300, outside, 768, 340, 420, roof=True)
+    rc0, rc1 = rot(outside + 320, 950, 3), rot(outside + 700, 1290, 3)
+    box((min(rc0[0], rc1[0]), min(rc0[1], rc1[1]), zb + 286), (max(rc0[0], rc1[0]), max(rc0[1], rc1[1]), zb + 486),
+        TEX + "glass", faces={"top": TEX + "roof", "bot": TEX + "steel"})
+    # back straight (west), open
+    stand(2, -1250, 1250, outside, 768, 340, 420)
+    # small stands on the infield side of every straight (the same for every team)
+    inside = Y - HW - IN_WALL - 40
+    for k in range(4):
+        stand(k, 600, 2100, inside, -512, 60, 300)
+    REPORT["grandstands"] = 6
+
+
+def start_gantry(oval):
+    """Portal over the start/finish line with the start lights and a banner."""
+    x = SF[0]
+    y_out, y_in = -(Y + HW + OUT_WALL - 8), -(Y - HW - IN_WALL + 8)
+    for y0, y1 in ((y_out - 32, y_out), (y_in, y_in + 32)):
+        box((x - 16, y0, TRACK_Z), (x + 16, y1, TRACK_Z + 540), TEX + "steel")
+    b0, b1, zb0, zb1 = y_out - 32, y_in + 32, TRACK_Z + 470, TRACK_Z + 540
+    width = b1 - b0
+    west = fitted((-1, 0, 0), (x - 20, b1), zb1, width, zb1 - zb0, 512, 64)
+    east = fitted((1, 0, 0), (x + 20, b0), zb1, width, zb1 - zb0, 512, 64)
+    box((x - 20, b0, zb0), (x + 20, b1, zb1), TEX + "steel", faces={"-x": (TEX + "startbanner", west),
+                                                                    "+x": (TEX + "startbanner", east)})
+    for ly in (-170, 170):
+        entity("misc_model", x - 32, -Y + ly, zb0 - 30, model="models/mapobjects/startlight/startlight.md3",
+               angle="180", _cs="1")
+        entity("rally_startlight", x - 32, -Y + ly, zb0 - 30, angle="180", gametype=RACING)
 
 
 def shell():
@@ -1085,6 +1191,16 @@ def write_shader():
     out += kit.lit("crane", "textures/q3r_layout/lift.jpg", ("\tsurfaceparm SURF_METAL",))
     out += kit.tinted("container", "textures/q3r_layout/white.jpg", (0.72, 0.36, 0.14), ("\tsurfaceparm SURF_METAL",))
     out += kit.lit("barrier", "textures/q3r_road/cement_redwhite.tga")
+    out += kit.lit("garage", "textures/q3r_building/garage_np.jpg")
+    out += kit.lit("glass", "textures/q3r_building/windows21A.jpg", ("\tsurfaceparm SURF_METAL",))
+    out += kit.lit("crowd", "textures/q3r_people/crowd01.jpg", ("\tq3map_lightmapSampleSize 64",))
+    out += kit.lit("startbanner", "textures/q3r_signage/q3rstart.jpg")
+    for name, image, extra in (("crowdrow", "textures/q3r_people/peeprow01.tga", ()),
+                               ("fence", "textures/base_trim/proto_fence.tga", ("\tsurfaceparm nolightmap",))):
+        out += [f"textures/{TEX}{name}", "{", f"\tqer_editorimage {image}", "\tsurfaceparm nonsolid",
+                "\tsurfaceparm trans", "\tsurfaceparm nomarks", "\tsurfaceparm alphashadow", *extra, "\tcull none",
+                "\t{", f"\t\tmap {image}", "\t\talphaFunc GE128", "\t\tdepthWrite",
+                "\t\trgbGen vertex" if not extra else "\t\trgbGen identityLighting", "\t}", "}", ""]
     out += kit.lit("checker", "textures/q3r_dirt_grass/checker01.tga", ("\tsurfaceparm nonsolid",
                                                                         "\tsurfaceparm nomarks", "\tpolygonOffset"))
     for team, rgb in COLORS.items():
@@ -1220,6 +1336,8 @@ def main():
     routes = race(oval)
     race_items(routes)
     lights_and_misc(oval)
+    grandstands()
+    start_gantry(oval)
     shell()
     validate()
     if PROXY:

@@ -20,6 +20,10 @@ Changed:
   masts in the infield and sodium street lamps on the outer ring and the
   pit lanes; the lamps cast lamp shadows. New models floodmast_green.md3 and
   floodmast_yellow.md3.
+- Floodlight Speedway stage 2b: main grandstand with roof and race control
+  at the start/finish, back-straight grandstand, small stands in the infield,
+  catch fence on the oval, start gantry with start lights, pit buildings at
+  the bases (garage fronts, team-coloured band, canopy).
 
 
 v0.9 - 2026-12-12
