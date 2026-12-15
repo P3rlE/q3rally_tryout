@@ -5,6 +5,15 @@ v1.0 DevBuild - unreleased
 Changed:
 
 - Development builds after v0.9 report themselves as v1.0-DevBuild.
+- Flag Frenzy Speedway (q3r_ctf4_01, a blockout box) becomes Floodlight
+  Speedway (q3r_floodlight), stage 1 (playable blockout): 4-team CTF on a
+  speedway with four banked turns, bases outside the turns with pit lanes
+  and tunnels into the infield, and a race track in three lengths (oval,
+  oval with the paddock loop, the whole outer ring), all reversible, for
+  Racing, Team Racing, Racing DM, Team Racing DM and Elimination. Built by
+  tools/maptools/make_floodlight.py; what belongs to which mode and length
+  is set with the gametype and onlyTrackLength keys. The CTF4 rotations now
+  run q3r_floodlight.
 
 
 v0.9 - 2026-12-12
