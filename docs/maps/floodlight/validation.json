@@ -502,7 +502,7 @@
   },
   "race_pickups": 24,
   "entities_in_solid": [],
-  "brushes": 11354,
+  "brushes": 11366,
   "brush_entities": 134,
   "openings": [
     "infield_0 <- oval",

@@ -1,5 +1,30 @@
-// Floodlight Speedway - stage 1 blockout surfaces.
+// Floodlight Speedway - speedway under floodlights at night.
 // Written by tools/maptools/make_floodlight.py. Compile with -custinfoparms.
+
+textures/q3r_floodlight/sky
+{
+	qer_editorimage env/ely_darkcity/darkcity_ft.tga
+	surfaceparm noimpact
+	surfaceparm nolightmap
+	surfaceparm sky
+	q3map_globaltexture
+	q3map_sun 0.55 0.6 0.9 14 230 40
+	q3map_skylight 14 3
+	skyparms env/ely_darkcity/darkcity - -
+	q3r_haze 0.05 0.06 0.11 12000	// Q3Rally: night over the speedway
+	q3r_colorLut gfx/luts/night
+}
+
+textures/q3r_floodlight/invisible
+{
+	qer_trans 0.15
+	// invisible but solid: the shafts of the masts in reach of cars
+	surfaceparm nodraw
+	surfaceparm nolightmap
+	surfaceparm trans
+	surfaceparm nomarks
+	surfaceparm detail
+}
 
 textures/q3r_floodlight/asphalt
 {

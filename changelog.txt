@@ -14,6 +14,12 @@ Changed:
   tools/maptools/make_floodlight.py; what belongs to which mode and length
   is set with the gametype and onlyTrackLength keys. The CTF4 rotations now
   run q3r_floodlight.
+- Floodlight Speedway: smooth banked turns (16 degrees, road surface of
+  triangle prisms without steps). Stage 2a: the night with a sky of its own,
+  16 floodlight masts round the oval, team-coloured masts at the bases,
+  masts in the infield and sodium street lamps on the outer ring and the
+  pit lanes; the lamps cast lamp shadows. New models floodmast_green.md3 and
+  floodmast_yellow.md3.
 
 
 v0.9 - 2026-12-12

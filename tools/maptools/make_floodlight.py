@@ -941,30 +941,98 @@ def race_items(routes):
     REPORT["race_pickups"] = count
 
 
+LANTERNS = "models/mapobjects/q3r_lanterns/"
+MAST_R = R + HW + OUT_WALL + 320        # oval masts: distance from the turn centre
+# (angle in the turn, aim: "straight" = down the next straight, "turn" = the
+# racing line at that angle, light value, cone radius at the target)
+OVAL_MASTS = ((8, "straight", 60000, 1400), (30, "turn", 40000, 900),
+              (60, "turn", 40000, 900), (82, "straight", 60000, 1400))
+LIGHT_SCALE = 1.0                        # all lamp values, for tuning in one place
+_spots = [0]
+
+
+def floodmast(x, y, z0, aim, scale, light, radius, team=None, shaft=False, color="1 0.97 0.9"):
+    """A floodlight mast (misc_model) aimed at `aim` with a spotlight at its heads."""
+    yaw = math.atan2(aim[1] - y, aim[0] - x)
+    model = LANTERNS + ("floodmast_" + team if team else "floodmast") + ".md3"
+    entity("misc_model", x, y, z0, model=model, modelscale=f"{scale:g}", angle=f"{math.degrees(yaw):.0f}")
+    _spots[0] += 1
+    name = f"flood{_spots[0]}"
+    entity("info_null", aim[0], aim[1], aim[2], targetname=name)
+    hx, hy = x + math.cos(yaw) * 80 * scale, y + math.sin(yaw) * 80 * scale
+    entity("light", hx, hy, z0 + 455 * scale, light=f"{light * LIGHT_SCALE:.0f}", target=name,
+           radius=str(radius), _color=color)
+    if shaft:
+        h = 14 * scale
+        box((x - h, y - h, z0), (x + h, y + h, z0 + 470 * scale), TEX + "invisible")
+
+
+def streetlamp(road, i, side):
+    """Sodium street lamp behind the wall on one side, the arm over the road."""
+    if road.kind == "lane":                          # raised lanes: on top of the wall
+        lat, z0 = side * (road.hw + SIDE_WALL / 2), road.z(i) + 128
+    else:                                            # behind the wall, on the ground
+        lat, z0 = side * (road.hw + SIDE_WALL + 70), -8
+    x, y, z = road.point(i, lat)
+    nrm = road.course.nor[i]
+    ax, ay = -side * nrm[0], -side * nrm[1]          # towards the road
+    entity("misc_model", x, y, z0, model=LANTERNS + "streetlamp.md3",
+           angle=f"{math.degrees(math.atan2(ay, ax)):.0f}")
+    entity("light", x + ax * 88, y + ay * 88, z0 + 290, light=f"{1300 * LIGHT_SCALE:.0f}", _color="1 0.72 0.38")
+
+
 def lights_and_misc(oval):
-    """Placeholder floodlights (the masts come in stage 2), observer spots."""
-    c = oval.course
-    n = oval.n - 1
-    for m in range(0, n, 48):
-        x, y, z = oval.point(m, -HW - 300)
-        entity("light", x, y, 900, light="9000", _color="1 0.96 0.88")
-        x, y, z = oval.point(m, HW + 260)
-        entity("light", x, y, 700, light="5000", _color="1 0.96 0.88")
+    """Floodlight masts round the oval and at the bases, street lamps on the
+    outer ring, lamps in the tunnels and the hall; observer spots."""
+    for k in range(4):
+        cx, cy = rot(HS, HS, k)
+        base_ang = math.radians(90 * k)
+        for deg, kind, light, radius in OVAL_MASTS:
+            a = base_ang + math.radians(deg)
+            x, y = cx + MAST_R * math.cos(a), cy + MAST_R * math.sin(a)
+            if kind == "turn":
+                ax, ay = cx + R * math.cos(a), cy + R * math.sin(a)
+                lat = 0.0
+            else:
+                # down the straight that the turn opens onto at this end
+                if deg < 45:
+                    ax, ay = rot(Y, HS - 2200, k)
+                else:
+                    ax, ay = rot(HS - 2200, Y, k)
+                lat = 0.0
+            floodmast(x, y, 0, (ax, ay, oval_z(ax, ay, lat)), 2.0, light, radius)
+    for k, team in enumerate(TEAMS):
+        fx, fy = rot(FLAG, FLAG, k)
+        for lx, ly in ((4950, 6850), (6850, 4950)):
+            x, y = rot(lx, ly, k)
+            floodmast(x, y, TRACK_Z, (fx, fy, TRACK_Z), 1.4, 60000, 1300, team=team, shaft=True,
+                      color={"red": "1 0.8 0.75", "blue": "0.8 0.88 1", "green": "0.82 1 0.84",
+                             "yellow": "1 0.95 0.75"}[team])
     for r in ROADS:
-        if r.kind in ("ring", "link", "lane"):
-            step = 64 if r.kind != "lane" else 40
-            for m in range(0, r.n, step):
-                x, y, z = r.point(m, r.hw + 200)
-                entity("light", x, y, z + 600, light="4500", _color="1 0.95 0.85")
+        if r.kind in ("ring", "link"):
+            side = 1
+            for m in range(20, r.n - 20, 30):          # about every 960 units, sides alternating
+                x, y = r.course.path[m]
+                if abs(oval_lat(x, y)) < HW + 900:
+                    continue                            # not over the ramps by the oval
+                streetlamp(r, m, side)
+                side = -side
         if r.kind == "tunnel":
             for m in range(0, r.n, 12):
                 x, y, z = r.point(m)
                 entity("light", x, y, z + 150, light="900", _color="1 0.9 0.7")
     for x, y in ((500, 500), (-500, 500), (-500, -500), (500, -500)):
         entity("light", x, y, 560, light="2600", _color="1 0.95 0.85")
+    # infield: a mast by each hall corner, aimed at the ramp coming down to its right
     for k in range(4):
-        x, y = rot(5900, 5900, k)
-        entity("light", x, y, TRACK_Z + 700, light="9000", _color="1 0.96 0.88")
+        x, y = rot(1500, 1500, k)
+        ax, ay = rot(2100, 0, k)
+        floodmast(x, y, 0, (ax, ay, 0), 1.2, 30000, 1100, shaft=True)
+    # pit lanes: two street lamps each
+    for r in ROADS:
+        if r.kind == "lane":
+            for m in (r.n // 3, 2 * r.n // 3):
+                streetlamp(r, m, 1)
     entity("info_player_intermission", -5200, -5200, 2200, angles="20 45 0")
     for k in range(4):
         x, y = rot(5200, 0, k)
@@ -973,7 +1041,7 @@ def lights_and_misc(oval):
 
 
 def shell():
-    sky = "textures/q3r_drag/sky_night".replace("textures/", "")
+    sky = TEX + "sky"
     m = 64
     for lo, hi in (((-HALF, -HALF, -128), (HALF, HALF, -64)), ((-HALF, -HALF, -64), (-HALF + m, HALF, SKY_TOP)),
                    ((HALF - m, -HALF, -64), (HALF, HALF, SKY_TOP)), ((-HALF + m, -HALF, -64), (HALF - m, -HALF + m, SKY_TOP)),
@@ -994,8 +1062,18 @@ def shell():
 
 def write_shader():
     kit = ShaderKit(TEX)
-    out = ["// Floodlight Speedway - stage 1 blockout surfaces.",
+    out = ["// Floodlight Speedway - speedway under floodlights at night.",
            "// Written by tools/maptools/make_floodlight.py. Compile with -custinfoparms.", ""]
+    out += [f"textures/{TEX}sky", "{", "\tqer_editorimage env/ely_darkcity/darkcity_ft.tga", "\tsurfaceparm noimpact",
+            "\tsurfaceparm nolightmap", "\tsurfaceparm sky", "\tq3map_globaltexture",
+            "\tq3map_sun 0.55 0.6 0.9 14 230 40", "\tq3map_skylight 14 3",
+            "\tskyparms env/ely_darkcity/darkcity - -",
+            "\tq3r_haze 0.05 0.06 0.11 12000\t// Q3Rally: night over the speedway",
+            "\tq3r_colorLut gfx/luts/night", "}", ""]
+    out += [f"textures/{TEX}invisible", "{", "\tqer_trans 0.15",
+            "\t// invisible but solid: the shafts of the masts in reach of cars",
+            "\tsurfaceparm nodraw", "\tsurfaceparm nolightmap", "\tsurfaceparm trans", "\tsurfaceparm nomarks",
+            "\tsurfaceparm detail", "}", ""]
     out += kit.lit("asphalt", "textures/q3r_road/asph02.jpg", ("\tsurfaceparm SURF_ASPHALT",
                                                                "\tq3map_lightmapSampleSize 64"))
     out += kit.lit("concrete", "textures/q3r_road/concrete.jpg", ("\tq3map_lightmapSampleSize 64",))
@@ -1021,7 +1099,7 @@ def write_shader():
 
 
 def write_map():
-    fields = {"classname": "worldspawn", "message": "Floodlight Speedway", "_ambient": "10", "_minlight": "28",
+    fields = {"classname": "worldspawn", "message": "Floodlight Speedway", "_ambient": "6", "_minlight": "12",
               "gridsize": "128 128 256", "_blocksize": "1024 1024 4096",
               "reversable": "1", "allowShortTrack": "1", "allowMediumTrack": "1", "allowLongTrack": "1"}
     text = ["// Generated by tools/maptools/make_floodlight.py (stage 1 blockout). Q3 brush format.", "{"]

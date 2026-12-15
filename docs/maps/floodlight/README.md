@@ -6,9 +6,9 @@ Streckenlängen, alle auch rückwärts. Nachfolger der Blockout-Box „Flag Fren
 Speedway" (`q3r_ctf4_01`). Erzeugt von `tools/maptools/make_floodlight.py`
 (Python 3 + Pillow, nutzt `tools/maptools/q3r_mapgen`).
 
-**Stand: Stufe 1, spielbarer Blockout.** Geometrie und alle Entities, schlichte
-Texturen (`q3r_layout`, Asphalt, Beton). Flutlichtmasten, Tribünen, Fahrerlager,
-Parkplatz, Tankstelle und Details kommen in Stufe 2 und 3.
+**Stand: Stufe 2a (Licht).** Geometrie und alle Entities, schlichte Texturen
+(`q3r_layout`, Asphalt, Beton), Flutlicht und Nachthimmel. Tribünen und Boxengebäude
+(2b), Fahrerlager, Brücke, Parkplatz und Tankstelle (2c) folgen, danach Stufe 3.
 
 ![Übersicht](floodlight_layout.png)
 
@@ -75,6 +75,28 @@ Racing-Modi heißt `gametype "racing racing_dm team_racing team_racing_dm elimin
 Der Filter prüft mit `strstr`, ob der Name des laufenden Modus im Wert steht; Ghost Race
 läuft als `racing` mit. Alle Sperren sind `func_static` (81 Brushes).
 
+## Licht
+
+![Lightmaps von oben](floodlight_lighting.png)
+
+- **Nacht:** eigener Himmel `q3r_floodlight/sky` (Darkcity-Skybox, schwacher Mond,
+  Dunst, Farbfilter `night`). `_ambient 6`, `_minlight 12`.
+- **Oval:** 16 Flutlichtmasten (`floodmast.md3`, `modelscale 2`, rund 1.000 hoch), je vier
+  außen an jeder Kurve, 2.280 vom Kurvenmittelpunkt. Die beiden mittleren strahlen auf
+  die Kurve (Spot 40.000, Kegel 900), die äußeren die angrenzende Gerade hinunter
+  (60.000, Kegel 1.400). Die Kurvenmitte (Tunnelrampe) bleibt frei.
+- **Basen:** je zwei Masten in Teamfarbe (`floodmast_<team>.md3`, `modelscale 1.4`) an den
+  freien Hofecken, auf die Flagge gerichtet (60.000, Kegel 1.300), Licht leicht getönt.
+- **Infield:** vier Masten (`modelscale 1.2`) an den Hallenecken, auf die Rampen gerichtet.
+- **Außenring und Verbindung:** Natriumdampf-Laternen (`streetlamp.md3`) hinter der Mauer,
+  etwa alle 960 Units, Seiten abwechselnd, Licht 1.300. Zwischen den Inseln bleibt es
+  dunkel. Je zwei Laternen auf der Mauer jeder Boxengasse.
+- **Tunnel und Halle:** Lampen wie in Stufe 1.
+- **Lampenschatten:** `tools/maptools/inject_lights.py` schreibt die 137 Lichter (28 Spots)
+  nach dem Licht-Durchgang zurück in die BSP.
+- Masten im Fahrbereich (Basen, Infield) bekommen einen unsichtbaren, festen Brush um den
+  Schaft.
+
 ## Pickups
 
 - **CTF4** (`gametype "ctf4"`): pro Basis Raketenwerfer, Granatwerfer, Munition, große
@@ -94,7 +116,10 @@ python tools/maptools/make_floodlight.py --aasproxy
 q3map2 -game quake3 -fs_basegame baseq3r -fs_basepath <repo> -bsp -custinfoparms baseq3r/maps/q3r_floodlight_aasproxy.map
 bspc -forcesidesvisible -optimize -bsp2aas baseq3r/maps/q3r_floodlight_aasproxy.bsp
 python tools/maptools/make_aas_proxy.py --checksum baseq3r/maps/q3r_floodlight_aasproxy.aas baseq3r/maps/q3r_floodlight.bsp
+python tools/maptools/inject_lights.py baseq3r/maps/q3r_floodlight.map
 ```
+
+Der Licht-Durchgang dauert mit den großen Spots in der Cloud rund 8 Minuten.
 
 Der Generator schreibt die Map, `scripts/q3r_floodlight.shader` (und den Eintrag in
 `shaderlist.txt`), `scripts/q3r_floodlight.arena`, die drei Entwurfs-BPDs,
@@ -104,15 +129,14 @@ Gebaut mit q3map2 aus NetRadiant Custom 20241217 und bspc von TTimo.
 
 ## Geprüft
 
-- **Kompilieren:** kein Leak; BSP 13,5 MB, 11.354 Brushes, 141 Lichter (Platzhalter für
-  die Flutlichter).
+- **Kompilieren:** kein Leak; 11.362 Brushes, 137 Lichter.
 - **Fahrbahn:** auf allen Straßen in 7 Spuren alle 4 Units abgetastet: keine Lücke, an
   keiner Blockgrenze ein Sprung über 1 Unit. Ecken näher als 2 Units an einer
   1024er-Blockgrenze (`_blocksize`) liegen genau darauf, sonst fällt ein Splitter des
   Brushes aus dem Blatt und lässt einen Spalt.
 - **AAS:** über die Ersatzkarte (`make_floodlight.py --aasproxy`, siehe
   `docs/maps/aas_proxy.md`), weil bspc die Dreiecks-Fahrbahn nicht schafft (zu viele
-  Brush-Seiten): 16.942 Areas, 4 Cluster.
+  Brush-Seiten): 17.050 Areas, 4 Cluster.
 - **BSP-Prüfung:** kein Startpunkt, keine Flagge und kein Pickup in einem Brush. Alle
   drei Routen auf Fahrhöhe frei (Mitte und beide Ränder), ebenso Boxengassen, Tunnel
   und Infield-Rampen.
@@ -124,5 +148,5 @@ Gebaut mit q3map2 aus NetRadiant Custom 20241217 und bspc von TTimo.
 - CTF-Bots: Ob bspc die `func_static`-Sperren in die AAS übernimmt, ist offen. Wenn
   nicht, planen Bots im CTF über den gesperrten Ring; der Umweg ist aber nie kürzer.
 - BPDs verfeinern, danach in die Racing-Rotationen aufnehmen.
-- Stufe 2: Flutlichtmasten, Tribünen, Fahrerlager, Parkplatz, Tankstelle, Brücke im
-  Norden. Stufe 3: Texturen, Anzeigeturm mit Live-Score, Banner, Levelshot.
+- Stufe 2b: Tribünen, Fangzaun, Startportal mit Startampel, Boxengebäude der Basen.
+  Stufe 2c: Fahrerlager, Brücke im Norden, Parkplatz, Tankstelle, Bäume hinter dem Ring. Stufe 3: Texturen, Anzeigeturm mit Live-Score, Banner, Levelshot.
