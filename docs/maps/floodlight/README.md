@@ -6,9 +6,10 @@ Streckenlängen, alle auch rückwärts. Nachfolger der Blockout-Box „Flag Fren
 Speedway" (`q3r_ctf4_01`). Erzeugt von `tools/maptools/make_floodlight.py`
 (Python 3 + Pillow, nutzt `tools/maptools/q3r_mapgen`).
 
-**Stand: Stufe 2a (Licht).** Geometrie und alle Entities, schlichte Texturen
-(`q3r_layout`, Asphalt, Beton), Flutlicht und Nachthimmel. Tribünen und Boxengebäude
-(2b), Fahrerlager, Brücke, Parkplatz und Tankstelle (2c) folgen, danach Stufe 3.
+**Stand: Stufe 2b (Bauten).** Geometrie und alle Entities, schlichte Texturen
+(`q3r_layout`, Asphalt, Beton), Flutlicht und Nachthimmel, Tribünen, Fangzaun,
+Startportal und Boxengebäude. Fahrerlager, Brücke, Parkplatz und Tankstelle (2c)
+folgen, danach Stufe 3.
 
 ![Übersicht](floodlight_layout.png)
 
@@ -97,6 +98,24 @@ läuft als `racing` mit. Alle Sperren sind `func_static` (81 Brushes).
 - Masten im Fahrbereich (Basen, Infield) bekommen einen unsichtbaren, festen Brush um den
   Schaft.
 
+## Bauten
+
+- **Haupttribüne** außen an der Start-/Zielgeraden (x 330 bis 1.300, mehr Platz lassen
+  Einfädelspur und Boxengasse Gelb nicht): Sitzreihen als Keil mit Zuschauer-Textur,
+  Rückwand, ein Dach auf Stützen, oben drauf der verglaste Race-Control-Raum. Vorne eine
+  Reihe stehender Zuschauer (`peeprow`, nicht fest).
+- **Gegentribüne** außen an der Westgeraden (y −1.250 bis 1.250), offen. Nord- und
+  Ostgerade haben außen keinen Platz (Verbindung, Ausfahrt).
+- **Infield-Tribünen:** vier kleine Tribünen innen an jeder Geraden, für alle Teams
+  gleich (CTF: Deckung im Infield).
+- **Fangzaun** auf der Außenmauer des Ovals, bis zur Clip-Fläche darüber; ohne eigene
+  Kollision.
+- **Startportal** über Start/Ziel: Pfosten auf Innen- und Außenmauer, Balken mit
+  Q3Rally-Startbanner, zwei Startampeln (`rally_startlight`, zum Feld gerichtet).
+- **Boxengebäude der Basen:** die L-Halle mit Garagenfront zum Hof, Band in Teamfarbe
+  und Vordach über den Toren (336 über dem Hof, Autos fahren darunter durch).
+- Zwischenszene von der Haupttribüne aus.
+
 ## Pickups
 
 - **CTF4** (`gametype "ctf4"`): pro Basis Raketenwerfer, Granatwerfer, Munition, große
@@ -129,14 +148,14 @@ Gebaut mit q3map2 aus NetRadiant Custom 20241217 und bspc von TTimo.
 
 ## Geprüft
 
-- **Kompilieren:** kein Leak; 11.362 Brushes, 137 Lichter.
+- **Kompilieren:** kein Leak; 11.628 Brushes, 137 Lichter, BSP 22,9 MB.
 - **Fahrbahn:** auf allen Straßen in 7 Spuren alle 4 Units abgetastet: keine Lücke, an
   keiner Blockgrenze ein Sprung über 1 Unit. Ecken näher als 2 Units an einer
   1024er-Blockgrenze (`_blocksize`) liegen genau darauf, sonst fällt ein Splitter des
   Brushes aus dem Blatt und lässt einen Spalt.
 - **AAS:** über die Ersatzkarte (`make_floodlight.py --aasproxy`, siehe
   `docs/maps/aas_proxy.md`), weil bspc die Dreiecks-Fahrbahn nicht schafft (zu viele
-  Brush-Seiten): 17.050 Areas, 4 Cluster.
+  Brush-Seiten): 17.305 Areas, 4 Cluster.
 - **BSP-Prüfung:** kein Startpunkt, keine Flagge und kein Pickup in einem Brush. Alle
   drei Routen auf Fahrhöhe frei (Mitte und beide Ränder), ebenso Boxengassen, Tunnel
   und Infield-Rampen.
@@ -148,5 +167,4 @@ Gebaut mit q3map2 aus NetRadiant Custom 20241217 und bspc von TTimo.
 - CTF-Bots: Ob bspc die `func_static`-Sperren in die AAS übernimmt, ist offen. Wenn
   nicht, planen Bots im CTF über den gesperrten Ring; der Umweg ist aber nie kürzer.
 - BPDs verfeinern, danach in die Racing-Rotationen aufnehmen.
-- Stufe 2b: Tribünen, Fangzaun, Startportal mit Startampel, Boxengebäude der Basen.
-  Stufe 2c: Fahrerlager, Brücke im Norden, Parkplatz, Tankstelle, Bäume hinter dem Ring. Stufe 3: Texturen, Anzeigeturm mit Live-Score, Banner, Levelshot.
+- Stufe 2c: Fahrerlager, Brücke im Norden, Parkplatz, Tankstelle, Bäume hinter dem Ring. Stufe 3: Texturen, Anzeigeturm mit Live-Score, Banner, Levelshot.

@@ -925,9 +925,9 @@ maps/q3r_drag_night.bsp,1521836,Karte q3r_drag_night,Karten,eigen (generiert),to
 maps/q3r_drag_night.map,205305,Karte q3r_drag_night,Karten,eigen (generiert),tools/maptools,
 maps/q3r_dragstrip.bsp,3053836,Karte q3r_dragstrip,Karten,eigen (generiert),tools/maptools,
 maps/q3r_dragstrip.map,226136,Karte q3r_dragstrip,Karten,eigen (generiert),tools/maptools,
-maps/q3r_floodlight.aas,5291984,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
-maps/q3r_floodlight.bsp,21948136,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
-maps/q3r_floodlight.map,8346571,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_floodlight.aas,5343756,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_floodlight.bsp,22886188,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_floodlight.map,8562668,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_floodlight_tl0.bpd,707,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_floodlight_tl1.bpd,1206,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_floodlight_tl2.bpd,1654,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
@@ -3955,7 +3955,7 @@ scripts/q3r_drag_night.arena,203,Karte q3r_drag_night,Karten,eigen (generiert),t
 scripts/q3r_dragstrip.arena,206,Karte q3r_dragstrip,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_figure8.shader,302,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/maptools/make_figure8_models.py,F
 scripts/q3r_floodlight.arena,400,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
-scripts/q3r_floodlight.shader,4198,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+scripts/q3r_floodlight.shader,5749,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_funland.arena,265,Karte q3r_funland,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_funland.shader,18515,Karte q3r_funland,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_fx.shader,872,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
