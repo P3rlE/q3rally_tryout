@@ -176,6 +176,36 @@ textures/q3r_floodlight/garage
 	}
 }
 
+textures/q3r_floodlight/armco
+{
+	qer_editorimage models/mapobjects/q3r_figure8/armco.jpg
+	surfaceparm SURF_METAL
+	{
+		map models/mapobjects/q3r_figure8/armco.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_floodlight/armcopost
+{
+	qer_editorimage models/mapobjects/q3r_figure8/armco_post.jpg
+	surfaceparm SURF_METAL
+	{
+		map models/mapobjects/q3r_figure8/armco_post.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
 textures/q3r_floodlight/glass
 {
 	qer_editorimage textures/q3r_building/windows21A.jpg

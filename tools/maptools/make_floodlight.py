@@ -51,6 +51,7 @@ BANK = math.tan(math.radians(16))
 OUT_WALL, IN_WALL = 48, 32     # oval walls (outer catch wall, inner wall)
 TUNNEL = math.radians(15)      # half angle of the tunnel under each turn apex
 SIDE_WALL = 32                 # walls of the other roads
+GUARDRAIL_ROADS = ("ring", "link", "lane", "access")   # guardrails instead of concrete walls
 PAD = (4800, 7000)             # base yard, local NE frame (x and y)
 FLAG = 6250
 HALF = 10240                   # half size of the sky box (trees stand beyond the ring)
@@ -500,7 +501,17 @@ def build_road(road):
                 edge = side * w0
                 zt = (lambda h: lambda j, lat: road.z(j, edge) + h)(height)
                 zb = lambda j, lat: road.z(j, edge) - 8
-                solid(hexa_planes(corners(road, c0, c1, l0, l1, zb, zt), conc))
+                if road.kind in GUARDRAIL_ROADS:
+                    # guardrail: the wall stays as an invisible solid (nobody flies over
+                    # the crest), in front of it a W-beam rail on the road edge
+                    solid(hexa_planes(corners(road, c0, c1, l0, l1, zb, zt), TEX + "invisible"))
+                    g0, g1 = sorted((side * (w0 + 2), side * (w0 + 8)))
+                    if not PROXY:
+                        solid(hexa_planes(corners(road, c0, c1, g0, g1, lambda j, lat: road.z(j, edge) + 12,
+                                                  lambda j, lat: road.z(j, edge) + 32), TEX + "armco"),
+                              scale=0.3125)
+                else:
+                    solid(hexa_planes(corners(road, c0, c1, l0, l1, zb, zt), conc))
                 if clip:
                     zc = (lambda h: lambda j, lat: road.z(j, edge) + h)(clip)
                     solid(hexa_planes(corners(road, c0, c1, l0, l1, zt, zc), "common/clip"), collide=True)
@@ -512,7 +523,14 @@ def build_road(road):
                     # top rail
                     r0, r1 = sorted((side * (w0 + 20), side * (w0 + 26)))
                     solid(hexa_planes(corners(road, c0, c1, r0, r1, lambda j, lat: zf(j, lat) - 6, zf), TEX + "steel"))
-            if clip:
+            if road.kind in GUARDRAIL_ROADS and not PROXY:
+                # guardrail posts behind the rail, about every 128 units and at both ends
+                for j in list(range(a, b, 4)) + [b]:
+                    x, y, _ = road.point(j, side * (w0 + 12))
+                    t = road.course.tan[j]
+                    z0 = road.z(j, side * w0)
+                    MAP.obox(x, y, t, 3, 4, z0 - 4, z0 + 30, TEX + "armcopost")
+            if clip and not PROXY:
                 # fence posts: every 8 samples (about 256 units) and at both ends of the run
                 posts = list(range(a, b, 8)) + [b]
                 for j in posts:
@@ -1344,6 +1362,8 @@ def write_shader():
     out += kit.tinted("container", "textures/q3r_layout/white.jpg", (0.72, 0.36, 0.14), ("\tsurfaceparm SURF_METAL",))
     out += kit.lit("barrier", "textures/q3r_road/cement_redwhite.tga")
     out += kit.lit("garage", "textures/q3r_building/garage_np.jpg")
+    out += kit.lit("armco", "models/mapobjects/q3r_figure8/armco.jpg", ("\tsurfaceparm SURF_METAL",))
+    out += kit.lit("armcopost", "models/mapobjects/q3r_figure8/armco_post.jpg", ("\tsurfaceparm SURF_METAL",))
     out += kit.lit("glass", "textures/q3r_building/windows21A.jpg", ("\tsurfaceparm SURF_METAL",))
     out += kit.lit("crowd", "textures/q3r_people/crowd01.jpg", ("\tq3map_lightmapSampleSize 64",))
     out += kit.lit("startbanner", "textures/q3r_signage/q3rstart.jpg")
