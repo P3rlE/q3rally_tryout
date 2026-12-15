@@ -1,5 +1,5 @@
 {
-  "barrier_brushes": 61,
+  "barrier_brushes": 81,
   "checkpoints": [
     {
       "number": 1,
@@ -502,8 +502,8 @@
   },
   "race_pickups": 24,
   "entities_in_solid": [],
-  "brushes": 4915,
-  "brush_entities": 114,
+  "brushes": 11354,
+  "brush_entities": 134,
   "openings": [
     "infield_0 <- oval",
     "infield_1 <- oval",

@@ -3,7 +3,7 @@
 
 A speedway under floodlights that is three maps in one:
 
-- 4-team CTF on the oval: a rounded square with four banked turns (24
+- 4-team CTF on the oval: a rounded square with four banked turns (16
   degrees), raised on an embankment. Each team's base sits outside one
   turn (blue NE, red NW, green SW, yellow SE) with a pit lane onto each of
   the two neighbouring straights and a tunnel under its turn into the
@@ -47,7 +47,7 @@ HS = 2400                      # half length of a straight
 R = 1400                       # turn radius of the centre line
 HW = 512                       # half width of the oval
 Y = HS + R                     # centre line of a straight (3800)
-BANK = math.tan(math.radians(24))
+BANK = math.tan(math.radians(16))
 OUT_WALL, IN_WALL = 48, 32     # oval walls (outer catch wall, inner wall)
 TUNNEL = math.radians(15)      # half angle of the tunnel under each turn apex
 SIDE_WALL = 32                 # walls of the other roads
@@ -66,6 +66,16 @@ CONVEX = []                    # (planes, solid?) of every brush, for the valida
 ROADS = []
 BRUSH_ENTITIES = []
 REPORT = {}
+
+
+BLOCK = 1024                   # worldspawn _blocksize: q3map2 splits the world there
+
+
+def snap(v):
+    """A corner closer than 2 units to a block line goes onto it: a sliver of
+    a brush beyond the line is not filtered into that leaf (a hole)."""
+    g = round(v / BLOCK) * BLOCK
+    return g if abs(v - g) < 2 else v
 
 
 def rot(x, y, k):
@@ -100,6 +110,55 @@ def hexa_planes(corners, mats):
 def solid(planes, collide=True, scale=0.5):
     MAP.brush([MAP.face(plane(n, p), m, scale=scale) for n, p, m in planes])
     CONVEX.append((planes, collide))
+
+
+def tri_prism(top, bot, mats):
+    """Brush with a triangular top (always flat, so neighbours share their
+    edges exactly), a triangular bottom and three upright sides."""
+    def nrm(p0, p1, p2):
+        n = cross(tuple(b - a for a, b in zip(p0, p1)), tuple(b - a for a, b in zip(p0, p2)))
+        ln = math.sqrt(sum(v * v for v in n))
+        return tuple(v / ln for v in n)
+    nt = nrm(*top)
+    if nt[2] < 0:
+        nt = tuple(-v for v in nt)
+    nb = nrm(*bot)
+    if nb[2] > 0:
+        nb = tuple(-v for v in nb)
+    planes = [(nt, top[0], mats["top"]), (nb, bot[0], mats["bottom"])]
+    for k in range(3):
+        p, q, r = top[k], top[(k + 1) % 3], top[(k + 2) % 3]
+        dx, dy = q[0] - p[0], q[1] - p[1]
+        ln = math.hypot(dx, dy)
+        n = (dy / ln, -dx / ln, 0.0)
+        if n[0] * (r[0] - p[0]) + n[1] * (r[1] - p[1]) > 0:
+            n = (-n[0], -n[1], 0.0)
+        planes.append((n, p, mats["side"]))
+    solid(planes)
+
+
+PROXY = False                  # --aasproxy: plain blocks instead of triangle strips, for bspc
+
+
+def surface(road, a, b, l0, l1, zb, zt, mats):
+    """The road between samples a and b as triangle prisms."""
+    if PROXY:
+        solid(hexa_planes(corners(road, a, b, l0, l1, zb, zt),
+                          {0: mats["side"], 1: mats["side"], 2: mats["bottom"], 3: mats["side"], 4: mats["top"],
+                           5: mats["side"]}))
+        return
+    def pt(j, lat, f):
+        x, y, _ = road.point(j, lat)
+        return (x, y, f(j, lat))
+    # where the cross fall changes along the road (the bank build-up) the
+    # quad is twisted; narrow strips keep the triangles close to it. Every
+    # block of a road has the same strips, so neighbours share all corners
+    # (no T-junctions).
+    strips = 6 if road.kind == "oval" else 2
+    edges = [l0 + (l1 - l0) * k / strips for k in range(strips + 1)]
+    for m0, m1 in zip(edges, edges[1:]):
+        for tri in (((a, m0), (a, m1), (b, m1)), ((a, m0), (b, m1), (b, m0))):
+            tri_prism([pt(j, lat, zt) for j, lat in tri], [pt(j, lat, zb) for j, lat in tri], mats)
 
 
 def box(lo, hi, mat, faces=None, collide=True, scale=0.5):
@@ -145,7 +204,7 @@ class Road:
 
     def point(self, i, lat=0.0):
         (px, py), nrm = self.course.path[i], self.course.nor[i]
-        return px + nrm[0] * lat, py + nrm[1] * lat, self.z(i, lat)
+        return snap(px + nrm[0] * lat), snap(py + nrm[1] * lat), self.z(i, lat)
 
     def inside(self, x, y, z, margin=8):
         """Is (x, y) on this road's surface, at about height z?"""
@@ -183,14 +242,14 @@ def oval_lat(x, y):
 
 
 def oval_weight(x, y):
-    """Bank weight at a point: 1 in the turns, eased in from 200 units before."""
+    """Bank weight at a point: 1 in the turns, eased in from 400 units before to 900 in."""
     ax, ay = abs(x), abs(y)
     if ax > HS and ay > HS:
         ang = math.atan2(ay - HS, ax - HS)               # 0 .. pi/2 inside the turn
         depth = R * min(ang, math.pi / 2 - ang)
     else:
         depth = -(HS - min(ax, ay))
-    return smooth(-200, 700, depth)
+    return smooth(-400, 900, depth)
 
 
 def oval_z(x, y, lat):
@@ -278,8 +337,8 @@ def build_roads():
     link = [(3200, 8050), (1900, 8000), (1000, 7300), (500, 6300), (250, 5200), (0, 4500), (-500, 4000),
             (-1300, 3800)]
     ROADS.append(spline_road("link", link, 384, ramp_to_oval, "link"))
-    north_lane = [(4880, 5456), (4400, 5456), (3300, 5440), (2500, 5150), (2050, 4700), (1850, 4250),
-                  (1650, 3950)]
+    north_lane = [(4880, 5456), (4400, 5456), (3300, 5440), (2500, 5150), (1900, 4750), (1600, 4300),
+                  (1300, 3950)]
     for k, team in enumerate(TEAMS):
         flat = lambda x, y, i, n: TRACK_Z
         for tag, pts in (("a", north_lane), ("b", [(p[1], p[0]) for p in north_lane])):
@@ -364,16 +423,14 @@ def build_road(road):
             top = lambda j, lat: road.z(j, lat)
             deck = deck_zone(road, a) and deck_zone(road, b)
             bot = (lambda j, lat: road.z(j, lat) - 32) if deck else (lambda j, lat: -16)
-            mats = {0: conc, 1: conc, 2: conc if deck else caulk, 3: conc, 4: asphalt, 5: conc}
-            solid(hexa_planes(corners(road, a, b, lo, hi, bot, top), mats))
+            surface(road, a, b, lo, hi, bot, top, {"top": asphalt, "bottom": conc if deck else caulk, "side": conc})
         walls = ((-1, HW, HW + OUT_WALL, 176, 640), (1, HW, HW + IN_WALL, 96, 0))
     else:
         hw = road.hw
         bps = breakpoints(road)
         for a, b in zip(bps, bps[1:]):
-            mats = {0: conc, 1: conc, 2: caulk, 3: conc, 4: asphalt, 5: conc}
-            solid(hexa_planes(corners(road, a, b, -hw - SIDE_WALL, hw + SIDE_WALL, lambda j, lat: -16,
-                                      lambda j, lat: road.z(j, lat)), mats))
+            surface(road, a, b, -hw - SIDE_WALL, hw + SIDE_WALL, lambda j, lat: -16,
+                    lambda j, lat: road.z(j, lat), {"top": asphalt, "bottom": caulk, "side": conc})
         walls = ((-1, hw, hw + SIDE_WALL, 128, 0), (1, hw, hw + SIDE_WALL, 128, 0))
     # walls, open where another road's surface reaches them
     pieces = []
@@ -386,10 +443,12 @@ def build_road(road):
         mid = side * (w0 + w1) / 2
         keyed = []
         for a, b in pieces:
-            j = (a + b) // 2
-            x, y, z = road.point(j, mid)
-            zr = road.z(j, side * w0)
-            cause = other_road_at(x, y, zr, road)
+            # a wall piece goes where any part of it would stand on another road
+            cause = None
+            for j in (a, (a + b) // 2, b):
+                for lat in (side * w0, mid, side * w1):
+                    x, y, _ = road.point(j, lat)
+                    cause = cause or other_road_at(x, y, road.z(j, side * w0), road)
             keyed.append((a, b, cause.name if cause else None))
         for a, b, cause in runs_by(keyed):
             if cause:
@@ -574,7 +633,7 @@ def barriers(oval):
     # across the oval: what medium and long do not drive
     barrier_across(oval, nearest_sample(oval, Y, 700), {"gametype": RACING, "onlyTrackLength": "12"})
     barrier_across(oval, nearest_sample(oval, 400, Y), {"gametype": RACING, "onlyTrackLength": "1"})
-    barrier_across(oval, nearest_sample(oval, -1300, -Y), {"gametype": RACING, "onlyTrackLength": "2"})
+    barrier_across(oval, nearest_sample(oval, -1150, -Y), {"gametype": RACING, "onlyTrackLength": "2"})
     # across the ring after the link has left it: medium turns off here
     ring = road_by("ring")
     barrier_across(ring, nearest_sample(ring, 600, 8150), {"gametype": RACING, "onlyTrackLength": "1"})
@@ -972,8 +1031,11 @@ def write_map():
     text += BRUSH_ENTITIES
     for ent in MAP.entities:
         text.append("{\n" + "\n".join(f'"{k}" "{v}"' for k, v in ent.items()) + "\n}")
-    target = ROOT / "baseq3r" / "maps" / f"{NAME}.map"
+    suffix = "_aasproxy" if PROXY else ""
+    target = ROOT / "baseq3r" / "maps" / f"{NAME}{suffix}.map"
     target.write_text("\n".join(text) + "\n", encoding="ascii")
+    if PROXY:
+        return target
     laps = REPORT["laps"]
     arena = ROOT / "baseq3r" / "scripts" / f"{NAME}.arena"
     arena.write_text(
@@ -1062,6 +1124,12 @@ def overview(routes):
 
 
 def main():
+    """With --aasproxy: write maps/q3r_floodlight_aasproxy.map only (the road
+    surfaces as one block per piece; bspc cannot take the triangle strips,
+    see docs/maps/aas_proxy.md)."""
+    global PROXY
+    import sys
+    PROXY = "--aasproxy" in sys.argv
     oval = build_roads()
     ground()
     for r in ROADS:
@@ -1076,6 +1144,9 @@ def main():
     lights_and_misc(oval)
     shell()
     validate()
+    if PROXY:
+        print("Wrote", write_map())
+        return
     write_shader()
     target = write_map()
     overview(routes)

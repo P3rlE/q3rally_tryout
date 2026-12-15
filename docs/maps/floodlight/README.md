@@ -16,7 +16,10 @@ Parkplatz, Tankstelle und Details kommen in Stufe 2 und 3.
 
 - **Oval:** abgerundetes Quadrat, Geraden 4.800 Units, Kurvenradius 1.400 (Mittellinie),
   Fahrbahn 1.024 breit, auf einem Damm 256 über dem Gelände. Vier Steilkurven mit
-  24 Grad, die Überhöhung beginnt 200 Units vor der Kurve. Außen eine Mauer mit Clip
+  16 Grad; die Überhöhung baut sich von 400 Units vor der Kurve bis 900 Units in die
+  Kurve weich auf. Die Fahrbahn besteht aus Dreiecks-Prismen (auf dem Oval sechs
+  Streifen quer, sonst zwei), deren Ecken die Nachbarn exakt teilen: keine Stufen,
+  auch wo sich die Querneigung ändert. Außen eine Mauer mit Clip
   darüber, innen eine niedrige Mauer zum Infield.
 - **Basen** außen an den Kurven (Blau NO, Rot NW, Grün SW, Gelb SO): Hof auf
   Streckenhöhe mit L-Halle, Flagge unter einem Dach in Teamfarbe. Je eine Boxengasse
@@ -70,7 +73,7 @@ dem Generator (Bezier-Griffe an die Mittellinie angepasst, größte Abweichung 6
 
 Racing-Modi heißt `gametype "racing racing_dm team_racing team_racing_dm elimination"`.
 Der Filter prüft mit `strstr`, ob der Name des laufenden Modus im Wert steht; Ghost Race
-läuft als `racing` mit. Alle Sperren sind `func_static` (61 Brushes).
+läuft als `racing` mit. Alle Sperren sind `func_static` (81 Brushes).
 
 ## Pickups
 
@@ -87,7 +90,10 @@ python tools/maptools/make_floodlight.py
 q3map2 -game quake3 -fs_basegame baseq3r -fs_basepath <repo> -meta -custinfoparms -keeplights baseq3r/maps/q3r_floodlight.map
 q3map2 -game quake3 -fs_basegame baseq3r -fs_basepath <repo> -vis -saveprt baseq3r/maps/q3r_floodlight.map
 q3map2 -game quake3 -fs_basegame baseq3r -fs_basepath <repo> -light -custinfoparms -fast -shade -filter -super 2 -bounce 1 baseq3r/maps/q3r_floodlight.map
-bspc -forcesidesvisible -optimize -bsp2aas baseq3r/maps/q3r_floodlight.bsp
+python tools/maptools/make_floodlight.py --aasproxy
+q3map2 -game quake3 -fs_basegame baseq3r -fs_basepath <repo> -bsp -custinfoparms baseq3r/maps/q3r_floodlight_aasproxy.map
+bspc -forcesidesvisible -optimize -bsp2aas baseq3r/maps/q3r_floodlight_aasproxy.bsp
+python tools/maptools/make_aas_proxy.py --checksum baseq3r/maps/q3r_floodlight_aasproxy.aas baseq3r/maps/q3r_floodlight.bsp
 ```
 
 Der Generator schreibt die Map, `scripts/q3r_floodlight.shader` (und den Eintrag in
@@ -98,16 +104,22 @@ Gebaut mit q3map2 aus NetRadiant Custom 20241217 und bspc von TTimo.
 
 ## Geprüft
 
-- **Kompilieren:** kein Leak; BSP 9,0 MB, 4.915 Brushes, 141 Lichter (Platzhalter für
+- **Kompilieren:** kein Leak; BSP 13,5 MB, 11.354 Brushes, 141 Lichter (Platzhalter für
   die Flutlichter).
-- **AAS:** 16.330 Areas, 2 Cluster.
+- **Fahrbahn:** auf allen Straßen in 7 Spuren alle 4 Units abgetastet: keine Lücke, an
+  keiner Blockgrenze ein Sprung über 1 Unit. Ecken näher als 2 Units an einer
+  1024er-Blockgrenze (`_blocksize`) liegen genau darauf, sonst fällt ein Splitter des
+  Brushes aus dem Blatt und lässt einen Spalt.
+- **AAS:** über die Ersatzkarte (`make_floodlight.py --aasproxy`, siehe
+  `docs/maps/aas_proxy.md`), weil bspc die Dreiecks-Fahrbahn nicht schafft (zu viele
+  Brush-Seiten): 16.942 Areas, 4 Cluster.
 - **BSP-Prüfung:** kein Startpunkt, keine Flagge und kein Pickup in einem Brush. Alle
   drei Routen auf Fahrhöhe frei (Mitte und beide Ränder), ebenso Boxengassen, Tunnel
   und Infield-Rampen.
 
 ## Offen
 
-- Im Spiel testen: Steilkurven, Übergänge Boxengasse/Oval, Sperren je Modus und Länge,
+- Im Spiel testen: Steilkurven (nach dem Umbau auf 16 Grad), Übergänge Boxengasse/Oval, Sperren je Modus und Länge,
   Rückwärts-Rennen, Rundenzeiten.
 - CTF-Bots: Ob bspc die `func_static`-Sperren in die AAS übernimmt, ist offen. Wenn
   nicht, planen Bots im CTF über den gesperrten Ring; der Umweg ist aber nie kürzer.
