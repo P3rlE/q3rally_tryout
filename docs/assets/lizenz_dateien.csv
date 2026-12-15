@@ -881,9 +881,6 @@ maps/q3r_crossroads.aas,2684964,Karte q3r_crossroads,Karten,eigen (generiert),to
 maps/q3r_crossroads.bsp,18775308,Karte q3r_crossroads,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_crossroads.map,23299359,Karte q3r_crossroads,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_crossroads_index.pcx,4386,Karte q3r_crossroads,Karten,eigen (generiert),tools/maptools,F
-maps/q3r_ctf4_01.aas,1704,Karte q3r_ctf4_01,Karten,unbekannt,,F
-maps/q3r_ctf4_01.bsp,119160,Karte q3r_ctf4_01,Karten,unbekannt,,F
-maps/q3r_ctf4_01.map,147942,Karte q3r_ctf4_01,Karten,unbekannt,,F
 maps/q3r_ctf4_03.aas,1063344,Karte q3r_ctf4_03,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_ctf4_03.bsp,13096832,Karte q3r_ctf4_03,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_ctf4_03.map,690994,Karte q3r_ctf4_03,Karten,eigen (generiert),tools/maptools,F
@@ -928,6 +925,12 @@ maps/q3r_drag_night.bsp,1521836,Karte q3r_drag_night,Karten,eigen (generiert),to
 maps/q3r_drag_night.map,205305,Karte q3r_drag_night,Karten,eigen (generiert),tools/maptools,
 maps/q3r_dragstrip.bsp,3053836,Karte q3r_dragstrip,Karten,eigen (generiert),tools/maptools,
 maps/q3r_dragstrip.map,226136,Karte q3r_dragstrip,Karten,eigen (generiert),tools/maptools,
+maps/q3r_floodlight.aas,5139808,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_floodlight.bsp,9459976,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_floodlight.map,4080013,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_floodlight_tl0.bpd,707,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_floodlight_tl1.bpd,1206,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_floodlight_tl2.bpd,1654,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_funland.aas,446656,Karte q3r_funland,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_funland.bsp,5295600,Karte q3r_funland,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_funland.map,716844,Karte q3r_funland,Karten,eigen (generiert),tools/maptools,F
@@ -3928,7 +3931,6 @@ scripts/q3r_coolingtower.shader,7352,Karte q3r_coolingtower,Karten,eigen (generi
 scripts/q3r_country01.arena,347,Karte q3r_country01,Karten,unbekannt,,F
 scripts/q3r_crossroads.arena,207,Karte q3r_crossroads,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_crossroads.shader,21057,Karte q3r_crossroads,Karten,eigen (generiert),tools/maptools,F
-scripts/q3r_ctf4_01.arena,182,Karte q3r_ctf4_01,Karten,unbekannt,,F
 scripts/q3r_ctf4_03.arena,213,Karte q3r_ctf4_03,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_ctf4_03.shader,18923,Karte q3r_ctf4_03,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_ctf_01.arena,226,Karte q3r_ctf_01,Karten,unbekannt,,F
@@ -3948,6 +3950,8 @@ scripts/q3r_drag_airfield.arena,209,Karte q3r_drag_airfield,Karten,eigen (generi
 scripts/q3r_drag_night.arena,203,Karte q3r_drag_night,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_dragstrip.arena,206,Karte q3r_dragstrip,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_figure8.shader,302,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/maptools/make_figure8_models.py,F
+scripts/q3r_floodlight.arena,400,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+scripts/q3r_floodlight.shader,3605,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_funland.arena,265,Karte q3r_funland,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_funland.shader,18515,Karte q3r_funland,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_fx.shader,872,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
