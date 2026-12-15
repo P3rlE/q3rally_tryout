@@ -29,8 +29,8 @@ ein Waldgürtel. Als Nächstes Stufe 3.
 - **Infield:** die Kranhalle aus dem alten Blockout, größer (1.792 im Quadrat), Tore
   zu allen vier Seiten, Brückenkran, Container als Deckung. Von der Mitte jeder Geraden
   führt eine Rampe ins Infield.
-- **Außenring:** auf Geländehöhe um die ganze Anlage, Fahrbahn 768 breit, Mauern auf
-  beiden Seiten. Ausfahrt von der Ostgeraden, Schikane im Nordosten (Fahrerlager),
+- **Außenring:** auf Geländehöhe um die ganze Anlage, Fahrbahn 768 breit, Leitplanken
+  auf beiden Seiten. Ausfahrt von der Ostgeraden, Schikane im Nordosten (Fahrerlager),
   Wechselkurven im Westen (Parkplatz), Bogen im Südwesten (Servicebereich), Einfädeln
   auf die Südgerade. Im Norden zweigt die Verbindung der mittleren Länge ab und
   kommt auf der Nordgeraden zurück.
@@ -117,6 +117,15 @@ läuft als `racing` mit. Alle Sperren sind `func_static` (81 Brushes).
   und Vordach über den Toren (336 über dem Hof, Autos fahren darunter durch).
 - Zwischenszene von der Haupttribüne aus.
 
+## Leitplanken
+
+Außenring, Verbindung, Boxengassen und Zufahrt haben statt Betonmauern Leitplanken:
+eine W-Profil-Planke (Armco-Textur aus Figure 8) 12 bis 32 Units über der Fahrbahn an
+der Kante, Pfosten etwa alle 128 Units und an jedem Ende. Dahinter steht die alte Mauer
+weiter als unsichtbarer, fester Brush bis 128 Units über der Fahrbahn, damit niemand
+über die Brückenkuppe hinausfliegt. Oval (Betonmauer mit Fangzaun), Tunnel und
+Infield-Rampen behalten ihren Beton.
+
 ## Umgebung
 
 - **Brücke (Nord):** Der Außenring steigt bei x −2.600 mit einer Kuppe 288 Units an
@@ -158,7 +167,7 @@ python tools/maptools/make_aas_proxy.py --checksum baseq3r/maps/q3r_floodlight_a
 python tools/maptools/inject_lights.py baseq3r/maps/q3r_floodlight.map
 ```
 
-Der Licht-Durchgang dauert mit den großen Spots und den Modellen in der Cloud rund 14 Minuten.
+Der Licht-Durchgang dauert mit den großen Spots und den Modellen in der Cloud rund 15 Minuten.
 
 Der Generator schreibt die Map, `scripts/q3r_floodlight.shader` (und den Eintrag in
 `shaderlist.txt`), `scripts/q3r_floodlight.arena`, die drei Entwurfs-BPDs,
@@ -168,15 +177,16 @@ Gebaut mit q3map2 aus NetRadiant Custom 20241217 und bspc von TTimo.
 
 ## Geprüft
 
-- **Kompilieren:** kein Leak; 12.206 Brushes, 145 Lichter, BSP 26,5 MB; der Licht-Durchgang
-  dauert in der Cloud rund 14 Minuten.
+- **Kompilieren:** kein Leak; 15.816 Brushes, 145 Lichter, BSP 31,7 MB; der Licht-Durchgang
+  dauert in der Cloud rund 15 Minuten.
 - **Fahrbahn:** auf allen Straßen in 7 Spuren alle 4 Units abgetastet: keine Lücke, an
   keiner Blockgrenze ein Sprung über 1 Unit. Ecken näher als 2 Units an einer
   1024er-Blockgrenze (`_blocksize`) liegen genau darauf, sonst fällt ein Splitter des
   Brushes aus dem Blatt und lässt einen Spalt.
 - **AAS:** über die Ersatzkarte (`make_floodlight.py --aasproxy`, siehe
   `docs/maps/aas_proxy.md`), weil bspc die Dreiecks-Fahrbahn nicht schafft (zu viele
-  Brush-Seiten): 18.083 Areas, 4 Cluster.
+  Brush-Seiten): 17.985 Areas, 4 Cluster. Die Ersatzkarte lässt die rein optischen
+  Teile weg (Leitplanken, Pfosten, Zaunpfähle), sonst stürzt bspc ab.
 - **BSP-Prüfung:** kein Startpunkt, keine Flagge und kein Pickup in einem Brush. Alle
   drei Routen auf Fahrhöhe frei (Mitte und beide Ränder), ebenso Boxengassen, Tunnel
   und Infield-Rampen.

@@ -31,6 +31,9 @@ Changed:
   north-east chicane, spectators' car park behind the back straight, fuel
   station with shop and workshop in the south-west bend, a belt of trees
   beyond the ring.
+- Floodlight Speedway: guardrails (W-beam rail with posts) instead of the
+  concrete walls on the outer ring, the link, the pit lanes and the access
+  road; the walls stay behind them as invisible solids.
 
 
 v0.9 - 2026-12-12
