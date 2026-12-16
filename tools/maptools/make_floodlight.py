@@ -510,6 +510,17 @@ def build_road(road):
                         solid(hexa_planes(corners(road, c0, c1, g0, g1, lambda j, lat: road.z(j, edge) + 12,
                                                   lambda j, lat: road.z(j, edge) + 32), TEX + "armco"),
                               scale=0.3125)
+                elif road.kind == "oval":
+                    # light concrete panels on the track side, a red band along the wall
+                    face = 3 if side < 0 else 5
+                    solid(hexa_planes(corners(road, c0, c1, l0, l1, zb, zt), {"default": conc, face: TEX + "wall"}),
+                          scale=1)
+                    b0, b1 = sorted((side * (w0 - 1.5), side * w0))
+                    zb0, zb1 = (110, 134) if side < 0 else (56, 72)
+                    if not PROXY:
+                        solid(hexa_planes(corners(road, c0, c1, b0, b1, lambda j, lat: road.z(j, edge) + zb0,
+                                                  lambda j, lat: road.z(j, edge) + zb1), TEX + "wallband"),
+                              collide=False)
                 else:
                     solid(hexa_planes(corners(road, c0, c1, l0, l1, zb, zt), conc))
                 if clip:
@@ -545,11 +556,16 @@ def build_road(road):
 def ground():
     box((-HALF + 64, -HALF + 64, -64), (HALF - 64, HALF - 64, 0), TEX + "grass", faces={"bot": "common/caulk"},
         scale=1)
+    # infield: stadium lawn, concrete paths from the hall gates to the ramps
+    e = Y - HW - IN_WALL
+    box((-e, -e, 0), (e, e, 0.5), TEX + "lawn", collide=False, scale=1)
+    for k in range(4):
+        rbox(k, (896, -256), (1960, 256), -8, 2, TEX + "concrete")
 
 
 def hall():
     """The crane hall from the old blockout, larger: 1792 square, gates on the axes."""
-    wall, roof = TEX + "hallwall", TEX + "roof"
+    wall, roof = TEX + "hallmetal", TEX + "roof"
     h, top, gate, gate_h = 896, 640, 288, 352
     for k in range(4):
         # wall along local +x side (x = h), with a gate at y = 0
@@ -560,6 +576,7 @@ def hall():
         rbox(k, (520, 520), (600, 600), 0, 40, TEX + "concrete")
         rbox(k, (536, 536), (584, 584), 40, 480, TEX + "steel")
     box((-h, -h, top), (h, h, top + 32), roof)
+    box((-h, -h, -8), (h, h, 2), TEX + "concrete")          # concrete floor (no lawn inside)
     # crane rails and the bridge with its trolley and container
     for sx in (-1, 1):
         box((sx * 584 - 48 if sx > 0 else -584, -600, 480), (584 if sx > 0 else -536, 600, 512), TEX + "steel")
@@ -591,7 +608,7 @@ def base(k, team):
             cx, cy = rot((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, k)
             if any(r.kind in ("lane", "tunnel") and r.inside(cx, cy, TRACK_Z, margin=-40) for r in ROADS):
                 continue
-            rbox(k, lo, hi, TRACK_Z, TRACK_Z + 128, TEX + "concrete")
+            rbox(k, lo, hi, TRACK_Z, TRACK_Z + 128, paint, faces={"top": TEX + "concrete"})
     # L-shaped team hall in the outer corner, canopy over the flag
     # pit building: garages facing the yard, the team colour as a band, a canopy over the doors
     rbox(k, (5500, 6720), (x1, x1), TRACK_Z, TRACK_Z + 384, TEX + "hallwall",
@@ -975,13 +992,13 @@ def race(oval):
     for row in range(4):
         for col, lat in enumerate((110, -110)):
             num_ = row * 2 + col + 1
-            j = i_sf - round((200 + row * 200 + col * 100) / oval.course.sample)
+            j = (i_sf - round((200 + row * 200 + col * 100) / oval.course.sample)) % (oval.n - 1)
             x, y, z = oval.point(j, lat)
             entity("info_player_start", x, y, z + 48, angle="0", number=num_, gametype=RACING)
     # chequered line on the asphalt
     c = oval.course
     (px, py) = c.path[i_sf]
-    box((px - 12, py - HW, TRACK_Z), (px + 12, py + HW, TRACK_Z + 1), TEX + "checker", collide=False)
+    box((px - 24, py - HW, TRACK_Z), (px + 24, py + HW, TRACK_Z + 1), TEX + "checker", collide=False)
     # bot routes (drafts, to be refined in the RallyRoute editor)
     REPORT["laps"] = {}
     for route in routes:
@@ -1316,6 +1333,63 @@ def trees():
     REPORT["trees"] = count
 
 
+def decal_strip(road, a, b, l0, l1, mat, lift=2.0):
+    """Paint on a road between samples a and b, laterally l0..l1 (not solid)."""
+    pts = corners(road, a, b, l0, l1, lambda j, lat: road.z(j, lat) + lift,
+                  lambda j, lat: road.z(j, lat) + lift + 1)
+    solid(hexa_planes(pts, mat), collide=False)
+
+
+def markings(oval):
+    """White edge lines, red and white kerbs on the inside of the turns, the
+    grid boxes, lines in the pit lanes, an outline round every flag."""
+    if PROXY:
+        return
+    line = TEX + "line"
+    bps = breakpoints(oval)
+    for a, b in zip(bps, bps[1:]):
+        decal_strip(oval, a, b, -(HW - 20), -(HW - 32), line)
+        decal_strip(oval, a, b, HW - 128, HW - 116, line)
+    # kerbs: blocks of 64 along the inside of the turns, alternating colours
+    n = oval.n - 1
+    k = 0
+    for i in range(0, n, 2):
+        if oval.weights[i] > 0.02 or oval.weights[min(n, i + 2)] > 0.02:
+            decal_strip(oval, i, min(n, i + 2), HW - 96, HW - 16, TEX + ("curbred" if k % 2 else "curbwhite"))
+            k += 1
+    REPORT["kerb_blocks"] = k
+    # pit lanes and the other roads: edge lines
+    for r in ROADS:
+        if r.kind in ("lane", "ring", "link", "access"):
+            rb = breakpoints(r)
+            for a, b in zip(rb, rb[1:]):
+                for sgn in (-1, 1):
+                    l0, l1 = sorted((sgn * (r.hw - 28), sgn * (r.hw - 16)))
+                    decal_strip(r, a, b, l0, l1, line)
+    # flag zones: a white square round the team paint
+    for k in range(4):
+        f0, f1 = FLAG - 190, FLAG + 190
+        for lo, hi in (((f0, f0), (f1, f0 + 10)), ((f0, f1 - 10), (f1, f1)), ((f0, f0), (f0 + 10, f1)),
+                       ((f1 - 10, f0), (f1, f1))):
+            rbox(k, lo, hi, TRACK_Z, TRACK_Z + 2.5, line, collide=False)
+
+
+def grid_boxes(oval):
+    """Painted boxes for the eight grid places: a front bar and a side bar."""
+    if PROXY:
+        return
+    i_sf = oval_index(oval, *SF)
+    for row in range(4):
+        for col, lat in enumerate((110, -110)):
+            n = oval.n - 1
+            j = (i_sf - round((200 + row * 200 + col * 100) / oval.course.sample)) % n
+            decal_strip(oval, (j - 1) % n, j if j else n, lat - 70, lat + 70, TEX + "line", lift=2.5)   # front bar
+            side = lat + (70 if lat > 0 else -70)
+            l0, l1 = sorted((side, side - (8 if lat > 0 else -8)))
+            b = j if j else n
+            decal_strip(oval, b - 4, b, l0, l1, TEX + "line", lift=2.5)
+
+
 def shell():
     sky = TEX + "sky"
     m = 64
@@ -1336,6 +1410,26 @@ def shell():
 
 # ---------------------------------------------------------------- files
 
+def write_textures():
+    """Own textures: concrete wall panels for the oval (light, with joints)."""
+    import random
+    from PIL import Image, ImageDraw
+    out = ROOT / "baseq3r" / "textures" / "q3r_floodlight"
+    out.mkdir(parents=True, exist_ok=True)
+    rnd = random.Random(3)
+    im = Image.new("RGB", (256, 256))
+    px = im.load()
+    for y in range(256):
+        for x in range(256):
+            v = 208 + rnd.randint(-10, 10) + (6 if (x // 8 + y // 8) % 2 else 0) // 3
+            px[x, y] = (v, v, v - 4)
+    dr = ImageDraw.Draw(im)
+    for x in (0, 128):                          # panel joints
+        dr.line([(x, 0), (x, 255)], fill=(120, 120, 118), width=3)
+    dr.line([(0, 250), (255, 250)], fill=(150, 150, 146), width=4)
+    im.save(out / "wall.jpg", quality=92)
+
+
 def write_shader():
     kit = ShaderKit(TEX)
     out = ["// Floodlight Speedway - speedway under floodlights at night.",
@@ -1353,12 +1447,22 @@ def write_shader():
     out += kit.lit("asphalt", "textures/q3r_road/asph02.jpg", ("\tsurfaceparm SURF_ASPHALT",
                                                                "\tq3map_lightmapSampleSize 64"))
     out += kit.lit("concrete", "textures/q3r_road/concrete.jpg", ("\tq3map_lightmapSampleSize 64",))
-    out += kit.lit("grass", "textures/q3r_layout/lightgreen.jpg", ("\tsurfaceparm SURF_GRASS",
+    out += kit.lit("grass", "textures/q3r_dirt_grass/grass07.tga", ("\tsurfaceparm SURF_GRASS",
                                                                    "\tq3map_lightmapSampleSize 128"))
-    out += kit.lit("hallwall", "textures/q3r_layout/wall.jpg", ("\tq3map_lightmapSampleSize 64",))
-    out += kit.lit("roof", "textures/q3r_layout/ceiling.jpg", ("\tq3map_lightmapSampleSize 128",))
-    out += kit.lit("steel", "textures/q3r_layout/bridge.jpg", ("\tsurfaceparm SURF_METAL",))
-    out += kit.lit("crane", "textures/q3r_layout/lift.jpg", ("\tsurfaceparm SURF_METAL",))
+    out += kit.lit("hallwall", "textures/q3r_building/concrete02.jpg", ("\tq3map_lightmapSampleSize 64",))
+    out += kit.lit("hallmetal", "textures/q3r_building/wellblech.jpg", ("\tsurfaceparm SURF_METAL",
+                                                                        "\tq3map_lightmapSampleSize 64"))
+    out += kit.lit("roof", "textures/base_trim/tin.jpg", ("\tsurfaceparm SURF_METAL", "\tq3map_lightmapSampleSize 128"))
+    out += kit.lit("steel", "textures/base_trim/tin.jpg", ("\tsurfaceparm SURF_METAL",))
+    out += kit.tinted("crane", "textures/base_trim/tin.jpg", (0.95, 0.75, 0.15), ("\tsurfaceparm SURF_METAL",))
+    out += kit.lit("lawn", "textures/q3r_dirt_grass/lawn01.tga", ("\tsurfaceparm nonsolid", "\tsurfaceparm nomarks",
+                                                                 "\tpolygonOffset", "\tq3map_lightmapSampleSize 128"))
+    out += kit.lit("wall", f"textures/{TEX}wall.jpg", ("\tq3map_lightmapSampleSize 32",))
+    for name, rgb in (("curbred", (0.82, 0.12, 0.10)), ("curbwhite", (0.92, 0.92, 0.92)), ("wallband", (0.80, 0.12, 0.10))):
+        out += [f"textures/{TEX}{name}", "{", f"\tqer_editorimage textures/{TEX}wall.jpg", "\tsurfaceparm nonsolid",
+                "\tsurfaceparm nomarks", "\tpolygonOffset", "\t{", f"\t\tmap textures/{TEX}wall.jpg",
+                f"\t\trgbGen const ( {rgb[0]} {rgb[1]} {rgb[2]} )", "\t}", "\t{", "\t\tmap $lightmap",
+                "\t\tblendFunc GL_DST_COLOR GL_ZERO", "\t\trgbGen identity", "\t}", "}", ""]
     out += kit.tinted("container", "textures/q3r_layout/white.jpg", (0.72, 0.36, 0.14), ("\tsurfaceparm SURF_METAL",))
     out += kit.lit("barrier", "textures/q3r_road/cement_redwhite.tga")
     out += kit.lit("garage", "textures/q3r_building/garage_np.jpg")
@@ -1519,6 +1623,8 @@ def main():
     lights_and_misc(oval)
     grandstands()
     start_gantry(oval)
+    markings(oval)
+    grid_boxes(oval)
     paddock()
     car_park()
     service_area()
@@ -1529,6 +1635,7 @@ def main():
     if PROXY:
         print("Wrote", write_map())
         return
+    write_textures()
     write_shader()
     target = write_map()
     overview(routes)

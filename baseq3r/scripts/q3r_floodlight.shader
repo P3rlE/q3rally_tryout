@@ -59,11 +59,11 @@ textures/q3r_floodlight/concrete
 
 textures/q3r_floodlight/grass
 {
-	qer_editorimage textures/q3r_layout/lightgreen.jpg
+	qer_editorimage textures/q3r_dirt_grass/grass07.tga
 	surfaceparm SURF_GRASS
 	q3map_lightmapSampleSize 128
 	{
-		map textures/q3r_layout/lightgreen.jpg
+		map textures/q3r_dirt_grass/grass07.tga
 		rgbGen identity
 	}
 	{
@@ -75,10 +75,26 @@ textures/q3r_floodlight/grass
 
 textures/q3r_floodlight/hallwall
 {
-	qer_editorimage textures/q3r_layout/wall.jpg
+	qer_editorimage textures/q3r_building/concrete02.jpg
 	q3map_lightmapSampleSize 64
 	{
-		map textures/q3r_layout/wall.jpg
+		map textures/q3r_building/concrete02.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_floodlight/hallmetal
+{
+	qer_editorimage textures/q3r_building/wellblech.jpg
+	surfaceparm SURF_METAL
+	q3map_lightmapSampleSize 64
+	{
+		map textures/q3r_building/wellblech.jpg
 		rgbGen identity
 	}
 	{
@@ -90,10 +106,11 @@ textures/q3r_floodlight/hallwall
 
 textures/q3r_floodlight/roof
 {
-	qer_editorimage textures/q3r_layout/ceiling.jpg
+	qer_editorimage textures/base_trim/tin.jpg
+	surfaceparm SURF_METAL
 	q3map_lightmapSampleSize 128
 	{
-		map textures/q3r_layout/ceiling.jpg
+		map textures/base_trim/tin.jpg
 		rgbGen identity
 	}
 	{
@@ -105,10 +122,10 @@ textures/q3r_floodlight/roof
 
 textures/q3r_floodlight/steel
 {
-	qer_editorimage textures/q3r_layout/bridge.jpg
+	qer_editorimage textures/base_trim/tin.jpg
 	surfaceparm SURF_METAL
 	{
-		map textures/q3r_layout/bridge.jpg
+		map textures/base_trim/tin.jpg
 		rgbGen identity
 	}
 	{
@@ -120,11 +137,95 @@ textures/q3r_floodlight/steel
 
 textures/q3r_floodlight/crane
 {
-	qer_editorimage textures/q3r_layout/lift.jpg
+	qer_editorimage textures/base_trim/tin.jpg
 	surfaceparm SURF_METAL
 	{
-		map textures/q3r_layout/lift.jpg
+		map textures/base_trim/tin.jpg
+		rgbGen const ( 0.95 0.75 0.15 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
 		rgbGen identity
+	}
+}
+
+textures/q3r_floodlight/lawn
+{
+	qer_editorimage textures/q3r_dirt_grass/lawn01.tga
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	polygonOffset
+	q3map_lightmapSampleSize 128
+	{
+		map textures/q3r_dirt_grass/lawn01.tga
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_floodlight/wall
+{
+	qer_editorimage textures/q3r_floodlight/wall.jpg
+	q3map_lightmapSampleSize 32
+	{
+		map textures/q3r_floodlight/wall.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_floodlight/curbred
+{
+	qer_editorimage textures/q3r_floodlight/wall.jpg
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	polygonOffset
+	{
+		map textures/q3r_floodlight/wall.jpg
+		rgbGen const ( 0.82 0.12 0.1 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_floodlight/curbwhite
+{
+	qer_editorimage textures/q3r_floodlight/wall.jpg
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	polygonOffset
+	{
+		map textures/q3r_floodlight/wall.jpg
+		rgbGen const ( 0.92 0.92 0.92 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_floodlight/wallband
+{
+	qer_editorimage textures/q3r_floodlight/wall.jpg
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	polygonOffset
+	{
+		map textures/q3r_floodlight/wall.jpg
+		rgbGen const ( 0.8 0.12 0.1 )
 	}
 	{
 		map $lightmap
