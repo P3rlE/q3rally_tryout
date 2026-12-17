@@ -42,6 +42,16 @@ Changed:
 - Floodlight Speedway: road markings, kerbs and the red wall band draw only
   their visible face (35,108 instead of 49,427 surfaces, BSP 33.6 instead
   of 38.8 MB).
+- Floodlight Speedway performance: guardrails, their posts and the fence's
+  posts and top rail are model geometry lit per vertex (205 surfaces
+  instead of about 14,500), the hidden sides inside the road blocks are
+  caulk, and the masts' lamp shadows reach 3,000 to 4,100 units instead of
+  the whole map. 13,237 surfaces in all (stage 3a: 49,427); on Ultra a frame
+  draws about 7,100 surfaces instead of 25,000, the first frames 12,800
+  instead of 94,500.
+- Lamp shadows (OpenGL2): a light can limit how far its shadows reach with
+  the key "_q3r_shadowrange"; the shadow fades out over the last quarter.
+  A smaller range keeps the lamp's depth map small on big maps.
 
 Fixed:
 

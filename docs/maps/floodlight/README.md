@@ -94,7 +94,11 @@ läuft als `racing` mit. Alle Sperren sind `func_static` (81 Brushes).
   dunkel. Je zwei Laternen auf der Mauer jeder Boxengasse.
 - **Tunnel und Halle:** Lampen wie in Stufe 1.
 - **Lampenschatten:** `tools/maptools/inject_lights.py` schreibt die 137 Lichter (28 Spots)
-  nach dem Licht-Durchgang zurück in die BSP.
+  nach dem Licht-Durchgang zurück in die BSP. Die Spots der Masten haben
+  `_q3r_shadowrange` (1,6-fache Entfernung zum Ziel, mindestens 3.000; jetzt 3.000 bis
+  4.100 Units): Ohne den Key reicht ihr Schattenbild nach dem Lichtwert rund 17.600 Units
+  weit, also über die ganze Map, und jede Schatten-Map zeichnete etwa 19.000 Flächen. Der
+  Schatten blendet im letzten Viertel der Reichweite aus.
 - Masten im Fahrbereich (Basen, Infield) bekommen einen unsichtbaren, festen Brush um den
   Schaft.
 
@@ -144,6 +148,15 @@ weiter als unsichtbarer, fester Brush bis 128 Units über der Fahrbahn, damit ni
 über die Brückenkuppe hinausfliegt. Oval (Betonmauer mit Fangzaun), Tunnel und
 Infield-Rampen behalten ihren Beton.
 
+Planken, Pfosten, Zaunpfähle und der obere Zaunholm sind keine Brushes, sondern
+Modellgeometrie (`DetailMesh` im Generator): OBJ-Dateien je 2.048er-Zelle in
+`baseq3r/models/mapgen/q3r_floodlight/`, die q3map2 über `misc_model` in die BSP
+übernimmt und pro Vertex beleuchtet. Alles mit einem Material in einer Zelle ist eine
+Fläche: 205 statt rund 14.500. Die Dateien schreibt der Generator bei jedem Lauf neu;
+sie sind nur Eingabe für q3map2 und stehen nicht im Repo (`.gitignore`, `.obj` wird auch
+nicht ausgeliefert). Kollision brauchen sie nicht, sie stehen in der unsichtbaren Mauer
+bzw. im Clip des Fangzauns.
+
 ## Umgebung
 
 - **Brücke (Nord):** Der Außenring steigt bei x −2.600 mit einer Kuppe 288 Units an
@@ -185,7 +198,7 @@ python tools/maptools/make_aas_proxy.py --checksum baseq3r/maps/q3r_floodlight_a
 python tools/maptools/inject_lights.py baseq3r/maps/q3r_floodlight.map
 ```
 
-Der Licht-Durchgang dauert mit den großen Spots und den Modellen in der Cloud rund 18 Minuten.
+Der Licht-Durchgang dauert mit den großen Spots und den Modellen in der Cloud rund 14 Minuten.
 
 Der Generator schreibt die Map, `scripts/q3r_floodlight.shader` (und den Eintrag in
 `shaderlist.txt`), `scripts/q3r_floodlight.arena`, die drei Entwurfs-BPDs,
@@ -195,8 +208,15 @@ Gebaut mit q3map2 aus NetRadiant Custom 20241217 und bspc von TTimo.
 
 ## Geprüft
 
-- **Kompilieren:** kein Leak; 19.319 Brushes, 35.108 Flächen, 145 Lichter, BSP 33,6 MB; der Licht-Durchgang
-  dauert in der Cloud rund 18 Minuten.
+- **Kompilieren:** kein Leak; 15.397 Brushes, 13.237 Flächen (Stufe 3a: 49.427), 33
+  Lightmaps, 145 Lichter, BSP 26,7 MB; der Licht-Durchgang dauert in der Cloud rund 14
+  Minuten.
+- **Fahrbahn-Blöcke:** Seiten der Dreiecks-Prismen, die im Inneren der Fahrbahn liegen
+  (zwischen den Streifen, die Diagonalen, Stöße zwischen zwei Blöcken), sind
+  `common/caulk`; sichtbar bleiben die Außenkanten, die Enden jeder Straße und die Stöße
+  zwischen Brückendeck und Rampe. Das waren rund 7.600 unsichtbare Flächen.
+- **Draw-Surfaces pro Frame (Ultra, Linux/llvmpipe, Startaufstellung):** Spitze beim
+  Laden 12.761 (Stufe 3a: 94.501), danach im Mittel rund 7.100 (Stufe 3a: rund 25.000).
 - **Fahrbahn:** auf allen Straßen in 7 Spuren alle 4 Units abgetastet: keine Lücke, an
   keiner Blockgrenze ein Sprung über 1 Unit. Ecken näher als 2 Units an einer
   1024er-Blockgrenze (`_blocksize`) liegen genau darauf, sonst fällt ein Splitter des

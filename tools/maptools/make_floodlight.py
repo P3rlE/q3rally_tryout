@@ -127,6 +127,7 @@ def tri_prism(top, bot, mats):
     if nb[2] > 0:
         nb = tuple(-v for v in nb)
     planes = [(nt, top[0], mats["top"]), (nb, bot[0], mats["bottom"])]
+    sides = mats.get("sides") or (mats["side"],) * 3
     for k in range(3):
         p, q, r = top[k], top[(k + 1) % 3], top[(k + 2) % 3]
         dx, dy = q[0] - p[0], q[1] - p[1]
@@ -134,7 +135,7 @@ def tri_prism(top, bot, mats):
         n = (dy / ln, -dx / ln, 0.0)
         if n[0] * (r[0] - p[0]) + n[1] * (r[1] - p[1]) > 0:
             n = (-n[0], -n[1], 0.0)
-        planes.append((n, p, mats["side"]))
+        planes.append((n, p, sides[k]))
     solid(planes)
 
 
@@ -142,8 +143,12 @@ DECAL_SIDE = "common/nodraw"  # hidden faces of paint and decal blocks (nonsolid
 PROXY = False                  # --aasproxy: plain blocks instead of triangle strips, for bspc
 
 
-def surface(road, a, b, l0, l1, zb, zt, mats):
-    """The road between samples a and b as triangle prisms."""
+def surface(road, a, b, l0, l1, zb, zt, mats, ends=(True, True)):
+    """The road between samples a and b as triangle prisms. Sides inside the
+    road (between the strips, the diagonals, and the ends where the next
+    block of the same kind follows; ends[0] at a, ends[1] at b say whether
+    those can be seen) are caulk: they were about 10,000 surfaces that
+    nobody sees."""
     if PROXY:
         solid(hexa_planes(corners(road, a, b, l0, l1, zb, zt),
                           {0: mats["side"], 1: mats["side"], 2: mats["bottom"], 3: mats["side"], 4: mats["top"],
@@ -158,9 +163,16 @@ def surface(road, a, b, l0, l1, zb, zt, mats):
     # (no T-junctions).
     strips = 6 if road.kind == "oval" else 2
     edges = [l0 + (l1 - l0) * k / strips for k in range(strips + 1)]
+    hidden = "common/caulk"
+    side = mats["side"]
     for m0, m1 in zip(edges, edges[1:]):
-        for tri in (((a, m0), (a, m1), (b, m1)), ((a, m0), (b, m1), (b, m0))):
-            tri_prism([pt(j, lat, zt) for j, lat in tri], [pt(j, lat, zb) for j, lat in tri], mats)
+        out0, out1 = m0 == edges[0], m1 == edges[-1]
+        # edge order as in tri_prism: (0, 1), (1, 2), (2, 0)
+        tri1 = (((a, m0), (a, m1), (b, m1)), (side if ends[0] else hidden, side if out1 else hidden, hidden))
+        tri2 = (((a, m0), (b, m1), (b, m0)), (hidden, side if ends[1] else hidden, side if out0 else hidden))
+        for tri, sides in (tri1, tri2):
+            tri_prism([pt(j, lat, zt) for j, lat in tri], [pt(j, lat, zb) for j, lat in tri],
+                      dict(mats, sides=sides))
 
 
 def box(lo, hi, mat, faces=None, collide=True, scale=0.5):
@@ -453,25 +465,35 @@ def runs_by(keys):
 OPENINGS = []        # (road, side, a, b, cause)
 
 
+def piece_ends(decks, i):
+    """Whether the ends of road block i can be seen: at the first and the last
+    block, and where a bridge deck (thin) meets a block down to the ground."""
+    return (i == 0 or decks[i - 1] != decks[i], i == len(decks) - 1 or decks[i + 1] != decks[i])
+
+
 def build_road(road):
     asphalt, conc, caulk = TEX + "asphalt", TEX + "concrete", "common/caulk"
     if road.kind == "oval":
         lo, hi = -HW - OUT_WALL, HW + IN_WALL
         bps = breakpoints(road, fine=lambda i: deck_zone(road, i) != deck_zone(road, max(0, i - 2)))
-        for a, b in zip(bps, bps[1:]):
+        decks = [deck_zone(road, a) and deck_zone(road, b) for a, b in zip(bps, bps[1:])]
+        for i, (a, b) in enumerate(zip(bps, bps[1:])):
             top = lambda j, lat: road.z(j, lat)
-            deck = deck_zone(road, a) and deck_zone(road, b)
+            deck = decks[i]
             bot = (lambda j, lat: road.z(j, lat) - 32) if deck else (lambda j, lat: -16)
-            surface(road, a, b, lo, hi, bot, top, {"top": asphalt, "bottom": conc if deck else caulk, "side": conc})
+            surface(road, a, b, lo, hi, bot, top, {"top": asphalt, "bottom": conc if deck else caulk, "side": conc},
+                    ends=piece_ends(decks, i))
         walls = ((-1, HW, HW + OUT_WALL, 176, 640), (1, HW, HW + IN_WALL, 96, 0))
     else:
         hw = road.hw
         bps = breakpoints(road, fine=lambda i: on_bridge(road, i) != on_bridge(road, max(0, i - 2)))
-        for a, b in zip(bps, bps[1:]):
-            deck = on_bridge(road, a) and on_bridge(road, b)
+        decks = [on_bridge(road, a) and on_bridge(road, b) for a, b in zip(bps, bps[1:])]
+        for i, (a, b) in enumerate(zip(bps, bps[1:])):
+            deck = decks[i]
             bot = (lambda j, lat: road.z(j, lat) - 32) if deck else (lambda j, lat: -16)
             surface(road, a, b, -hw - SIDE_WALL, hw + SIDE_WALL, bot,
-                    lambda j, lat: road.z(j, lat), {"top": asphalt, "bottom": conc if deck else caulk, "side": conc})
+                    lambda j, lat: road.z(j, lat), {"top": asphalt, "bottom": conc if deck else caulk, "side": conc},
+                    ends=piece_ends(decks, i))
         walls = ((-1, hw, hw + SIDE_WALL, 128, 0), (1, hw, hw + SIDE_WALL, 128, 0))
     # walls, open where another road's surface reaches them
     pieces = []
@@ -508,9 +530,8 @@ def build_road(road):
                     solid(hexa_planes(corners(road, c0, c1, l0, l1, zb, zt), TEX + "invisible"))
                     g0, g1 = sorted((side * (w0 + 2), side * (w0 + 8)))
                     if not PROXY:
-                        solid(hexa_planes(corners(road, c0, c1, g0, g1, lambda j, lat: road.z(j, edge) + 12,
-                                                  lambda j, lat: road.z(j, edge) + 32), TEX + "armco"),
-                              scale=0.3125)
+                        DETAIL.block(corners(road, c0, c1, g0, g1, lambda j, lat: road.z(j, edge) + 12,
+                                             lambda j, lat: road.z(j, edge) + 32), TEX + "armco", 40, 20)
                 elif road.kind == "oval":
                     # light concrete panels on the track side, a red band along the wall
                     face = 3 if side < 0 else 5
@@ -535,14 +556,16 @@ def build_road(road):
                           scale=0.125)
                     # top rail
                     r0, r1 = sorted((side * (w0 + 20), side * (w0 + 26)))
-                    solid(hexa_planes(corners(road, c0, c1, r0, r1, lambda j, lat: zf(j, lat) - 6, zf), TEX + "steel"))
+                    if not PROXY:
+                        DETAIL.block(corners(road, c0, c1, r0, r1, lambda j, lat: zf(j, lat) - 6, zf),
+                                     TEX + "fencesteel", 128, 128)
             if road.kind in GUARDRAIL_ROADS and not PROXY:
                 # guardrail posts behind the rail, about every 128 units and at both ends
                 for j in list(range(a, b, 4)) + [b]:
                     x, y, _ = road.point(j, side * (w0 + 12))
                     t = road.course.tan[j]
                     z0 = road.z(j, side * w0)
-                    MAP.obox(x, y, t, 3, 4, z0 - 4, z0 + 30, TEX + "armcopost")
+                    DETAIL.post(x, y, t, 3, 4, z0 - 4, z0 + 30, TEX + "armcopost", 64)
             if clip and not PROXY:
                 # fence posts: every 8 samples (about 256 units) and at both ends of the run
                 posts = list(range(a, b, 8)) + [b]
@@ -550,7 +573,7 @@ def build_road(road):
                     x, y, _ = road.point(j, side * (w0 + 23))
                     t = road.course.tan[j]
                     zp0, zp1 = road.z(j, side * w0) + height, road.z(j, side * w0) + clip - 34
-                    MAP.obox(x, y, t, 5, 5, zp0, zp1, TEX + "steel")
+                    DETAIL.post(x, y, t, 5, 5, zp0, zp1, TEX + "fencesteel", 128)
 
 
 # ---------------------------------------------------------------- the rest of the site
@@ -1047,6 +1070,8 @@ MAST_R = R + HW + OUT_WALL + 320        # oval masts: distance from the turn cen
 OVAL_MASTS = ((8, "straight", 60000, 1400), (30, "turn", 40000, 900),
               (60, "turn", 40000, 900), (82, "straight", 60000, 1400))
 LIGHT_SCALE = 1.0                        # all lamp values, for tuning in one place
+SHADOW_RANGE_K = 1.6                     # mast shadow range: this times the distance to the target ...
+SHADOW_RANGE_MIN = 3000                  # ... but at least this
 _spots = [0]
 
 
@@ -1059,8 +1084,15 @@ def floodmast(x, y, z0, aim, scale, light, radius, team=None, shaft=False, color
     name = f"flood{_spots[0]}"
     entity("info_null", aim[0], aim[1], aim[2], targetname=name)
     hx, hy = x + math.cos(yaw) * 80 * scale, y + math.sin(yaw) * 80 * scale
-    entity("light", hx, hy, z0 + 455 * scale, light=f"{light * LIGHT_SCALE:.0f}", target=name,
-           radius=str(radius), _color=color)
+    hz = z0 + 455 * scale
+    # lamp shadows (OpenGL2) only up to a bit beyond the target: the light
+    # value alone would give the shadow view a range of about 17,600 units,
+    # the whole map in every depth map of a mast
+    reach = math.dist((hx, hy, hz), aim)
+    shadow_range = round(max(SHADOW_RANGE_MIN, SHADOW_RANGE_K * reach), -2)
+    REPORT.setdefault("mast_shadow_ranges", []).append(int(shadow_range))
+    entity("light", hx, hy, hz, light=f"{light * LIGHT_SCALE:.0f}", target=name,
+           radius=str(radius), _color=color, _q3r_shadowrange=f"{shadow_range:.0f}")
     if shaft:
         h = 14 * scale
         box((x - h, y - h, z0), (x + h, y + h, z0 + 470 * scale), TEX + "invisible")
@@ -1335,6 +1367,132 @@ def trees():
     REPORT["trees"] = count
 
 
+class DetailMesh:
+    """Guardrails, their posts and the fence's posts and top rail as model
+    geometry (OBJ files that q3map2 bakes into the BSP via misc_model): all
+    pieces of one material within a 2048-unit cell become one surface.
+    As brushes, every face was a surface of its own: about 14,500 surfaces
+    that every view and every shadow map had to draw. They stand inside the
+    invisible walls and the clip, so they need no collision of their own."""
+
+    CELL = 2048
+    MAX_VERTS = 900            # per surface, well below the engine's limits
+
+    def __init__(self):
+        self.files = {}        # (cx, cy) -> list of {material: (verts, faces)}
+
+    def _mesh(self, center, material, nverts):
+        key = (math.floor(center[0] / self.CELL), math.floor(center[1] / self.CELL))
+        chunks = self.files.setdefault(key, [{}])
+        verts, faces = chunks[-1].setdefault(material, ([], []))
+        if len(verts) + nverts > self.MAX_VERTS:
+            chunks.append({})
+            verts, faces = chunks[-1].setdefault(material, ([], []))
+        return verts, faces
+
+    def quads(self, quads, material):
+        """quads: [(4 points, 4 (s, t))]; one flat-shaded face each."""
+        pts = [p for q, _ in quads for p in q]
+        center = [sum(p[i] for p in pts) / len(pts) for i in range(3)]
+        verts, faces = self._mesh(center, material, 4 * len(quads))
+        for q, st in quads:
+            n = cross(tuple(b - a for a, b in zip(q[0], q[1])), tuple(b - a for a, b in zip(q[0], q[2])))
+            ln = math.sqrt(sum(v * v for v in n)) or 1.0
+            n = tuple(v / ln for v in n)
+            base = len(verts)
+            verts.extend((p, uv, n) for p, uv in zip(q, st))
+            faces.append((base, base + 1, base + 2, base + 3))
+
+    def block(self, c, material, u_size, v_size, seg=128):
+        """A rail piece between two road samples (8 corners as corners()):
+        the four long sides, cut every `seg` units for the vertex lighting,
+        and the two ends."""
+        def lerp(p, q, f):
+            return tuple(a + (b - a) * f for a, b in zip(p, q))
+        length = math.dist(c[0], c[4])
+        n = max(1, math.ceil(length / seg))
+        quads = []
+        # (corner indices at one end, with the same at the other end + 4), outward order
+        for i0, i1, kind in ((0, 1, "bot"), (1, 2, "side"), (2, 3, "top"), (3, 0, "side")):
+            for k in range(n):
+                f0, f1 = k / n, (k + 1) / n
+                a0, b0 = lerp(c[i0], c[i0 + 4], f0), lerp(c[i1], c[i1 + 4], f0)
+                a1, b1 = lerp(c[i0], c[i0 + 4], f1), lerp(c[i1], c[i1 + 4], f1)
+                s0, s1 = f0 * length / u_size, f1 * length / u_size
+                if kind == "side":
+                    ta, tb = (a0[2] - c[0][2]) / v_size, (b0[2] - c[0][2]) / v_size
+                else:
+                    ta, tb = 0.0, math.dist(a0, b0) / v_size
+                quads.append(((a0, a1, b1, b0), ((s0, ta), (s1, ta), (s1, tb), (s0, tb))))
+        for e in (0, 4):
+            q = [c[e], c[e + 1], c[e + 2], c[e + 3]]
+            quads.append((q if e else q[::-1], ((0, 0), (1, 0), (1, 1), (0, 1))))
+        # make every face point away from the block's centre
+        mid = [sum(p[i] for p in c) / 8 for i in range(3)]
+        fixed = []
+        for q, st in quads:
+            n = cross(tuple(b - a for a, b in zip(q[0], q[1])), tuple(b - a for a, b in zip(q[0], q[2])))
+            fc = [sum(p[i] for p in q) / 4 for i in range(3)]
+            if sum(nc * (f - m) for nc, f, m in zip(n, fc, mid)) < 0:
+                q, st = q[::-1], st[::-1]
+            fixed.append((q, st))
+        self.quads(fixed, material)
+
+    def post(self, cx, cy, t, along, across, z0, z1, material, tex_size):
+        """Upright box turned to the direction t, without its bottom."""
+        nx, ny = -t[1], t[0]
+        ring = [(cx + t[0] * a + nx * b, cy + t[1] * a + ny * b)
+                for a, b in ((-along, -across), (along, -across), (along, across), (-along, across))]
+        quads = []
+        for i in range(4):
+            (x0, y0), (x1, y1) = ring[i], ring[(i + 1) % 4]
+            w = math.hypot(x1 - x0, y1 - y0) / tex_size
+            quads.append((((x0, y0, z0), (x1, y1, z0), (x1, y1, z1), (x0, y0, z1)),
+                          ((0, z0 / tex_size), (w, z0 / tex_size), (w, z1 / tex_size), (0, z1 / tex_size))))
+        quads.append(([(x, y, z1) for x, y in ring], tuple((x / tex_size, y / tex_size) for x, y in ring)))
+        self.quads(quads, material)
+
+    def write(self):
+        """One OBJ per cell and chunk (build input only, not committed) and a
+        misc_model for each."""
+        folder = ROOT / "baseq3r" / DETAIL_DIR
+        if folder.exists():
+            for old in folder.glob("*.obj"):
+                old.unlink()
+        folder.mkdir(parents=True, exist_ok=True)
+        surfaces = 0
+        materials = sorted({m for chunks in self.files.values() for chunk in chunks for m in chunk})
+        (folder / "detail.mtl").write_text("".join(f"newmtl textures/{m}\nKd 1 1 1\n" for m in materials),
+                                           encoding="ascii")
+        for (cx, cy), chunks in sorted(self.files.items()):
+            for k, chunk in enumerate(chunks):
+                name = f"c{cx}_{cy}_{k}.obj".replace("-", "m")
+                lines = ["# Written by tools/maptools/make_floodlight.py (q3map2 input, not shipped)",
+                         "mtllib detail.mtl"]
+                vi = 1
+                for material, (verts, faces) in sorted(chunk.items()):
+                    lines += [f"o {material.replace('/', '_')}", f"usemtl textures/{material}"]
+                    # q3map2 reads OBJ as y-up and turns it to z-up: (x, y, z) -> (x, -z, y)
+                    lines += [f"v {p[0]:.3f} {p[2]:.3f} {-p[1]:.3f}" for p, _, _ in verts]
+                    lines += [f"vt {uv[0]:.4f} {uv[1]:.4f}" for _, uv, _ in verts]
+                    lines += [f"vn {n[0]:.4f} {n[2]:.4f} {-n[1]:.4f}" for _, _, n in verts]
+                    lines += ["f " + " ".join(f"{vi + i}/{vi + i}/{vi + i}" for i in f) for f in faces]
+                    vi += len(verts)
+                    surfaces += 1
+                (folder / name).write_text("\n".join(lines) + "\n", encoding="ascii")
+                entity("misc_model", 0, 0, 0, model=f"{DETAIL_DIR}/{name}")
+        REPORT["detail_model_surfaces"] = surfaces
+
+
+DETAIL_DIR = "models/mapgen/q3r_floodlight"
+DETAIL = DetailMesh()
+
+
+def vlit(name, image, extra=()):
+    """Shader of a vertex-lit surface (the model geometry of DetailMesh)."""
+    return [f"textures/{TEX}{name}", "{", f"\tqer_editorimage {image}", "\tsurfaceparm nolightmap", *extra, "\t{", f"\t\tmap {image}", "\t\trgbGen vertex", "\t}", "}", ""]
+
+
 def decal_strip(road, a, b, l0, l1, mat, lift=2.0):
     """Paint on a road between samples a and b, laterally l0..l1 (not solid)."""
     pts = corners(road, a, b, l0, l1, lambda j, lat: road.z(j, lat) + lift,
@@ -1470,8 +1628,11 @@ def write_shader():
     out += kit.tinted("container", "textures/q3r_layout/white.jpg", (0.72, 0.36, 0.14), ("\tsurfaceparm SURF_METAL",))
     out += kit.lit("barrier", "textures/q3r_road/cement_redwhite.tga")
     out += kit.lit("garage", "textures/q3r_building/garage_np.jpg")
-    out += kit.lit("armco", "models/mapobjects/q3r_figure8/armco.jpg", ("\tsurfaceparm SURF_METAL",))
-    out += kit.lit("armcopost", "models/mapobjects/q3r_figure8/armco_post.jpg", ("\tsurfaceparm SURF_METAL",))
+    # guardrails, their posts, the fence's posts and top rail: model geometry
+    # (DetailMesh), lit per vertex by q3map2
+    out += vlit("armco", "models/mapobjects/q3r_figure8/armco.jpg", ("\tsurfaceparm SURF_METAL",))
+    out += vlit("armcopost", "models/mapobjects/q3r_figure8/armco_post.jpg", ("\tsurfaceparm SURF_METAL",))
+    out += vlit("fencesteel", "textures/base_trim/tin.jpg", ("\tsurfaceparm SURF_METAL",))
     out += kit.lit("glass", "textures/q3r_building/windows21A.jpg", ("\tsurfaceparm SURF_METAL",))
     out += kit.lit("crowd", "textures/q3r_people/crowd01.jpg", ("\tq3map_lightmapSampleSize 64",))
     out += kit.lit("startbanner", "textures/q3r_signage/q3rstart.jpg")
@@ -1635,6 +1796,8 @@ def main():
     marshal_post()
     trees()
     shell()
+    if not PROXY:
+        DETAIL.write()
     validate()
     if PROXY:
         print("Wrote", write_map())
