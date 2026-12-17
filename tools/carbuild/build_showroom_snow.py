@@ -29,7 +29,9 @@ def top_surface(body, xs, ys):
     ab, ac = tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]
     normal = np.cross(ab, ac)
     nz = normal[:, 2]
-    allowed = np.asarray(eligible) & (abs(nz) > 0.52 * np.linalg.norm(normal, axis=1))
+    # Snow stays on surfaces flatter than about 35 degrees; on the steep nose
+    # and bumpers it slid off and the cap overhung the paint.
+    allowed = np.asarray(eligible) & (abs(nz) > 0.82 * np.linalg.norm(normal, axis=1))
     xmin, xmax = tri[:, :, 0].min(axis=1), tri[:, :, 0].max(axis=1)
     height = np.full((len(xs), len(ys)), np.nan)
     for i, x in enumerate(xs):
@@ -55,6 +57,8 @@ def bake(path):
     pitch = (hi[0] - lo[0]) / 84
     xs, ys = [np.arange(a + pitch * .31, b, pitch) for a, b in zip(lo[:2], hi[:2])]
     z = top_surface(body, xs, ys)
+    # Nothing on the lower part of the body (bumpers, sills): only the top.
+    z[z < hi[2] - .55 * (hi[2] - lo[2])] = np.nan
     if path.parent.name in OPEN_COCKPITS:
         rear, front, width = OPEN_COCKPITS[path.parent.name]
         z[(xs[:, None] > rear) & (xs[:, None] < front) & (abs(ys) < width)] = np.nan
@@ -84,7 +88,11 @@ def bake(path):
         np.minimum.at(distance, b, distance[a] + 1)
     t = np.minimum(1, distance / 4)
     x, y = xyz[:, :2].T
-    depth = pitch * (4.4 + .45 * np.sin(.15 * x + .09 * y) + .28 * np.cos(.21 * y))
+    # Thinner on slopes: the flatness of the paint under each point.
+    gx, gy = np.gradient(np.where(np.isfinite(z), z, np.nanmean(z)), pitch)
+    flat = 1 / np.sqrt(1 + gx ** 2 + gy ** 2)
+    flatness = np.clip((np.array([flat[i, j] for i, j in points]) - .82) / .13, .2, 1)
+    depth = pitch * (3.6 + .40 * np.sin(.15 * x + .09 * y) + .25 * np.cos(.21 * y)) * flatness
     raised = xyz.copy()
     raised[:, 2] += (.06 + .94*np.sqrt(t * (2-t))) * depth
 
