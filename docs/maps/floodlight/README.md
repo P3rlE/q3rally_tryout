@@ -91,7 +91,11 @@ läuft als `racing` mit. Alle Sperren sind `func_static` (81 Brushes).
 - **Infield:** vier Masten (`modelscale 1.2`) an den Hallenecken, auf die Rampen gerichtet.
 - **Außenring und Verbindung:** Natriumdampf-Laternen (`streetlamp.md3`) hinter der Mauer,
   etwa alle 960 Units, Seiten abwechselnd, Licht 1.300. Zwischen den Inseln bleibt es
-  dunkel. Je zwei Laternen auf der Mauer jeder Boxengasse.
+  dunkel. Je zwei Laternen an jeder Boxengasse. Auf erhöhter Fahrbahn (Boxengassen,
+  Rampen, Brücke) steht die Laterne auf dem Fahrbahnblock hinter der Leitplanke, auf
+  Fahrbahnhöhe; auf Geländehöhe hinter der Mauer im Gras. Steht an der Stelle eine andere
+  Straße (Einmündungen), rückt sie bis zu 12 Samples weiter; die zwei Laternen an der
+  Einmündung der Verbindung in den Ring entfallen (`lamps_skipped` in `validation.json`).
 - **Tunnel und Halle:** Lampen wie in Stufe 1.
 - **Lampenschatten:** `tools/maptools/inject_lights.py` schreibt die 137 Lichter (28 Spots)
   nach dem Licht-Durchgang zurück in die BSP. Die Spots der Masten haben

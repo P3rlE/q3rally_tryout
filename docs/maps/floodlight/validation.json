@@ -531,6 +531,10 @@
     3000,
     3000
   ],
+  "lamps_skipped": [
+    "ring:560",
+    "link:50"
+  ],
   "grandstands": 6,
   "kerb_blocks": 178,
   "parked_cars": 45,

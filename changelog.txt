@@ -52,6 +52,10 @@ Changed:
 - Lamp shadows (OpenGL2): a light can limit how far its shadows reach with
   the key "_q3r_shadowrange"; the shadow fades out over the last quarter.
   A smaller range keeps the lamp's depth map small on big maps.
+- Floodlight Speedway: street lamps no longer stand on the road where the
+  link joins the outer ring, and the pit-lane lamps (and those on the ramps
+  and the bridge) stand on the road block behind the guardrail instead of
+  floating 128 units up where the wall used to be.
 
 Fixed:
 

@@ -1098,12 +1098,35 @@ def floodmast(x, y, z0, aim, scale, light, radius, team=None, shaft=False, color
         box((x - h, y - h, z0), (x + h, y + h, z0 + 470 * scale), TEX + "invisible")
 
 
-def streetlamp(road, i, side):
-    """Sodium street lamp behind the wall on one side, the arm over the road."""
-    if road.kind == "lane":                          # raised lanes: on top of the wall
-        lat, z0 = side * (road.hw + SIDE_WALL / 2), road.z(i) + 128
-    else:                                            # behind the wall, on the ground
+def lamp_spot(road, i, side):
+    """Where a street lamp beside sample i stands: (lat, base z), or None if
+    another road is there (junctions). Raised road (pit lanes, ramps, the
+    bridge): on the road block behind the guardrail, at road height (the
+    wall there is invisible since the guardrails); on the ground: behind
+    the wall on the grass."""
+    if road.kind == "lane" or road.z(i) > 40:
+        lat = side * (road.hw + 20)
+        z0 = road.z(i, lat)
+    else:
         lat, z0 = side * (road.hw + SIDE_WALL + 70), -8
+    for f in (1.0, 1.25):                            # the foot and a little beyond
+        x, y, _ = road.point(i, lat * f)
+        if any(o is not road and o.inside(x, y, z, margin=-80) for o in ROADS for z in (z0, road.z(i))):
+            return None
+    return lat, z0
+
+
+def streetlamp(road, i, side):
+    """Sodium street lamp beside the road on one side, the arm over the road.
+    Near a junction it moves along the road to the next free spot."""
+    for di in (0, 4, -4, 8, -8, 12, -12):
+        j = i + di
+        if 0 <= j < road.n and (spot := lamp_spot(road, j, side)):
+            break
+    else:
+        REPORT.setdefault("lamps_skipped", []).append(f"{road.name}:{i}")
+        return
+    i, (lat, z0) = j, spot
     x, y, z = road.point(i, lat)
     nrm = road.course.nor[i]
     ax, ay = -side * nrm[0], -side * nrm[1]          # towards the road

@@ -118636,13 +118636,13 @@
 }
 {
 "classname" "misc_model"
-"origin" "5329 1192 -8"
+"origin" "5355 1115 72"
 "model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
 "angle" "-71"
 }
 {
 "classname" "light"
-"origin" "5357 1109 282"
+"origin" "5383 1031 362"
 "light" "1300"
 "_color" "1 0.72 0.38"
 }
@@ -118816,25 +118816,13 @@
 }
 {
 "classname" "misc_model"
-"origin" "2541 8524 -8"
+"origin" "2169 8528 -8"
 "model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
-"angle" "-90"
+"angle" "-91"
 }
 {
 "classname" "light"
-"origin" "2541 8436 282"
-"light" "1300"
-"_color" "1 0.72 0.38"
-}
-{
-"classname" "misc_model"
-"origin" "1542 7586 -8"
-"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
-"angle" "85"
-}
-{
-"classname" "light"
-"origin" "1549 7674 282"
+"origin" "2167 8440 282"
 "light" "1300"
 "_color" "1 0.72 0.38"
 }
@@ -118864,49 +118852,49 @@
 }
 {
 "classname" "misc_model"
-"origin" "-1326 8620 -8"
+"origin" "-1321 8538 123"
 "model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
 "angle" "-86"
 }
 {
 "classname" "light"
-"origin" "-1320 8532 282"
+"origin" "-1315 8450 413"
 "light" "1300"
 "_color" "1 0.72 0.38"
 }
 {
 "classname" "misc_model"
-"origin" "-2224 7575 -8"
+"origin" "-2228 7657 291"
 "model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
 "angle" "93"
 }
 {
 "classname" "light"
-"origin" "-2229 7663 282"
+"origin" "-2233 7745 581"
 "light" "1300"
 "_color" "1 0.72 0.38"
 }
 {
 "classname" "misc_model"
-"origin" "-3172 8563 -8"
+"origin" "-3178 8481 269"
 "model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
 "angle" "-94"
 }
 {
 "classname" "light"
-"origin" "-3178 8475 282"
+"origin" "-3185 8393 559"
 "light" "1300"
 "_color" "1 0.72 0.38"
 }
 {
 "classname" "misc_model"
-"origin" "-4184 7663 -8"
+"origin" "-4181 7745 65"
 "model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
 "angle" "88"
 }
 {
 "classname" "light"
-"origin" "-4181 7751 282"
+"origin" "-4178 7833 355"
 "light" "1300"
 "_color" "1 0.72 0.38"
 }
@@ -119260,25 +119248,13 @@
 }
 {
 "classname" "misc_model"
-"origin" "2556 7583 -8"
+"origin" "2227 7571 -8"
 "model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
-"angle" "89"
+"angle" "96"
 }
 {
 "classname" "light"
-"origin" "2557 7671 282"
-"light" "1300"
-"_color" "1 0.72 0.38"
-}
-{
-"classname" "misc_model"
-"origin" "1386 8294 -8"
-"model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
-"angle" "-59"
-}
-{
-"classname" "light"
-"origin" "1431 8218 282"
+"origin" "2218 7659 282"
 "light" "1300"
 "_color" "1 0.72 0.38"
 }
@@ -119308,13 +119284,13 @@
 }
 {
 "classname" "misc_model"
-"origin" "779 5333 -8"
+"origin" "699 5349 86"
 "model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
 "angle" "169"
 }
 {
 "classname" "light"
-"origin" "693 5351 282"
+"origin" "612 5367 376"
 "light" "1300"
 "_color" "1 0.72 0.38"
 }
@@ -119620,193 +119596,193 @@
 }
 {
 "classname" "misc_model"
-"origin" "3518 5221 384"
+"origin" "3518 5217 256"
 "model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
 "angle" "93"
 }
 {
 "classname" "light"
-"origin" "3513 5309 674"
+"origin" "3513 5305 546"
 "light" "1300"
 "_color" "1 0.72 0.38"
 }
 {
 "classname" "misc_model"
-"origin" "2328 4777 384"
+"origin" "2330 4774 256"
 "model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
 "angle" "123"
 }
 {
 "classname" "light"
-"origin" "2280 4851 674"
+"origin" "2282 4848 546"
 "light" "1300"
 "_color" "1 0.72 0.38"
 }
 {
 "classname" "misc_model"
-"origin" "5700 3491 384"
+"origin" "5704 3490 256"
 "model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
 "angle" "177"
 }
 {
 "classname" "light"
-"origin" "5612 3496 674"
+"origin" "5616 3495 546"
 "light" "1300"
 "_color" "1 0.72 0.38"
 }
 {
 "classname" "misc_model"
-"origin" "5180 2067 384"
+"origin" "5184 2065 256"
 "model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
 "angle" "147"
 }
 {
 "classname" "light"
-"origin" "5106 2115 674"
+"origin" "5110 2112 546"
 "light" "1300"
 "_color" "1 0.72 0.38"
 }
 {
 "classname" "misc_model"
-"origin" "-5221 3518 384"
+"origin" "-5217 3518 256"
 "model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
 "angle" "-177"
 }
 {
 "classname" "light"
-"origin" "-5309 3513 674"
+"origin" "-5305 3513 546"
 "light" "1300"
 "_color" "1 0.72 0.38"
 }
 {
 "classname" "misc_model"
-"origin" "-4777 2328 384"
+"origin" "-4774 2330 256"
 "model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
 "angle" "-147"
 }
 {
 "classname" "light"
-"origin" "-4851 2280 674"
+"origin" "-4848 2282 546"
 "light" "1300"
 "_color" "1 0.72 0.38"
 }
 {
 "classname" "misc_model"
-"origin" "-3491 5700 384"
+"origin" "-3490 5704 256"
 "model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
 "angle" "-93"
 }
 {
 "classname" "light"
-"origin" "-3496 5612 674"
+"origin" "-3495 5616 546"
 "light" "1300"
 "_color" "1 0.72 0.38"
 }
 {
 "classname" "misc_model"
-"origin" "-2067 5180 384"
+"origin" "-2065 5184 256"
 "model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
 "angle" "-123"
 }
 {
 "classname" "light"
-"origin" "-2115 5106 674"
+"origin" "-2112 5110 546"
 "light" "1300"
 "_color" "1 0.72 0.38"
 }
 {
 "classname" "misc_model"
-"origin" "-3518 -5221 384"
+"origin" "-3518 -5217 256"
 "model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
 "angle" "-87"
 }
 {
 "classname" "light"
-"origin" "-3513 -5309 674"
+"origin" "-3513 -5305 546"
 "light" "1300"
 "_color" "1 0.72 0.38"
 }
 {
 "classname" "misc_model"
-"origin" "-2328 -4777 384"
+"origin" "-2330 -4774 256"
 "model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
 "angle" "-57"
 }
 {
 "classname" "light"
-"origin" "-2280 -4851 674"
+"origin" "-2282 -4848 546"
 "light" "1300"
 "_color" "1 0.72 0.38"
 }
 {
 "classname" "misc_model"
-"origin" "-5700 -3491 384"
+"origin" "-5704 -3490 256"
 "model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
 "angle" "-3"
 }
 {
 "classname" "light"
-"origin" "-5612 -3496 674"
+"origin" "-5616 -3495 546"
 "light" "1300"
 "_color" "1 0.72 0.38"
 }
 {
 "classname" "misc_model"
-"origin" "-5180 -2067 384"
+"origin" "-5184 -2065 256"
 "model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
 "angle" "-33"
 }
 {
 "classname" "light"
-"origin" "-5106 -2115 674"
+"origin" "-5110 -2112 546"
 "light" "1300"
 "_color" "1 0.72 0.38"
 }
 {
 "classname" "misc_model"
-"origin" "5221 -3518 384"
+"origin" "5217 -3518 256"
 "model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
 "angle" "3"
 }
 {
 "classname" "light"
-"origin" "5309 -3513 674"
+"origin" "5305 -3513 546"
 "light" "1300"
 "_color" "1 0.72 0.38"
 }
 {
 "classname" "misc_model"
-"origin" "4777 -2328 384"
+"origin" "4774 -2330 256"
 "model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
 "angle" "33"
 }
 {
 "classname" "light"
-"origin" "4851 -2280 674"
+"origin" "4848 -2282 546"
 "light" "1300"
 "_color" "1 0.72 0.38"
 }
 {
 "classname" "misc_model"
-"origin" "3491 -5700 384"
+"origin" "3490 -5704 256"
 "model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
 "angle" "87"
 }
 {
 "classname" "light"
-"origin" "3496 -5612 674"
+"origin" "3495 -5616 546"
 "light" "1300"
 "_color" "1 0.72 0.38"
 }
 {
 "classname" "misc_model"
-"origin" "2067 -5180 384"
+"origin" "2065 -5184 256"
 "model" "models/mapobjects/q3r_lanterns/streetlamp.md3"
 "angle" "57"
 }
 {
 "classname" "light"
-"origin" "2115 -5106 674"
+"origin" "2112 -5110 546"
 "light" "1300"
 "_color" "1 0.72 0.38"
 }
