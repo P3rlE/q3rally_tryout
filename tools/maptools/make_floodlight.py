@@ -138,6 +138,7 @@ def tri_prism(top, bot, mats):
     solid(planes)
 
 
+DECAL_SIDE = "common/nodraw"  # hidden faces of paint and decal blocks (nonsolid, like the paint)
 PROXY = False                  # --aasproxy: plain blocks instead of triangle strips, for bspc
 
 
@@ -519,7 +520,8 @@ def build_road(road):
                     zb0, zb1 = (110, 134) if side < 0 else (56, 72)
                     if not PROXY:
                         solid(hexa_planes(corners(road, c0, c1, b0, b1, lambda j, lat: road.z(j, edge) + zb0,
-                                                  lambda j, lat: road.z(j, edge) + zb1), TEX + "wallband"),
+                                                  lambda j, lat: road.z(j, edge) + zb1),
+                                          {"default": DECAL_SIDE, face: TEX + "wallband"}),
                               collide=False)
                 else:
                     solid(hexa_planes(corners(road, c0, c1, l0, l1, zb, zt), conc))
@@ -558,7 +560,7 @@ def ground():
         scale=1)
     # infield: stadium lawn, concrete paths from the hall gates to the ramps
     e = Y - HW - IN_WALL
-    box((-e, -e, 0), (e, e, 0.5), TEX + "lawn", collide=False, scale=1)
+    box((-e, -e, 0), (e, e, 0.5), DECAL_SIDE, faces={"top": TEX + "lawn"}, collide=False, scale=1)
     for k in range(4):
         rbox(k, (896, -256), (1960, 256), -8, 2, TEX + "concrete")
 
@@ -1337,7 +1339,9 @@ def decal_strip(road, a, b, l0, l1, mat, lift=2.0):
     """Paint on a road between samples a and b, laterally l0..l1 (not solid)."""
     pts = corners(road, a, b, l0, l1, lambda j, lat: road.z(j, lat) + lift,
                   lambda j, lat: road.z(j, lat) + lift + 1)
-    solid(hexa_planes(pts, mat), collide=False)
+    # only the top is drawn: the 1-unit edges added four surfaces per strip
+    # that nobody sees but every view and shadow map had to sort
+    solid(hexa_planes(pts, {"default": DECAL_SIDE, 4: mat}), collide=False)
 
 
 def markings(oval):
@@ -1371,7 +1375,7 @@ def markings(oval):
         f0, f1 = FLAG - 190, FLAG + 190
         for lo, hi in (((f0, f0), (f1, f0 + 10)), ((f0, f1 - 10), (f1, f1)), ((f0, f0), (f0 + 10, f1)),
                        ((f1 - 10, f0), (f1, f1))):
-            rbox(k, lo, hi, TRACK_Z, TRACK_Z + 2.5, line, collide=False)
+            rbox(k, lo, hi, TRACK_Z, TRACK_Z + 2.5, DECAL_SIDE, faces={"top": line}, collide=False)
 
 
 def grid_boxes(oval):

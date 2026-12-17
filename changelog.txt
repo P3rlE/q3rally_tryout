@@ -39,6 +39,19 @@ Changed:
   concrete wall panels with a red band on the oval, team-coloured yard walls
   and flag-zone outlines at the bases, stadium lawn and paths in the
   infield, corrugated metal crane hall.
+- Floodlight Speedway: road markings, kerbs and the red wall band draw only
+  their visible face (35,108 instead of 49,427 surfaces, BSP 33.6 instead
+  of 38.8 MB).
+
+Fixed:
+
+- Renderer (OpenGL2): "R_AddEntitySurfaces: Bad reType" on big maps with
+  lamp shadows (Floodlight Speedway on Ultra). When a frame needed more than
+  MAX_DRAWSURFS draw surfaces, the list wrapped around, and the shadow views
+  then sorted past the end of the array into the render entities. Surfaces
+  over the limit are now dropped (with a warning once per map), the limit
+  is twice as high (131,072), and decals (polygonOffset) are left out of
+  the shadow maps.
 
 
 v0.9 - 2026-12-12

@@ -130,7 +130,10 @@ läuft als `racing` mit. Alle Sperren sind `func_static` (81 Brushes).
   Betonboden in der Halle. Die Kranhalle hat Wellblech, Dach und Stahl `tin`, der Kran ist gelb.
 - **Gebäude:** Beton (`concrete02`) statt der Layout-Texturen; Gelände außen `grass07`.
 - Alle Markierungen sind nicht-feste Brushes knapp über der Fahrbahn (`polygonOffset`);
-  die AAS-Ersatzkarte lässt sie weg.
+  die AAS-Ersatzkarte lässt sie weg. Gezeichnet wird nur die sichtbare Seite (oben, beim
+  roten Band an der Mauer die Seite zur Strecke), die übrigen Seiten sind `common/nodraw`.
+  Vorher hatte jeder Streifen fünf Flächen; das waren rund 14.000 Flächen mehr, die jede
+  Ansicht und jede Lampenschatten-Map sortieren musste.
 
 ## Leitplanken
 
@@ -192,7 +195,7 @@ Gebaut mit q3map2 aus NetRadiant Custom 20241217 und bspc von TTimo.
 
 ## Geprüft
 
-- **Kompilieren:** kein Leak; 19.319 Brushes, 145 Lichter, BSP 38,8 MB; der Licht-Durchgang
+- **Kompilieren:** kein Leak; 19.319 Brushes, 35.108 Flächen, 145 Lichter, BSP 33,6 MB; der Licht-Durchgang
   dauert in der Cloud rund 18 Minuten.
 - **Fahrbahn:** auf allen Straßen in 7 Spuren alle 4 Units abgetastet: keine Lücke, an
   keiner Blockgrenze ein Sprung über 1 Unit. Ecken näher als 2 Units an einer
