@@ -1402,8 +1402,7 @@ void		R_Modellist_f (void);
 #define	MAX_SKINS				1024
 
 
-#define	MAX_DRAWSURFS			0x10000
-#define	DRAWSURF_MASK			(MAX_DRAWSURFS-1)
+#define	MAX_DRAWSURFS			0x20000		// Q3Rally: was 0x10000 (lamp shadows of big maps)
 
 /*
 
@@ -1710,6 +1709,7 @@ typedef struct {
 	trRefEntity_t			worldEntity;		// point currentEntity at this when rendering world
 	int						currentEntityNum;
 	int						shiftedEntityNum;	// currentEntityNum << QSORT_REFENTITYNUM_SHIFT
+	qboolean				drawSurfsOverflowWarned;	// Q3Rally: MAX_DRAWSURFS warning, once per map
 	model_t					*currentModel;
 
 	//

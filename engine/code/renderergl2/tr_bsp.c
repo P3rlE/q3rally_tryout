@@ -2881,6 +2881,8 @@ void RE_LoadWorldMap( const char *name ) {
 	// set default map light scale
 	tr.sunShadowScale = 0.5f;
 
+	tr.drawSurfsOverflowWarned = qfalse;
+
 	// set default sun direction to be used if it isn't
 	// overridden by a shader
 	tr.sunDirection[0] = 0.45f;
