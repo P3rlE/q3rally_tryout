@@ -13,7 +13,9 @@ Changed:
   camera height; sun shafts and motes on clear days and in summer; stars on
   clear nights; fog banks drifting through the room with a haze over it; a
   firmer snowflake, no flakes right in front of the lens, and the snow cap
-  stays on the flat top of the car (nothing on the nose and bumpers).
+  stays on the flat top of the car (nothing on the nose and bumpers); its
+  rim slopes onto the paint over six cells and stays opaque, so thick snow
+  no longer looks transparent from the side.
 - Development builds after v0.9 report themselves as v1.0-DevBuild.
 - Flag Frenzy Speedway (q3r_ctf4_01, a blockout box) becomes Floodlight
   Speedway (q3r_floodlight), stage 1 (playable blockout): 4-team CTF on a
