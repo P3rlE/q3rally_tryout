@@ -839,7 +839,7 @@ typedef struct {
 	int         lampShadowSlot[MAX_LAMP_SHADOWS];
 	float       lampShadowMvp[MAX_LAMP_SHADOWS][16];
 	vec4_t      lampShadowOrigin[MAX_LAMP_SHADOWS];	// xyz, w = light * LAMP_LIGHT_SCALE
-	vec4_t      lampShadowParams[MAX_LAMP_SHADOWS];	// x = strength * fade
+	vec4_t      lampShadowParams[MAX_LAMP_SHADOWS];	// x = strength * fade, y = shadow range (0 = none)
 
 	float       sunDir[4];
 	float       sunCol[4];
@@ -856,6 +856,7 @@ typedef struct {
 	float		fov;
 	float		light;		// q3map2 light value
 	float		radius;		// beyond this the lamp adds less than LAMP_MIN_LIT
+	float		shadowRange;	// "_q3r_shadowrange": shadows only this far (0 = radius)
 } lamp_t;
 
 typedef struct {

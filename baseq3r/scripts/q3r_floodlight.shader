@@ -280,30 +280,33 @@ textures/q3r_floodlight/garage
 textures/q3r_floodlight/armco
 {
 	qer_editorimage models/mapobjects/q3r_figure8/armco.jpg
+	surfaceparm nolightmap
 	surfaceparm SURF_METAL
 	{
 		map models/mapobjects/q3r_figure8/armco.jpg
-		rgbGen identity
-	}
-	{
-		map $lightmap
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
+		rgbGen vertex
 	}
 }
 
 textures/q3r_floodlight/armcopost
 {
 	qer_editorimage models/mapobjects/q3r_figure8/armco_post.jpg
+	surfaceparm nolightmap
 	surfaceparm SURF_METAL
 	{
 		map models/mapobjects/q3r_figure8/armco_post.jpg
-		rgbGen identity
+		rgbGen vertex
 	}
+}
+
+textures/q3r_floodlight/fencesteel
+{
+	qer_editorimage textures/base_trim/tin.jpg
+	surfaceparm nolightmap
+	surfaceparm SURF_METAL
 	{
-		map $lightmap
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
+		map textures/base_trim/tin.jpg
+		rgbGen vertex
 	}
 }
 
