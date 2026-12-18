@@ -4,6 +4,9 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Race intro camera runs smoothly: the planned path is evenly spaced,
+  smoothed with symmetric windows and played back on a spline (the first
+  version jolted every few frames).
 - Race intro camera: the camera path is planned once for the whole route.
   It follows the road round bends (look point and camera position along the
   route), comes down under tunnel roofs and in round tight corners early and
