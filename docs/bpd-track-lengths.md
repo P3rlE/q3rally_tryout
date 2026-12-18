@@ -76,19 +76,24 @@ New checkpoints are brush entities: the map needs a full BSP compile
 `cg_rally_intro_cam.c` builds the intro from the BPD and plans the whole camera
 path once, when the route is built (`CG_IntroCam_PlanCamera`):
 
+- the route is first resampled at even steps (48 units), because every
+  planning step averages over neighbouring frames and uneven spacing shows as
+  jolts;
 - the camera looks at the route 220 units ahead and sits on the route 340
   behind, 45 to the right and 165 up, both measured **along the route**, so it
   follows bends;
-- round a corner it uses the farthest point ahead it can see and a closer or
-  lower spot behind (down to 160 back and 25 up); under low beams the eye and
-  the look point go lower too;
-- a route point that lies in the ground is lifted until a 10 unit box is free;
-- height, distance behind and distance may only change at a limited rate,
-  worked out over the whole path, and are blurred, so the camera comes down or
-  in early enough instead of jumping at tunnel mouths;
+- the route point is lifted as far as the ground needs (nearest free spot
+  above it, at most 128, never through a roof); an eye point up to 55 above it
+  stays under any roof; the camera is placed from that eye point;
+- the camera takes the highest and farthest back spot it can see from the eye
+  (down to 160 back and 25 up), so it comes down under tunnel roofs and in
+  round hairpins;
+- every planned value only changes at a limited rate, worked out over the
+  whole path, and is blurred with a window symmetric in frames, so the camera
+  comes down or in early enough and moves smoothly;
 - the map collision only (not the cars on the grid); a 10 unit box keeps the
-  camera off walls, one last trace at run time keeps the interpolated camera
-  out of solid.
+  camera off walls; at run time a Catmull-Rom spline runs through the planned
+  path (resampled at 16 ms) and one last 4 unit trace keeps it out of solid.
 
 The camera can hide a route that dips into the ground, the bots cannot: keep
 the curve above the road. The **height of the handles** decides that between
