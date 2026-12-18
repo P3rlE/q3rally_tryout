@@ -6,10 +6,11 @@ Streckenlängen, alle auch rückwärts. Nachfolger der Blockout-Box „Flag Fren
 Speedway" (`q3r_ctf4_01`). Erzeugt von `tools/maptools/make_floodlight.py`
 (Python 3 + Pillow, nutzt `tools/maptools/q3r_mapgen`).
 
-**Stand: Stufe 3a (Texturen und Markierungen).** Geometrie und alle Entities, Flutlicht
-und Nachthimmel, Tribünen, Fangzaun, Startportal, Boxengebäude, Fahrerlager, Brücke,
-Parkplatz, Tankstelle, Waldgürtel, Leitplanken, Texturen und Fahrbahnmarkierungen.
-Als Nächstes 3b (Anzeigeturm, Banner) und 3c (Levelshot, Intro, Rotationen).
+**Stand: Stufe 3b (Anzeigeturm, Werbung, Bodenbeschriftung).** Geometrie und alle Entities,
+Flutlicht und Nachthimmel, Tribünen, Fangzaun, Startportal, Boxengebäude, Fahrerlager,
+Brücke, Parkplatz, Tankstelle, Waldgürtel, Leitplanken, Texturen, Fahrbahnmarkierungen,
+Anzeigeturm mit Live-Score, LED-Werbebanden und Bodenbeschriftung. Als Nächstes 3c
+(Levelshot, Intro, Rotationen).
 
 ![Übersicht](floodlight_layout.png)
 
@@ -161,6 +162,30 @@ sie sind nur Eingabe für q3map2 und stehen nicht im Repo (`.gitignore`, `.obj` 
 nicht ausgeliefert). Kollision brauchen sie nicht, sie stehen in der unsichtbaren Mauer
 bzw. im Clip des Fangzauns.
 
+## Anzeigeturm, Werbung, Bodenbeschriftung
+
+- **Anzeigeturm:** die Stadion-Anzeigetafel der Autoball-Maps
+  (`models/mapobjects/q3r_scoreboard`, Maßstab 3,2) auf vier Stahlbeinen über dem Dach
+  der Kranhalle, Mitte auf z 1349, vier Bildschirme. `rally_scoreboard` mit `dist`,
+  `width`, `height` im selben Maßstab, `range` 16.000. Was sie zeigt (cgame,
+  `cg_autoball.c`): in CTF4 die vier Teamstände in Teamfarbe über der Uhr, in den
+  Rennmodi die Runde des Führenden (`LAP 2/3`, `FINISH`, vor dem Start `READY`) über
+  seiner Rennzeit, sonst wie bisher Rot : Blau und die Uhr. Die Glyphen-Textur hat dafür
+  zehn Zeichen mehr (`PNERSTHD/Y`, `tools/mapobjects/make_scoreboard_glyphs.py`).
+- **LED-Banden:** an der Außenmauer des Ovals auf allen vier Geraden, 360 x 90 zwischen
+  Mauerfuß und rotem Band, nicht über Öffnungen (Boxengassen, Ring, Verbindung) und nicht
+  am Startportal: 12 Stück. Die Logos sind die erfundenen Marken aus dem Paintshop
+  (`gfx/paintshop/stickers/world_*.png`): Night City Motors, Gravel King, Desert Dragway,
+  Nitro, Mesa Ridge Radio, Q3Rally, Canyon Cruise, Midnight Diner. Der Generator setzt sie
+  auf eine dunkle LED-Fläche mit Zeilenraster (`textures/q3r_floodlight/ad_*.jpg`); der
+  Shader leuchtet zur Lightmap etwas selbst.
+- **Plakate über den Hallentoren:** 1120 x 280 über jedem der vier Tore der Kranhalle
+  (Q3Rally, Night City, Gravel King, Mesa Ridge), zum Oval hin.
+- **Bodenbeschriftung:** „PIT“ auf jeder Boxengasse kurz vor der Basis (lesbar beim
+  Hineinfahren), der Teamname in Teamfarbe mit weißem Rand auf jedem Basis-Hof
+  (Barlow Condensed Bold, Decals mit `alphaFunc` und Lightmap nur auf den Buchstaben).
+- Alles davon fehlt in der AAS-Ersatzkarte (nicht fest bzw. außer Reichweite).
+
 ## Umgebung
 
 - **Brücke (Nord):** Der Außenring steigt bei x −2.600 mit einer Kuppe 288 Units an
@@ -240,5 +265,5 @@ Gebaut mit q3map2 aus NetRadiant Custom 20241217 und bspc von TTimo.
 - CTF-Bots: Ob bspc die `func_static`-Sperren in die AAS übernimmt, ist offen. Wenn
   nicht, planen Bots im CTF über den gesperrten Ring; der Umweg ist aber nie kürzer.
 - BPDs verfeinern, danach in die Racing-Rotationen aufnehmen.
-- Stufe 3b: Anzeigeturm mit Live-Score, Banner, eventuell Wetter. Stufe 3c: Levelshot,
-  Intro-Kamerafahrten, Rotationen.
+- Wetter (Regen oder Dunst) ist noch offen.
+- Stufe 3c: Levelshot, Intro-Kamerafahrten, Rotationen.

@@ -539,9 +539,11 @@
   "kerb_blocks": 178,
   "parked_cars": 45,
   "trees": 347,
+  "score_tower_z": 1349,
+  "ad_boards": 12,
   "detail_model_surfaces": 205,
   "entities_in_solid": [],
-  "brushes": 15397,
+  "brushes": 15430,
   "brush_entities": 134,
   "openings": [
     "infield_0 <- oval",

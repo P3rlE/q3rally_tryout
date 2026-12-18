@@ -4763,6 +4763,28 @@ textures/q3r_drag/sign_burnout.jpg,16755,Eigene generierte Dateien (Texturen),Te
 textures/q3r_drag/sign_finish.jpg,18081,Eigene generierte Dateien (Texturen),Texturen,eigen (generiert),tools/maptools/make_dragstrip.py,
 textures/q3r_drag/sign_staging.jpg,15451,Eigene generierte Dateien (Texturen),Texturen,eigen (generiert),tools/maptools/make_dragstrip.py,
 textures/q3r_drag/windsock.jpg,1048,Eigene generierte Dateien (Texturen),Texturen,eigen (generiert),tools/maptools/make_dragstrip.py,
+textures/q3r_floodlight/ad_canyon_cruise.jpg,67791,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_floodlight/ad_desert_dragway.jpg,74225,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_floodlight/ad_dustbowl.jpg,55405,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_floodlight/ad_gravel_king.jpg,57133,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_floodlight/ad_ladder.jpg,53897,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_floodlight/ad_ladder_season.jpg,57175,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_floodlight/ad_mesa_radio.jpg,68062,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_floodlight/ad_midnight_diner.jpg,55155,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_floodlight/ad_night_city.jpg,53128,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_floodlight/ad_nitro.jpg,50675,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_floodlight/ad_q3rally.jpg,54890,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_floodlight/ad_q3rally_v09.jpg,60021,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_floodlight/paint_blue.png,8725,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_floodlight/paint_green.png,14228,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_floodlight/paint_pit_0.png,2823,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_floodlight/paint_pit_1.png,2878,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_floodlight/paint_pit_2.png,2837,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_floodlight/paint_pit_3.png,2882,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_floodlight/paint_red.png,8412,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_floodlight/paint_yellow.png,15407,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_floodlight/scoreboard.jpg,105924,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+textures/q3r_floodlight/scoreboard_glow.jpg,40139,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
 textures/q3r_floodlight/wall.jpg,21613,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
 textures/q3r_floor/trim18.tga,196652,Texturen q3r_* (Projekt-Sets),Texturen,unbekannt,,F
 textures/q3r_funland/flume.jpg,25758,Karte q3r_funland,Karten,eigen (generiert),tools/maptools,F
