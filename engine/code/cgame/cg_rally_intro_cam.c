@@ -60,6 +60,11 @@ static cgIntroBpdFrame_t s_routeFrames[CG_MAX_INTRO_BPD_ROUTE_FRAMES];
 static int					s_routeFrameCount = 0;
 static int					s_routeDurationMs = 0;
 static cgIntroBpdPoint_t s_bpdPoints[CG_MAX_INTRO_BPD_POINTS];
+/* camera path worked out once per route (CG_IntroCam_PlanCamera) */
+static vec3_t				s_camOrigin[CG_MAX_INTRO_BPD_ROUTE_FRAMES];
+static vec3_t				s_camLook[CG_MAX_INTRO_BPD_ROUTE_FRAMES];
+static float				s_camWork[CG_MAX_INTRO_BPD_ROUTE_FRAMES];
+static float				s_camWork2[CG_MAX_INTRO_BPD_ROUTE_FRAMES];
 static int					s_bpdPointCount = 0;
 static int					s_routeBuildAttemptTime = -1000;
 
@@ -238,6 +243,279 @@ static qboolean CG_IntroCam_AppendBezierSegment( const vec3_t p0, const vec3_t h
 	return qtrue;
 }
 
+
+/* ------------------------------------------------------------------ */
+/* Camera planning                                                     */
+/* ------------------------------------------------------------------ */
+
+/*
+The intro camera chases a point on the route: it looks at the route 220
+units ahead and sits on the route 340 back, 45 to the right and 165 up
+(both measured along the route, so it follows bends). Narrow canyons, tunnels and walls
+get in the way of that, and a route that cuts a bend or dips into the
+ground puts the look point inside rock. Pulling the camera in frame by
+frame (the old way) made it jump at every tunnel mouth and press against
+walls. So the whole path is planned once, when the route is built:
+
+  - a route point that lies in solid or right on the road is lifted until
+    the camera box is free there;
+  - the look point is the farthest route point ahead (up to 220) that can
+    be seen from above the route point, so round a corner it stays on the
+    road instead of on the wall; under a low beam eye and look point go
+    lower;
+  - the camera takes the highest and farthest back of a few spots on the
+    route behind (lower under tunnel roofs, closer round hairpins) that
+    sees the look point;
+  - height, distance behind and distance may only change at a limited
+    rate, worked out forwards and backwards over the whole path, so the
+    camera comes down or in just early enough to get there without a jump,
+    and are blurred a little;
+  - the camera position itself is blurred over half a second, so it does
+    not swing round hairpins, and checked against the walls once more;
+  - a box of 10 units keeps it clear of walls (the near plane is at 4).
+
+At run time the planned positions are interpolated; one last trace keeps
+the interpolated camera out of solid.
+*/
+
+#define INTRO_CAM_BACK			340.0f
+#define INTRO_CAM_RIGHT			45.0f
+#define INTRO_CAM_UP			165.0f
+#define INTRO_CAM_LOOK_AHEAD	220.0f
+#define INTRO_CAM_LOOK_UP		55.0f
+#define INTRO_CAM_BOX			10.0f
+#define INTRO_CAM_HEIGHT_RATE	220.0f	/* units per second the height may change */
+#define INTRO_CAM_DIST_RATE		900.0f	/* units per second the distance may change */
+#define INTRO_CAM_BEHIND_RATE	400.0f	/* units per second the distance behind may change */
+#define INTRO_CAM_BLUR_MS		150		/* half window of the final blur */
+#define INTRO_CAM_LOOK_BLUR_MS	200
+#define INTRO_CAM_SWING_BLUR_MS	250		/* half window for the camera position */
+
+static const float s_camHeights[] = { INTRO_CAM_UP, 120.0f, 80.0f, 50.0f, 25.0f };
+static const float s_camBehind[] = { INTRO_CAM_BACK, 280.0f, 220.0f, 160.0f };
+static const float s_camAhead[] = { INTRO_CAM_LOOK_AHEAD, 180.0f, 140.0f, 100.0f, 60.0f, 30.0f };
+static const float s_camLookUp[] = { INTRO_CAM_LOOK_UP, 30.0f, 12.0f };
+
+static void CG_IntroCam_Basis( int i, vec3_t forward, vec3_t right ) {
+	float yaw = DEG2RAD( s_routeFrames[i].angles[YAW] );
+	VectorSet( forward, cos( yaw ), sin( yaw ), 0.0f );
+	VectorSet( right, forward[1], -forward[0], 0.0f );
+}
+
+/* the route point at a distance along the route (beyond its ends: straight on) */
+static void CG_IntroCam_AtDistance( float distance, vec3_t out, int *frameOut ) {
+	int lo = 0, hi = s_routeFrameCount - 1;
+	vec3_t forward, right;
+	if ( distance <= 0.0f ) {
+		CG_IntroCam_Basis( 0, forward, right );
+		VectorMA( s_routeFrames[0].origin, distance, forward, out );
+		*frameOut = 0;
+		return;
+	}
+	if ( distance >= s_routeFrames[hi].distance ) {
+		CG_IntroCam_Basis( hi, forward, right );
+		VectorMA( s_routeFrames[hi].origin, distance - s_routeFrames[hi].distance, forward, out );
+		*frameOut = hi;
+		return;
+	}
+	while ( hi - lo > 1 ) {
+		int mid = ( lo + hi ) / 2;
+		if ( s_routeFrames[mid].distance <= distance ) lo = mid; else hi = mid;
+	}
+	{
+		float span = s_routeFrames[hi].distance - s_routeFrames[lo].distance;
+		float f = span > 0.001f ? ( distance - s_routeFrames[lo].distance ) / span : 0.0f;
+		int axis;
+		for ( axis = 0; axis < 3; axis++ ) {
+			out[axis] = s_routeFrames[lo].origin[axis] + ( s_routeFrames[hi].origin[axis] - s_routeFrames[lo].origin[axis] ) * f;
+		}
+	}
+	*frameOut = lo;
+}
+
+/* where the camera wants to be: behind on the route, a little to the right, up */
+static void CG_IntroCam_Desired( int i, const vec3_t base, float height, float behind, vec3_t out ) {
+	vec3_t forward, right, back;
+	int frame;
+	CG_IntroCam_AtDistance( s_routeFrames[i].distance - behind, back, &frame );
+	CG_IntroCam_Basis( frame, forward, right );
+	VectorMA( back, INTRO_CAM_RIGHT, right, out );
+	out[2] = ( back[2] > base[2] ? back[2] : base[2] ) + height;
+}
+
+/* free share of the way from -> to for the camera box (0 when from is in solid) */
+static float CG_IntroCam_Clear( const vec3_t from, const vec3_t to, vec3_t endpos ) {
+	vec3_t mins = { -INTRO_CAM_BOX, -INTRO_CAM_BOX, -INTRO_CAM_BOX };
+	vec3_t maxs = { INTRO_CAM_BOX, INTRO_CAM_BOX, INTRO_CAM_BOX };
+	trace_t trace;
+	/* the map only: the cars on the grid must not shape the path */
+	trap_CM_BoxTrace( &trace, from, to, mins, maxs, 0, MASK_SOLID );
+	if ( trace.startsolid ) {
+		if ( endpos ) VectorCopy( from, endpos );
+		return 0.0f;
+	}
+	if ( endpos ) VectorCopy( trace.endpos, endpos );
+	return trace.fraction;
+}
+
+/* mean of in[] within +-halfMs of each frame */
+static void CG_IntroCam_Blur( const float *in, float *out, int halfMs ) {
+	int i, j, lo = 0, hi = 0;
+	for ( i = 0; i < s_routeFrameCount; i++ ) {
+		int t = s_routeFrames[i].timeMs;
+		float acc = 0.0f;
+		while ( lo < i && s_routeFrames[lo].timeMs < t - halfMs ) lo++;
+		if ( hi < i ) hi = i;
+		while ( hi + 1 < s_routeFrameCount && s_routeFrames[hi + 1].timeMs <= t + halfMs ) hi++;
+		for ( j = lo; j <= hi; j++ ) acc += in[j];
+		out[i] = acc / ( hi - lo + 1 );
+	}
+}
+
+/* lower envelope: no value rises faster than rate (per second) from a lower neighbour */
+static void CG_IntroCam_RateLimit( float *v, float rate ) {
+	int i;
+	for ( i = 1; i < s_routeFrameCount; i++ ) {
+		float limit = v[i - 1] + rate * 0.001f * ( s_routeFrames[i].timeMs - s_routeFrames[i - 1].timeMs );
+		if ( v[i] > limit ) v[i] = limit;
+	}
+	for ( i = s_routeFrameCount - 2; i >= 0; i-- ) {
+		float limit = v[i + 1] + rate * 0.001f * ( s_routeFrames[i + 1].timeMs - s_routeFrames[i].timeMs );
+		if ( v[i] > limit ) v[i] = limit;
+	}
+}
+
+static void CG_IntroCam_PlanCamera( void ) {
+	static vec3_t base[CG_MAX_INTRO_BPD_ROUTE_FRAMES];
+	static vec3_t eye[CG_MAX_INTRO_BPD_ROUTE_FRAMES];
+	static float height[CG_MAX_INTRO_BPD_ROUTE_FRAMES];
+	static float behind[CG_MAX_INTRO_BPD_ROUTE_FRAMES];
+	static float limit[CG_MAX_INTRO_BPD_ROUTE_FRAMES];
+	static vec3_t rawLook[CG_MAX_INTRO_BPD_ROUTE_FRAMES];
+	int i, axis, k, b;
+
+	for ( i = 0; i < s_routeFrameCount; i++ ) {
+		vec3_t up;
+		float best = -1.0f;
+
+		/* route point in the ground, in rock or right on the road: lift it
+		   until the camera box is free there */
+		VectorCopy( s_routeFrames[i].origin, base[i] );
+		for ( k = 0; k < 48 && CG_IntroCam_Clear( base[i], base[i], NULL ) < 1.0f; k++ ) {
+			base[i][2] += 8.0f;
+		}
+		/* look point: the farthest route point ahead (up to 220) that can be
+		   seen from above the route point, so round a corner it stays on the
+		   road; under a low beam both eye and look point go lower */
+		{
+			qboolean found = qfalse;
+			int u;
+			for ( k = 0; k < (int)ARRAY_LEN( s_camAhead ) && !found; k++ ) {
+				for ( u = 0; u < (int)ARRAY_LEN( s_camLookUp ) && !found; u++ ) {
+					vec3_t look;
+					int frame;
+					VectorCopy( base[i], up );
+					up[2] += s_camLookUp[u];
+					CG_IntroCam_Clear( base[i], up, eye[i] );
+					CG_IntroCam_AtDistance( s_routeFrames[i].distance + s_camAhead[k], look, &frame );
+					look[2] += eye[i][2] - s_routeFrames[i].origin[2];
+					found = CG_IntroCam_Clear( eye[i], look, s_camLook[i] ) >= 1.0f;
+				}
+			}
+		}
+
+		/* camera: the highest and farthest back spot that sees the look
+		   point; otherwise the one that keeps the most distance */
+		height[i] = s_camHeights[ARRAY_LEN( s_camHeights ) - 1];
+		behind[i] = s_camBehind[ARRAY_LEN( s_camBehind ) - 1];
+		for ( k = 0; k < (int)ARRAY_LEN( s_camHeights ) && best < 0.0f; k++ ) {
+			for ( b = 0; b < (int)ARRAY_LEN( s_camBehind ); b++ ) {
+				vec3_t desired;
+				CG_IntroCam_Desired( i, base[i], s_camHeights[k], s_camBehind[b], desired );
+				if ( CG_IntroCam_Clear( s_camLook[i], desired, NULL ) >= 1.0f ) {
+					height[i] = s_camHeights[k];
+					behind[i] = s_camBehind[b];
+					best = 1.0f;
+					break;
+				}
+			}
+		}
+		if ( best < 0.0f ) {
+			for ( k = 0; k < (int)ARRAY_LEN( s_camHeights ); k++ ) {
+				for ( b = 0; b < (int)ARRAY_LEN( s_camBehind ); b++ ) {
+					vec3_t desired;
+					float d;
+					CG_IntroCam_Desired( i, base[i], s_camHeights[k], s_camBehind[b], desired );
+					d = CG_IntroCam_Clear( s_camLook[i], desired, NULL ) * Distance( s_camLook[i], desired );
+					if ( d > best + 1.0f ) {
+						best = d;
+						height[i] = s_camHeights[k];
+						behind[i] = s_camBehind[b];
+					}
+				}
+			}
+		}
+	}
+
+	/* smooth the look point; a smoothed point may cut a bend into a wall,
+	   then the unsmoothed one stays */
+	for ( i = 0; i < s_routeFrameCount; i++ ) VectorCopy( s_camLook[i], rawLook[i] );
+	for ( axis = 0; axis < 3; axis++ ) {
+		for ( i = 0; i < s_routeFrameCount; i++ ) s_camWork[i] = rawLook[i][axis];
+		CG_IntroCam_Blur( s_camWork, s_camWork2, INTRO_CAM_LOOK_BLUR_MS );
+		for ( i = 0; i < s_routeFrameCount; i++ ) s_camLook[i][axis] = s_camWork2[i];
+	}
+	for ( i = 0; i < s_routeFrameCount; i++ ) {
+		if ( CG_IntroCam_Clear( eye[i], s_camLook[i], NULL ) < 1.0f ) {
+			VectorCopy( rawLook[i], s_camLook[i] );
+		}
+	}
+
+	/* height and distance behind change at a limited rate, early enough */
+	CG_IntroCam_RateLimit( height, INTRO_CAM_HEIGHT_RATE );
+	CG_IntroCam_Blur( height, s_camWork, INTRO_CAM_BLUR_MS );
+	for ( i = 0; i < s_routeFrameCount; i++ ) {
+		height[i] = s_camWork[i] < height[i] + 20.0f ? s_camWork[i] : height[i] + 20.0f;
+	}
+	CG_IntroCam_RateLimit( behind, INTRO_CAM_BEHIND_RATE );
+	CG_IntroCam_Blur( behind, s_camWork, INTRO_CAM_BLUR_MS );
+	for ( i = 0; i < s_routeFrameCount; i++ ) {
+		behind[i] = s_camWork[i] < behind[i] + 30.0f ? s_camWork[i] : behind[i] + 30.0f;
+	}
+
+	/* distance from the look point: what is free, then rate limited and blurred */
+	for ( i = 0; i < s_routeFrameCount; i++ ) {
+		vec3_t desired;
+		CG_IntroCam_Desired( i, base[i], height[i], behind[i], desired );
+		limit[i] = CG_IntroCam_Clear( s_camLook[i], desired, NULL ) * Distance( s_camLook[i], desired );
+		s_camWork2[i] = limit[i];
+	}
+	CG_IntroCam_RateLimit( s_camWork2, INTRO_CAM_DIST_RATE );
+	CG_IntroCam_Blur( s_camWork2, s_camWork, INTRO_CAM_BLUR_MS );
+
+	for ( i = 0; i < s_routeFrameCount; i++ ) {
+		vec3_t desired, delta;
+		float length, distance = s_camWork[i] < limit[i] ? s_camWork[i] : limit[i];
+		CG_IntroCam_Desired( i, base[i], height[i], behind[i], desired );
+		VectorSubtract( desired, s_camLook[i], delta );
+		length = VectorNormalize( delta );
+		if ( distance > length ) distance = length;
+		VectorMA( s_camLook[i], distance, delta, s_camOrigin[i] );
+	}
+
+	/* soften the swing round hairpins, then keep the result clear of walls */
+	for ( axis = 0; axis < 3; axis++ ) {
+		for ( i = 0; i < s_routeFrameCount; i++ ) s_camWork[i] = s_camOrigin[i][axis];
+		CG_IntroCam_Blur( s_camWork, s_camWork2, INTRO_CAM_SWING_BLUR_MS );
+		for ( i = 0; i < s_routeFrameCount; i++ ) s_camOrigin[i][axis] = s_camWork2[i];
+	}
+	for ( i = 0; i < s_routeFrameCount; i++ ) {
+		vec3_t camera;
+		VectorCopy( s_camOrigin[i], camera );
+		CG_IntroCam_Clear( s_camLook[i], camera, s_camOrigin[i] );
+	}
+}
+
 static qboolean CG_IntroCam_BuildRoute( void ) {
 	cgIntroBpdPoint_t ordered[CG_MAX_INTRO_BPD_POINTS];
 	qboolean matched[MAX_GENTITIES];
@@ -330,6 +608,7 @@ static qboolean CG_IntroCam_BuildRoute( void ) {
 	}
 	s_routeFrames[s_routeFrameCount - 1].timeMs = s_previewDurationMs;
 	s_routeDurationMs = s_previewDurationMs;
+	CG_IntroCam_PlanCamera();
 	s_routeBuildPending = qfalse;
 	s_hasRoute = qtrue;
 	if ( cg_developer.integer ) {
@@ -456,84 +735,55 @@ int CG_IntroCam_RemainingSeconds( void ) {
 	return ( remainingMs + 999 ) / 1000;
 }
 
-static void CG_IntroCam_SampleBpdRoute( int targetTime, vec3_t origin, vec3_t angles ) {
-	int i;
-	const cgIntroBpdFrame_t *from, *to;
-	float fraction;
-
-	if ( targetTime <= s_routeFrames[0].timeMs ) {
-		VectorCopy( s_routeFrames[0].origin, origin );
-		VectorCopy( s_routeFrames[0].angles, angles );
-		return;
-	}
-	if ( targetTime >= s_routeFrames[s_routeFrameCount - 1].timeMs ) {
-		VectorCopy( s_routeFrames[s_routeFrameCount - 1].origin, origin );
-		VectorCopy( s_routeFrames[s_routeFrameCount - 1].angles, angles );
-		return;
-	}
-
-	for ( i = 0; i < s_routeFrameCount - 1; i++ ) {
-		if ( targetTime > s_routeFrames[i + 1].timeMs ) {
-			continue;
-		}
-		from = &s_routeFrames[i];
-		to = &s_routeFrames[i + 1];
-		fraction = (float)( targetTime - from->timeMs ) / (float)( to->timeMs - from->timeMs );
-		origin[0] = from->origin[0] + ( to->origin[0] - from->origin[0] ) * fraction;
-		origin[1] = from->origin[1] + ( to->origin[1] - from->origin[1] ) * fraction;
-		origin[2] = from->origin[2] + ( to->origin[2] - from->origin[2] ) * fraction;
-		angles[PITCH] = LerpAngle( from->angles[PITCH], to->angles[PITCH], fraction );
-		angles[YAW] = LerpAngle( from->angles[YAW], to->angles[YAW], fraction );
-		angles[ROLL] = LerpAngle( from->angles[ROLL], to->angles[ROLL], fraction );
-		return;
-	}
-
-	VectorCopy( s_routeFrames[s_routeFrameCount - 1].origin, origin );
-	VectorCopy( s_routeFrames[s_routeFrameCount - 1].angles, angles );
+static void CG_IntroCam_Lerp( const vec3_t from, const vec3_t to, float f, vec3_t out ) {
+	out[0] = from[0] + ( to[0] - from[0] ) * f;
+	out[1] = from[1] + ( to[1] - from[1] ) * f;
+	out[2] = from[2] + ( to[2] - from[2] ) * f;
 }
 
 static qboolean CG_IntroCam_CalcBpdRouteView( int elapsed, vec3_t originOut, vec3_t anglesOut, float *fovOut ) {
-	vec3_t routeOrigin, routeAngles;
-	vec3_t lookAt, desiredOrigin, direction;
-	vec3_t traceMins = { -4.0f, -4.0f, -4.0f };
-	vec3_t traceMaxs = {  4.0f,  4.0f,  4.0f };
+	vec3_t lookAt, camera, direction;
+	vec3_t traceMins = { -6.0f, -6.0f, -6.0f };
+	vec3_t traceMaxs = {  6.0f,  6.0f,  6.0f };
 	trace_t trace;
-	float yawRadians;
-	float forwardX, forwardY, rightX, rightY;
-	int routeTime;
+	int routeTime, i;
 
 	if ( s_routeFrameCount < 2 || s_routeDurationMs <= 0 || s_previewDurationMs <= 0 ) {
 		return qfalse;
 	}
 
+	/* the planned camera path (CG_IntroCam_PlanCamera), interpolated */
 	routeTime = (int)( ( (float)elapsed / (float)s_previewDurationMs ) * (float)s_routeDurationMs );
-	CG_IntroCam_SampleBpdRoute( routeTime, routeOrigin, routeAngles );
+	if ( routeTime <= s_routeFrames[0].timeMs ) {
+		VectorCopy( s_camLook[0], lookAt );
+		VectorCopy( s_camOrigin[0], camera );
+	} else if ( routeTime >= s_routeFrames[s_routeFrameCount - 1].timeMs ) {
+		VectorCopy( s_camLook[s_routeFrameCount - 1], lookAt );
+		VectorCopy( s_camOrigin[s_routeFrameCount - 1], camera );
+	} else {
+		float fraction;
+		for ( i = 0; i < s_routeFrameCount - 2 && routeTime > s_routeFrames[i + 1].timeMs; i++ ) {
+		}
+		fraction = (float)( routeTime - s_routeFrames[i].timeMs )
+			/ (float)( s_routeFrames[i + 1].timeMs - s_routeFrames[i].timeMs );
+		CG_IntroCam_Lerp( s_camLook[i], s_camLook[i + 1], fraction, lookAt );
+		CG_IntroCam_Lerp( s_camOrigin[i], s_camOrigin[i + 1], fraction, camera );
+	}
 
-	yawRadians = DEG2RAD( routeAngles[YAW] );
-	forwardX = (float)cos( yawRadians );
-	forwardY = (float)sin( yawRadians );
-	rightX = forwardY;
-	rightY = -forwardX;
-
-	VectorSet( lookAt,
-		routeOrigin[0] + forwardX * 220.0f,
-		routeOrigin[1] + forwardY * 220.0f,
-		routeOrigin[2] + 55.0f );
-	VectorSet( desiredOrigin,
-		routeOrigin[0] - forwardX * 340.0f + rightX * 45.0f,
-		routeOrigin[1] - forwardY * 340.0f + rightY * 45.0f,
-		routeOrigin[2] + 165.0f );
-
-	CG_Trace( &trace, lookAt, traceMins, traceMaxs, desiredOrigin,
+	/* between two planned frames the camera may cut a corner */
+	CG_Trace( &trace, lookAt, traceMins, traceMaxs, camera,
 		cg.predictedPlayerState.clientNum, MASK_SOLID );
-	VectorCopy( trace.endpos, originOut );
+	if ( trace.startsolid ) {
+		VectorCopy( camera, originOut );
+	} else {
+		VectorCopy( trace.endpos, originOut );
+	}
 	VectorSubtract( lookAt, originOut, direction );
 	if ( VectorLengthSquared( direction ) < 1.0f ) {
-		VectorCopy( routeAngles, anglesOut );
-	} else {
-		vectoangles( direction, anglesOut );
-		anglesOut[ROLL] = 0.0f;
+		VectorSubtract( lookAt, camera, direction );
 	}
+	vectoangles( direction, anglesOut );
+	anglesOut[ROLL] = 0.0f;
 
 	if ( fovOut ) {
 		*fovOut = 82.0f;

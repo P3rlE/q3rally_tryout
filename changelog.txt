@@ -4,6 +4,14 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Race intro camera: the camera path is planned once for the whole route.
+  It follows the road round bends (look point and camera position along the
+  route), comes down under tunnel roofs and in round tight corners early and
+  smoothly instead of jumping, keeps clear of walls and never ends up in
+  rock or looking at a wall from up close. Fixes the camera in the canyon of
+  Valley, at the tunnel mouths of Night City and over the walls of Dirty Fun.
+- Country01: the bot route (BPD) no longer dips into the ground (handle
+  heights only, points and line unchanged).
 - Main menu showroom weather: the car is shaded with the room's light
   (overcast, rain, storm, night) and turns on its head and tail lights at
   night, in fog and in storms (pool of light on the floor, beams in fog);

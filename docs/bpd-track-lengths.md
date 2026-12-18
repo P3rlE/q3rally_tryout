@@ -71,6 +71,31 @@ road there. Place checkpoints so that every segment contains at most one bend:
 New checkpoints are brush entities: the map needs a full BSP compile
 (`-onlyents` is not enough). Triggers are not solid, so the `.aas` should not need rebuilding.
 
+## Race intro camera
+
+`cg_rally_intro_cam.c` builds the intro from the BPD and plans the whole camera
+path once, when the route is built (`CG_IntroCam_PlanCamera`):
+
+- the camera looks at the route 220 units ahead and sits on the route 340
+  behind, 45 to the right and 165 up, both measured **along the route**, so it
+  follows bends;
+- round a corner it uses the farthest point ahead it can see and a closer or
+  lower spot behind (down to 160 back and 25 up); under low beams the eye and
+  the look point go lower too;
+- a route point that lies in the ground is lifted until a 10 unit box is free;
+- height, distance behind and distance may only change at a limited rate,
+  worked out over the whole path, and are blurred, so the camera comes down or
+  in early enough instead of jumping at tunnel mouths;
+- the map collision only (not the cars on the grid); a 10 unit box keeps the
+  camera off walls, one last trace at run time keeps the interpolated camera
+  out of solid.
+
+The camera can hide a route that dips into the ground, the bots cannot: keep
+the curve above the road. The **height of the handles** decides that between
+two checkpoints. A handle with height 0 makes the curve ease from one point's
+height to the next, which can cut through a crest or the start of a banking;
+give the handles a height so that the curve follows the road.
+
 ## Maps with track lengths (v0.8)
 
 | Map | Lengths | Checkpoints |
