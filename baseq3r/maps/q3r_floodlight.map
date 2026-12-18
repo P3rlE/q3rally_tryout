@@ -10,6 +10,8 @@
 "allowShortTrack" "1"
 "allowMediumTrack" "1"
 "allowLongTrack" "1"
+"weather" "rain"
+"weatherChance" "55"
 {
 ( -10176 -10176 -64 ) ( -10048 -10176 -64 ) ( -10176 -10048 -64 ) common/caulk 0 0 0 1 1 134217728 0 0
 ( 10176 10176 0 ) ( 10304 10176 0 ) ( 10176 10048 0 ) q3r_floodlight/grass 0 0 0 1 1 134217728 0 0

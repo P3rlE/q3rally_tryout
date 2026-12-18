@@ -10,7 +10,7 @@ Speedway" (`q3r_ctf4_01`). Erzeugt von `tools/maptools/make_floodlight.py`
 Flutlicht und Nachthimmel, Tribünen, Fangzaun, Startportal, Boxengebäude, Fahrerlager,
 Brücke, Parkplatz, Tankstelle, Waldgürtel, Leitplanken, Texturen, Fahrbahnmarkierungen,
 Anzeigeturm mit Live-Score, LED-Werbebanden und Bodenbeschriftung, Levelshot,
-Intro-Kamerafahrten und die Server-Rotationen. Offen ist nur noch Wetter.
+Intro-Kamerafahrten, die Server-Rotationen und Regen.
 
 ![Übersicht](floodlight_layout.png)
 
@@ -46,7 +46,8 @@ Start/Ziel auf der Südgeraden (x = 900), gefahren gegen den Uhrzeigersinn.
 | Mittel | 1 | Ostgerade → Außenring Nordost → Verbindung → Nordgerade → Oval | 41.904 Units | 22 |
 | Lang | 2 | Ostgerade → ganzer Außenring → Südgerade | 59.992 Units | 30 |
 
-Rundenzeiten, Bots und FPS sind im Spiel abgenommen. Checkpoints 1–3 (vor Kurve 1, in
+Rundenzeiten im Spiel gefahren: kurz 25,85 s, mittel 40,10 s, lang 53,05 s (Arena
+`laptime "0:26 / 0:40 / 0:53"`). Bots und FPS sind im Spiel abgenommen. Checkpoints 1–3 (vor Kurve 1, in
 Kurve 1, vor der Ausfahrt) teilen sich alle Längen; danach hat jede Länge ihre
 eigenen (`onlyTrackLength`). Einer vor jeder Kurve, auf langen Abschnitten weitere,
 mindestens 850 auseinander, alle still (spawnflag 4). Liste in `validation.json`.
@@ -198,6 +199,15 @@ bzw. im Clip des Fangzauns.
   (Barlow Condensed Bold, Decals mit `alphaFunc` und Lightmap nur auf den Buchstaben).
 - Alles davon fehlt in der AAS-Ersatzkarte (nicht fest bzw. außer Reichweite).
 
+## Wetter
+
+Worldspawn `weather "rain"`, `weatherChance "55"`: mit `g_weather 1` (wie die Karte
+sagt) regnet es rund 55 % der Zeit; Schauer bauen sich auf, halten und ziehen ab
+(`weatherCycle`, `weatherStrength` und `weatherWind` auf den Vorgaben 90–300 s, 0,4–1
+und 30–250). `g_weather 0` hält die Karte trocken, Ghost Race ist immer trocken. Unter
+Dächern (Hallen, Tribünen, Boxengebäude, Brücke) bleibt es trocken, das Raster dafür
+baut der Server beim Laden (161 × 161 Zellen zu 128 Units).
+
 ## Umgebung
 
 - **Brücke (Nord):** Der Außenring steigt bei x −2.600 mit einer Kuppe 288 Units an
@@ -274,4 +284,3 @@ Gebaut mit q3map2 aus NetRadiant Custom 20241217 und bspc von TTimo.
 
 - CTF-Bots: Ob bspc die `func_static`-Sperren in die AAS übernimmt, ist offen. Wenn
   nicht, planen Bots im CTF über den gesperrten Ring; der Umweg ist aber nie kürzer.
-- Wetter (Regen oder Dunst) ist noch offen.

@@ -6,6 +6,7 @@
 	bots "Carter Chloe Samuel Alexandra Zack Bobby Sam"
 	starts "8"
 	laps "3"
+	laptime "0:26 / 0:40 / 0:53"
 	checkpoints "13 / 22 / 30"
 	observerspots "5"
 	weapons "SG,GL,RL,RG,PG,FT"

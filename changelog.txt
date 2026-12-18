@@ -26,7 +26,8 @@ Changed:
   44 instead of 147 units), so the race intro camera stays on the track on
   all three lengths in both directions; the map joins the Racing, Racing
   DM, Team Racing, Team Racing DM, Elimination and Ghost Race server
-  configs and rotations; arena botsupport "Good".
+  configs and rotations; arena botsupport "Good" and lap times
+  (0:26 / 0:40 / 0:53). Rain showers about 55 % of the time.
 - Stadium scoreboard (rally_scoreboard): shows the four team scores in
   4-team CTF and, in the races, the leader's lap (LAP 2/3, FINISH, READY)
   over the race time. The glyph texture has ten more letters.

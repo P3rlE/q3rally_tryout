@@ -927,8 +927,8 @@ maps/q3r_drag_night.map,205305,Karte q3r_drag_night,Karten,eigen (generiert),too
 maps/q3r_dragstrip.bsp,3053836,Karte q3r_dragstrip,Karten,eigen (generiert),tools/maptools,
 maps/q3r_dragstrip.map,226136,Karte q3r_dragstrip,Karten,eigen (generiert),tools/maptools,
 maps/q3r_floodlight.aas,5490032,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
-maps/q3r_floodlight.bsp,38807088,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
-maps/q3r_floodlight.map,14936400,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_floodlight.bsp,28133308,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+maps/q3r_floodlight.map,11340994,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_floodlight_tl0.bpd,730,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_floodlight_tl1.bpd,1243,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
 maps/q3r_floodlight_tl2.bpd,1693,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
@@ -3960,7 +3960,7 @@ scripts/q3r_drag_airfield.arena,209,Karte q3r_drag_airfield,Karten,eigen (generi
 scripts/q3r_drag_night.arena,203,Karte q3r_drag_night,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_dragstrip.arena,206,Karte q3r_dragstrip,Karten,eigen (generiert),tools/maptools,
 scripts/q3r_figure8.shader,302,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/maptools/make_figure8_models.py,F
-scripts/q3r_floodlight.arena,400,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
+scripts/q3r_floodlight.arena,430,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_floodlight.shader,9640,Karte q3r_floodlight,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_funland.arena,265,Karte q3r_funland,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_funland.shader,18515,Karte q3r_funland,Karten,eigen (generiert),tools/maptools,F
