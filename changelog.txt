@@ -21,6 +21,12 @@ Changed:
   outer wall and billboards over the hall gates with the Paintshop's
   Q3Rally world brands, PIT painted on the pit lanes and the team names on
   the base yards.
+- Floodlight Speedway stage 3c: levelshot; the bot routes (BPD) now follow
+  the road height through the banking and the ramps (largest height error
+  44 instead of 147 units), so the race intro camera stays on the track on
+  all three lengths in both directions; the map joins the Racing, Racing
+  DM, Team Racing, Team Racing DM, Elimination and Ghost Race server
+  configs and rotations; arena botsupport "Good".
 - Stadium scoreboard (rally_scoreboard): shows the four team scores in
   4-team CTF and, in the races, the leader's lap (LAP 2/3, FINISH, READY)
   over the race time. The glyph texture has ten more letters.

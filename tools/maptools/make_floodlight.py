@@ -984,9 +984,48 @@ def bpd_lines(route, ks):
                     best = (e, cand)
             L[a] = best[1]
     errors = [err(a, L[a], L[(a + 1) % m]) for a in range(m)]
+
+    # Height handles: the race intro camera and the bots follow the curve in 3D,
+    # so it has to stay on the road through the banking and the ramps. For
+    # every sample of the fitted curve the height of the nearest road point is
+    # the target; the handle heights are fitted point by point (coordinate
+    # descent on the worst error of both neighbouring segments).
+    def zpoly(a):
+        k0, k1 = ks[a], ks[(a + 1) % m]
+        idx = list(range(k0, k1 + 1)) if k1 > k0 else list(range(k0, len(route.pts))) + list(range(0, k1 + 1))
+        return [(route.xy(k), route.pts[k][0].point(route.pts[k][1])[2]) for k in idx]
+
+    targets = []
+    for a in range(m):
+        b = (a + 1) % m
+        p0, p3 = P[a][:2], P[b][:2]
+        c1 = (p0[0] + T[a][0] * L[a], p0[1] + T[a][1] * L[a])
+        c2 = (p3[0] - T[b][0] * L[b], p3[1] - T[b][1] * L[b])
+        zp = zpoly(a)
+        row = []
+        for q in range(1, 32):
+            t = q / 32
+            u = 1 - t
+            x = u ** 3 * p0[0] + 3 * t * u * u * c1[0] + 3 * t * t * u * c2[0] + t ** 3 * p3[0]
+            y = u ** 3 * p0[1] + 3 * t * u * u * c1[1] + 3 * t * t * u * c2[1] + t ** 3 * p3[1]
+            row.append((t, min(zp, key=lambda e: math.dist(e[0], (x, y)))[1]))
+        targets.append(row)
+
+    def zerr(a, ha, hb):
+        b = (a + 1) % m
+        z0, z3 = P[a][2], P[b][2]
+        return max(abs(((1 - t) ** 3 * z0 + 3 * t * (1 - t) ** 2 * (z0 + ha) + 3 * t * t * (1 - t) * (z3 - hb)
+                        + t ** 3 * z3) - zt) for t, zt in targets[a])
+
+    H = [0.0] * m
+    for _ in range(6):
+        for a in range(m):
+            cands = [H[a] + d for d in range(-160, 161, 4)]
+            H[a] = min(cands, key=lambda h: max(zerr(a, h, H[(a + 1) % m]), zerr((a - 1) % m, H[a - 1], h)))
+    zworst = max(zerr(a, H[a], H[(a + 1) % m]) for a in range(m))
     lines = [f"{a + 1} : {P[a][0]:.3f} {P[a][1]:.3f} {P[a][2] + 40:.3f} : "
-             f"{T[a][0] * L[a]:.3f} {T[a][1] * L[a]:.3f} 0.000" for a in range(m)]
-    return lines, max(errors)
+             f"{T[a][0] * L[a]:.3f} {T[a][1] * L[a]:.3f} {H[a]:.3f}" for a in range(m)]
+    return lines, max(errors), zworst
 
 
 def race(oval):
@@ -1027,11 +1066,12 @@ def race(oval):
     # bot routes (drafts, to be refined in the RallyRoute editor)
     REPORT["laps"] = {}
     for route in routes:
-        lines, worst = bpd_lines(route, route.ks)
+        lines, worst, zworst = bpd_lines(route, route.ks)
         (ROOT / "baseq3r" / "maps" / f"{NAME}_tl{route.length}.bpd").write_text("\n".join(lines) + "\n",
                                                                                     encoding="ascii")
         REPORT["laps"][("short", "medium", "long")[route.length]] = {
-            "length_units": round(route.total), "checkpoints": len(route.ks), "bpd_max_error": round(worst)}
+            "length_units": round(route.total), "checkpoints": len(route.ks), "bpd_max_error": round(worst),
+            "bpd_max_height_error": round(zworst)}
     return routes
 
 
@@ -1902,7 +1942,7 @@ def write_map():
         '\tpowerups "1"\n'
         '\treversable "1"\n'
         '\ttracklengths "0 1 2"\n'
-        '\tbotsupport "None"\n'
+        '\tbotsupport "Good"\n'
         '\tteams "4"\n'
         "}\n", encoding="ascii")
     return target
