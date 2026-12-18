@@ -487,17 +487,20 @@
     "short": {
       "length_units": 27996,
       "checkpoints": 13,
-      "bpd_max_error": 60
+      "bpd_max_error": 60,
+      "bpd_max_height_error": 33
     },
     "medium": {
       "length_units": 41904,
       "checkpoints": 22,
-      "bpd_max_error": 62
+      "bpd_max_error": 62,
+      "bpd_max_height_error": 44
     },
     "long": {
       "length_units": 59992,
       "checkpoints": 30,
-      "bpd_max_error": 97
+      "bpd_max_error": 97,
+      "bpd_max_height_error": 29
     }
   },
   "race_pickups": 24,
@@ -539,9 +542,11 @@
   "kerb_blocks": 178,
   "parked_cars": 45,
   "trees": 347,
+  "score_tower_z": 1349,
+  "ad_boards": 12,
   "detail_model_surfaces": 205,
   "entities_in_solid": [],
-  "brushes": 15397,
+  "brushes": 15430,
   "brush_entities": 134,
   "openings": [
     "infield_0 <- oval",

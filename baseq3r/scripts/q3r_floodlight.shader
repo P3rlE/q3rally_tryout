@@ -552,3 +552,462 @@ textures/q3r_floodlight/yellow
 	}
 }
 
+textures/q3r_floodlight/scoreboard
+{
+	qer_editorimage textures/q3r_floodlight/scoreboard.jpg
+	cull none
+	{
+		map textures/q3r_floodlight/scoreboard.jpg
+		rgbGen const ( 0.5 0.5 0.5 )
+	}
+	{
+		map textures/q3r_floodlight/scoreboard_glow.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen identity
+	}
+}
+
+textures/q3r_floodlight/ad_canyon_cruise
+{
+	qer_editorimage textures/q3r_floodlight/ad_canyon_cruise.jpg
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	polygonOffset
+	q3map_lightmapSampleSize 32
+	{
+		map textures/q3r_floodlight/ad_canyon_cruise.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_floodlight/ad_canyon_cruise.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.42 0.42 0.42 )
+	}
+}
+
+textures/q3r_floodlight/ad_desert_dragway
+{
+	qer_editorimage textures/q3r_floodlight/ad_desert_dragway.jpg
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	polygonOffset
+	q3map_lightmapSampleSize 32
+	{
+		map textures/q3r_floodlight/ad_desert_dragway.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_floodlight/ad_desert_dragway.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.42 0.42 0.42 )
+	}
+}
+
+textures/q3r_floodlight/ad_dustbowl
+{
+	qer_editorimage textures/q3r_floodlight/ad_dustbowl.jpg
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	polygonOffset
+	q3map_lightmapSampleSize 32
+	{
+		map textures/q3r_floodlight/ad_dustbowl.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_floodlight/ad_dustbowl.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.42 0.42 0.42 )
+	}
+}
+
+textures/q3r_floodlight/ad_gravel_king
+{
+	qer_editorimage textures/q3r_floodlight/ad_gravel_king.jpg
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	polygonOffset
+	q3map_lightmapSampleSize 32
+	{
+		map textures/q3r_floodlight/ad_gravel_king.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_floodlight/ad_gravel_king.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.42 0.42 0.42 )
+	}
+}
+
+textures/q3r_floodlight/ad_ladder
+{
+	qer_editorimage textures/q3r_floodlight/ad_ladder.jpg
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	polygonOffset
+	q3map_lightmapSampleSize 32
+	{
+		map textures/q3r_floodlight/ad_ladder.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_floodlight/ad_ladder.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.42 0.42 0.42 )
+	}
+}
+
+textures/q3r_floodlight/ad_ladder_season
+{
+	qer_editorimage textures/q3r_floodlight/ad_ladder_season.jpg
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	polygonOffset
+	q3map_lightmapSampleSize 32
+	{
+		map textures/q3r_floodlight/ad_ladder_season.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_floodlight/ad_ladder_season.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.42 0.42 0.42 )
+	}
+}
+
+textures/q3r_floodlight/ad_mesa_radio
+{
+	qer_editorimage textures/q3r_floodlight/ad_mesa_radio.jpg
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	polygonOffset
+	q3map_lightmapSampleSize 32
+	{
+		map textures/q3r_floodlight/ad_mesa_radio.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_floodlight/ad_mesa_radio.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.42 0.42 0.42 )
+	}
+}
+
+textures/q3r_floodlight/ad_midnight_diner
+{
+	qer_editorimage textures/q3r_floodlight/ad_midnight_diner.jpg
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	polygonOffset
+	q3map_lightmapSampleSize 32
+	{
+		map textures/q3r_floodlight/ad_midnight_diner.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_floodlight/ad_midnight_diner.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.42 0.42 0.42 )
+	}
+}
+
+textures/q3r_floodlight/ad_night_city
+{
+	qer_editorimage textures/q3r_floodlight/ad_night_city.jpg
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	polygonOffset
+	q3map_lightmapSampleSize 32
+	{
+		map textures/q3r_floodlight/ad_night_city.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_floodlight/ad_night_city.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.42 0.42 0.42 )
+	}
+}
+
+textures/q3r_floodlight/ad_nitro
+{
+	qer_editorimage textures/q3r_floodlight/ad_nitro.jpg
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	polygonOffset
+	q3map_lightmapSampleSize 32
+	{
+		map textures/q3r_floodlight/ad_nitro.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_floodlight/ad_nitro.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.42 0.42 0.42 )
+	}
+}
+
+textures/q3r_floodlight/ad_q3rally
+{
+	qer_editorimage textures/q3r_floodlight/ad_q3rally.jpg
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	polygonOffset
+	q3map_lightmapSampleSize 32
+	{
+		map textures/q3r_floodlight/ad_q3rally.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_floodlight/ad_q3rally.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.42 0.42 0.42 )
+	}
+}
+
+textures/q3r_floodlight/ad_q3rally_v09
+{
+	qer_editorimage textures/q3r_floodlight/ad_q3rally_v09.jpg
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	polygonOffset
+	q3map_lightmapSampleSize 32
+	{
+		map textures/q3r_floodlight/ad_q3rally_v09.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_floodlight/ad_q3rally_v09.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.42 0.42 0.42 )
+	}
+}
+
+textures/q3r_floodlight/paint_blue
+{
+	qer_editorimage textures/q3r_floodlight/paint_blue.png
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	surfaceparm trans
+	polygonOffset
+	{
+		map textures/q3r_floodlight/paint_blue.png
+		alphaFunc GE128
+		depthWrite
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+		depthFunc equal
+	}
+}
+
+textures/q3r_floodlight/paint_green
+{
+	qer_editorimage textures/q3r_floodlight/paint_green.png
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	surfaceparm trans
+	polygonOffset
+	{
+		map textures/q3r_floodlight/paint_green.png
+		alphaFunc GE128
+		depthWrite
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+		depthFunc equal
+	}
+}
+
+textures/q3r_floodlight/paint_pit_0
+{
+	qer_editorimage textures/q3r_floodlight/paint_pit_0.png
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	surfaceparm trans
+	polygonOffset
+	{
+		map textures/q3r_floodlight/paint_pit_0.png
+		alphaFunc GE128
+		depthWrite
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+		depthFunc equal
+	}
+}
+
+textures/q3r_floodlight/paint_pit_1
+{
+	qer_editorimage textures/q3r_floodlight/paint_pit_1.png
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	surfaceparm trans
+	polygonOffset
+	{
+		map textures/q3r_floodlight/paint_pit_1.png
+		alphaFunc GE128
+		depthWrite
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+		depthFunc equal
+	}
+}
+
+textures/q3r_floodlight/paint_pit_2
+{
+	qer_editorimage textures/q3r_floodlight/paint_pit_2.png
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	surfaceparm trans
+	polygonOffset
+	{
+		map textures/q3r_floodlight/paint_pit_2.png
+		alphaFunc GE128
+		depthWrite
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+		depthFunc equal
+	}
+}
+
+textures/q3r_floodlight/paint_pit_3
+{
+	qer_editorimage textures/q3r_floodlight/paint_pit_3.png
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	surfaceparm trans
+	polygonOffset
+	{
+		map textures/q3r_floodlight/paint_pit_3.png
+		alphaFunc GE128
+		depthWrite
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+		depthFunc equal
+	}
+}
+
+textures/q3r_floodlight/paint_red
+{
+	qer_editorimage textures/q3r_floodlight/paint_red.png
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	surfaceparm trans
+	polygonOffset
+	{
+		map textures/q3r_floodlight/paint_red.png
+		alphaFunc GE128
+		depthWrite
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+		depthFunc equal
+	}
+}
+
+textures/q3r_floodlight/paint_yellow
+{
+	qer_editorimage textures/q3r_floodlight/paint_yellow.png
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	surfaceparm trans
+	polygonOffset
+	{
+		map textures/q3r_floodlight/paint_yellow.png
+		alphaFunc GE128
+		depthWrite
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+		depthFunc equal
+	}
+}
+

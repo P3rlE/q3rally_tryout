@@ -984,9 +984,48 @@ def bpd_lines(route, ks):
                     best = (e, cand)
             L[a] = best[1]
     errors = [err(a, L[a], L[(a + 1) % m]) for a in range(m)]
+
+    # Height handles: the race intro camera and the bots follow the curve in 3D,
+    # so it has to stay on the road through the banking and the ramps. For
+    # every sample of the fitted curve the height of the nearest road point is
+    # the target; the handle heights are fitted point by point (coordinate
+    # descent on the worst error of both neighbouring segments).
+    def zpoly(a):
+        k0, k1 = ks[a], ks[(a + 1) % m]
+        idx = list(range(k0, k1 + 1)) if k1 > k0 else list(range(k0, len(route.pts))) + list(range(0, k1 + 1))
+        return [(route.xy(k), route.pts[k][0].point(route.pts[k][1])[2]) for k in idx]
+
+    targets = []
+    for a in range(m):
+        b = (a + 1) % m
+        p0, p3 = P[a][:2], P[b][:2]
+        c1 = (p0[0] + T[a][0] * L[a], p0[1] + T[a][1] * L[a])
+        c2 = (p3[0] - T[b][0] * L[b], p3[1] - T[b][1] * L[b])
+        zp = zpoly(a)
+        row = []
+        for q in range(1, 32):
+            t = q / 32
+            u = 1 - t
+            x = u ** 3 * p0[0] + 3 * t * u * u * c1[0] + 3 * t * t * u * c2[0] + t ** 3 * p3[0]
+            y = u ** 3 * p0[1] + 3 * t * u * u * c1[1] + 3 * t * t * u * c2[1] + t ** 3 * p3[1]
+            row.append((t, min(zp, key=lambda e: math.dist(e[0], (x, y)))[1]))
+        targets.append(row)
+
+    def zerr(a, ha, hb):
+        b = (a + 1) % m
+        z0, z3 = P[a][2], P[b][2]
+        return max(abs(((1 - t) ** 3 * z0 + 3 * t * (1 - t) ** 2 * (z0 + ha) + 3 * t * t * (1 - t) * (z3 - hb)
+                        + t ** 3 * z3) - zt) for t, zt in targets[a])
+
+    H = [0.0] * m
+    for _ in range(6):
+        for a in range(m):
+            cands = [H[a] + d for d in range(-160, 161, 4)]
+            H[a] = min(cands, key=lambda h: max(zerr(a, h, H[(a + 1) % m]), zerr((a - 1) % m, H[a - 1], h)))
+    zworst = max(zerr(a, H[a], H[(a + 1) % m]) for a in range(m))
     lines = [f"{a + 1} : {P[a][0]:.3f} {P[a][1]:.3f} {P[a][2] + 40:.3f} : "
-             f"{T[a][0] * L[a]:.3f} {T[a][1] * L[a]:.3f} 0.000" for a in range(m)]
-    return lines, max(errors)
+             f"{T[a][0] * L[a]:.3f} {T[a][1] * L[a]:.3f} {H[a]:.3f}" for a in range(m)]
+    return lines, max(errors), zworst
 
 
 def race(oval):
@@ -1027,11 +1066,12 @@ def race(oval):
     # bot routes (drafts, to be refined in the RallyRoute editor)
     REPORT["laps"] = {}
     for route in routes:
-        lines, worst = bpd_lines(route, route.ks)
+        lines, worst, zworst = bpd_lines(route, route.ks)
         (ROOT / "baseq3r" / "maps" / f"{NAME}_tl{route.length}.bpd").write_text("\n".join(lines) + "\n",
                                                                                     encoding="ascii")
         REPORT["laps"][("short", "medium", "long")[route.length]] = {
-            "length_units": round(route.total), "checkpoints": len(route.ks), "bpd_max_error": round(worst)}
+            "length_units": round(route.total), "checkpoints": len(route.ks), "bpd_max_error": round(worst),
+            "bpd_max_height_error": round(zworst)}
     return routes
 
 
@@ -1595,6 +1635,120 @@ def shell():
 
 # ---------------------------------------------------------------- files
 
+# ---------------------------------------------------------------- stage 3b: score tower, ads, floor paint
+
+BRANDS = ROOT / "baseq3r" / "gfx" / "paintshop" / "stickers"      # the Paintshop's Q3Rally world logos
+BOARD_BRANDS = ("night_city", "gravel_king", "desert_dragway", "nitro", "mesa_radio", "q3rally",
+                "canyon_cruise", "midnight_diner", "ladder", "dustbowl", "ladder_season", "q3rally_v09")
+HALL_BRANDS = ("q3rally", "night_city", "gravel_king", "mesa_radio")
+AD_SIZE = (1024, 256)
+USED_ADS = set()
+FLOOR_PAINT = {}          # texture name -> (text, color, rotation)
+TOWER_SCALE = 3.2         # the stadium scoreboard model (338 x 338 x 389) on the hall roof
+
+
+def score_tower():
+    """The stadium scoreboard (as in the Autoball maps) on four legs over the
+    crane hall: live score in CTF4 and the team modes, the leader's lap and
+    race time in the races (rally_scoreboard, cgame)."""
+    s = TOWER_SCALE
+    roof = 640 + 32
+    origin_z = round(roof + 360 + 99 * s)
+    for k in range(4):
+        rbox(k, (230, 230), (290, 290), roof, origin_z - 99 * s + 8, TEX + "steel")
+    rbox(0, (-300, -300), (300, 300), origin_z - 99 * s - 8, origin_z - 99 * s + 8, TEX + "steel")
+    entity("misc_model", 0, 0, origin_z, model="models/mapobjects/q3r_scoreboard/scoreboard.md3",
+           modelscale=f"{s:g}", angle="0",
+           _remap=f"models/mapobjects/q3r_scoreboard/scoreboard;textures/{TEX}scoreboard")
+    entity("rally_scoreboard", 0, 0, origin_z, angle="0", sides="4", dist=f"{161 * s:.0f}",
+           width=f"{272 * s:.0f}", height=f"{105 * s:.0f}", range="16000")
+    entity("light", 0, 0, origin_z - 99 * s - 60, light="1800", _color="0.85 0.9 1")
+    REPORT["score_tower_z"] = origin_z
+
+
+def ad_face(k, lo, hi, z0, z1, local_face, brand):
+    """A flat advertising board (rbox in the local frame of quadrant k) whose
+    face local_face ("-x", "+x", ...) shows the brand."""
+    USED_ADS.add(brand)
+    nl = {"-x": (-1, 0), "+x": (1, 0), "-y": (0, -1), "+y": (0, 1)}[local_face]
+    n = rot(nl[0], nl[1], k)
+    face_x = lo[0] if local_face in ("-x",) else hi[0] if local_face == "+x" else None
+    face_y = lo[1] if local_face == "-y" else hi[1] if local_face == "+y" else None
+    if face_x is not None:
+        ends = [rot(face_x, lo[1], k), rot(face_x, hi[1], k)]
+    else:
+        ends = [rot(lo[0], face_y, k), rot(hi[0], face_y, k)]
+    right = (-n[1], n[0])
+    left = ends[0] if (ends[1][0] - ends[0][0]) * right[0] + (ends[1][1] - ends[0][1]) * right[1] > 0 else ends[1]
+    width = math.dist(ends[0], ends[1])
+    fit = fitted((n[0], n[1], 0.0), left, z1, width, z1 - z0, *AD_SIZE)
+    rbox(k, lo, hi, z0, z1, DECAL_SIDE, faces=rfaces(k, {local_face: (TEX + "ad_" + brand, fit)}), collide=False)
+
+
+def advertising():
+    """LED boards on the oval's outer wall along the straights (between the
+    wall panels' foot and the red band), a big billboard over every hall gate."""
+    length, height, gap = 360, 90, 24
+    oval = next(r for r in ROADS if r.kind == "oval")
+    blocked = []
+    for road, side, a, b, cause in OPENINGS:
+        if road is oval and side < 0:
+            blocked += [road.point(j, -HW)[:2] for j in range(a, b + 1)]
+    count = 0
+    for k in range(4):
+        along = -2000.0
+        while along + length <= 2000:
+            a0, a1 = along, along + length
+            p0, p1 = rot(Y + HW, a0, k), rot(Y + HW, a1, k)
+            # no board across an opening of the wall (pit lanes, ring, link),
+            # none at the start gantry's legs: slide on to the next free spot
+            mid = rot(Y + HW, (a0 + a1) / 2, k)
+            if (any(math.dist(q, rot(Y + HW, a0 + f * length, k)) < 60 for q in blocked for f in (0, .25, .5, .75, 1))
+                    or (k == 3 and abs(mid[0] - SF[0]) < length / 2 + 40)):
+                along += 32
+                continue
+            along += length + gap
+            z = max(oval_z(p0[0], p0[1], -HW), oval_z(p1[0], p1[1], -HW))
+            ad_face(k, (Y + HW - 1, a0), (Y + HW, a1), z + 18, z + 18 + height, "-x",
+                    BOARD_BRANDS[count % len(BOARD_BRANDS)])
+            count += 1
+    # over the hall gates (walls at local x = 896, gates 576 wide and 352 high)
+    for k in range(4):
+        ad_face(k, (896, -560), (900, 560), 372, 652, "+x", HALL_BRANDS[k])
+    REPORT["ad_boards"] = count
+
+
+def floor_paint(name, text, color, center, up, size):
+    """Painted letters on the floor: up is the axis direction the letters'
+    tops point to (away from the reader), size (along the text, height)."""
+    k = {(0, 1): 0, (-1, 0): 1, (0, -1): 2, (1, 0): 3}[up]
+    FLOOR_PAINT[name] = (text, color, k)
+    w, h = size if k % 2 == 0 else size[::-1]
+    x0, y0, x1, y1 = center[0] - w / 2, center[1] - h / 2, center[0] + w / 2, center[1] + h / 2
+    img_w, img_h = (1024, 256) if k % 2 == 0 else (256, 1024)
+    ss, ts = (x1 - x0) / img_w, (y1 - y0) / img_h
+    tex = ((-x0 / ss) % img_w, (y1 / ts) % img_h, ss, ts)
+    z = center[2]
+    box((x0, y0, z + 2), (x1, y1, z + 3), DECAL_SIDE, faces={"top": (TEX + name, tex)}, collide=False)
+
+
+def floor_lettering():
+    """PIT on every pit lane near its base, the team's name on every yard."""
+    for r in ROADS:
+        if r.kind != "lane":
+            continue
+        i = int(r.n * 0.12)
+        x, y, z = r.point(i)
+        t = r.course.tan[i]
+        up = (-round(t[0]), -round(t[1]))          # towards the base: read when driving in
+        floor_paint(f"paint_pit_{ {(0, 1): 0, (-1, 0): 1, (0, -1): 2, (1, 0): 3}[up] }", "PIT", (255, 255, 255),
+                    (x, y, z), up, (400, 180))
+    for k, team in enumerate(TEAMS):
+        cx, cy = rot(6300, 5050, k)
+        rgb = tuple(round(255 * min(1.0, c * 1.15)) for c in COLORS[team])
+        floor_paint(f"paint_{team}", team.upper(), rgb, (cx, cy, TRACK_Z), rot(0, 1, k), (1000, 250))
+
+
 def write_textures():
     """Own textures: concrete wall panels for the oval (light, with joints)."""
     import random
@@ -1613,6 +1767,52 @@ def write_textures():
         dr.line([(x, 0), (x, 255)], fill=(120, 120, 118), width=3)
     dr.line([(0, 250), (255, 250)], fill=(150, 150, 146), width=4)
     im.save(out / "wall.jpg", quality=92)
+    # advertising boards: the Paintshop's logos on a dark LED panel
+    from PIL import ImageFont
+    for brand in sorted(USED_ADS):
+        logo = Image.open(BRANDS / f"world_{brand}.png").convert("RGBA")
+        board = Image.new("RGBA", AD_SIZE, (14, 14, 16, 255))
+        scale = min(AD_SIZE[0] * 0.92 / logo.width, AD_SIZE[1] * 0.86 / logo.height)
+        logo = logo.resize((round(logo.width * scale), round(logo.height * scale)), Image.Resampling.LANCZOS)
+        board.alpha_composite(logo, ((AD_SIZE[0] - logo.width) // 2, (AD_SIZE[1] - logo.height) // 2))
+        # LED rows
+        px = board.load()
+        for y in range(0, AD_SIZE[1], 4):
+            for x in range(AD_SIZE[0]):
+                r, g, b, a = px[x, y]
+                px[x, y] = (r * 3 // 4, g * 3 // 4, b * 3 // 4, a)
+        board.convert("RGB").save(out / f"ad_{brand}.jpg", quality=92)
+    font = ImageFont.truetype(str(ROOT / "launcher/assets/fonts/BarlowCondensed-Bold.ttf"), 230)
+    for name, (text, color, k) in sorted(FLOOR_PAINT.items()):
+        im = Image.new("RGBA", (1024, 256), (0, 0, 0, 0))
+        dr = ImageDraw.Draw(im)
+        bb = dr.textbbox((0, 0), text, font=font)
+        x = (1024 - (bb[2] - bb[0])) / 2 - bb[0]
+        y = (256 - (bb[3] - bb[1])) / 2 - bb[1]
+        if color != (255, 255, 255):
+            dr.text((x, y), text, font=font, fill=(240, 240, 240, 255), stroke_width=10, stroke_fill=(240, 240, 240, 255))
+        dr.text((x, y), text, font=font, fill=color + (255,))
+        im.rotate(90 * k, expand=True).save(out / f"{name}.png", optimize=True)
+    # the score tower's screens say SPEEDWAY instead of AUTOBALL (the model's
+    # texture is upside down: the line is drawn flipped)
+    import numpy as np
+    font = ImageFont.truetype(str(ROOT / "launcher/assets/fonts/BarlowCondensed-Bold.ttf"), 40)
+    for src in ("scoreboard.jpg", "scoreboard_glow.jpg"):
+        board = Image.open(ROOT / "baseq3r/models/mapobjects/q3r_scoreboard" / src).convert("RGB")
+        a = np.asarray(board).copy()
+        text = a[344:370, 418:606].reshape(-1, 3)
+        ink = tuple(int(v) for v in text[text.sum(axis=1) > 350].mean(axis=0))
+        for y in range(338, 376):
+            a[y, 404:620] = a[y, 380]
+        board = Image.fromarray(a)
+        line = Image.new("RGBA", (400, 60), (0, 0, 0, 0))
+        dl = ImageDraw.Draw(line)
+        bb = dl.textbbox((0, 0), "SPEEDWAY", font=font)
+        dl.text(((400 - (bb[2] - bb[0])) / 2 - bb[0], (60 - (bb[3] - bb[1])) / 2 - bb[1]), "SPEEDWAY", font=font,
+                fill=ink + (255,))
+        line = line.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+        board.paste(line, (512 - 200, 357 - 30), line)
+        board.save(out / src, quality=92)
 
 
 def write_shader():
@@ -1678,6 +1878,27 @@ def write_shader():
                                                                         "\tsurfaceparm nomarks", "\tpolygonOffset"))
     for team, rgb in COLORS.items():
         out += kit.tinted(team, "textures/q3r_layout/white.jpg", rgb)
+    # stage 3b: the score tower's screens (as autoball.shader, SPEEDWAY on them),
+    # LED advertising boards (lightmap plus their own glow), floor paint
+    out += [f"textures/{TEX}scoreboard", "{", f"\tqer_editorimage textures/{TEX}scoreboard.jpg",
+            "\tcull none", "\t{", f"\t\tmap textures/{TEX}scoreboard.jpg", "\t\trgbGen const ( 0.5 0.5 0.5 )",
+            "\t}", "\t{", f"\t\tmap textures/{TEX}scoreboard_glow.jpg", "\t\tblendFunc GL_ONE GL_ONE",
+            "\t\trgbGen identity", "\t}", "}", ""]
+    for brand in sorted(USED_ADS):
+        img = f"textures/{TEX}ad_{brand}.jpg"
+        out += [f"textures/{TEX}ad_{brand}", "{", f"\tqer_editorimage {img}", "\tsurfaceparm nonsolid",
+                "\tsurfaceparm nomarks", "\tpolygonOffset", "\tq3map_lightmapSampleSize 32",
+                "\t{", f"\t\tmap {img}", "\t\trgbGen identity", "\t}",
+                "\t{", "\t\tmap $lightmap", "\t\tblendFunc GL_DST_COLOR GL_ZERO", "\t\trgbGen identity", "\t}",
+                "\t{", f"\t\tmap {img}", "\t\tblendFunc GL_ONE GL_ONE", "\t\trgbGen const ( 0.42 0.42 0.42 )", "\t}",
+                "}", ""]
+    for name in sorted(FLOOR_PAINT):
+        img = f"textures/{TEX}{name}.png"
+        out += [f"textures/{TEX}{name}", "{", f"\tqer_editorimage {img}", "\tsurfaceparm nonsolid",
+                "\tsurfaceparm nomarks", "\tsurfaceparm trans", "\tpolygonOffset",
+                "\t{", f"\t\tmap {img}", "\t\talphaFunc GE128", "\t\tdepthWrite", "\t\trgbGen identity", "\t}",
+                "\t{", "\t\tmap $lightmap", "\t\tblendFunc GL_DST_COLOR GL_ZERO", "\t\trgbGen identity",
+                "\t\tdepthFunc equal", "\t}", "}", ""]
     path = ROOT / "baseq3r" / "scripts" / f"{NAME}.shader"
     path.write_text("\n".join(out) + "\n", encoding="ascii")
     lst = ROOT / "baseq3r" / "scripts" / "shaderlist.txt"
@@ -1691,6 +1912,9 @@ def write_map():
     fields = {"classname": "worldspawn", "message": "Floodlight Speedway", "_ambient": "6", "_minlight": "12",
               "gridsize": "128 128 256", "_blocksize": "1024 1024 4096",
               "reversable": "1", "allowShortTrack": "1", "allowMediumTrack": "1", "allowLongTrack": "1"}
+    if not PROXY:
+        # rain showers about 55 % of the time (g_weather 1); g_weather 0 keeps it dry
+        fields.update({"weather": "rain", "weatherChance": "55"})
     text = ["// Generated by tools/maptools/make_floodlight.py (stage 1 blockout). Q3 brush format.", "{"]
     text += [f'"{k}" "{v}"' for k, v in fields.items()]
     text += MAP.brushes
@@ -1714,6 +1938,7 @@ def write_map():
         '\tbots "Carter Chloe Samuel Alexandra Zack Bobby Sam"\n'
         '\tstarts "8"\n'
         '\tlaps "3"\n'
+        '\tlaptime "0:26 / 0:40 / 0:53"\n'
         f'\tcheckpoints "{laps["short"]["checkpoints"]} / {laps["medium"]["checkpoints"]} / '
         f'{laps["long"]["checkpoints"]}"\n'
         '\tobserverspots "5"\n'
@@ -1721,7 +1946,7 @@ def write_map():
         '\tpowerups "1"\n'
         '\treversable "1"\n'
         '\ttracklengths "0 1 2"\n'
-        '\tbotsupport "None"\n'
+        '\tbotsupport "Good"\n'
         '\tteams "4"\n'
         "}\n", encoding="ascii")
     return target
@@ -1820,6 +2045,9 @@ def main():
     trees()
     shell()
     if not PROXY:
+        score_tower()
+        advertising()
+        floor_lettering()
         DETAIL.write()
     validate()
     if PROXY:

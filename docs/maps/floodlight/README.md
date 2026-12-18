@@ -6,10 +6,11 @@ Streckenlängen, alle auch rückwärts. Nachfolger der Blockout-Box „Flag Fren
 Speedway" (`q3r_ctf4_01`). Erzeugt von `tools/maptools/make_floodlight.py`
 (Python 3 + Pillow, nutzt `tools/maptools/q3r_mapgen`).
 
-**Stand: Stufe 3a (Texturen und Markierungen).** Geometrie und alle Entities, Flutlicht
-und Nachthimmel, Tribünen, Fangzaun, Startportal, Boxengebäude, Fahrerlager, Brücke,
-Parkplatz, Tankstelle, Waldgürtel, Leitplanken, Texturen und Fahrbahnmarkierungen.
-Als Nächstes 3b (Anzeigeturm, Banner) und 3c (Levelshot, Intro, Rotationen).
+**Stand: Stufe 3c (Levelshot, Intro, Rotationen).** Geometrie und alle Entities,
+Flutlicht und Nachthimmel, Tribünen, Fangzaun, Startportal, Boxengebäude, Fahrerlager,
+Brücke, Parkplatz, Tankstelle, Waldgürtel, Leitplanken, Texturen, Fahrbahnmarkierungen,
+Anzeigeturm mit Live-Score, LED-Werbebanden und Bodenbeschriftung, Levelshot,
+Intro-Kamerafahrten, die Server-Rotationen und Regen.
 
 ![Übersicht](floodlight_layout.png)
 
@@ -45,7 +46,8 @@ Start/Ziel auf der Südgeraden (x = 900), gefahren gegen den Uhrzeigersinn.
 | Mittel | 1 | Ostgerade → Außenring Nordost → Verbindung → Nordgerade → Oval | 41.904 Units | 22 |
 | Lang | 2 | Ostgerade → ganzer Außenring → Südgerade | 59.992 Units | 30 |
 
-Die Rundenzeiten sind noch im Spiel zu messen. Checkpoints 1–3 (vor Kurve 1, in
+Rundenzeiten im Spiel gefahren: kurz 25,85 s, mittel 40,10 s, lang 53,05 s (Arena
+`laptime "0:26 / 0:40 / 0:53"`). Bots und FPS sind im Spiel abgenommen. Checkpoints 1–3 (vor Kurve 1, in
 Kurve 1, vor der Ausfahrt) teilen sich alle Längen; danach hat jede Länge ihre
 eigenen (`onlyTrackLength`). Einer vor jeder Kurve, auf langen Abschnitten weitere,
 mindestens 850 auseinander, alle still (spawnflag 4). Liste in `validation.json`.
@@ -53,9 +55,21 @@ mindestens 850 auseinander, alle still (spawnflag 4). Liste in `validation.json`
 `reversable 1`: alle drei Längen auch rückwärts. Die Startaufstellung (8 Plätze,
 nummeriert) dreht das Spiel dafür selbst um.
 
-**Bot-Routen:** `maps/q3r_floodlight_tl0.bpd`, `_tl1.bpd`, `_tl2.bpd` sind Entwürfe aus
-dem Generator (Bezier-Griffe an die Mittellinie angepasst, größte Abweichung 60 / 62
-/ 97 Units). Zum Verfeinern im RallyRoute-Editor.
+**Bot-Routen und Intro:** `maps/q3r_floodlight_tl0.bpd`, `_tl1.bpd`, `_tl2.bpd` kommen aus
+dem Generator. Die Bezier-Griffe sind in der Ebene an die Mittellinie angepasst (größte
+Abweichung 60 / 62 / 97 Units) und in der Höhe an die Fahrbahn (33 / 44 / 29 Units;
+vorher hatten die Griffe keine Höhe, und die Kurve lag in den Steilkurven bis zu 147
+Units unter der Fahrbahn). Aus denselben Dateien baut das Spiel die Intro-Kamerafahrt
+(23 s kurz, 30 s mittel und lang); geprüft für alle drei Längen in beiden Richtungen.
+
+**Levelshot:** `levelshots/q3r_floodlight.jpg` (1280×720), Ultra-Einstellungen, aus
+der Luft über der Südostkurve: Steilkurve, Startportal, Haupttribüne und der
+Anzeigeturm in der Mitte.
+
+**Rotationen:** Die Server-Configs (`tools/servercfg/build_server_configs.py`) nehmen
+die Karte jetzt in allen Modi ihrer `type`-Zeile auf, also auch in Racing, Racing DM,
+Team Racing, Team Racing DM, Elimination und Ghost Race samt den gemischten Rotationen.
+Die Rotationen setzen `g_trackLength` nicht; es gilt die Länge des Servers.
 
 ## Modi und Längen über Keys
 
@@ -161,6 +175,39 @@ sie sind nur Eingabe für q3map2 und stehen nicht im Repo (`.gitignore`, `.obj` 
 nicht ausgeliefert). Kollision brauchen sie nicht, sie stehen in der unsichtbaren Mauer
 bzw. im Clip des Fangzauns.
 
+## Anzeigeturm, Werbung, Bodenbeschriftung
+
+- **Anzeigeturm:** die Stadion-Anzeigetafel der Autoball-Maps
+  (`models/mapobjects/q3r_scoreboard`, Maßstab 3,2) auf vier Stahlbeinen über dem Dach
+  der Kranhalle, Mitte auf z 1349, vier Bildschirme. `rally_scoreboard` mit `dist`,
+  `width`, `height` im selben Maßstab, `range` 16.000. Was sie zeigt (cgame,
+  `cg_autoball.c`): in CTF4 die vier Teamstände in Teamfarbe über der Uhr, in den
+  Rennmodi die Runde des Führenden (`LAP 2/3`, `FINISH`, vor dem Start `READY`) über
+  seiner Rennzeit, sonst wie bisher Rot : Blau und die Uhr. Die Glyphen-Textur hat dafür
+  zehn Zeichen mehr (`PNERSTHD/Y`, `tools/mapobjects/make_scoreboard_glyphs.py`).
+- **LED-Banden:** an der Außenmauer des Ovals auf allen vier Geraden, 360 x 90 zwischen
+  Mauerfuß und rotem Band, nicht über Öffnungen (Boxengassen, Ring, Verbindung) und nicht
+  am Startportal: 12 Stück. Die Logos sind die erfundenen Marken aus dem Paintshop
+  (`gfx/paintshop/stickers/world_*.png`): Night City Motors, Gravel King, Desert Dragway,
+  Nitro, Mesa Ridge Radio, Q3Rally, Canyon Cruise, Midnight Diner. Der Generator setzt sie
+  auf eine dunkle LED-Fläche mit Zeilenraster (`textures/q3r_floodlight/ad_*.jpg`); der
+  Shader leuchtet zur Lightmap etwas selbst.
+- **Plakate über den Hallentoren:** 1120 x 280 über jedem der vier Tore der Kranhalle
+  (Q3Rally, Night City, Gravel King, Mesa Ridge), zum Oval hin.
+- **Bodenbeschriftung:** „PIT“ auf jeder Boxengasse kurz vor der Basis (lesbar beim
+  Hineinfahren), der Teamname in Teamfarbe mit weißem Rand auf jedem Basis-Hof
+  (Barlow Condensed Bold, Decals mit `alphaFunc` und Lightmap nur auf den Buchstaben).
+- Alles davon fehlt in der AAS-Ersatzkarte (nicht fest bzw. außer Reichweite).
+
+## Wetter
+
+Worldspawn `weather "rain"`, `weatherChance "55"`: mit `g_weather 1` (wie die Karte
+sagt) regnet es rund 55 % der Zeit; Schauer bauen sich auf, halten und ziehen ab
+(`weatherCycle`, `weatherStrength` und `weatherWind` auf den Vorgaben 90–300 s, 0,4–1
+und 30–250). `g_weather 0` hält die Karte trocken, Ghost Race ist immer trocken. Unter
+Dächern (Hallen, Tribünen, Boxengebäude, Brücke) bleibt es trocken, das Raster dafür
+baut der Server beim Laden (161 × 161 Zellen zu 128 Units).
+
 ## Umgebung
 
 - **Brücke (Nord):** Der Außenring steigt bei x −2.600 mit einer Kuppe 288 Units an
@@ -235,10 +282,5 @@ Gebaut mit q3map2 aus NetRadiant Custom 20241217 und bspc von TTimo.
 
 ## Offen
 
-- Im Spiel testen: Steilkurven (nach dem Umbau auf 16 Grad), Übergänge Boxengasse/Oval, Sperren je Modus und Länge,
-  Rückwärts-Rennen, Rundenzeiten.
 - CTF-Bots: Ob bspc die `func_static`-Sperren in die AAS übernimmt, ist offen. Wenn
   nicht, planen Bots im CTF über den gesperrten Ring; der Umweg ist aber nie kürzer.
-- BPDs verfeinern, danach in die Racing-Rotationen aufnehmen.
-- Stufe 3b: Anzeigeturm mit Live-Score, Banner, eventuell Wetter. Stufe 3c: Levelshot,
-  Intro-Kamerafahrten, Rotationen.
