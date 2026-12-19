@@ -1792,6 +1792,48 @@ models/mapobjects/q3r_lanterns/lantern_wall.md3,28108,Eigene generierte Dateien 
 models/mapobjects/q3r_lanterns/lens.tga,49170,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,F
 models/mapobjects/q3r_lanterns/pole.tga,49170,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,F
 models/mapobjects/q3r_lanterns/streetlamp.md3,18012,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,F
+models/mapobjects/q3r_props/bale_round_end.tga,196626,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/bale_round_net.tga,196626,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/barrier_cap.tga,12306,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/barrier_red.tga,196626,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/barrier_red_end.tga,196626,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/barrier_white.tga,196626,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/barrier_white_end.tga,196626,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/board_back.tga,12306,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/chevron.tga,196626,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/chevron_left.md3,2452,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/chevron_left.script,194,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),,
+models/mapobjects/q3r_props/chevron_right.md3,2452,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/chevron_right.script,195,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),,
+models/mapobjects/q3r_props/crate.md3,7380,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/crate.script,527,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),,
+models/mapobjects/q3r_props/crate_frame.tga,196626,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/crate_plank.md3,868,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/crate_plank_broken.md3,868,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/crate_planks.tga,196626,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/crate_splinter.md3,1396,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/haybale.md3,3284,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/haybale.script,208,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),,
+models/mapobjects/q3r_props/haybale_round.md3,10020,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/haybale_round.script,214,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),,
+models/mapobjects/q3r_props/post.tga,12306,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/rubber.tga,12306,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/straw_end.tga,196626,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/straw_side.tga,196626,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/twine.tga,196626,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/tyre.md3,6404,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/tyre.script,185,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),,
+models/mapobjects/q3r_props/tyre.tga,98322,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/tyre_red.tga,98322,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/tyre_white.tga,98322,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/tyrestack.md3,24596,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/tyrestack.script,197,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),,
+models/mapobjects/q3r_props/tyrestack_painted.md3,24772,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/tyrestack_painted.script,205,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),,
+models/mapobjects/q3r_props/waterbarrier_red.md3,3628,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/waterbarrier_red.script,222,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),,
+models/mapobjects/q3r_props/waterbarrier_white.md3,3628,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,
+models/mapobjects/q3r_props/waterbarrier_white.script,224,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),,
 models/mapobjects/q3r_rail/body_brown.tga,196626,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,F
 models/mapobjects/q3r_rail/body_grey.tga,196626,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,F
 models/mapobjects/q3r_rail/body_red.tga,196626,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/mapobjects,F
@@ -4187,6 +4229,12 @@ sound/player/viper/horn.ogg,22411,"Sounds player (Hupen, Auto-Sounds)",Sounds,un
 sound/player/watr_in.ogg,11190,"Sounds player (Hupen, Auto-Sounds)",Sounds,OpenArena,,B
 sound/player/watr_out.ogg,11153,"Sounds player (Hupen, Auto-Sounds)",Sounds,OpenArena,,B
 sound/player/watr_un.ogg,13085,"Sounds player (Hupen, Auto-Sounds)",Sounds,OpenArena,,B
+sound/props/sign_hit.ogg,7078,Sounds props,Sounds,eigen (generiert),tools/soundbuild,
+sound/props/straw_hit.ogg,7397,Sounds props,Sounds,eigen (generiert),tools/soundbuild,
+sound/props/tyre_hit.ogg,6726,Sounds props,Sounds,eigen (generiert),tools/soundbuild,
+sound/props/water_barrier_hit.ogg,9000,Sounds props,Sounds,eigen (generiert),tools/soundbuild,
+sound/props/wood_break.ogg,9728,Sounds props,Sounds,eigen (generiert),tools/soundbuild,
+sound/props/wood_hit.ogg,5930,Sounds props,Sounds,eigen (generiert),tools/soundbuild,
 sound/rally/car/damage100_1.ogg,6746,Sounds rally,Sounds,unbekannt,,F
 sound/rally/car/damage100_2.ogg,6884,Sounds rally,Sounds,unbekannt,,F
 sound/rally/car/damage25_1.ogg,12702,Sounds rally,Sounds,unbekannt,,F
