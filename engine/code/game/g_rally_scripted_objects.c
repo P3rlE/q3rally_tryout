@@ -690,6 +690,25 @@ qboolean G_ParseScriptedObject( gentity_t *ent ){
 	return qtrue;
 }
 
+/* Wakes the props touching this one (a crate stacked on it). Bullet does this
+ * itself in RemoveBody/ResetBody; the legacy solver needs it here. */
+static void G_ScriptedObject_WakeNeighbours( gentity_t *self ) {
+	int touch[MAX_GENTITIES];
+	vec3_t mins, maxs;
+	int i, num;
+
+	if ( G_RallyPhysics_Enabled() )
+		return;
+	VectorSubtract( self->r.absmin, tv( 2, 2, 2 ), mins );
+	VectorAdd( self->r.absmax, tv( 2, 2, 2 ), maxs );
+	num = trap_EntitiesInBox( mins, maxs, touch, MAX_GENTITIES );
+	for ( i = 0; i < num; i++ ) {
+		gentity_t *other = &g_entities[touch[i]];
+		if ( other != self && other->s.eType == ET_SCRIPTED && other->moveable )
+			G_RallyObject_Wake( other );
+	}
+}
+
 static void G_ScriptedObject_Explode( gentity_t *self, gentity_t *attacker );
 
 void G_ScriptedObject_Destroy( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int damage, int mod ){
@@ -698,6 +717,7 @@ void G_ScriptedObject_Destroy( gentity_t *self, gentity_t *inflictor, gentity_t 
 		return;
 	if ( G_RallyPhysics_Enabled() )
 		trap_RallyPhysicsRemoveBody( self->s.number );
+	G_ScriptedObject_WakeNeighbours( self );
 
 	self->s.eFlags |= EF_DEAD;
 	self->takedamage = qfalse;
@@ -978,6 +998,7 @@ static qboolean G_ScriptedObject_HomeFree( gentity_t *self ) {
 }
 
 static void G_ScriptedObject_PlaceAtHome( gentity_t *self ) {
+	G_ScriptedObject_WakeNeighbours( self );	/* whatever rested on it where it was */
 	VectorCopy( self->propHome, self->s.pos.trBase );
 	VectorCopy( self->propHome, self->s.origin );
 	VectorCopy( self->propHome, self->r.currentOrigin );

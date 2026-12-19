@@ -4,6 +4,8 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Stacked objects fall when the one below is destroyed or reset: crates on
+  a broken crate no longer hang in the air (Bullet and legacy solver).
 - New roadside objects: straw bales (square and round), tyres and tyre
   stacks (black, red/white), water-filled barriers (red, white), chevron
   curve markers (left, right) and a wooden crate that breaks into boards.
