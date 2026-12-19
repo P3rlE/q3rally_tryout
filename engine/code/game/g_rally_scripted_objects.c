@@ -790,6 +790,7 @@ static void G_ScriptedObject_ApplyVehicleCounterImpulse( gentity_t *vehicle,
 #define PROP_RESET_NEAR				900.0f	/* no reset while a player is this close */
 #define PROP_RESET_MOVED			16.0f	/* units away from home that count as moved */
 #define PROP_RESET_TURNED			20.0f	/* degrees of tilt or turn that count as moved */
+#define PROP_CONTACT_GAP			300		/* ms without car contact that end a push */
 
 void G_ScriptedObject_Think( gentity_t *self );
 
@@ -845,7 +846,15 @@ static void G_ScriptedObject_VehicleImpact( gentity_t *self, gentity_t *other, t
 	if ( speed <= 0.0f )
 		return;
 
-	G_ScriptedObject_HitSound( self, speed );
+	/* a car pushing a prop touches it every frame: one sound for the push,
+	 * another only when the car hits it clearly harder */
+	if ( level.time - self->propContactTime > PROP_CONTACT_GAP ||
+		speed > self->propContactSoundSpeed * 1.5f + 50.0f ) {
+		if ( self->propHitSound && speed >= PROP_SOUND_MIN_SPEED && level.time >= self->propHitSoundTime )
+			self->propContactSoundSpeed = speed;
+		G_ScriptedObject_HitSound( self, speed );
+	}
+	self->propContactTime = level.time;
 	G_ScriptedObject_Disturb( self, other, speed );
 	if ( self->maxHealth > 0 && self->health > 0 && speed > PROP_DAMAGE_MIN_SPEED &&
 		level.time >= self->propDamageTime ) {
@@ -1637,6 +1646,16 @@ static const scriptedPreset_t scriptedPresets[] = {
 	{ "rally_prop_pylon_movable",	"models/mapobjects/pylons/pylon_movable" },
 	{ "rally_prop_woodpole",		"models/mapobjects/woodpole/polew" },
 	{ "rally_prop_cactus",			"models/mapobjects/cactus/cactus" },
+	{ "rally_prop_haybale",					"models/mapobjects/q3r_props/haybale" },
+	{ "rally_prop_haybale_round",			"models/mapobjects/q3r_props/haybale_round" },
+	{ "rally_prop_tyre",					"models/mapobjects/q3r_props/tyre" },
+	{ "rally_prop_tyrestack",				"models/mapobjects/q3r_props/tyrestack" },
+	{ "rally_prop_tyrestack_painted",		"models/mapobjects/q3r_props/tyrestack_painted" },
+	{ "rally_prop_waterbarrier_red",		"models/mapobjects/q3r_props/waterbarrier_red" },
+	{ "rally_prop_waterbarrier_white",		"models/mapobjects/q3r_props/waterbarrier_white" },
+	{ "rally_prop_chevron_left",			"models/mapobjects/q3r_props/chevron_left" },
+	{ "rally_prop_chevron_right",			"models/mapobjects/q3r_props/chevron_right" },
+	{ "rally_prop_crate",					"models/mapobjects/q3r_props/crate" },
 	/* legacy names */
 	{ "rally_misc_cone",			"models/mapobjects/cones/cone01" },
 	{ "rally_misc_pylon",			"models/mapobjects/pylons/pylon01" },

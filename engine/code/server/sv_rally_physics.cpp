@@ -83,11 +83,14 @@ static void AnglesToQuaternion( const vec3_t angles, btQuaternion &rotation ) {
 	float cp = cosf(p), sp = sinf(p);
 	float cy = cosf(y), sy = sinf(y);
 	float cr = cosf(r), sr = sinf(r);
+	/* yaw about z, then pitch about y, then roll about x: the exact inverse
+	 * of QuaternionToAngles below (yaw used to turn the body about y, so a
+	 * prop placed with "angle" 180 spawned upside down) */
 	rotation.setValue(
-		cy * sp * cr + sy * cp * sr,
-		sy * cp * cr - cy * sp * sr,
-		cy * cp * sr - sy * sp * cr,
-		cy * cp * cr + sy * sp * sr );
+		sr * cp * cy - cr * sp * sy,
+		cr * sp * cy + sr * cp * sy,
+		cr * cp * sy - sr * sp * cy,
+		cr * cp * cy + sr * sp * sy );
 	rotation.normalize();
 }
 

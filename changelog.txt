@@ -4,6 +4,13 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- New roadside objects: straw bales (square and round), tyres and tyre
+  stacks (black, red/white), water-filled barriers (red, white), chevron
+  curve markers (left, right) and a wooden crate that breaks into boards.
+  New impact sounds for straw, rubber, water barriers, wood and signs.
+  Props placed with an angle no longer spawn tipped over (Bullet), a car
+  pushing an object plays its sound once instead of every few frames, and
+  crate debris leaves no blood on the floor.
 - Roadside objects (rally_scripted_object) brought to life: 23 ready-made
   objects as rally_prop_* in Radiant (cones, posts, barrels, wooden pole,
   cactus; the old rally_misc_* names map onto them). Impact and destroy

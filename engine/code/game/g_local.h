@@ -299,6 +299,8 @@ struct gentity_s {
 	int			propHitSound;		/* sound index played on impacts, 0 = none */
 	int			propDestroySound;	/* sound index played when destroyed, 0 = none */
 	int			propHitSoundTime;	/* no further hit sound before this level.time */
+	int			propContactTime;	/* last car contact (level.time) */
+	float		propContactSoundSpeed;	/* impact speed of the last car hit sound */
 	int			propDamageTime;		/* no further ramming damage before this level.time */
 	vec3_t		propPrevVelocity;	/* last frame, for bounce sounds */
 	int			propLastTouchTime;	/* level.time of the last car or weapon contact */

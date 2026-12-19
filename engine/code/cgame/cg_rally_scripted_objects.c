@@ -472,7 +472,7 @@ void CG_Scripted_Object( centity_t *cent ){
                        velocity[0] = crandom() * GIB_VELOCITY;
                        velocity[1] = crandom() * GIB_VELOCITY;
                        velocity[2] = GIB_JUMP + crandom() * GIB_VELOCITY;
-                       CG_LaunchGib( cent->lerpOrigin, velocity, cent->gibModels[i], -1, 0, qfalse );
+                       CG_LaunchDebris( cent->lerpOrigin, velocity, cent->gibModels[i] );
                        if ( cent->gibSounds[i] ) {
                                trap_S_StartSound( cent->lerpOrigin, ENTITYNUM_WORLD, CHAN_AUTO, cent->gibSounds[i] );
 	}
