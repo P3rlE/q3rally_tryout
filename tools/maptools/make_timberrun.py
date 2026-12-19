@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import random
 from functools import partial
 from itertools import combinations
@@ -745,6 +746,8 @@ def write_gantry_textures():
     import numpy as np
     out = ROOT / "baseq3r" / OWN_MODELS
     font_path = "/usr/share/fonts/truetype/google-fonts/Poppins-Bold.ttf"
+    if not os.path.isfile(font_path):          # not installed (CI runner): the launcher's font
+        font_path = str(ROOT / "launcher" / "assets" / "fonts" / "BarlowCondensed-Bold.ttf")
     for name, word in (("banner_start", "START"), ("banner_finish", "FINISH")):
         h = 128
         w = int(h * BOUNDS["banner_aspect"][name])
