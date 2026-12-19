@@ -4,6 +4,14 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Roadside objects (rally_scripted_object) brought to life: 23 ready-made
+  objects as rally_prop_* in Radiant (cones, posts, barrels, wooden pole,
+  cactus; the old rally_misc_* names map onto them). Impact and destroy
+  sounds play; cars ramming objects with health damage them; hazard barrels
+  work: the explosive barrel explodes (chain reactions), oil, radiation,
+  poison and fire barrels leak after a hard hit; moved objects go back to
+  their spot and destroyed ones respawn when nobody is near. Template sizes
+  now match the models. Docs: docs/roadside-objects.md.
 - Race intro camera runs smoothly: the planned path is evenly spaced,
   smoothed with symmetric windows and played back on a spline (the first
   version jolted every few frames).

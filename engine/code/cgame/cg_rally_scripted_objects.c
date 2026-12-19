@@ -141,7 +141,9 @@ qboolean CG_ParseScriptedObject( centity_t *cent, const char *scriptName ){
 
 //		Com_Printf("Found token: %s\n", token);
 
-		if ( !Q_stricmp( token, "type" ) ){
+		/* server-side settings: skip their value */
+		if ( !Q_stricmp( token, "type" ) || !Q_stricmp( token, "hazard" ) ||
+			!Q_stricmp( token, "friction" ) ){
 			token = COM_Parse( &text_p );
 			if ( !token ) {
 				break;
@@ -455,6 +457,10 @@ void CG_Scripted_Object( centity_t *cent ){
 			return;
 		}
 	}
+
+	/* a respawned prop can be destroyed (and throw debris) again */
+	if ( !( cent->currentState.eFlags & EF_DEAD ) )
+		cent->gibsSpawned = qfalse;
 
 	if ( (cent->currentState.eFlags & EF_DEAD) && !cent->gibsSpawned ) {
                int i;
