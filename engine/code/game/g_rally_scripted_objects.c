@@ -130,6 +130,11 @@ void G_RallyPhysics_RunFrame( void ) {
 			continue;
 		if ( !trap_RallyPhysicsGetBodyState( ent->s.number, &state ) )
 			continue;
+		/* a sleeping body does not move: leave the entity state alone so the
+		 * snapshot carries nothing for it (every prop used to change trTime
+		 * every frame, about 1.5 KB per snapshot with 100 props at rest) */
+		if ( state.sleeping && ent->physicsSleeping )
+			continue;
 		VectorCopy( state.origin, ent->s.pos.trBase );
 		VectorCopy( state.origin, ent->s.origin );
 		VectorCopy( state.origin, ent->r.currentOrigin );
@@ -138,8 +143,11 @@ void G_RallyPhysics_RunFrame( void ) {
 		VectorCopy( state.angles, ent->r.currentAngles );
 		VectorCopy( state.linearVelocity, ent->s.pos.trDelta );
 		VectorScale( state.angularVelocity, 57.2957795f, ent->s.apos.trDelta );
-		ent->s.pos.trTime = level.time;
-		ent->s.apos.trTime = level.time;
+		if ( state.sleeping ) {
+			/* exactly at rest: no velocity jitter left in the snapshot */
+			VectorClear( ent->s.pos.trDelta );
+			VectorClear( ent->s.apos.trDelta );
+		}
 		ent->physicsSleeping = state.sleeping;
 		trap_LinkEntity( ent );
 	}
@@ -1612,20 +1620,45 @@ void G_ScriptedObject_ApplyWeaponImpact( gentity_t *target, gentity_t *inflictor
 	trap_RallyPhysicsApplyImpulse( target->s.number, impactPoint, impulse );
 }
 
-static void G_ScriptedObject_DropToFloor( gentity_t *ent ) {
-	trace_t trace;
+static void G_ScriptedObject_DropTrace( gentity_t *ent, const vec3_t start, trace_t *trace ) {
 	vec3_t end;
 
-	VectorCopy( ent->s.origin, end );
+	VectorCopy( start, end );
 	end[2] -= 4096.0f;
 	if ( ent->collisionHullVerts && ent->collisionHullVertCount >= 4 ) {
-		trap_TraceConvex( &trace, ent->s.origin, ent->collisionHullMins,
+		trap_TraceConvex( trace, start, ent->collisionHullMins,
 			ent->collisionHullMaxs, end, ent->collisionHullVerts,
 			ent->collisionHullVertCount, ent->s.apos.trBase,
 			ent->s.number, MASK_PLAYERSOLID );
 	} else {
-		trap_Trace( &trace, ent->s.origin, ent->r.mins, ent->r.maxs, end,
+		trap_Trace( trace, start, ent->r.mins, ent->r.maxs, end,
 			ent->s.number, MASK_PLAYERSOLID );
+	}
+}
+
+static void G_ScriptedObject_DropToFloor( gentity_t *ent ) {
+	trace_t trace;
+	vec3_t start;
+
+	G_ScriptedObject_DropTrace( ent, ent->s.origin, &trace );
+	if ( trace.startsolid ) {
+		/* placed a little into the floor (or a stack): a trace from inside
+		 * the brush does not stop at its surface and would put the prop below
+		 * the world. Start again from just above the object's own height. */
+		VectorCopy( ent->s.origin, start );
+		start[2] += ent->r.maxs[2] - ent->r.mins[2] + 2.0f;
+		G_ScriptedObject_DropTrace( ent, start, &trace );
+		if ( trace.startsolid || trace.fraction >= 1.0f ) {
+			ent->s.groundEntityNum = ENTITYNUM_NONE;
+			G_SetOrigin( ent, ent->s.origin );	/* leave it where it was placed */
+			return;
+		}
+	}
+	if ( trace.fraction >= 1.0f ) {
+		/* nothing below at all: keep the placed position */
+		ent->s.groundEntityNum = ENTITYNUM_NONE;
+		G_SetOrigin( ent, ent->s.origin );
+		return;
 	}
 
 	/* Preserve the ordinary mover-ground relationship used by map props. */
