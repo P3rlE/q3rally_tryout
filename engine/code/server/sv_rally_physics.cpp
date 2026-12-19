@@ -437,6 +437,30 @@ static btCollisionShape *CreateBodyShape( const rallyPhysicsBodyDesc_t *desc,
 	}
 }
 
+/* Wakes every dynamic body touching (or resting on) the given body. Bullet
+ * puts resting bodies to sleep; when a body under them is removed or
+ * teleported, nothing else would wake them and a stack would hang in the air. */
+static void WakeBodiesTouching( const btRigidBody *body ) {
+	btVector3 mins, maxs, omins, omaxs;
+	const btVector3 margin( 2.0f, 2.0f, 2.0f );
+	if ( !body )
+		return;
+	body->getAabb( mins, maxs );
+	mins -= margin;
+	maxs += margin;
+	for ( int i = 0; i < MAX_GENTITIES; i++ ) {
+		btRigidBody *other = rallyBodies[i].body;
+		if ( !other || other == body || other->getInvMass() <= 0.0f )
+			continue;
+		other->getAabb( omins, omaxs );
+		if ( omins.x() > maxs.x() || omaxs.x() < mins.x() ||
+			omins.y() > maxs.y() || omaxs.y() < mins.y() ||
+			omins.z() > maxs.z() || omaxs.z() < mins.z() )
+			continue;
+		other->activate( true );
+	}
+}
+
 static void DestroyBody( rallyBody_t &entry ) {
 	if ( rallyWorld && rallyWorld->world && entry.body )
 		rallyWorld->world->removeRigidBody( entry.body );
@@ -598,6 +622,7 @@ extern "C" qboolean SV_RallyPhysics_CreateBody( int entityNum,
 extern "C" void SV_RallyPhysics_RemoveBody( int entityNum ) {
 	if ( entityNum < 0 || entityNum >= MAX_GENTITIES )
 		return;
+	WakeBodiesTouching( rallyBodies[entityNum].body );
 	DestroyBody( rallyBodies[entityNum] );
 }
 
@@ -635,6 +660,7 @@ extern "C" void SV_RallyPhysics_ResetBody( int entityNum, const vec3_t origin,
 		return;
 	if ( linearVelocity )
 		velocity = VectorToBullet( linearVelocity );
+	WakeBodiesTouching( entry->body );	/* whatever rested on it at the old spot */
 	AnglesToQuaternion( angles, rotation );
 	transform.setIdentity();
 	transform.setRotation( rotation );
