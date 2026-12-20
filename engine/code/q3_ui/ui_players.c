@@ -24,6 +24,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // ui_players.c
 
 #include "ui_local.h"
+#define RALLY_WHEELS_IMPLEMENTATION
+#include "../qcommon/rally_wheels.h"
 
 
 #define UI_TIMER_GESTURE		2300
@@ -837,6 +839,36 @@ float	UI_MachinegunSpinAngle( playerInfo_t *pi ) {
 
 /*
 ===============
+UI_AddCarWheel
+
+Q3Rally: one positioned wheel; the 3D tyre and rim when they are there
+(see CG_AddCarWheel), else the old flat-rim wheel.
+===============
+*/
+static void UI_AddCarWheel( playerInfo_t *pi, refEntity_t *wheel )
+{
+	refEntity_t tyre, rim;
+
+	if ( !pi->rimModel || !pi->tyreModel ) {
+		trap_R_AddRefEntityToScene( wheel );
+		return;
+	}
+	tyre = *wheel;
+	tyre.hModel = pi->tyreModel;
+	tyre.customSkin = 0;
+	Rally_ScaleWheelEntity( &tyre, pi->wheelMins, pi->wheelMaxs );
+	rim = tyre;
+	rim.hModel = pi->rimModel;
+	rim.shaderRGBA[0] = pi->rimColor[0];
+	rim.shaderRGBA[1] = pi->rimColor[1];
+	rim.shaderRGBA[2] = pi->rimColor[2];
+	rim.shaderRGBA[3] = 255;
+	trap_R_AddRefEntityToScene( &tyre );
+	trap_R_AddRefEntityToScene( &rim );
+}
+
+/*
+===============
 UI_AddWheels
 
 Adds the wheels to the car body.
@@ -882,7 +914,7 @@ static void UI_AddWheels( playerInfo_t *pi, refEntity_t *body, float angle )
 		// move for suspension
 //		if (cent->currentState.clientNum == cg.snap->ps.clientNum)
 //			VectorMA(wheel_fl.origin, 8.2 - cg.snap->ps.legsTimer / 10.0f, body->axis[2], wheel_fl.origin);
-		trap_R_AddRefEntityToScene( &wheel_fl );
+		UI_AddCarWheel( pi, &wheel_fl );
 
 		// skids
 //		if (!(cent->currentState.eFlags & EF_DEAD))
@@ -907,7 +939,7 @@ static void UI_AddWheels( playerInfo_t *pi, refEntity_t *body, float angle )
 		// move for suspension
 //		if (cent->currentState.clientNum == cg.snap->ps.clientNum)
 //			VectorMA(wheel_fr.origin, 8.2 - cg.snap->ps.legsAnim / 10.0f, body->axis[2], wheel_fr.origin);
-		trap_R_AddRefEntityToScene( &wheel_fr );
+		UI_AddCarWheel( pi, &wheel_fr );
 
 		// skids
 //		if (!(cent->currentState.eFlags & EF_DEAD))
@@ -934,7 +966,7 @@ static void UI_AddWheels( playerInfo_t *pi, refEntity_t *body, float angle )
 		// move for suspension
 //		if (cent->currentState.clientNum == cg.snap->ps.clientNum)
 //			VectorMA(wheel_rl.origin, 8.2 - cg.snap->ps.torsoTimer / 10.0f, body->axis[2], wheel_rl.origin);
-		trap_R_AddRefEntityToScene( &wheel_rl );
+		UI_AddCarWheel( pi, &wheel_rl );
 
 		// skids
 //		if (!(cent->currentState.eFlags & EF_DEAD))
@@ -958,7 +990,7 @@ static void UI_AddWheels( playerInfo_t *pi, refEntity_t *body, float angle )
 		// move for suspension
 //		if (cent->currentState.clientNum == cg.snap->ps.clientNum)
 //			VectorMA(wheel_rr.origin, 8.2 - cg.snap->ps.torsoAnim / 10.0f, body->axis[2], wheel_rr.origin);
-		trap_R_AddRefEntityToScene( &wheel_rr );
+		UI_AddCarWheel( pi, &wheel_rr );
 
 		// skids
 //		if (!(cent->currentState.eFlags & EF_DEAD))
@@ -1597,9 +1629,27 @@ static qboolean	UI_RegisterClientSkin( playerInfo_t *pi, const char *modelName, 
 //	Com_sprintf( filename, sizeof(filename), "models/players/%s/icon_%s.tga", modelName, skinName );
 //	pi->modelIcon = trap_R_RegisterShader( filename );
 
+	// 3D rim: "<design>[:rrggbb]"; the old flat rim skin stays as the fallback
+	{
+		char design[MAX_QPATH];
+
+		Rally_ParseRim( rimName, design, sizeof( design ), pi->rimColor );
+		pi->tyreModel = trap_R_RegisterModel( RALLY_TYRE_MODEL );
+		pi->rimModel = 0;
+		if ( pi->tyreModel ) {
+			Com_sprintf( filename, sizeof(filename), RALLY_RIM_MODEL, design );
+			pi->rimModel = trap_R_RegisterModel( filename );
+			if ( !pi->rimModel ) {
+				Com_sprintf( filename, sizeof(filename), RALLY_RIM_MODEL, RALLY_DEFAULT_RIM3D );
+				pi->rimModel = trap_R_RegisterModel( filename );
+			}
+		}
+		rimName = design[0] ? va( "%s", design ) : DEFAULT_RIM;
+	}
+
 	Com_sprintf( filename, sizeof(filename), "models/players/wheels/%s.skin", rimName );
 	pi->wheelSkin = trap_R_RegisterSkin( filename );
-	if( !pi->wheelSkin ) {
+	if( !pi->wheelSkin && !pi->rimModel ) {
 		Com_Printf( S_COLOR_YELLOW "Q3R Warning: Failed to load wheel skin: %s\n", filename );
 
 		// try loading default skin
@@ -1950,6 +2000,7 @@ qboolean UI_RegisterClientModelname( playerInfo_t *pi,  const char *modelSkinNam
 			return qfalse;
 		}
 	}
+	trap_R_ModelBounds( pi->wheelModel, pi->wheelMins, pi->wheelMaxs );
 
 	Com_sprintf( filename, sizeof( filename ), "models/players/heads/%s.md3", headName );
 	pi->headModel = trap_R_RegisterModel( filename );

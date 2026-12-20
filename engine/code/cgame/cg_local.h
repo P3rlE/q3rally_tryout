@@ -28,6 +28,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "../qcommon/rally_colors.h"
 #include "../qcommon/rally_plate_tools.h"
 #include "../renderercommon/tr_types.h"
+#include "../qcommon/rally_wheels.h"
 #include "../game/bg_public.h"
 #include "../qcommon/q_engine_sound.h"
 #include "../game/bg_achievements.h"
@@ -653,6 +654,9 @@ typedef struct {
 
 	qhandle_t		wheelModel;
 	qhandle_t		wheelSkin;
+	qhandle_t		rimModel;		// 3D rim (models/rims/<design>.md3), 0 = the old flat rim skin
+	byte			rimColor[4];	// colour of the rim paint
+	vec3_t			wheelMins, wheelMaxs;	// bounds of the car's wheel.md3: size of the 3D wheel
 /*
 	qhandle_t		legsModel;
 	qhandle_t		legsSkin;
@@ -1559,6 +1563,7 @@ sfxHandle_t neutralFlagReturnedSound;
         sfxHandle_t     achievementUnlockSound;
 // Q3Rally Code END
 
+	qhandle_t	tyreModel;		// 3D wheels: the tyre all cars share (rally_wheels.h)
 } cgMedia_t;
 
 
