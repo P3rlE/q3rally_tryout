@@ -5,6 +5,7 @@ textures/q3r_canyoncruise/sandstone
 {
 	qer_editorimage textures/q3r_canyoncruise/sandstone.jpg
 	q3map_forceMeta
+	q3map_lightmapMergable
 	q3map_lightmapSampleSize 16
 	q3map_shadeAngle 65
 	surfaceparm nonsolid

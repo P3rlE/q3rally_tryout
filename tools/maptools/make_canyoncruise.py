@@ -64,6 +64,7 @@ REPORT: dict = {}
 ROAD = [None]
 BRUSHES: list[str] = []
 ENTITIES: list[dict] = []
+BLOCKS: list = []
 
 
 # ---------------------------------------------------------------- small helpers
@@ -249,6 +250,10 @@ def canyon(floors, walls):
     if hasattr(main, "geoms"):
         main = max(main.geoms, key=lambda g: g.area)
     main = Polygon(main.exterior, [r for r in main.interiors if Polygon(r).area > 6000])
+    # small loops and spurs of the old slab line (a ring touching itself folds the rock): open and close by 10
+    main = main.buffer(-10, join_style=2).buffer(20, join_style=2).buffer(-10, join_style=2)
+    if hasattr(main, "geoms"):
+        main = max(main.geoms, key=lambda g: g.area)
     return orient(main, 1.0)
 
 
@@ -262,11 +267,30 @@ def chaikin(pts, it=2):
     return P
 
 
+def cut_pinches(c):
+    """A ring that passes the same point twice has a small loop there: cut the shorter part out."""
+    c = [tuple(p) for p in c]
+    changed = True
+    while changed:
+        changed = False
+        n = len(c)
+        for i in range(n):
+            for j in range(i + 2, n):
+                if math.dist(c[i], c[j]) < 2.0:
+                    inner = j - i
+                    c = c[:i + 1] + c[j + 1:] if inner <= n - inner else c[i:j]
+                    changed = True
+                    break
+            if changed:
+                break
+    return np.array(c + [c[0]])
+
+
 def foot_rings(free):
     """Closed foot lines, corridor on the left, rock on the right, resampled every STEP."""
     rings = []
     for ring in [free.exterior] + list(free.interiors):
-        line = LineString(ring.coords).simplify(6)
+        line = LineString(cut_pinches(np.asarray(ring.coords)[:-1])).simplify(6)
         c = np.asarray(line.coords)[:-1]
         c = chaikin(c, 2)
         closed = LineString(np.vstack([c, c[:1]]))
@@ -466,6 +490,9 @@ def rock_ring(mesh_for, P, N, L, prof, rng, tag):
         dep = rng.uniform(20, 70)
         for j in range(-w, w + 1):
             joints[(k + j) % n] = max(joints[(k + j) % n], dep * (1 - abs(j) / (w + 1)))
+    # the ring's texture seam goes into the deepest joint, where its shadow hides it
+    j0 = int(np.argmax(joints))
+    P, N, joints = np.roll(P, -j0, 0), np.roll(N, -j0, 0), np.roll(joints, -j0)
     s_along = np.arange(n) * (L / n)
     us = s_along * (round(L / UV) * UV / L)        # u wraps cleanly round the ring
     cols = []
@@ -510,6 +537,51 @@ def rock_ring(mesh_for, P, N, L, prof, rng, tag):
                 tris += 1
     REPORT.setdefault("rock_tris", {})[tag] = tris
     return cols, tops
+
+
+def rock_block(mesh_for, verts, seed):
+    """A rough sandstone skin round a box-like obstacle: its hull, subdivided, each vertex moved by a
+    few units (mostly outward), the bottom kept on the floor."""
+    from scipy.spatial import ConvexHull
+    V = np.asarray(verts, float)
+    h = ConvexHull(V)
+    c = V.mean(0)
+    tris = []
+    for simp in h.simplices:
+        a, b, d = V[simp]
+        if np.dot(np.cross(b - a, d - a), a - c) < 0:
+            b, d = d, b
+        tris.append((a, b, d))
+    for _ in range(2):
+        nt = []
+        for a, b, d in tris:
+            ab, bd, da = (a + b) / 2, (b + d) / 2, (d + a) / 2
+            nt += [(a, ab, da), (ab, b, bd), (da, bd, d), (ab, bd, da)]
+        tris = nt
+    zmin = V[:, 2].min()
+
+    def move(p):
+        key = tuple(np.round(p, 1))
+        if key in cache:
+            return cache[key]
+        n = p - c
+        n[2] *= 0.6
+        n /= np.linalg.norm(n) + 1e-9
+        amp = 3 + 9 * fbm(p[0] + p[2] * 0.7, p[1] - p[2] * 0.5, 60, 101 + seed, 2) - 2
+        q = p + n * amp * smoothstep(zmin, zmin + 12, p[2])
+        cache[key] = q
+        return q
+    cache = {}
+    mesh = mesh_for(c[:2])
+    for a, b, d in tris:
+        a2, b2, d2 = move(a.copy()), move(b.copy()), move(d.copy())
+        nrm = np.cross(b2 - a2, d2 - a2)
+        if np.linalg.norm(nrm) < 1e-3:
+            continue
+        uv = [(q[0] / UV + q[1] / UV, q[2] / UV) if abs(nrm[2]) < 0.7 * np.linalg.norm(nrm)
+              else (q[0] / UV, q[1] / UV) for q in (a2, b2, d2)]
+        # add_tri takes the corners so that (b - a) x (c - a) points at the viewer, like the rock
+        mesh.add_tri(ROCK, tuple(a2), tuple(b2), tuple(d2), uv[0], uv[1], uv[2])
 
 
 def plateau(free, mesh_for):
@@ -627,7 +699,7 @@ def write_textures():
         ph = np.asarray(Image.open(photo).convert("RGB").resize((S, S), Image.LANCZOS), float) / 255.0
         grey = ph.mean(2, keepdims=True)
         ph = grey + (ph - grey) * 0.8
-        ph *= 0.50 / ph.mean()
+        ph *= 0.40 / ph.mean()
         shade = 1.0 - 0.30 * lam - 0.22 * pit - 0.2 * crack + 0.04 * grain
         img = np.clip(ph * shade[..., None], 0, 1)
     Image.fromarray((img * 255).astype(np.uint8)).save(TEXDIR / "sandstone.jpg", quality=92)
@@ -706,6 +778,7 @@ def write_shaders():
 {{
 	qer_editorimage {ROCK}.jpg
 	q3map_forceMeta
+	q3map_lightmapMergable
 	q3map_lightmapSampleSize 16
 	q3map_shadeAngle 65
 	surfaceparm nonsolid
@@ -854,13 +927,26 @@ def build():
     inner = free.buffer(-4, join_style=2)
     for text, b, hull in candidates:
         if inner.contains(hull.centroid):
-            # the old wooden blocks on the road stay where they are, as sandstone blocks
-            kept.append(text.strip().replace(" " + WALL + " ", " " + BLOCK[len("textures/"):] + " "))
+            # the old wooden blocks on the road keep their collision (clip) and get a rough rock skin
+            kept.append(text.strip().replace(" " + WALL + " ", " " + CLIP + " "))
+            BLOCKS.append(b.verts)
             stats["obstacles"] += 1
     REPORT["canyon_area"] = round(free.area)
     # the old lamp in the shortcut tunnel is inside the rock now
     others = [(k, b) for k, b in others if not (k.get("classname") == "light" and
               not free.contains(Point(*map(float, k["origin"].split()[:2]))))]
+    # sound: the rain comes from the weather system now (only when it rains); the old map looped rain
+    # through 21 speakers and the music key all the time. A few of them become a soft canyon wind.
+    kv = {k: v for k, v in kv.items() if k != "music"}
+    speakers, rest = [], []
+    for k, b in others:
+        (speakers if k.get("classname") == "target_speaker" and "rain" in k.get("noise", "") else rest).append((k, b))
+    for i, (k, b) in enumerate(speakers):
+        if i % 3 == 0:
+            k = dict(k, noise="sound/world/wind%d" % (1 + (i // 3) % 2))
+            rest.append((k, b))
+    others = rest
+    REPORT["wind_speakers"] = sum(1 for k, b in others if k.get("classname") == "target_speaker")
     rings = foot_rings(free)
     REPORT["rings"] = [round(L) for P, N, L in rings]
     clip_prisms(rings)
@@ -874,6 +960,9 @@ def build():
     for i, (P, N, L) in enumerate(rings):
         rock_ring(mesh_for, P, N, L, prof, rng, f"ring{i}")
     plateau(free, mesh_for)
+    for k, verts in enumerate(BLOCKS):
+        rock_block(mesh_for, verts, k)
+    REPORT["rock_blocks"] = len(BLOCKS)
     occluders(free, rings)
     sky()
     MODELDIR.mkdir(parents=True, exist_ok=True)

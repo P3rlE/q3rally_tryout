@@ -8,26 +8,28 @@
     "floors": 158,
     "obstacles": 36
   },
-  "canyon_area": 14363038,
+  "canyon_area": 14363078,
+  "wind_speakers": 7,
   "rings": [
-    28735,
+    28734,
     21968,
-    8941
+    8832
   ],
   "clip_brushes": 2065,
   "rock_tris": {
-    "ring0": 42724,
-    "ring1": 32174,
-    "ring2": 12276
+    "ring0": 42734,
+    "ring1": 32176,
+    "ring2": 12124
   },
   "plateau_cells": 4197,
+  "rock_blocks": 36,
   "occluders": 63,
-  "verts": 67250,
+  "verts": 72290,
   "models": 48,
-  "triangles": 95568,
+  "triangles": 103620,
   "foot_vs_old_wall": {
-    "max_in_front": 36.6,
-    "max_behind": 18.8,
-    "in_front_over_16": 4
+    "max_in_front": 45.7,
+    "max_behind": 20.8,
+    "in_front_over_16": 5
   }
 }

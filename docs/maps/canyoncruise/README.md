@@ -19,8 +19,10 @@ die Tafelberge im Hintergrund folgen in den nächsten Stufen.
 
 - Bleibt: Boden, Straße, Checkpoints, Startplätze, Schilder, `func_static` mit
   `onlyTrackLength`, Regen, Musik, Himmel, der Clip-Deckel bei 291.
-- Die niedrigen Holzklötze auf der Strecke stehen an derselben Stelle, jetzt als Sandsteinblöcke
-  (`q3r_canyoncruise/block`, gleiche Kollision).
+- Die niedrigen Holzklötze auf der Strecke stehen an derselben Stelle: Kollision als Clip-Brush wie
+  vorher, darüber eine raue Sandsteinhaut (Modell, ein paar Units Spiel nach außen).
+- Ton: Der Dauer-Regen (21 Lautsprecher und `music`) ist raus, den Regen spielt das Wettersystem nur,
+  wenn es regnet. Sieben der Lautsprecher spielen leisen Wind (`sound/world/wind1`, `wind2`).
 - Weg: die alten Holzwände samt Deckeln, die hohlen Himmelskästen, die Clip-Kästen über den
   Blöcken, die Sprungrampe nach dem Kreisverkehr, die Leiter und der Durchbruch (die Abkürzung
   konnten Bots nicht fahren) und die Lampe darin.
@@ -28,7 +30,7 @@ die Tafelberge im Hintergrund folgen in den nächsten Stufen.
 ## Bauweise
 
 - **Wandfuß:** die Wandlinie der alten Map (Boden minus alte Wände, Lücken geschlossen),
-  vereinfacht, mit Chaikin geglättet, alle 56 Units ein Punkt.
+  kleine Schlaufen herausgeschnitten (die alte Linie berührte sich an der Inselspitze selbst und faltete dort den Fels), vereinfacht, mit Chaikin geglättet, alle 56 Units ein Punkt.
 - **Kollision:** unsichtbare Clip-Prismen genau entlang dieses Fußes, 48 tief in den Fels, bis
   über den Deckel. Was man sieht, ist was man trifft: Unter 291 steht der Fels nie vor dem Fuß
   und höchstens 12 (unten) bis 48 (oben) Units dahinter.
