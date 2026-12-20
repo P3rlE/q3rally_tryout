@@ -244,7 +244,7 @@ def read_original():
 
 
 def clean_corridor(main):
-    main = main.buffer(-10, join_style=2).buffer(20, join_style=2).buffer(-10, join_style=2)
+    main = main.buffer(18, join_style=2).buffer(-28, join_style=2).buffer(10, join_style=2)
     if hasattr(main, "geoms"):
         main = max(main.geoms, key=lambda g: g.area)
     main = Polygon(main.exterior, [r for r in main.interiors if Polygon(r).area > 6000])
@@ -557,8 +557,8 @@ def rock_ring(mesh_for, P, N, L, prof, rng, tag):
         for r in range(len(sheet[0]) - 1):
             a, b, c, d = sheet[0][r], sheet[1][r], sheet[1][r + 1], sheet[0][r + 1]
             ua, ub = us[j] / 128.0, (us[j] + L / n) / 128.0
-            for p_, q_, r_, tp, tq, tr in ((a, c, b, (ua, -a[2] / 256), (ub, -c[2] / 256), (ub, -b[2] / 256)),
-                                          (a, d, c, (ua, -a[2] / 256), (ua, -d[2] / 256), (ub, -c[2] / 256))):
+            for p_, q_, r_, tp, tq, tr in ((a, c, b, (ua, a[2] / 256), (ub, c[2] / 256), (ub, b[2] / 256)),
+                                          (a, d, c, (ua, a[2] / 256), (ua, d[2] / 256), (ub, c[2] / 256))):
                 mesh.add_tri(FALLS, p_, q_, r_, tp, tq, tr)
     tris = 0
     for j in range(n):
@@ -702,8 +702,8 @@ def sky():
 RIVER_CTRL = [
     (900, -385, 150), (880, -470, 145), (700, -545, 105), (300, -556, 100), (-300, -560, 100),
     (-800, -562, 100), (-1080, -585, 100), (-1250, -700, 100), (-1376, -896, 100), (-1500, -1060, 100),
-    (-1700, -1145, 100), (-2300, -1150, 100), (-3000, -1150, 100), (-3700, -1150, 100), (-4300, -1150, 100),
-    (-4620, -1100, 100), (-4880, -900, 100), (-5010, -600, 100), (-5040, -200, 100), (-5040, 600, 100),
+    (-1700, -1160, 100), (-2300, -1162, 100), (-3000, -1162, 100), (-3700, -1162, 100), (-4300, -1162, 100),
+    (-4560, -1110, 100), (-4780, -930, 100), (-4990, -680, 100), (-5040, -300, 100), (-5040, 600, 100),
     (-5040, 1300, 100), (-5060, 1700, 94), (-5150, 1980, 84), (-5300, 2140, 70), (-5430, 2310, 62),
     (-5470, 2520, 58),
 ]
@@ -742,9 +742,9 @@ class River:
                      (self.c[:, 0] > -2200) & (self.c[:, 0] < -700))[0]
         self.s_ford = float(self.s[k].mean()) if len(k) else -1e9
         self.ford_pt = self.c[np.argmin(np.abs(self.s - self.s_ford))]
-        f = 1 - np.array([smoothstep(150, 250, abs(si - self.s_ford)) for si in self.s])
+        f = 1 - np.array([smoothstep(230, 360, abs(si - self.s_ford)) for si in self.s])
         self.f = f
-        self.hw = np.array(ws) + 90 * f                   # gentle, wide banks at the ford
+        self.hw = np.array(ws) + 170 * f                   # gentle, wide banks at the ford
         # which side the road is on (the corridor of the old map), or 0 in the slot / at the pool
         side = []
         for p, n, hw in zip(self.c, self.nor, self.hw):
@@ -762,12 +762,17 @@ class River:
         """Bed level along the river: deeper into the slot at the end."""
         si = self.s[i]
         bed = -56 - 50 * smoothstep(self.end_s - 700, self.end_s, si)
-        return bed * (1 - self.f[i]) + (-22) * self.f[i]
+        return bed * (1 - self.f[i]) + (-14) * self.f[i]
 
     def z(self, x, y):
         d, i = self.tree.query((x, y))
         hw = self.hw[i]
         bed = self.depth_at(i)
+        f = self.f[i]
+        # at the ford: one long smooth dip, no step (cars at speed must not take off)
+        zf = 4 - (4 - bed) * 0.5 * (1 + math.cos(math.pi * min(1.0, d / hw)))
+        if f > 0.999:
+            return zf
         bh = (0.45 + 0.25 * self.f[i]) * hw
         if d < bh:
             z = bed + 4 * (vnoise(x, y, 90, 61) - 0.5)
@@ -776,7 +781,7 @@ class River:
             z = bed + (-4 - bed) * t
         else:
             z = -4 + 8 * smoothstep(0.93 * hw, hw, d)
-        return z
+        return z if f < 0.001 else z * (1 - f) + zf * f
 
 
 def prism_brush(tri, bottom, top_tex, scale=0.5):
@@ -913,13 +918,13 @@ def river_lip(river, mesh_for, rng):
     """A low rock edge between the road and the river (not at the ford): clip plus a rough rock skin."""
     n = 0
     from shapely.prepared import prep
-    keep_off = prep(ROAD[0].union(box(-2176, -1024, -768, -768)).buffer(8))
-    rows = ((-0.04, -10.0), (0.0, 22.0), (0.05, 30.0), (0.13, 32.0), (0.19, 24.0), (0.22, 2.0))
+    keep_off = prep(ROAD[0].union(box(-2176, -1024, -768, -768)).buffer(-2))
+    rows = ((-0.04, -10.0), (0.0, 30.0), (0.05, 40.0), (0.12, 44.0), (0.18, 34.0), (0.21, 2.0))
     prev = None
     for i in range(0, len(river.c), 3):
         sd = river.side[i]
         c, nrm, hw = river.c[i], river.nor[i] * sd, river.hw[i]
-        if sd == 0 or river.f[i] > 0.02 or keep_off.contains(Point(*(c + nrm * hw * 1.2))):
+        if sd == 0 or river.f[i] > 0.9 or keep_off.contains(Point(*(c + nrm * hw * 1.2))):
             prev = None
             continue
         col = []
@@ -947,7 +952,7 @@ def river_lip(river, mesh_for, rng):
             a1 = pc + pn * (phw * 1.2)
             b0 = c + nrm * (hw - 6)
             b1 = c + nrm * (hw * 1.2)
-            pts = [(x, y, z) for x, y in (a0, a1, b0, b1) for z in (-20.0, 30.0)]
+            pts = [(x, y, z) for x, y in (a0, a1, b0, b1) for z in (-20.0, 48.0)]
             n += hull_brush(pts, CLIP, detail=True)
         prev = (c, col, nrm, hw)
     REPORT.setdefault("river", {})["lip_clips"] = n
@@ -1006,7 +1011,7 @@ def ford_stones(river):
     rs = random.Random(SEED + 9)
     k0 = int(np.argmin(np.abs(river.s - river.s_ford)))
     for sgn in (-1, 1):
-        k = int(np.argmin(np.abs(river.s - (river.s_ford + sgn * 172))))
+        k = int(np.argmin(np.abs(river.s - (river.s_ford + sgn * 245))))
         c, nrm, t, hw = river.c[k], river.nor[k], river.tan[k], river.hw[k]
         # no squeezing between the stones: a low clip along the line of stones
         q = [c + nrm * a * (hw + 8) + t * b * 12 for a in (-1, 1) for b in (-1, 1)]
@@ -1416,6 +1421,14 @@ def build():
     river = River(free)
     free = clean_corridor(free.union(river.poly))
     kept = river_floor(river, kept)
+    near = river.poly.buffer(80)
+    drop = [k for k, v in enumerate(BLOCKS) if near.intersects(MultiPoint([tuple(p[:2]) for p in v]).convex_hull)]
+    for k in sorted(drop, reverse=True):
+        verts = BLOCKS.pop(k)
+        lo, hi = verts.min(0), verts.max(0)
+        kept = [t for t in kept if not (CLIP in t and (lambda b: b.mins is not None and np.allclose(b.mins, lo, atol=0.6)
+                                                        and np.allclose(b.maxs, hi, atol=0.6))(Brush(t)))]
+    REPORT.setdefault("river", {})["blocks_removed"] = len(drop)
     ford_stones(river)
     wx, wy = WATERFALL
     pool = river.c[0] + 40 * (river.c[0] - np.array(WATERFALL)) / np.linalg.norm(river.c[0] - np.array(WATERFALL))

@@ -25,8 +25,10 @@ die Tafelberge im Hintergrund folgen in den nächsten Stufen.
   Böschungen bis auf Straßenhöhe; die Wände rücken dafür nach außen (der Korridor ist alter Canyon
   plus Flussbett), Strecke und Checkpoints bleiben.
 - **Grenze:** eine niedrige Felskante zwischen Straße und Fluss (Clip plus raue Felshaut), außer an
-  der Furt. An der Furt (Sohle −22, 14 Units Wasser, flache Ufer) liegen oberhalb und unterhalb
-  Steinreihen mit einem niedrigen Clip dahinter: man fährt durch, nicht den Fluss entlang.
+  der Furt. Die Furt ist eine lange, weiche Senke (Kosinus über 270 Units zu jeder Seite, Sohle −14,
+  6 Units Wasser), damit schnelle Autos nicht abheben. Oberhalb und unterhalb liegen
+  Steinreihen mit einem niedrigen Clip dahinter: man fährt durch, nicht den Fluss entlang. Die alten
+  Blöcke am Fluss sind weg.
 - **Wasser:** eigener Shader `q3r_canyoncruise/river` (wie `q3r_water_pool`, schlammig, ohne
   Oberflächenlicht), Wasserfall `q3r_canyoncruise/falls` (gedimmtes `q3r_waterfall`), Gischt
   `rally_fx_spray` und Rauschen (`sound/world/waterfall`) am Becken.
