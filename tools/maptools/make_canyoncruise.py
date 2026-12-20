@@ -475,6 +475,8 @@ class Mesh:
 
 ROCK, LEDGE, TOP = TEX + "sandstone", TEX + "ledge", TEX + "plateau"
 BLOCK = TEX + "block"      # brushes: solid
+WASH = TEX + "wash"
+FAR = TEX + "sandstone_far"
 
 
 def uv_dominant(pts, n, scale):
@@ -1098,7 +1100,7 @@ def clip_poly(poly, z0, z1):
 RAIL_Z0, RAIL_Z1 = 326.0, 468.0          # floor (rails sit on it) and roof of the openings
 RAIL_Y = 2560.0
 PORTALS = {"west": ((-159.0, RAIL_Y), 74.0, 210.0), "east": ((197.0, RAIL_Y), 74.0, 210.0),
-           "far": ((1461.0, RAIL_Y), 74.0, 210.0)}
+           "far": ((1461.0, RAIL_Y), 74.0, 210.0), "mine": ((1450.0, 2880.0), 66.0, 300.0)}
 GALLERY = ((1461.0, RAIL_Y), (1448.0, 2940.0))      # along the wall north from the far portal
 GALLERY_DEPTH = 96.0
 RECESS_COLS: dict = {}
@@ -1253,9 +1255,9 @@ def gallery(mesh, rng):
     line = [start] + pts
     for p, q in zip(line[:-1], line[1:]):
         track(mesh, p, q, RAIL_Z0, rng)
-    # a few rocks fallen onto the end of the gallery
+    # a few rocks lie beside the track near the adit
     end = line[-1]
-    for k in range(5):
+    for k in range(2):
         ctr = end + np.array((rng.uniform(-20, 20), rng.uniform(-50, 10)))
         u = np.array((1.0, 0.0)); v = np.array((0.0, 1.0))
         STONES.append((ctr, u, v, rng.uniform(16, 30), rng.uniform(14, 26), RAIL_Z0 - 4, RAIL_Z0 + rng.uniform(16, 40)))
@@ -1410,6 +1412,164 @@ def hoodoos(mesh_for, rings, prof, rng):
             mesh.add_tri(LEDGE, tuple(a), tuple(b), tuple(apex), *uv_dominant((a, b, apex), np.array((0, 0, 1.0)), UV))
     REPORT["hoodoos"] = len(chosen)
 
+# ---------------------------------------------------------------- mine, dry wash, mesas (stage 5)
+def headframe(mesh_for, rings, prof, rng):
+    """The mine above the gallery: a timber headframe with its sheave wheel on the rim, an ore bin."""
+    best = None
+    for P, N, L in rings:
+        for p, n in zip(P, N):
+            d = math.dist(p, (1450.0, 2880.0))
+            if best is None or d < best[0]:
+                best = (d, p, n)
+    _, p, n = best
+    x, y = p
+    top = rim_height(x, y)
+    off = prof.offset(x, y, top, 0)
+    c = p + n * (off + 150)
+    z0, H, hb, ht = top - 40, 360.0, 78.0, 34.0
+    t = np.array((-n[1], n[0]))
+    mesh = mesh_for(c)
+    corners = [(sx, sy) for sx in (-1, 1) for sy in (-1, 1)]
+    legs = []
+    for sx, sy in corners:
+        b = c + n * sx * hb + t * sy * hb
+        tp = c + n * sx * ht + t * sy * ht
+        legs.append((b, tp))
+        beam(mesh, (*b, z0), (*tp, z0 + H), 18, 18, TIMBER)
+    for f in (0.28, 0.52, 0.76, 0.98):
+        pts = [b + (tp - b) * f for b, tp in legs]
+        z = z0 + H * f
+        for i, j in ((0, 1), (1, 3), (3, 2), (2, 0)):
+            beam(mesh, (*pts[i], z), (*pts[j], z), 12, 12, TIMBER)
+    for f0, f1 in ((0.0, 0.28), (0.28, 0.52), (0.52, 0.76)):
+        for i, j in ((0, 1), (2, 3)):
+            a0 = legs[i][0] + (legs[i][1] - legs[i][0]) * f0
+            b1 = legs[j][0] + (legs[j][1] - legs[j][0]) * f1
+            beam(mesh, (*a0, z0 + H * f0), (*b1, z0 + H * f1), 8, 8, TIMBER)
+    # sheave wheel on top, in the plane across the wall
+    wc = np.r_[c, z0 + H + 44]
+    R = 40
+    seg = 14
+    ring = [wc + np.r_[t * math.cos(a) * R, math.sin(a) * R] for a in np.linspace(0, 2 * math.pi, seg, endpoint=False)]
+    for i in range(seg):
+        beam(mesh, ring[i], ring[(i + 1) % seg], 6, 8, RUST, up=(n[0], n[1], 0))
+        if i % 2 == 0:
+            beam(mesh, wc, ring[i], 3, 3, RUST, up=(n[0], n[1], 0))
+    beam(mesh, wc - np.r_[n * 22, 0], wc + np.r_[n * 22, 0], 8, 8, RUST)
+    # the back strut down to the plateau
+    beam(mesh, (*(c + n * 40), z0 + H * 0.9), (*(c + n * 300), z0 - 10), 16, 16, TIMBER)
+    # an ore bin at the edge
+    ob = c - n * 40 + t * 170
+    body = [np.r_[ob + n * sx * 60 + t * sy * 50, z0 + (120 if sz else 30)] for sz in (0, 1) for sy in (-1, 1) for sx in (-1, 1)]
+    body = [body[k] for k in (0, 1, 2, 3, 4, 5, 6, 7)]
+    box_faces(mesh, [np.r_[ob + n * (60 if k & 1 else -60) + t * (50 if k & 2 else -50), z0 + (130 if k & 4 else 20)] for k in range(8)], PLANKS, 96.0)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            q = ob + n * sx * 56 + t * sy * 46
+            beam(mesh, (*q, z0 - 20), (*q, z0 + 30), 12, 12, TIMBER)
+    REPORT["mine"] = [round(v) for v in c]
+
+
+def bpd_route(path):
+    A, H = [], []
+    for l in open(path):
+        q = l.replace(":", " ").split()
+        if len(q) >= 7:
+            A.append(list(map(float, q[1:4]))); H.append(list(map(float, q[4:7])))
+    A, H = np.array(A), np.array(H)
+    t = np.linspace(0, 1, 30)[:, None]
+    out = []
+    for i in range(len(A)):
+        j = (i + 1) % len(A)
+        out.append((1 - t) ** 3 * A[i] + 3 * (1 - t) ** 2 * t * (A[i] + H[i]) + 3 * (1 - t) * t * t * (A[j] - H[j]) + t ** 3 * A[j])
+    return np.vstack(out)[:, :2]
+
+
+def dry_wash(kept, free, river, rng):
+    """The valley (track length 1): sand and gravel instead of grass, cacti beside the line."""
+    def swap(text):
+        if "q3r_dirt_grass/grass08" not in text:
+            return text
+        b = Brush(text)
+        if b.mins is None or (b.mins[0] + b.maxs[0]) / 2 > -4380:
+            return text
+        return text.replace(" q3r_dirt_grass/grass08 ", " " + WASH[len("textures/"):] + " ")
+    kept[:] = [swap(t) for t in kept]
+    BRUSHES[:] = [swap(t) for t in BRUSHES]
+    from scipy.spatial import cKDTree
+    route = []
+    for f in ("q3r_sk1_tl0.bpd", "q3r_sk1_tl1.bpd"):
+        pth = ROOT / "baseq3r" / "maps" / f
+        if pth.exists():
+            route.append(bpd_route(pth))
+    tree = cKDTree(np.vstack(route)) if route else None
+    inner = free.buffer(-50)
+    wet = river.poly.buffer(60)
+    placed = []
+    tries = 0
+    while len(placed) < 16 and tries < 4000:
+        tries += 1
+        p = (rng.uniform(-5000, -4480), rng.uniform(-700, 2950))
+        q = Point(*p)
+        if not inner.contains(q) or wet.contains(q):
+            continue
+        if tree is not None and tree.query(p)[0] < 190:
+            continue
+        if any(math.dist(p, o) < 160 for o in placed):
+            continue
+        placed.append(p)
+        ENTITIES.append({"classname": "misc_model", "model": "models/mapobjects/cactus/cactus.md3",
+                         "origin": "%d %d 4" % p, "angle": "%d" % rng.uniform(0, 360),
+                         "modelscale": "%.2f" % rng.uniform(0.8, 1.5)})
+    REPORT["wash_cacti"] = len(placed)
+
+
+MESAS = [(-5700, 4700, 700, 1750), (-6000, 300, 520, 1500), (-5400, -2600, 650, 1650), (1800, 5000, 600, 1600),
+         (4300, 4300, 560, 1900), (4500, -2500, 700, 1700), (-1500, -2700, 500, 1450)]
+
+
+def mesas(mesh_for, free, rng):
+    """Table mountains in the haze round the canyon: talus, a sheer cliff, a flat cap."""
+    n = 0
+    for k, (cx, cy, R, top) in enumerate(MESAS):
+        if free.distance(Point(cx, cy)) < R + 300:
+            continue
+        base = rim_height(cx, cy) - 60
+        seg = 22
+        radii = [1 + 0.22 * (vnoise(cx + 300 * math.cos(a), cy + 300 * math.sin(a), 420, 501 + k) - 0.5)
+                 for a in np.linspace(0, 2 * math.pi, seg, endpoint=False)]
+        tiers = [(base, 1.28), (base + 0.22 * (top - base), 1.05), (base + 0.25 * (top - base), 0.98),
+                 (top - 140, 0.94), (top - 120, 0.86), (top, 0.84)]
+        rings = []
+        for z, f in tiers:
+            ring = []
+            for a, r in zip(np.linspace(0, 2 * math.pi, seg, endpoint=False), radii):
+                rr = R * r * f
+                ring.append(np.array((cx + rr * math.cos(a), cy + rr * math.sin(a), z)))
+            rings.append(ring)
+        mesh = mesh_for((cx, cy))
+        for A, B in zip(rings[:-1], rings[1:]):
+            for i in range(seg):
+                i2 = (i + 1) % seg
+                for a, b, c in ((A[i], A[i2], B[i2]), (A[i], B[i2], B[i])):
+                    nn = np.cross(b - a, c - a)
+                    if np.linalg.norm(nn) < 1e-3:
+                        continue
+                    if np.dot(nn[:2], ((a + b + c) / 3)[:2] - (cx, cy)) < 0:
+                        b, c = c, b
+                        nn = -nn
+                    nrm = nn / np.linalg.norm(nn)
+                    mesh.add_tri(LEDGE if nrm[2] > 0.62 else FAR, tuple(a), tuple(b), tuple(c), *uv_dominant((a, b, c), nrm, 512.0))
+        T = rings[-1]
+        ap = np.array((cx, cy, top + 6))
+        for i in range(seg):
+            a, b = T[i], T[(i + 1) % seg]
+            if np.cross(b - a, ap - a)[2] < 0:
+                a, b = b, a
+            mesh.add_tri(TOP, tuple(a), tuple(b), tuple(ap), *uv_dominant((a, b, ap), np.array((0, 0, 1.0)), 512.0))
+        n += 1
+    REPORT["mesas"] = n
+
 # ---------------------------------------------------------------- textures
 
 def periodic_noise(h, w, sy, sx, seed, beta=2.0):
@@ -1486,6 +1646,9 @@ def write_textures():
         if ph.exists():
             im = np.asarray(Image.open(ph).convert("RGB").resize((S, S), Image.LANCZOS), float) / 255.0
             Image.fromarray((np.clip(im * mul, 0, 1) * 255).astype(np.uint8)).save(TEXDIR / (name + ".jpg"), quality=90)
+    wash = img2 * np.array([0.62, 0.6, 0.58]) * (1 - 0.22 * peb2[..., None]) + 0.07 * peb2[..., None]
+    wash = 0.7 * wash + 0.3 * wash.mean(axis=2, keepdims=True)     # sun-bleached gravel, a little greyer
+    Image.fromarray((np.clip(wash, 0, 1) * 255).astype(np.uint8)).save(TEXDIR / "wash.jpg", quality=90)
     shore = np.clip(img2 * np.array([0.6, 0.56, 0.52]), 0, 1)
     Image.fromarray((shore * 255).astype(np.uint8)).save(TEXDIR / "shore.jpg", quality=92)
     Image.fromarray((img2 * 255).astype(np.uint8)).resize((256, 256)).save(TEXDIR / "plateau.jpg", quality=90)
@@ -1730,7 +1893,49 @@ def write_shaders():
 	}}
 }}
 """
-    SHADER.write_text(SHADER_HEAD + rock + ledge + top + block + ground + water + props)
+    wash = f"""
+{WASH}
+{{
+	qer_editorimage {TEX}wash.jpg
+	surfaceparm SURF_DIRT
+	surfaceparm dust
+	q3map_lightmapSampleSize 16
+	{{
+		map $lightmap
+		rgbGen identity
+	}}
+	{{
+		map {TEX}wash.jpg
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}}
+}}
+
+{FAR}
+{{
+	qer_editorimage {ROCK}.jpg
+	q3map_forceMeta
+	q3map_lightmapSampleSize 64
+	q3map_shadeAngle 70
+	surfaceparm nonsolid
+	{{
+		map $lightmap
+		rgbGen identity
+	}}
+	{{
+		map {ROCK}.jpg
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}}
+	{{
+		map {TEX}strata.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcMod scale 0.75 0.3
+		rgbGen identity
+	}}
+}}
+"""
+    SHADER.write_text(SHADER_HEAD + rock + ledge + top + block + ground + water + props + wash)
     lst = ROOT / "baseq3r" / "scripts" / "shaderlist.txt"
     names = lst.read_text().split()
     if "q3r_canyoncruise" not in names:
@@ -1858,6 +2063,9 @@ def build():
     railway(mesh_for, random.Random(SEED + 31))
     natural_arch(mesh_for, free)
     hoodoos(mesh_for, rings, prof, random.Random(SEED + 41))
+    headframe(mesh_for, rings, prof, random.Random(SEED + 51))
+    mesas(mesh_for, free, random.Random(SEED + 61))
+    dry_wash(kept, free, river, random.Random(SEED + 71))
     for k, st in enumerate(STONES):
         boulder_mesh(mesh_for, *st, seed=k)
     plateau(free, mesh_for)

@@ -36,7 +36,8 @@
   "railway": {
     "west": 3,
     "east": 3,
-    "gallery": 5,
+    "mine": 3,
+    "gallery": 2,
     "far": 3
   },
   "arch": {
@@ -47,12 +48,18 @@
     ]
   },
   "hoodoos": 3,
+  "mine": [
+    1222,
+    2891
+  ],
+  "mesas": 7,
+  "wash_cacti": 12,
   "plateau_cells": 4052,
   "rock_blocks": 29,
   "occluders": 72,
-  "verts": 106845,
+  "verts": 109765,
   "models": 48,
-  "triangles": 141656,
+  "triangles": 143242,
   "foot_vs_old_wall": {
     "max_in_front": 18.2,
     "max_behind": 17.0,

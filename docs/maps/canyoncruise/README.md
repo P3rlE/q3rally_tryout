@@ -12,8 +12,8 @@ alten Map `tools/maptools/src/q3r_sk1_orig.map`.
 
 Der neue Fels steht rundum. Die Abschnitte 1 (Start) und 2 (Klamm nach dem Start) haben ihre
 Besonderheiten schon: Felsdach über dem Startgrid, Klamm mit glatt ausgewaschenen Rillen und
-Wänden, die sich oben zusammenneigen. Fluss, Bahnlinie, Hoodoo, Felsbogen, Mine, Trockental und
-die Tafelberge im Hintergrund folgen in den nächsten Stufen.
+Wänden, die sich oben zusammenneigen. Fluss, Bahnlinie, Hoodoos, Felsbogen, Mine, Trockental und
+die Tafelberge im Hintergrund kamen in den Stufen 2 bis 5 dazu.
 
 ## Stufe 2: der Fluss
 
@@ -61,6 +61,22 @@ die Tafelberge im Hintergrund folgen in den nächsten Stufen.
   Laibungen, Unterseiten), nimmt der Fels die Weltprojektion nach der Hauptachse der Normalen;
   ebenso Steine, Felskante am Fluss, Blöcke, Bahn und Bogen.
 
+## Stufe 5: Mine, Trockental, Tafelberge, AAS
+
+- **Mine:** Die Galerie endet nicht mehr im Geröll, sondern an einem Stollenmundloch mit
+  Holzrahmen. Oben auf der Kante darüber steht der hölzerne Förderturm mit Seilscheibe,
+  Schrägstrebe und einem Erzbunker; man sieht ihn von der oberen Geraden und aus dem Tal.
+- **Trockental:** Im Tal (Abschnitt 10) liegt statt Gras sonnengebleichter Kies mit derselben
+  Fahrphysik (Schmutz, Staub). Zwölf Kakteen stehen am Rand, mindestens 190 Einheiten von beiden
+  Bot-Linien entfernt und nie im Fluss.
+- **Tafelberge:** Sieben flache Tafelberge mit Schutthang, senkrechter Wand und Deckplatte stehen
+  am Horizont und ragen über die Canyonkante. Sie sind nichtsolid und haben grobe Lightmaps.
+- **AAS:** neu gebaut. bspc schafft die volle Map nicht (152.000 Dreiecke, Absturz), deshalb baut
+  `tools/maptools/make_canyoncruise_aasproxy.py` eine leichte Ersatz-Map: ohne Felsmodelle (die
+  Wände sind die Clip-Prismen, die bleiben), das Flussbett aus rund 9.000 Dreiecksprismen als
+  655 achsparallele Klötze auf einem 32er-Raster, Höhen auf 4 Einheiten aufgerundet. bspc braucht
+  darauf etwa 30 Sekunden.
+
 ## Was bleibt, was geht
 
 - Bleibt: Boden, Straße, Checkpoints, Startplätze, Schilder, `func_static` mit
@@ -105,9 +121,14 @@ python tools/maptools/make_canyoncruise.py
 q3map2 -game quake3 -fs_basegame baseq3r -fs_basepath <repo> -meta -custinfoparms -keeplights baseq3r/maps/q3r_sk1.map
 q3map2 -game quake3 -fs_basegame baseq3r -fs_basepath <repo> -vis -saveprt baseq3r/maps/q3r_sk1.map
 q3map2 -game quake3 -fs_basegame baseq3r -fs_basepath <repo> -light -custinfoparms -fast -shade -filter -super 2 -bounce 1 baseq3r/maps/q3r_sk1.map
-python tools/maptools/make_aas_proxy.py --checksum baseq3r/maps/q3r_sk1.aas baseq3r/maps/q3r_sk1.bsp
+python tools/maptools/make_canyoncruise_aasproxy.py
+q3map2 -game quake3 -fs_basepath <repo> -fs_game baseq3r -bsp -meta -custinfoparms baseq3r/maps/q3r_sk1_aasproxy.map
+bspc -forcesidesvisible -optimize -bsp2aas baseq3r/maps/q3r_sk1_aasproxy.bsp
+python tools/maptools/make_aas_proxy.py --checksum baseq3r/maps/q3r_sk1_aasproxy.aas baseq3r/maps/q3r_sk1.bsp
 ```
 
+Die `q3r_sk1_aasproxy.*` sind Zwischenstände und werden nicht eingecheckt.
+
 bsp etwa 2 s, vis etwa 1 min, light etwa 1 min (2 Threads). Rund 95.000 Felsdreiecke, BSP etwa
-13 MB, 46 Lightmaps. Die AAS ist für die Probe die alte mit neuer Prüfsumme; die Fahrfläche ist
-fast gleich. Für die fertige Map wird sie neu gebaut.
+13 MB, 46 Lightmaps. Die AAS kommt aus der Ersatz-Map (siehe Stufe 5) und
+muss nach jedem Neubau der BSP wenigstens die neue Prüfsumme bekommen.

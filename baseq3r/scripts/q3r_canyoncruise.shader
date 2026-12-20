@@ -226,3 +226,44 @@ textures/q3r_canyoncruise/timber
 		rgbGen identity
 	}
 }
+
+textures/q3r_canyoncruise/wash
+{
+	qer_editorimage textures/q3r_canyoncruise/wash.jpg
+	surfaceparm SURF_DIRT
+	surfaceparm dust
+	q3map_lightmapSampleSize 16
+	{
+		map $lightmap
+		rgbGen identity
+	}
+	{
+		map textures/q3r_canyoncruise/wash.jpg
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_canyoncruise/sandstone_far
+{
+	qer_editorimage textures/q3r_canyoncruise/sandstone.jpg
+	q3map_forceMeta
+	q3map_lightmapSampleSize 64
+	q3map_shadeAngle 70
+	surfaceparm nonsolid
+	{
+		map $lightmap
+		rgbGen identity
+	}
+	{
+		map textures/q3r_canyoncruise/sandstone.jpg
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_canyoncruise/strata.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcMod scale 0.75 0.3
+		rgbGen identity
+	}
+}
