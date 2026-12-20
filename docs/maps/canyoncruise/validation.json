@@ -39,12 +39,19 @@
     "gallery": 5,
     "far": 3
   },
+  "arch": {
+    "x": 900.0,
+    "span": [
+      3124,
+      3534
+    ]
+  },
   "plateau_cells": 4052,
   "rock_blocks": 29,
   "occluders": 72,
-  "verts": 96223,
+  "verts": 105870,
   "models": 48,
-  "triangles": 139520,
+  "triangles": 140360,
   "foot_vs_old_wall": {
     "max_in_front": 18.2,
     "max_behind": 17.0,

@@ -51,6 +51,14 @@ die Tafelberge im Hintergrund folgen in den nächsten Stufen.
 - Texturen: ambientCG **Rust009** (Stahl, Schienen, Wagen), **Planks039** (Schwellen, Bretter),
   **Wood035** (Rahmen), alle CC0.
 
+## Stufe 4: Felsbogen, Texturen
+
+- Ein natürlicher Sandsteinbogen spannt bei x 900 über die obere Gerade (Abschnitt 5): Unterkante
+  von 440 an den Wänden bis 590 in der Mitte, oben etwa 720, die Enden stecken im Fels.
+- Texturen: wo die Abbildung nach (Weg entlang der Wand, Höhe) strecken würde (Tunneldecken,
+  Laibungen, Unterseiten), nimmt der Fels die Weltprojektion nach der Hauptachse der Normalen;
+  ebenso Steine, Felskante am Fluss, Blöcke, Bahn und Bogen.
+
 ## Was bleibt, was geht
 
 - Bleibt: Boden, Straße, Checkpoints, Startplätze, Schilder, `func_static` mit

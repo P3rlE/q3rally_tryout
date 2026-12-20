@@ -18,6 +18,8 @@ Changed:
 - Canyon Cruise, stage 3: a disused ore railway at mid height: tunnel
   portals on both sides of section 4, a steel truss bridge across it with its
   middle fallen in, a gallery with an old ore wagon on the far side.
+- Canyon Cruise, stage 4: a natural sandstone arch over the top straight; no
+  more stretched rock textures in tunnels, under overhangs and on stones.
 - Bullet prop physics runs at 1/32 scale internally: its tolerances were
   tuned for metres and lost contacts in game units. Crate and tyre stacks no
   longer fall over by themselves, bales no longer creep down slopes, sliding

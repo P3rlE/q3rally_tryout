@@ -477,17 +477,31 @@ ROCK, LEDGE, TOP = TEX + "sandstone", TEX + "ledge", TEX + "plateau"
 BLOCK = TEX + "block"      # brushes: solid
 
 
+def uv_dominant(pts, n, scale):
+    """World projection along the normal's main axis: never stretched (seams where the axis changes)."""
+    a = np.abs(n)
+    if a[2] >= a[0] and a[2] >= a[1]:
+        return [(v[0] / scale, v[1] / scale) for v in pts]
+    if a[0] >= a[1]:
+        return [(v[1] / scale, v[2] / scale) for v in pts]
+    return [(v[0] / scale, v[2] / scale) for v in pts]
+
+
 def tri_mat_uv(p, q, r, su):
-    """Material and UVs for one rock triangle: walls by (along, height), up-facing by world xy."""
+    """Material and UVs for one rock triangle: walls by (along, height) so the strata run round the
+    canyon; up-facing by world xy; where (along, height) would stretch the texture (tunnel roofs and
+    jambs, undersides) by the main axis of the normal."""
     n = np.cross(q - p, r - p)
     L = np.linalg.norm(n)
     if L < 1e-3:
         return None
     n = n / L
     if n[2] > 0.62:
-        uv = [(v[0] / UV, v[1] / UV) for v in (p, q, r)]
-        return LEDGE, uv
+        return LEDGE, uv_dominant((p, q, r), n, UV)
     uv = [(s / UV, v[2] / UV) for s, v in zip(su, (p, q, r))]
+    a2 = abs((uv[1][0] - uv[0][0]) * (uv[2][1] - uv[0][1]) - (uv[2][0] - uv[0][0]) * (uv[1][1] - uv[0][1])) * UV * UV
+    if a2 < 0.45 * L:
+        uv = uv_dominant((p, q, r), n, UV)
     return ROCK, uv
 
 
@@ -630,8 +644,7 @@ def rock_block(mesh_for, verts, seed, amp_scale=1.0):
         nrm = np.cross(b2 - a2, d2 - a2)
         if np.linalg.norm(nrm) < 1e-3:
             continue
-        uv = [(q[0] / UV + q[1] / UV, q[2] / UV) if abs(nrm[2]) < 0.7 * np.linalg.norm(nrm)
-              else (q[0] / UV, q[1] / UV) for q in (a2, b2, d2)]
+        uv = uv_dominant((a2, b2, d2), nrm / np.linalg.norm(nrm), UV)
         # add_tri takes the corners so that (b - a) x (c - a) points at the viewer, like the rock
         mesh.add_tri(ROCK, tuple(a2), tuple(b2), tuple(d2), uv[0], uv[1], uv[2])
 
@@ -975,7 +988,7 @@ def river_lip(river, mesh_for, rng):
                     ax = np.array((c[0] + nrm[0] * hw * 1.12, c[1] + nrm[1] * hw * 1.12, 0.0))
                     if np.dot(nn, fc - ax) < 0:
                         q, rr = rr, q
-                    uv = [((v[0] + v[1]) / UV, v[2] / UV) for v in (p, q, rr)]
+                    uv = uv_dominant((p, q, rr), nn / np.linalg.norm(nn), UV)
                     mesh.add_tri(ROCK, tuple(p), tuple(q), tuple(rr), *uv)
             # collision: a box between the two columns from the river edge to the lip top
             a0 = pc + pn * (phw - 6)
@@ -1031,7 +1044,7 @@ def boulder_mesh(mesh_for, ctr, u, v, ru, rv, zb, zt, seed=0):
             continue
         if np.dot(nn, (pa + pb + pc) / 3 - np.array((ctr[0], ctr[1], cz))) < 0:
             pb, pc = pc, pb
-        uv = [((q[0] + q[1]) / 96.0, q[2] / 96.0) for q in (pa, pb, pc)]
+        uv = uv_dominant((pa, pb, pc), nn / np.linalg.norm(nn), 160.0)
         mesh.add_tri(ROCK, tuple(pa), tuple(pb), tuple(pc), *uv)
 
 
@@ -1118,12 +1131,8 @@ def box_faces(mesh, corners, mat, uvs=64.0):
             if np.dot(nn, (p + q2 + r) / 3 - ctr) < 0:
                 q2, r = r, q2
                 nn = -nn
-            nz = abs(nn[2]) / np.linalg.norm(nn)
-            def uv(v):
-                if nz > 0.7:
-                    return (v[0] / uvs, v[1] / uvs)
-                return ((v[0] + v[1]) / uvs, v[2] / uvs)
-            mesh.add_tri(mat, tuple(p), tuple(q2), tuple(r), uv(p), uv(q2), uv(r))
+            uvl = uv_dominant((p, q2, r), nn / np.linalg.norm(nn), uvs)
+            mesh.add_tri(mat, tuple(p), tuple(q2), tuple(r), *uvl)
 
 
 def beam(mesh, p0, p1, w, h, mat, up=(0, 0, 1), uvs=64.0):
@@ -1278,6 +1287,61 @@ def railway(mesh_for, rng):
     bridge(mesh_for(PORTALS["east"][0]), rng)
     gallery(mesh_for(PORTALS["far"][0]), rng)
     REPORT["railway"] = {k: len(v) for k, v in RECESS_COLS.items()}
+
+# ---------------------------------------------------------------- the natural arch (stage 4)
+ARCH_X = 900.0
+
+
+def natural_arch(mesh_for, free):
+    """A sandstone arch across the top straight (section 5), high above the road."""
+    line = LineString([(ARCH_X, 2600), (ARCH_X, 4000)]).intersection(free)
+    segs = [g for g in getattr(line, "geoms", [line]) if g.length > 100]
+    if not segs:
+        return
+    seg = max(segs, key=lambda g: g.length)
+    y0, y1 = sorted(c[1] for c in seg.coords)
+    yS, yN = y0 - 230, y1 + 230
+    n = 30
+    rings = []
+    for k in range(n + 1):
+        t = k / n
+        y = yS + (yN - yS) * t
+        x = ARCH_X + 22 * math.sin(2.6 * t + 0.4)
+        span = smoothstep(0.0, 1.0, min(1.0, max(0.0, (y - y0 + 60) / (y1 - y0 + 120))))
+        zb = 440 + 150 * math.sin(math.pi * span)
+        zt = 720 + 30 * (vnoise(x, y, 200, 301) - 0.5)
+        w = 92 - 34 * math.sin(math.pi * span)
+        ring = []
+        for a in np.linspace(0, 2 * math.pi, 14, endpoint=False):
+            ca, sa = math.cos(a), math.sin(a)
+            # a rounded box: flat-ish top, round underside
+            ex = math.copysign(abs(ca) ** 0.6, ca)
+            ez = math.copysign(abs(sa) ** 0.8, sa)
+            lump = 1 + 0.12 * (vnoise(x + 40 * ca, y + 37 * sa, 45, 311) - 0.5)
+            px = x + ex * w * lump
+            pz = (zb + zt) / 2 + ez * (zt - zb) / 2 * lump
+            ring.append(np.array((px, y, pz)))
+        rings.append(ring)
+    mesh = mesh_for((ARCH_X, (y0 + y1) / 2))
+    m = len(rings[0])
+    for k in range(n):
+        A, B = rings[k], rings[k + 1]
+        ctr = (sum(A) + sum(B)) / (2 * m)
+        for i in range(m):
+            i2 = (i + 1) % m
+            for p, q, r in ((A[i], B[i], B[i2]), (A[i], B[i2], A[i2])):
+                nn = np.cross(q - p, r - p)
+                if np.linalg.norm(nn) < 1e-3:
+                    continue
+                fc = (p + q + r) / 3
+                axis = np.array((ctr[0], fc[1], ctr[2]))
+                if np.dot(nn, fc - axis) < 0:
+                    q, r = r, q
+                    nn = -nn
+                nrm = nn / np.linalg.norm(nn)
+                mat = LEDGE if nrm[2] > 0.62 else ROCK
+                mesh.add_tri(mat, tuple(p), tuple(q), tuple(r), *uv_dominant((p, q, r), nrm, UV))
+    REPORT["arch"] = {"x": ARCH_X, "span": [round(y0), round(y1)]}
 
 # ---------------------------------------------------------------- textures
 
@@ -1725,6 +1789,7 @@ def build():
         rock_ring(mesh_for, P, N, L, prof, rng, f"ring{i}")
     river_lip(river, mesh_for, rng)
     railway(mesh_for, random.Random(SEED + 31))
+    natural_arch(mesh_for, free)
     for k, st in enumerate(STONES):
         boulder_mesh(mesh_for, *st, seed=k)
     plateau(free, mesh_for)
