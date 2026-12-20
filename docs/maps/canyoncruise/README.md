@@ -15,6 +15,25 @@ Besonderheiten schon: Felsdach über dem Startgrid, Klamm mit glatt ausgewaschen
 Wänden, die sich oben zusammenneigen. Fluss, Bahnlinie, Hoodoo, Felsbogen, Mine, Trockental und
 die Tafelberge im Hintergrund folgen in den nächsten Stufen.
 
+## Stufe 2: der Fluss
+
+- **Verlauf:** Wasserfall von der inneren Hochebene am Ostende der langen unteren Geraden in ein
+  Becken, das Bett an der Nordseite der Geraden, die **Furt** quer über die Straße dort, wo früher
+  der Bach mit dem Metallsteg war, dann an der Südseite weiter, um die Ecke und die Westseite des
+  Tals (Streckenlänge 1) hinauf, hinaus durch eine enge Schlucht, die sich aus dem Blick biegt.
+- **Bett:** tief (Sohle −56, Wasser −8, in der Schlucht tiefer), Höhenfeld aus Dreiecksprismen,
+  Böschungen bis auf Straßenhöhe; die Wände rücken dafür nach außen (der Korridor ist alter Canyon
+  plus Flussbett), Strecke und Checkpoints bleiben.
+- **Grenze:** eine niedrige Felskante zwischen Straße und Fluss (Clip plus raue Felshaut), außer an
+  der Furt. An der Furt (Sohle −22, 14 Units Wasser, flache Ufer) liegen oberhalb und unterhalb
+  Steinreihen mit einem niedrigen Clip dahinter: man fährt durch, nicht den Fluss entlang.
+- **Wasser:** eigener Shader `q3r_canyoncruise/river` (wie `q3r_water_pool`, schlammig, ohne
+  Oberflächenlicht), Wasserfall `q3r_canyoncruise/falls` (gedimmtes `q3r_waterfall`), Gischt
+  `rally_fx_spray` und Rauschen (`sound/world/waterfall`) am Becken.
+- Die alten Bodenbrushes unter dem Fluss (auch der Caulk-Unterboden, der das Wasser sonst
+  verdeckt hätte) werden ausgeschnitten und ohne das Flussbett neu gesetzt; der Metallsteg samt
+  Rampen ist weg, an seiner Stelle wieder Straße.
+
 ## Was bleibt, was geht
 
 - Bleibt: Boden, Straße, Checkpoints, Startplätze, Schilder, `func_static` mit

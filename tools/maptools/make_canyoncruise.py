@@ -49,7 +49,7 @@ DETAIL = 134217728
 CAULK, CLIP, SKY = "common/caulk", "common/clip", "skies/hellsky"
 
 SAFE_Z = 300.0         # the clip lid starts at 291: no car gets above this
-FOOT_Z = -24.0         # the rock starts below the floor (floor tops are 0..8)
+FOOT_Z = -72.0         # the rock starts below the floor and the river bed
 WORLD = (-6656, -3200, 5120, 5632)     # sky box (x0, y0, x1, y1)
 SKY_Z = (-128.0, 2560.0)
 STEP = 56.0            # column spacing along the foot line
@@ -65,6 +65,10 @@ ROAD = [None]
 BRUSHES: list[str] = []
 ENTITIES: list[dict] = []
 BLOCKS: list = []
+STONES: list = []
+STONES_FROM = [10 ** 9]
+WF_COLS: list = []
+FALLS = "textures/q3r_canyoncruise/falls"
 
 
 # ---------------------------------------------------------------- small helpers
@@ -239,6 +243,14 @@ def read_original():
     return kv, kept, candidates, ents[1:], floors, walls, stats
 
 
+def clean_corridor(main):
+    main = main.buffer(-10, join_style=2).buffer(20, join_style=2).buffer(-10, join_style=2)
+    if hasattr(main, "geoms"):
+        main = max(main.geoms, key=lambda g: g.area)
+    main = Polygon(main.exterior, [r for r in main.interiors if Polygon(r).area > 6000])
+    return orient(main, 1.0)
+
+
 def canyon(floors, walls):
     """The space the cars drive in: the floor less the old walls (their gaps closed)."""
     F = unary_union(floors).buffer(6, join_style=2).buffer(-6, join_style=2)
@@ -339,7 +351,7 @@ def clip_prisms(rings):
 
 def strata(rng):
     """The layer table: (bottom z, top z, hardness). Horizontal across the whole canyon."""
-    layers, z = [], -40.0
+    layers, z = [], -120.0
     while z < 1400:
         t = rng.choice([34, 48, 60, 76, 96, 120])
         hard = rng.random()
@@ -376,7 +388,7 @@ class Profile:
     def offset(self, x, y, z, joint):
         k = self.layer_at(z)
         zb, zt, hard = self.layers[k]
-        t = (z - zb) / (zt - zb)
+        t = min(1.0, max(0.0, (z - zb) / (zt - zb)))
         col = fbm(x, y, 700, 11, 2)                 # this stretch of wall: more or less stepped back
         loc = vnoise(x, y, 160, 13 + k)             # this layer here
         off = self.base[k] * (0.6 + 0.8 * col)
@@ -508,9 +520,15 @@ def rock_ring(mesh_for, P, N, L, prof, rng, tag):
         x, y = P[j]
         m = N[j]
         col = []
+        wf = math.dist((x, y), WATERFALL) < WF_HALF + 30
+        if wf:
+            WF_COLS.append(j)
         for z in zs_all:
             zc = min(z, tops[j])
-            off = prof.offset(x, y, zc, joints[j])
+            off = prof.offset(x, y, zc, 0 if wf else joints[j])
+            if wf:
+                # a chute behind the fall, a lip at the rim the water shoots off
+                off = 30 - 50 * smoothstep(tops[j] - 70, tops[j] - 10, zc) if zc > 40 else min(off, 12)
             col.append((x + m[0] * off, y + m[1] * off, zc, off))
         # the cap: round over the rim and back onto the plateau
         o_top = col[-1][3]
@@ -518,6 +536,30 @@ def rock_ring(mesh_for, P, N, L, prof, rng, tag):
             o = o_top + doff if doff is not None else max(o_top + 260, 520)
             col.append((x + m[0] * o, y + m[1] * o, tops[j] + dz, o))
         cols.append(np.array(col))
+    # the waterfall: a sheet that shoots off the lip and falls into the pool
+    wfj = sorted(j for j in WF_COLS if j < n)
+    WF_COLS.clear()
+    for j in wfj:
+        j2 = j + 1
+        if j2 not in wfj:
+            continue
+        mesh = mesh_for(P[j])
+        sheet = []
+        for jj in (j, j2):
+            x, y = P[jj]
+            m = N[jj]
+            top = tops[jj] - 8
+            colw = []
+            for zz in np.linspace(WATER_Z - 2, top, 14):
+                off = -20 - 55 * math.sqrt(max(0.0, top - zz) / max(top, 1.0))
+                colw.append((x + m[0] * off, y + m[1] * off, zz))
+            sheet.append(colw)
+        for r in range(len(sheet[0]) - 1):
+            a, b, c, d = sheet[0][r], sheet[1][r], sheet[1][r + 1], sheet[0][r + 1]
+            ua, ub = us[j] / 128.0, (us[j] + L / n) / 128.0
+            for p_, q_, r_, tp, tq, tr in ((a, c, b, (ua, -a[2] / 256), (ub, -c[2] / 256), (ub, -b[2] / 256)),
+                                          (a, d, c, (ua, -a[2] / 256), (ua, -d[2] / 256), (ub, -c[2] / 256))):
+                mesh.add_tri(FALLS, p_, q_, r_, tp, tq, tr)
     tris = 0
     for j in range(n):
         j2 = (j + 1) % n
@@ -539,7 +581,7 @@ def rock_ring(mesh_for, P, N, L, prof, rng, tag):
     return cols, tops
 
 
-def rock_block(mesh_for, verts, seed):
+def rock_block(mesh_for, verts, seed, amp_scale=1.0):
     """A rough sandstone skin round a box-like obstacle: its hull, subdivided, each vertex moved by a
     few units (mostly outward), the bottom kept on the floor."""
     from scipy.spatial import ConvexHull
@@ -567,7 +609,7 @@ def rock_block(mesh_for, verts, seed):
         n = p - c
         n[2] *= 0.6
         n /= np.linalg.norm(n) + 1e-9
-        amp = 3 + 9 * fbm(p[0] + p[2] * 0.7, p[1] - p[2] * 0.5, 60, 101 + seed, 2) - 2
+        amp = (3 + 9 * fbm(p[0] + p[2] * 0.7, p[1] - p[2] * 0.5, 60, 101 + seed, 2) - 2) * amp_scale
         q = p + n * amp * smoothstep(zmin, zmin + 12, p[2])
         cache[key] = q
         return q
@@ -652,6 +694,337 @@ def sky():
     box_brush(x0, y0, z0 - t, x1, y1, z0, CAULK)
 
 
+# ---------------------------------------------------------------- the river (stage 2)
+# A waterfall off the inner plateau at the east end of the long bottom straight, a deep bed along the
+# north side, a ford across the road where the old creek and its metal deck were, then along the south
+# side, round the corner and up the valley (track length 1), out through a narrow slot.
+# (x, y, half width): the bed is about half of it, the banks the rest, the edge at the half width.
+RIVER_CTRL = [
+    (900, -385, 150), (880, -470, 145), (700, -545, 105), (300, -556, 100), (-300, -560, 100),
+    (-800, -562, 100), (-1080, -585, 100), (-1250, -700, 100), (-1376, -896, 100), (-1500, -1060, 100),
+    (-1700, -1145, 100), (-2300, -1150, 100), (-3000, -1150, 100), (-3700, -1150, 100), (-4300, -1150, 100),
+    (-4620, -1100, 100), (-4880, -900, 100), (-5010, -600, 100), (-5040, -200, 100), (-5040, 600, 100),
+    (-5040, 1300, 100), (-5060, 1700, 94), (-5150, 1980, 84), (-5300, 2140, 70), (-5430, 2310, 62),
+    (-5470, 2520, 58),
+]
+WATER_Z = -8.0
+WATERFALL = (900.0, -268.0)       # where the water comes over the rim (back of the pool)
+WF_HALF = 118.0                    # half width of the fall along the wall
+BED, SHORE = TEX + "riverbed", TEX + "shore"
+WATER = TEX + "river"
+
+
+class River:
+    def __init__(self, free):
+        P = np.array([(x, y) for x, y, w in RIVER_CTRL], float)
+        W = np.array([w for x, y, w in RIVER_CTRL], float)
+        # Catmull-Rom through the control points, sampled every 8 units
+        pts, ws = [], []
+        Pp = np.vstack([P[0] * 2 - P[1], P, P[-1] * 2 - P[-2]])
+        Wp = np.r_[W[0], W, W[-1]]
+        for i in range(1, len(Pp) - 2):
+            p0, p1, p2, p3 = Pp[i - 1:i + 3]
+            seg = np.linalg.norm(p2 - p1)
+            for t in np.linspace(0, 1, max(2, int(seg / 8)), endpoint=False):
+                t2, t3 = t * t, t * t * t
+                pts.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3))
+                ws.append(Wp[i] + (Wp[i + 1] - Wp[i]) * t)
+        pts.append(P[-1]); ws.append(W[-1])
+        self.c = np.array(pts)
+        d = np.diff(self.c, axis=0)
+        self.s = np.r_[0, np.cumsum(np.linalg.norm(d, axis=1))]
+        tan = np.gradient(self.c, axis=0)
+        self.tan = tan / np.linalg.norm(tan, axis=1)[:, None]
+        self.nor = np.stack([self.tan[:, 1], -self.tan[:, 0]], 1)      # right of the flow
+        # the ford: where the centre line crosses the road
+        road = ROAD[0]
+        k = np.where((self.c[:, 1] > -1024) & (self.c[:, 1] < -768) &
+                     (self.c[:, 0] > -2200) & (self.c[:, 0] < -700))[0]
+        self.s_ford = float(self.s[k].mean()) if len(k) else -1e9
+        self.ford_pt = self.c[np.argmin(np.abs(self.s - self.s_ford))]
+        f = 1 - np.array([smoothstep(150, 250, abs(si - self.s_ford)) for si in self.s])
+        self.f = f
+        self.hw = np.array(ws) + 90 * f                   # gentle, wide banks at the ford
+        # which side the road is on (the corridor of the old map), or 0 in the slot / at the pool
+        side = []
+        for p, n, hw in zip(self.c, self.nor, self.hw):
+            a = free.contains(Point(*(p + n * (hw + 70))))
+            b = free.contains(Point(*(p - n * (hw + 70))))
+            side.append(1 if a and not b else -1 if b and not a else 0)
+        self.side = np.array(side)
+        self.end_s = self.s[-1]
+        from scipy.spatial import cKDTree
+        self.tree = cKDTree(self.c)
+        polys = [Point(*p).buffer(hw, 12) for p, hw in zip(self.c[::3], self.hw[::3])]
+        self.poly = unary_union(polys).buffer(0).simplify(2)
+
+    def depth_at(self, i):
+        """Bed level along the river: deeper into the slot at the end."""
+        si = self.s[i]
+        bed = -56 - 50 * smoothstep(self.end_s - 700, self.end_s, si)
+        return bed * (1 - self.f[i]) + (-22) * self.f[i]
+
+    def z(self, x, y):
+        d, i = self.tree.query((x, y))
+        hw = self.hw[i]
+        bed = self.depth_at(i)
+        bh = (0.45 + 0.25 * self.f[i]) * hw
+        if d < bh:
+            z = bed + 4 * (vnoise(x, y, 90, 61) - 0.5)
+        elif d < 0.93 * hw:
+            t = smoothstep(bh, 0.93 * hw, d)
+            z = bed + (-4 - bed) * t
+        else:
+            z = -4 + 8 * smoothstep(0.93 * hw, hw, d)
+        return z
+
+
+def prism_brush(tri, bottom, top_tex, scale=0.5):
+    """A triangle prism: the top textured, the rest caulk (detail)."""
+    a, b, c = (np.asarray(t, float) for t in tri)
+    n = np.cross(b - a, c - a)
+    if np.linalg.norm(n) < 1e-3:
+        return False
+    if n[2] < 0:
+        b, c = c, b
+    faces = [face_text((a, c, b), top_tex, scale=scale)]
+    faces.append(face_text(((0, 0, bottom), (1, 0, bottom), (0, 1, bottom)), CAULK))
+    for p, q in ((a, b), (b, c), (c, a)):
+        faces.append(face_text((tuple(p), tuple(q), (q[0], q[1], q[2] - 64)), CAULK))
+    BRUSHES.append("{\n" + "\n".join(faces) + "\n}")
+    return True
+
+
+def poly_prisms(poly, z0, z1, top_tex):
+    """Brushes (z0..z1) that fill a polygon: constrained triangles, merged back into convex pieces."""
+    import shapely
+    n = 0
+    for g in getattr(poly, "geoms", [poly]):
+        if g.area < 4:
+            continue
+        tris = shapely.constrained_delaunay_triangles(g)
+        for t in tris.geoms:
+            if t.area < 2:
+                continue
+            c = list(t.exterior.coords)[:3]
+            n += prism_brush([(x, y, z1) for x, y in c], z0, top_tex)
+    return n
+
+
+def river_floor(river, kept):
+    """Cut the old floor brushes where the river runs, lay the bed and banks, the water and the road
+    over the ford; the old metal deck over the creek goes."""
+    C = river.poly
+    keep, cut = [], 0
+    for text in kept:
+        if "patchDef" in text:
+            keep.append(text)
+            continue
+        b = Brush(text)
+        tex = set(b.textures) - {CAULK}
+        if b.mins is None:
+            keep.append(text)
+            continue
+        hull = hull2d(b)
+        deck = any(t.startswith(("q3r_metals/cormetal0", "q3r_metals/plate01", "liquids/calm_pool")) for t in tex) \
+            and -2300 < b.mins[0] < -600 and b.maxs[1] < -500
+        if deck:
+            cut += 1
+            continue
+        if b.maxs[2] <= 60 and b.mins[2] > -60 and hull.intersection(C).area > 1 and not tex <= {CLIP} \
+                and not any("checkpoint" in t or "startfinish" in t for t in tex):
+            top = [p[3] for p in b.planes if abs(np.cross(p[2] - p[0], p[1] - p[0])[2]) > 1e-3
+                   and np.cross(p[2] - p[0], p[1] - p[0])[2] * 1 != 0]
+            # the top texture: the face whose points sit at the brush top
+            top_tex = next((p[3] for p in b.planes if abs(p[0][2] - b.maxs[2]) < 0.6 and abs(p[1][2] - b.maxs[2]) < 0.6
+                            and abs(p[2][2] - b.maxs[2]) < 0.6), sorted(tex)[0] if tex else CAULK)
+            rest = hull.difference(C)
+            poly_prisms(rest, b.mins[2], b.maxs[2], top_tex)
+            cut += 1
+            continue
+        keep.append(text)
+    # the road where the deck was
+    road = box(-2176, -1024, -768, -768).difference(C)
+    poly_prisms(road, 0, 4, "q3r_dirt_grass/dirt02road04f")
+    # bed and banks: a triangulated height field inside the river polygon
+    from scipy.spatial import Delaunay
+    from shapely.prepared import prep
+    pts = []
+    x0, y0, x1, y1 = C.bounds
+    pc = prep(C)
+    for x in np.arange(x0, x1 + 24, 24):
+        for y in np.arange(y0, y1 + 24, 24):
+            if pc.contains(Point(x, y)):
+                pts.append((x, y))
+    for ring in [C.exterior] + list(C.interiors):
+        line = LineString(ring.coords)
+        for t in np.arange(0, line.length, 16):
+            pts.append(line.interpolate(t).coords[0])
+    pts = np.array(pts)
+    tri = Delaunay(pts)
+    zs = np.array([river.z(x, y) for x, y in pts])
+    nb = 0
+    for simp in tri.simplices:
+        cpt = pts[simp].mean(0)
+        if not pc.contains(Point(*cpt)):
+            continue
+        t3 = [(pts[k][0], pts[k][1], zs[k]) for k in simp]
+        tex = BED if np.mean(zs[simp]) < -14 else SHORE
+        nb += prism_brush(t3, -140, tex[len("textures/"):])
+    # the water: a thin slab per stretch of the centre line, the surface on top
+    nw = 0
+    step = 6
+    for i in range(0, len(river.c) - step, step):
+        j = i + step
+        q = []
+        for k, sgn in ((i, 1), (j, 1), (j, -1), (i, -1)):
+            q.append(river.c[k] + sgn * river.nor[k] * (river.hw[k] + 4))
+        faces = []
+        poly = Polygon(q)
+        if not poly.is_valid or poly.area < 10:
+            continue
+        pts3 = [(x, y, z) for x, y in q for z in (WATER_Z - 2, WATER_Z)]
+        nw += water_brush(pts3)
+    REPORT["river"] = {"floor_brushes_cut": cut, "bed_prisms": nb, "water_brushes": nw,
+                       "length": round(river.end_s), "ford_at": [round(v) for v in river.ford_pt]}
+    return keep
+
+
+def water_brush(points):
+    from scipy.spatial import ConvexHull
+    P = np.asarray(points, float)
+    try:
+        h = ConvexHull(P)
+    except Exception:
+        return False
+    planes = []
+    for eq in h.equations:
+        n, d = eq[:3], -eq[3]
+        if any(np.allclose(n, q[0], atol=1e-5) and abs(d - q[1]) < 0.02 for q in planes):
+            continue
+        planes.append((n, d))
+    faces = [face_text(plane_points(n, d), WATER[len("textures/"):] if n[2] > 0.9 else "common/nodraw", scale=0.5)
+             for n, d in planes]
+    BRUSHES.append("{\n" + "\n".join(faces) + "\n}")
+    return True
+
+
+def river_lip(river, mesh_for, rng):
+    """A low rock edge between the road and the river (not at the ford): clip plus a rough rock skin."""
+    n = 0
+    from shapely.prepared import prep
+    keep_off = prep(ROAD[0].union(box(-2176, -1024, -768, -768)).buffer(8))
+    rows = ((-0.04, -10.0), (0.0, 22.0), (0.05, 30.0), (0.13, 32.0), (0.19, 24.0), (0.22, 2.0))
+    prev = None
+    for i in range(0, len(river.c), 3):
+        sd = river.side[i]
+        c, nrm, hw = river.c[i], river.nor[i] * sd, river.hw[i]
+        if sd == 0 or river.f[i] > 0.02 or keep_off.contains(Point(*(c + nrm * hw * 1.2))):
+            prev = None
+            continue
+        col = []
+        for k, (dd, z) in enumerate(rows):
+            off = hw + dd * hw + (6 * (vnoise(c[0], c[1], 40, 71 + k) - 0.5) if 0 < k < 5 else 0)
+            zz = z + (8 * (vnoise(c[0] + 5, c[1], 50, 81) - 0.5) if 0 < k < 5 else 0)
+            col.append(np.array((c[0] + nrm[0] * off, c[1] + nrm[1] * off, zz)))
+        if prev is not None:
+            pc, pcol, pn, phw = prev
+            mesh = mesh_for(c)
+            for r in range(len(rows) - 1):
+                a, b, cc, d = pcol[r], col[r], col[r + 1], pcol[r + 1]
+                for p, q, rr in ((a, b, cc), (a, cc, d)):
+                    nn = np.cross(q - p, rr - p)
+                    if np.linalg.norm(nn) < 1e-3:
+                        continue
+                    fc = (p + q + rr) / 3
+                    ax = np.array((c[0] + nrm[0] * hw * 1.12, c[1] + nrm[1] * hw * 1.12, 0.0))
+                    if np.dot(nn, fc - ax) < 0:
+                        q, rr = rr, q
+                    uv = [((v[0] + v[1]) / UV, v[2] / UV) for v in (p, q, rr)]
+                    mesh.add_tri(ROCK, tuple(p), tuple(q), tuple(rr), *uv)
+            # collision: a box between the two columns from the river edge to the lip top
+            a0 = pc + pn * (phw - 6)
+            a1 = pc + pn * (phw * 1.2)
+            b0 = c + nrm * (hw - 6)
+            b1 = c + nrm * (hw * 1.2)
+            pts = [(x, y, z) for x, y in (a0, a1, b0, b1) for z in (-20.0, 30.0)]
+            n += hull_brush(pts, CLIP, detail=True)
+        prev = (c, col, nrm, hw)
+    REPORT.setdefault("river", {})["lip_clips"] = n
+
+
+def icosphere(level):
+    t = (1 + 5 ** 0.5) / 2
+    V = [(-1, t, 0), (1, t, 0), (-1, -t, 0), (1, -t, 0), (0, -1, t), (0, 1, t), (0, -1, -t), (0, 1, -t),
+         (t, 0, -1), (t, 0, 1), (-t, 0, -1), (-t, 0, 1)]
+    V = [np.array(v, float) / np.linalg.norm(v) for v in V]
+    F = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6),
+         (7, 1, 8), (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10),
+         (8, 6, 7), (9, 8, 1)]
+    for _ in range(level):
+        cache, nf = {}, []
+        def mid(a, b):
+            k = (min(a, b), max(a, b))
+            if k not in cache:
+                m = V[a] + V[b]
+                V.append(m / np.linalg.norm(m))
+                cache[k] = len(V) - 1
+            return cache[k]
+        for a, b, c in F:
+            ab, bc, ca = mid(a, b), mid(b, c), mid(c, a)
+            nf += [(a, ab, ca), (b, bc, ab), (c, ca, bc), (ab, bc, ca)]
+        F = nf
+    return np.array(V), F
+
+
+def boulder_mesh(mesh_for, ctr, u, v, ru, rv, h, rnd, seed=0):
+    """A rounded, lumpy stone sitting in the water; its collision is the box inside it."""
+    V, F = icosphere(2)
+    rz = h * 0.62
+    cz = h - rz
+    P = []
+    for p in V:
+        lump = 1 + 0.18 * (fbm(p[0] * 40 + seed * 13, p[1] * 40 + p[2] * 30, 25, 201 + seed, 2) - 0.5)
+        q = ctr + u * p[0] * ru * lump + v * p[1] * rv * lump
+        z = cz + p[2] * rz * lump
+        P.append(np.array((q[0], q[1], max(z, -24.0))))
+    mesh = mesh_for(ctr)
+    for a, b, c in F:
+        pa, pb, pc = P[a], P[b], P[c]
+        nn = np.cross(pb - pa, pc - pa)
+        if np.linalg.norm(nn) < 1e-3:
+            continue
+        if np.dot(nn, (pa + pb + pc) / 3 - np.array((ctr[0], ctr[1], cz))) < 0:
+            pb, pc = pc, pb
+        uv = [((q[0] + q[1]) / 96.0, q[2] / 96.0) for q in (pa, pb, pc)]
+        mesh.add_tri(ROCK, tuple(pa), tuple(pb), tuple(pc), *uv)
+
+
+def ford_stones(river):
+    """Stones across the river at both edges of the ford: you cross, you do not drive up the river."""
+    STONES_FROM[0] = len(BLOCKS)
+    rs = random.Random(SEED + 9)
+    k0 = int(np.argmin(np.abs(river.s - river.s_ford)))
+    for sgn in (-1, 1):
+        k = int(np.argmin(np.abs(river.s - (river.s_ford + sgn * 172))))
+        c, nrm, t, hw = river.c[k], river.nor[k], river.tan[k], river.hw[k]
+        # no squeezing between the stones: a low clip along the line of stones
+        q = [c + nrm * a * (hw + 8) + t * b * 12 for a in (-1, 1) for b in (-1, 1)]
+        hull_brush([(x, y, z) for x, y in q for z in (-70.0, 14.0)], CLIP, detail=True)
+        m = -hw + 30
+        while m < hw - 20:
+            size = rs.uniform(26, 46)
+            ctr = c + nrm * m + t * rs.uniform(-10, 10)
+            h = rs.uniform(14, 34)
+            ang = rs.uniform(0, math.pi)
+            u = np.array((math.cos(ang), math.sin(ang))); v = np.array((-u[1], u[0]))
+            wv = size * rs.uniform(0.35, 0.5)
+            corners = [ctr + u * a * size * 0.42 + v * b * wv * 0.85 for a in (-1, 1) for b in (-1, 1)]
+            pts = [(x, y, z) for x, y in corners for z in (-30.0, h - 4)]
+            hull_brush(pts, CLIP, detail=True)
+            STONES.append((ctr, u, v, size * 0.5, wv, h, rs.random()))
+            m += size * 0.8 + rs.uniform(10, 20)
+
 # ---------------------------------------------------------------- textures
 
 def periodic_noise(h, w, sy, sx, seed, beta=2.0):
@@ -717,6 +1090,13 @@ def write_textures():
         ph = np.asarray(Image.open(photo).convert("RGB").resize((S, S), Image.LANCZOS), float) / 255.0
         img2 = np.clip(ph * np.array([1.08, 0.97, 0.9]) * (0.62 / ph.mean()), 0, 1)
     Image.fromarray((img2 * 255).astype(np.uint8)).save(TEXDIR / "ledge.jpg", quality=92)
+    # the river bed: the same grit, wet and darker, with a few pebbles
+    peb2 = (periodic_noise(S, S, 1, 1, 19, beta=1.1) > 1.5).astype(float)
+    peb2 = np.array(Image.fromarray((peb2 * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.5))) / 255
+    bed = np.clip(img2 * np.array([0.55, 0.52, 0.5]) * (1 - 0.25 * peb2[..., None]) + 0.08 * peb2[..., None], 0, 1)
+    Image.fromarray((bed * 255).astype(np.uint8)).save(TEXDIR / "riverbed.jpg", quality=92)
+    shore = np.clip(img2 * np.array([0.74, 0.7, 0.66]), 0, 1)
+    Image.fromarray((shore * 255).astype(np.uint8)).save(TEXDIR / "shore.jpg", quality=92)
     Image.fromarray((img2 * 255).astype(np.uint8)).resize((256, 256)).save(TEXDIR / "plateau.jpg", quality=90)
 
 
@@ -854,7 +1234,92 @@ def write_shaders():
 	}}
 }}
 """
-    SHADER.write_text(SHADER_HEAD + rock + ledge + top + block)
+    ground = ""
+    for name, img in ((BED, TEX + "riverbed"), (SHORE, TEX + "shore")):
+        ground += f"""
+{name}
+{{
+	qer_editorimage {img}.jpg
+	q3map_nonplanar
+	q3map_shadeAngle 60
+	q3map_lightmapSampleSize 16
+	{{
+		map $lightmap
+		rgbGen identity
+	}}
+	{{
+		map {img}.jpg
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}}
+}}
+"""
+    water = f"""
+{WATER}
+{{
+	// the river: q3r_liquids/q3r_water_pool, muddy and darker, no surface light
+	qer_editorimage textures/liquids/pool3d_4b.tga
+	q3map_globaltexture
+	qer_trans .8
+	surfaceparm trans
+	surfaceparm nonsolid
+	surfaceparm SURF_WET
+	surfaceparm nolightmap
+	cull disable
+	q3r_water textures/q3r_liquids/water_normal.tga 256 0.03 0.04
+	q3r_waterColor 0.34 0.26 0.16 0.7
+	q3r_waterFresnel 0.1 4
+	q3r_waterSpecular 0.4
+	{{
+		map textures/liquids/pool3d_5c2.tga
+		blendFunc GL_dst_color GL_zero
+		rgbgen const ( 0.7 0.6 0.45 )
+		tcmod scale .5 .5
+		tcmod scroll -.06 .002
+	}}
+	{{
+		map textures/liquids/pool3d_3c2.tga
+		blendFunc GL_dst_color GL_zero
+		rgbgen identity
+		tcmod scale .25 .5
+		tcmod scroll .001 .03
+	}}
+}}
+
+{FALLS}
+{{
+	// q3r_liquids/q3r_waterfall, dimmed for the storm light in the canyon
+	qer_editorimage textures/q3r_liquids/waterfall_body.jpg
+	qer_trans 0.7
+	surfaceparm nonsolid
+	surfaceparm trans
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	cull disable
+	{{
+		map textures/q3r_liquids/waterfall_body.jpg
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		rgbGen const ( 0.62 0.6 0.55 )
+		alphaGen const 0.68
+		tcMod turb 0 0.012 0 0.6
+		tcMod scroll 0 -1.1
+	}}
+	{{
+		map textures/q3r_liquids/waterfall_streaks.tga
+		blendFunc GL_SRC_ALPHA GL_ONE
+		rgbGen const ( 0.4 0.4 0.38 )
+		tcMod scroll 0 -2.4
+	}}
+	{{
+		map textures/q3r_liquids/waterfall_streaks.tga
+		blendFunc GL_SRC_ALPHA GL_ONE
+		rgbGen const ( 0.3 0.33 0.36 )
+		tcMod scale 1.3 0.8
+		tcMod scroll 0.06 -1.7
+	}}
+}}
+"""
+    SHADER.write_text(SHADER_HEAD + rock + ledge + top + block + ground + water)
     lst = ROOT / "baseq3r" / "scripts" / "shaderlist.txt"
     names = lst.read_text().split()
     if "q3r_canyoncruise" not in names:
@@ -947,6 +1412,17 @@ def build():
             rest.append((k, b))
     others = rest
     REPORT["wind_speakers"] = sum(1 for k, b in others if k.get("classname") == "target_speaker")
+    # stage 2: the river widens the canyon where it runs
+    river = River(free)
+    free = clean_corridor(free.union(river.poly))
+    kept = river_floor(river, kept)
+    ford_stones(river)
+    wx, wy = WATERFALL
+    pool = river.c[0] + 40 * (river.c[0] - np.array(WATERFALL)) / np.linalg.norm(river.c[0] - np.array(WATERFALL))
+    others.append(({"classname": "rally_fx_spray", "origin": "%d %d %d" % (pool[0], pool[1], WATER_Z),
+                    "radius": "90", "height": "220", "size": "110", "rate": "34", "droplets": "60"}, []))
+    others.append(({"classname": "target_speaker", "origin": "%d %d %d" % (pool[0], pool[1], 60),
+                    "noise": "sound/world/waterfall", "spawnflags": "1"}, []))
     rings = foot_rings(free)
     REPORT["rings"] = [round(L) for P, N, L in rings]
     clip_prisms(rings)
@@ -959,9 +1435,12 @@ def build():
         return meshes.setdefault(key, Mesh())
     for i, (P, N, L) in enumerate(rings):
         rock_ring(mesh_for, P, N, L, prof, rng, f"ring{i}")
+    river_lip(river, mesh_for, rng)
+    for k, st in enumerate(STONES):
+        boulder_mesh(mesh_for, *st, seed=k)
     plateau(free, mesh_for)
     for k, verts in enumerate(BLOCKS):
-        rock_block(mesh_for, verts, k)
+        rock_block(mesh_for, verts, k, 2.2 if k >= STONES_FROM[0] else 1.0)
     REPORT["rock_blocks"] = len(BLOCKS)
     occluders(free, rings)
     sky()
