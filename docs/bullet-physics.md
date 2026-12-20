@@ -20,7 +20,15 @@ prop is resolved by the game (`G_ScriptedObject_VehicleImpact` /
 - Fixed step 120 Hz, at most 12 steps per server frame, 20 solver
   iterations, split impulse.
 - Traces (weapons, cars) against props go through Bullet
-  (`SV_RallyPhysics_Trace`, called from `SV_Trace`).
+  (`SV_RallyPhysics_Trace`, called from `SV_Trace`) and are merged with the
+  stock result like any entity: the closer hit wins, `startsolid` and
+  `allsolid` of both are kept.
+- Bullet's sweeps ignore a body the query starts in. A contact test at the
+  start (and end) fills in `startsolid`/`allsolid` for shots, missiles, prop
+  and spawn traces. Car movement traces (a client as pass entity, no
+  `CONTENTS_CORPSE` in the mask) are left out on purpose: a car a prop was
+  pushed into must drive out instead of getting stuck. For them Bullet's own
+  sweep stays as it was (it reports a start overlap only sometimes).
 
 ## Scale
 
@@ -84,6 +92,9 @@ above the object, or leaves it where it was placed.
 
 ## Ideas not done yet
 
+- Car traces starting inside a prop: Bullet's sweep is inconsistent there
+  (sometimes blocked at 0, sometimes free). A deliberate rule for cars
+  would need its own driving tests.
 - Rolling friction is scaled so tuned values (Autoball, Funland bumper cars)
   behave as before. The template default (0.1) therefore stays as weak as it
   was; a higher default would let stacks settle sooner.

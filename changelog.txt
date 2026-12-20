@@ -12,6 +12,9 @@ Changed:
 - Objects at rest no longer fill every snapshot: idle network traffic with
   100 props dropped from about 1.9 KB to 0.2 KB per snapshot.
 - A prop placed slightly into the floor no longer spawns below the world.
+- Shots, missiles and spawn checks that start inside a physics prop now
+  notice it (a rocket fired from inside a hay bale explodes there instead of
+  passing through); car movement is deliberately unchanged.
 - Bullet: no solid brush is left out any more (corner pieces like a three-
   sided slope were missing, props fell through them), and the Bullet world
   is only built on maps that use it (saves about 0.1 s loading on Riviera).
