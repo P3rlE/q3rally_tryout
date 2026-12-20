@@ -834,6 +834,93 @@ static void StoreTraceResult( trace_t *trace, float fraction,
 		trace->startsolid = qtrue;
 }
 
+/* Bullet's ray and convex sweeps ignore a body the query starts in. This
+ * finds the most deeply overlapped allowed body at one transform. */
+class rallyOverlapCallback_t : public btCollisionWorld::ContactResultCallback {
+public:
+	int passEntityNum;
+	int contentMask;
+	int onlyEntity;
+	int entityNum;
+	btScalar deepest;
+
+	rallyOverlapCallback_t( int pass, int mask, int only ) : passEntityNum( pass ),
+		contentMask( mask ), onlyEntity( only ), entityNum( -1 ),
+		deepest( -0.5f * RALLY_PHYSICS_INV_SCALE ) {}	/* ignore mere touching */
+
+	bool needsCollision( btBroadphaseProxy *proxy ) const override {
+		int num;
+		if ( !TraceBodyAllowed( static_cast<const btCollisionObject *>( proxy->m_clientObject ),
+			passEntityNum, contentMask, &num ) )
+			return false;
+		return onlyEntity < 0 || num == onlyEntity;
+	}
+
+	btScalar addSingleResult( btManifoldPoint &cp, const btCollisionObjectWrapper *a,
+		int, int, const btCollisionObjectWrapper *b, int, int ) override {
+		const btCollisionObject *other = b->getCollisionObject();
+		int num;
+		if ( other->getUserIndex() == -2 )		/* the query object itself */
+			other = a->getCollisionObject();
+		if ( cp.getDistance() < deepest &&
+			TraceBodyAllowed( other, passEntityNum, contentMask, &num ) ) {
+			deepest = cp.getDistance();
+			entityNum = num;
+		}
+		return 0;
+	}
+};
+
+static int OverlappedBody( btCollisionShape *shape, const btTransform &transform,
+	int passEntityNum, int contentMask, int onlyEntity ) {
+	btCollisionObject query;
+	rallyOverlapCallback_t callback( passEntityNum, contentMask, onlyEntity );
+	query.setCollisionShape( shape );
+	query.setWorldTransform( transform );
+	query.setUserIndex( -2 );
+	rallyWorld->world->contactTest( &query, callback );
+	return callback.entityNum;
+}
+
+/* Car movement keeps today's behaviour: a car that a prop was pushed into
+ * must be able to drive out of it instead of getting stuck (allsolid).
+ * Everything else (shots, missiles, props, spawn traces) is told when it
+ * starts inside a prop, as with any other solid. */
+static qboolean WantsStartOverlap( int passEntityNum, int contentMask ) {
+	if ( passEntityNum >= 0 && passEntityNum < MAX_CLIENTS && !( contentMask & CONTENTS_CORPSE ) )
+		return qfalse;
+	return qtrue;
+}
+
+static void ApplyStartOverlap( btCollisionShape *shape, const btTransform &fromTransform,
+	const btTransform &toTransform, const vec3_t start, const vec3_t end,
+	int passEntityNum, int contentMask, qboolean *hit, trace_t *trace ) {
+	int startEntity, endEntity;
+	if ( !WantsStartOverlap( passEntityNum, contentMask ) )
+		return;
+	startEntity = OverlappedBody( shape, fromTransform, passEntityNum, contentMask, -1 );
+	if ( startEntity < 0 )
+		return;
+	if ( !*hit ) {
+		Com_Memset( trace, 0, sizeof( *trace ) );
+		trace->fraction = 1.0f;
+		VectorCopy( end, trace->endpos );
+		trace->entityNum = startEntity;
+		trace->contents = rallyBodies[startEntity].contents;
+		*hit = qtrue;
+	}
+	trace->startsolid = qtrue;
+	endEntity = OverlappedBody( shape, toTransform, passEntityNum, contentMask, startEntity );
+	if ( endEntity == startEntity ) {
+		/* never left the prop */
+		trace->allsolid = qtrue;
+		trace->fraction = 0.0f;
+		VectorCopy( start, trace->endpos );
+		trace->entityNum = startEntity;
+		trace->contents = rallyBodies[startEntity].contents;
+	}
+}
+
 }
 
 extern "C" qboolean SV_RallyPhysics_Trace( const vec3_t start,
@@ -852,15 +939,25 @@ extern "C" qboolean SV_RallyPhysics_Trace( const vec3_t start,
 	from = VectorToBullet( start );
 	to = VectorToBullet( end );
 	if ( pointTrace ) {
+		qboolean hit = qfalse;
 		rallyRayTraceCallback_t callback( from, to, passEntityNum, contentMask );
+		btSphereShape point( 0.25f * RALLY_PHYSICS_INV_SCALE );
+		btTransform fromTransform, toTransform;
 		rallyWorld->world->rayTest( from, to, callback );
-		if ( !callback.hasHit() || !TraceBodyAllowed( callback.m_collisionObject,
-			passEntityNum, contentMask, &entityNum ) )
-			return qfalse;
-		StoreTraceResult( trace, callback.m_closestHitFraction,
-			callback.m_hitNormalWorld, callback.m_hitPointWorld, start, end,
-			entityNum );
-		return qtrue;
+		if ( callback.hasHit() && TraceBodyAllowed( callback.m_collisionObject,
+			passEntityNum, contentMask, &entityNum ) ) {
+			StoreTraceResult( trace, callback.m_closestHitFraction,
+				callback.m_hitNormalWorld, callback.m_hitPointWorld, start, end,
+				entityNum );
+			hit = qtrue;
+		}
+		fromTransform.setIdentity();
+		toTransform.setIdentity();
+		fromTransform.setOrigin( from );
+		toTransform.setOrigin( to );
+		ApplyStartOverlap( &point, fromTransform, toTransform, start, end,
+			passEntityNum, contentMask, &hit, trace );
+		return hit;
 	}
 	{
 		btVector3 centerOffset;
@@ -883,15 +980,20 @@ extern "C" qboolean SV_RallyPhysics_Trace( const vec3_t start,
 		fromTransform.setOrigin( from );
 		toTransform.setOrigin( to );
 		rallyConvexTraceCallback_t callback( from, to, passEntityNum, contentMask );
+		qboolean hit = qfalse;
 		rallyWorld->world->convexSweepTest( sweep, fromTransform,
 			toTransform, callback, 0.0f );
-		if ( !callback.hasHit() || !TraceBodyAllowed( callback.m_hitCollisionObject,
-			passEntityNum, contentMask, &entityNum ) )
-			return qfalse;
-		StoreTraceResult( trace, callback.m_closestHitFraction,
-			callback.m_hitNormalWorld, callback.m_hitPointWorld, start, end,
-			entityNum );
-		return qtrue;
+		if ( callback.hasHit() && TraceBodyAllowed( callback.m_hitCollisionObject,
+			passEntityNum, contentMask, &entityNum ) ) {
+			StoreTraceResult( trace, callback.m_closestHitFraction,
+				callback.m_hitNormalWorld, callback.m_hitPointWorld, start, end,
+				entityNum );
+			hit = qtrue;
+		}
+		ApplyStartOverlap( spherical ? static_cast<btCollisionShape *>( &sphere ) :
+			static_cast<btCollisionShape *>( &shape ), fromTransform, toTransform,
+			start, end, passEntityNum, contentMask, &hit, trace );
+		return hit;
 	}
 }
 
