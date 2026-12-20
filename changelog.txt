@@ -4,6 +4,18 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Bullet prop physics runs at 1/32 scale internally: its tolerances were
+  tuned for metres and lost contacts in game units. Crate and tyre stacks no
+  longer fall over by themselves, bales no longer creep down slopes, sliding
+  objects no longer sink into the floor, round model hulls stay put, and
+  hull props use only their hull vertices. The Autoball behaves the same.
+- Objects at rest no longer fill every snapshot: idle network traffic with
+  100 props dropped from about 1.9 KB to 0.2 KB per snapshot.
+- A prop placed slightly into the floor no longer spawns below the world.
+- Bullet: no solid brush is left out any more (corner pieces like a three-
+  sided slope were missing, props fell through them), and the Bullet world
+  is only built on maps that use it (saves about 0.1 s loading on Riviera).
+- Docs: docs/bullet-physics.md.
 - Stacked objects fall when the one below is destroyed or reset: crates on
   a broken crate no longer hang in the air (Bullet and legacy solver).
 - New roadside objects: straw bales (square and round), tyres and tyre
