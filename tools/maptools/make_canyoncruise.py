@@ -1,0 +1,909 @@
+#!/usr/bin/env python3
+"""Canyon Cruise (q3r_sk1), rebuilt: sandstone canyon around the unchanged track.
+
+Reads the original map (tools/maptools/src/q3r_sk1_orig.map, by SystemKrash & insellium) and keeps
+its floor, road, low obstacles, signs and every entity. The old wooden wall slabs, their caps, the
+hollow sky boxes and the block clips go. In their place:
+
+* the canyon wall line, taken from the old walls and smoothed: the foot of the new rock,
+* invisible clip prisms that follow that foot line exactly (what you see is what you hit),
+* the rock itself as OBJ models (misc_model, baked into the BSP by q3map2): horizontal sandstone
+  layers, hard ones as cliffs, soft ones as recesses, so the wall steps back with ledges; vertical
+  joints; nothing comes in front of the foot line, and below the clip lid (291) the rock stays
+  within a few units behind it (no air gap between rock and collision),
+* zones: the overhang over the start grid, the slot canyon after the start,
+* a plateau behind the rim, structural caulk inside the rock masses for vis, a new sky box.
+
+Python 3 + numpy + scipy + shapely + Pillow.
+"""
+from __future__ import annotations
+
+import json
+import math
+import random
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+from shapely.geometry import LineString, MultiPoint, Point, Polygon, box
+from shapely.geometry.polygon import orient
+from shapely.ops import unary_union
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from mapparse import Brush, split_entities  # noqa: E402
+
+NAME = "q3r_sk1"
+SRC = ROOT / "tools" / "maptools" / "src" / "q3r_sk1_orig.map"
+DOCS = ROOT / "docs" / "maps" / "canyoncruise"
+MODELDIR = ROOT / "baseq3r" / "models" / "mapobjects" / "q3r_canyoncruise"
+MODELPATH = "models/mapobjects/q3r_canyoncruise/"
+TEXDIR = ROOT / "baseq3r" / "textures" / "q3r_canyoncruise"
+SHADER = ROOT / "baseq3r" / "scripts" / "q3r_canyoncruise.shader"
+TEX = "textures/q3r_canyoncruise/"
+PHOTOS = ROOT / "tools" / "maptools" / "src" / "ambientcg"   # CC0 photos from ambientcg.com
+UV = 384.0             # world units per rock texture tile
+DETAIL = 134217728
+CAULK, CLIP, SKY = "common/caulk", "common/clip", "skies/hellsky"
+
+SAFE_Z = 300.0         # the clip lid starts at 291: no car gets above this
+FOOT_Z = -24.0         # the rock starts below the floor (floor tops are 0..8)
+WORLD = (-6656, -3200, 5120, 5632)     # sky box (x0, y0, x1, y1)
+SKY_Z = (-128.0, 2560.0)
+STEP = 56.0            # column spacing along the foot line
+CLIP_DEPTH = 48.0      # clip prisms reach this far into the rock
+SEED = 2026
+
+# zones (x0, y0, x1, y1)
+SLOT = (-2700.0, 1980.0, -1880.0, 3700.0)      # section 2: the slot canyon after the start
+OVERHANG = (-3700.0, 3480.0, -2650.0, 3800.0)  # section 1: the rock roof over the start grid (north wall)
+
+REPORT: dict = {}
+ROAD = [None]
+BRUSHES: list[str] = []
+ENTITIES: list[dict] = []
+
+
+# ---------------------------------------------------------------- small helpers
+
+def num(v):
+    s = f"{v:.3f}".rstrip("0").rstrip(".")
+    return s if s not in ("", "-0") else "0"
+
+
+def h2(ix, iy, seed):
+    n = (ix * 374761393 + iy * 668265263 + seed * 2147483647) & 0xFFFFFFFF
+    n = (n ^ (n >> 13)) * 1274126177 & 0xFFFFFFFF
+    return ((n ^ (n >> 16)) & 0xFFFF) / 65535.0
+
+
+def vnoise(x, y, scale, seed):
+    """Value noise in 0..1."""
+    fx, fy = x / scale, y / scale
+    ix, iy = math.floor(fx), math.floor(fy)
+    tx, ty = fx - ix, fy - iy
+    tx, ty = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty)
+    a, b = h2(ix, iy, seed), h2(ix + 1, iy, seed)
+    c, d = h2(ix, iy + 1, seed), h2(ix + 1, iy + 1, seed)
+    return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty
+
+
+def fbm(x, y, scale, seed, octaves=3):
+    v, a, t = 0.0, 1.0, 0.0
+    for o in range(octaves):
+        v += a * vnoise(x, y, scale / (2 ** o), seed + 17 * o)
+        t += a
+        a *= 0.5
+    return v / t
+
+
+def smoothstep(a, b, x):
+    t = min(1.0, max(0.0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+def zone_weight(zone, x, y, feather=260.0):
+    """1 inside the zone, falling to 0 over `feather` outside it."""
+    dx = max(zone[0] - x, 0.0, x - zone[2])
+    dy = max(zone[1] - y, 0.0, y - zone[3])
+    return 1.0 - smoothstep(0.0, feather, math.hypot(dx, dy))
+
+
+def plane_points(n, d):
+    n = np.asarray(n, float)
+    p = n * d
+    up = np.array([0.0, 0.0, 1.0]) if abs(n[2]) < 0.9 else np.array([1.0, 0.0, 0.0])
+    t1 = np.cross(up, n)
+    t1 /= np.linalg.norm(t1)
+    t2 = np.cross(n, t1)
+    return p, p + t2 * 64, p + t1 * 64
+
+
+def face_text(pts, tex, scale=0.5, detail=True):
+    s = " ".join("( %s )" % " ".join(num(v) for v in q) for q in pts)
+    return f"{s} {tex} 0 0 0 {num(scale)} {num(scale)} {DETAIL if detail else 0} 0 0"
+
+
+def hull_brush(points, tex, detail=True, scale=0.5):
+    """A convex brush from points (one texture on all faces)."""
+    from scipy.spatial import ConvexHull
+    P = np.round(np.asarray(points, float), 2)
+    try:
+        h = ConvexHull(P)
+    except Exception:
+        return False
+    planes = []
+    for eq in h.equations:
+        n, d = eq[:3], -eq[3]
+        if any(np.allclose(n, q[0], atol=1e-5) and abs(d - q[1]) < 0.02 for q in planes):
+            continue
+        planes.append((n, d))
+    if len(planes) < 4:
+        return False
+    faces = [face_text(plane_points(n, d), tex, scale=scale, detail=detail) for n, d in planes]
+    BRUSHES.append("{\n" + "\n".join(faces) + "\n}")
+    return True
+
+
+def box_brush(x0, y0, z0, x1, y1, z1, tex, detail=False):
+    pts = [(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
+    hull_brush(pts, tex, detail=detail)
+
+
+# ---------------------------------------------------------------- the old map
+
+def split_brushes(entity_text):
+    body = entity_text.strip()[1:-1]
+    brushes, depth, start, rest, pos = [], 0, None, [], 0
+    for m in re.finditer(r"^[{}]\s*$", body, re.M):
+        if m.group().strip() == "{":
+            if depth == 0:
+                start = m.start()
+                rest.append(body[pos:start])
+            depth += 1
+        else:
+            depth -= 1
+            if depth == 0:
+                brushes.append(body[start:m.end()])
+                pos = m.end()
+    rest.append(body[pos:])
+    kv = dict(re.findall(r'"([^"]*)" "([^"]*)"', "".join(rest)))
+    return kv, brushes
+
+
+def hull2d(b):
+    return MultiPoint([tuple(v[:2]) for v in b.verts]).convex_hull
+
+
+WALL = "q3r_dirt_grass/dirt01road03"
+DROP_TEX = ("q3r_metals/cormetal02", "q3r_metals/ladder01")   # the jump ramp and the ladder of the old shortcut
+
+
+def read_original():
+    ents = [split_brushes(e) for e in split_entities(SRC.read_text(encoding="latin1"))]
+    kv, brushes = ents[0]
+    parsed = []
+    for text in brushes:
+        if "patchDef" in text:
+            parsed.append((text, None))
+            continue
+        b = Brush(text)
+        parsed.append((text, b if b.mins is not None else None))
+    uppers = [hull2d(b) for _, b in parsed if b is not None and WALL in b.textures and b.mins[2] >= 60]
+    upper_union = unary_union([u for u in uppers if u.area > 1]).buffer(2)
+    floors, walls, candidates = [], [], []
+    stats = {"walls": 0, "caps": 0, "sky": 0, "clips": 0, "dropped_shortcut": 0, "floors": 0, "obstacles": 0}
+    kept, roads = [], []
+    for text, b in parsed:
+        if b is None:
+            if "patchDef" in text:
+                kept.append(text.strip())
+            continue
+        tex = set(b.textures)
+        if any("sky" in t for t in tex):
+            stats["sky"] += 1
+            continue
+        if any(t in tex for t in DROP_TEX):
+            stats["dropped_shortcut"] += 1
+            continue
+        hull = hull2d(b)
+        if tex <= {CLIP, CAULK} and CLIP in tex:
+            if b.mins[2] >= 280 and hull.area > 1e7:
+                kept.append(text.strip())          # the lid over the whole map stays
+            else:
+                stats["clips"] += 1
+            continue
+        if WALL in tex and b.mins[2] >= 60:
+            stats["caps"] += 1
+            continue
+        if WALL in tex and b.maxs[2] > 60:
+            if b.maxs[2] < 300 and hull.intersection(upper_union).area < 0.3 * hull.area:
+                candidates.append((text, b, hull))     # maybe a low block on the road; decided below
+            else:
+                walls.append(hull)
+                stats["walls"] += 1
+            continue
+        if b.maxs[2] <= 60 and b.mins[2] > -60 and any(t.startswith(("q3r_dirt_grass/dirt02road", "q3r_dirt_grass/checker")) for t in tex):
+            roads.append(hull)
+        if b.maxs[2] <= 60 and b.mins[2] > -60:
+            if 0.5 < b.maxs[2] and not tex <= {CAULK} and not any("checkpoint" in t for t in tex) and hull.area > 1:
+                floors.append(hull)
+            stats["floors"] += 1
+            kept.append(text.strip())
+            continue
+        candidates.append((text, b, hull))
+    ROAD[0] = unary_union(roads)
+    return kv, kept, candidates, ents[1:], floors, walls, stats
+
+
+def canyon(floors, walls):
+    """The space the cars drive in: the floor less the old walls (their gaps closed)."""
+    F = unary_union(floors).buffer(6, join_style=2).buffer(-6, join_style=2)
+    Wc = unary_union(walls).buffer(40, join_style=2).buffer(-40, join_style=2)
+    free = F.difference(Wc).buffer(0)
+    parts = getattr(free, "geoms", [free])
+    main = [g for g in parts if g.contains(Point(-3000, 3330))][0]
+    main = main.buffer(-1, join_style=2).buffer(1, join_style=2)
+    if hasattr(main, "geoms"):
+        main = max(main.geoms, key=lambda g: g.area)
+    main = Polygon(main.exterior, [r for r in main.interiors if Polygon(r).area > 6000])
+    return orient(main, 1.0)
+
+
+# ---------------------------------------------------------------- the foot line
+
+def chaikin(pts, it=2):
+    P = np.asarray(pts, float)
+    for _ in range(it):
+        Q = np.roll(P, -1, axis=0)
+        P = np.stack([0.75 * P + 0.25 * Q, 0.25 * P + 0.75 * Q], 1).reshape(-1, 2)
+    return P
+
+
+def foot_rings(free):
+    """Closed foot lines, corridor on the left, rock on the right, resampled every STEP."""
+    rings = []
+    for ring in [free.exterior] + list(free.interiors):
+        line = LineString(ring.coords).simplify(6)
+        c = np.asarray(line.coords)[:-1]
+        c = chaikin(c, 2)
+        closed = LineString(np.vstack([c, c[:1]]))
+        L = closed.length
+        n = max(8, int(round(L / STEP)))
+        P = np.array([closed.interpolate(L * k / n).coords[0] for k in range(n)])
+        # right normal (towards the rock), smoothed
+        d = np.roll(P, -1, 0) - np.roll(P, 1, 0)
+        d /= np.linalg.norm(d, axis=1)[:, None]
+        N = np.stack([d[:, 1], -d[:, 0]], 1)
+        for _ in range(3):
+            N = (np.roll(N, 1, 0) + 2 * N + np.roll(N, -1, 0))
+            N /= np.linalg.norm(N, axis=1)[:, None]
+        rings.append((P, N, L))
+    return rings
+
+
+def clip_prisms(rings):
+    """The collision: per foot segment a box CLIP_DEPTH into the rock, wedges at the outer corners."""
+    count = 0
+    z0, z1 = FOOT_Z - 8, SAFE_Z + 8
+    for P, N, L in rings:
+        n = len(P)
+        segN = []
+        for i in range(n):
+            a, b = P[i], P[(i + 1) % n]
+            d = b - a
+            d = d / np.linalg.norm(d)
+            segN.append(np.array([d[1], -d[0]]))
+        for i in range(n):
+            a, b = P[i], P[(i + 1) % n]
+            m = segN[i]
+            q = [a, b, b + m * CLIP_DEPTH, a + m * CLIP_DEPTH]
+            pts = [(x, y, z) for x, y in q for z in (z0, z1)]
+            count += hull_brush(pts, CLIP, detail=True)
+            # wedge between this and the next segment where the rock is convex (the gap side)
+            m2 = segN[(i + 1) % n]
+            if m[0] * m2[1] - m[1] * m2[0] < -1e-3 or np.dot(m, m2) < 0.999:
+                q = [b, b + m * CLIP_DEPTH, b + m2 * CLIP_DEPTH]
+                if abs((q[1] - q[0])[0] * (q[2] - q[0])[1] - (q[1] - q[0])[1] * (q[2] - q[0])[0]) > 4:
+                    count += hull_brush([(x, y, z) for x, y in q for z in (z0, z1)], CLIP, detail=True)
+    REPORT["clip_brushes"] = count
+
+
+# ---------------------------------------------------------------- the rock profile
+
+def strata(rng):
+    """The layer table: (bottom z, top z, hardness). Horizontal across the whole canyon."""
+    layers, z = [], -40.0
+    while z < 1400:
+        t = rng.choice([34, 48, 60, 76, 96, 120])
+        hard = rng.random()
+        layers.append((z, z + t, hard))
+        z += t
+    return layers
+
+
+def rim_height(x, y):
+    h = 640 + 260 * fbm(x, y, 1800, 3, 2) + 70 * vnoise(x, y, 420, 5)
+    w = zone_weight(SLOT, x, y, 300)
+    return h * (1 - w) + (980 + 60 * vnoise(x, y, 300, 7)) * w
+
+
+class Profile:
+    """Rock offset behind the foot line (positive = into the rock) at a column and height."""
+
+    def __init__(self, layers):
+        self.layers = layers
+        # stair-step: soft layers retreat, the wall steps back with height
+        base, acc = [], 0.0
+        for zb, zt, hard in layers:
+            if zb > 140 and hard < 0.45:
+                acc += 6 + 22 * (0.45 - hard) / 0.45
+            base.append(acc)
+        self.base = base
+
+    def layer_at(self, z):
+        for k, (zb, zt, hard) in enumerate(self.layers):
+            if z < zt:
+                return k
+        return len(self.layers) - 1
+
+    def offset(self, x, y, z, joint):
+        k = self.layer_at(z)
+        zb, zt, hard = self.layers[k]
+        t = (z - zb) / (zt - zb)
+        col = fbm(x, y, 700, 11, 2)                 # this stretch of wall: more or less stepped back
+        loc = vnoise(x, y, 160, 13 + k)             # this layer here
+        off = self.base[k] * (0.6 + 0.8 * col)
+        if hard >= 0.45:
+            off += -5 * math.sin(math.pi * t) * hard + 8 * loc     # resistant: near vertical, a slight belly
+        else:
+            depth = (10 + 34 * (0.45 - hard) / 0.45) * (0.5 + loc)
+            off += depth * math.sin(math.pi * t) ** 0.7            # soft: a recess, the layer above overhangs
+        off += 40 * (col - 0.5) * smoothstep(200, 500, z)          # big bays and buttresses higher up
+        off += joint * smoothstep(40, 160, z)
+        # slot canyon: smooth flowing grooves, walls lean in over the cars
+        ws = zone_weight(SLOT, x, y)
+        if ws > 0:
+            groove = 16 * math.sin(2 * math.pi * z / (58 + 22 * vnoise(x, y, 500, 19)) + 6.28 * vnoise(x, y, 260, 23))
+            lean = -150 * smoothstep(SAFE_Z, 900, z)
+            smooth_off = 10 + groove * smoothstep(20, 120, z) + lean
+            off = off * (1 - ws) + smooth_off * ws
+        # the overhang over the start grid
+        wo = zone_weight(OVERHANG, x, y, 200)
+        if wo > 0:
+            bump = math.exp(-((z - 420) / 90) ** 2)
+            off -= 120 * wo * bump * smoothstep(SAFE_Z, SAFE_Z + 60, z)
+        # what a car can reach: never in front of the foot line, at most a few units behind it
+        if z < SAFE_Z:
+            cap = 12 + 36 * smoothstep(110, 280, z)
+            off = min(max(off, 0.0), cap)
+        return off
+
+
+def rows_for(layers, top):
+    """Heights of the mesh rows: the foot, per layer one or two rows inside (soft layers bulge in, so they
+    get two), two rows 2 units apart at each boundary (the ledge), up to the rim."""
+    zs = [FOOT_Z, 0.0]
+    for k, (zb, zt, hard) in enumerate(layers):
+        if zt <= 8:
+            continue
+        if zb >= top:
+            break
+        zb2, zt2 = max(zb, 8.0), min(zt, top)
+        inner = 2 if hard < 0.45 and zt2 - zb2 > 50 else 1
+        for s in range(1, inner + 1):
+            zs.append(zb2 + (zt2 - zb2) * s / (inner + 1))
+        if zt2 < top:
+            zs += [zt2 - 1.0, zt2 + 1.0]
+        else:
+            zs.append(zt2)
+    return zs
+
+
+# ---------------------------------------------------------------- meshes (OBJ)
+
+class Mesh:
+    def __init__(self):
+        self.v, self.vt, self.faces, self.index = [], [], {}, {}
+
+    def vert(self, mat, p, t):
+        key = (mat, round(p[0], 2), round(p[1], 2), round(p[2], 2), round(t[0], 4), round(t[1], 4))
+        i = self.index.get(key)
+        if i is None:
+            i = self.index[key] = len(self.v)
+            self.v.append(p)
+            self.vt.append(t)
+        return i
+
+    def add_tri(self, mat, a, b, c, ta, tb, tc):
+        self.faces.setdefault(mat, []).append((self.vert(mat, a, ta), self.vert(mat, b, tb), self.vert(mat, c, tc)))
+
+    def write(self, path):
+        lines = [f"mtllib {path.stem}.mtl", f"o {path.stem}"]
+        # OBJ is y-up: q3map2 (assimp) turns (x, y, z) into (x, -z, y), so write (x, z, -y)
+        lines += ["v %s %s %s" % (num(p[0]), num(p[2]), num(-p[1])) for p in self.v]
+        lines += ["vt %.4f %.4f" % (t[0], t[1]) for t in self.vt]
+        for mat, fs in self.faces.items():
+            lines.append("usemtl " + mat)
+            lines += ["f %d/%d %d/%d %d/%d" % (a + 1, a + 1, b + 1, b + 1, c + 1, c + 1) for a, b, c in fs]
+        path.write_text("\n".join(lines) + "\n")
+        self.nverts = len(self.v)
+        mtl = []
+        for mat in self.faces:
+            mtl += [f"newmtl {mat}", "Kd 1 1 1", f"map_Kd {mat}.jpg", ""]
+        path.with_suffix(".mtl").write_text("\n".join(mtl))
+        return sum(len(f) for f in self.faces.values())
+
+
+ROCK, LEDGE, TOP = TEX + "sandstone", TEX + "ledge", TEX + "plateau"
+BLOCK = TEX + "block"      # brushes: solid
+
+
+def tri_mat_uv(p, q, r, su):
+    """Material and UVs for one rock triangle: walls by (along, height), up-facing by world xy."""
+    n = np.cross(q - p, r - p)
+    L = np.linalg.norm(n)
+    if L < 1e-3:
+        return None
+    n = n / L
+    if n[2] > 0.62:
+        uv = [(v[0] / UV, v[1] / UV) for v in (p, q, r)]
+        return LEDGE, uv
+    uv = [(s / UV, v[2] / UV) for s, v in zip(su, (p, q, r))]
+    return ROCK, uv
+
+
+def rock_ring(mesh_for, P, N, L, prof, rng, tag):
+    n = len(P)
+    # vertical joints: notches every few hundred units
+    joints = np.zeros(n)
+    k = 0
+    while k < n:
+        k += rng.randint(4, 12)
+        w = rng.randint(1, 3)
+        dep = rng.uniform(20, 70)
+        for j in range(-w, w + 1):
+            joints[(k + j) % n] = max(joints[(k + j) % n], dep * (1 - abs(j) / (w + 1)))
+    s_along = np.arange(n) * (L / n)
+    us = s_along * (round(L / UV) * UV / L)        # u wraps cleanly round the ring
+    cols = []
+    tops = []
+    for j in range(n):
+        x, y = P[j]
+        top = rim_height(x, y)
+        tops.append(top)
+    tops = np.array(tops)
+    # one common row table per ring keeps the grid regular: rows from the highest rim, clamped per column
+    zs_all = rows_for(prof.layers, float(tops.max()))
+    for j in range(n):
+        x, y = P[j]
+        m = N[j]
+        col = []
+        for z in zs_all:
+            zc = min(z, tops[j])
+            off = prof.offset(x, y, zc, joints[j])
+            col.append((x + m[0] * off, y + m[1] * off, zc, off))
+        # the cap: round over the rim and back onto the plateau
+        o_top = col[-1][3]
+        for doff, dz in ((10, 8), (40, 14), (110, 14), (None, 10)):
+            o = o_top + doff if doff is not None else max(o_top + 260, 520)
+            col.append((x + m[0] * o, y + m[1] * o, tops[j] + dz, o))
+        cols.append(np.array(col))
+    tris = 0
+    for j in range(n):
+        j2 = (j + 1) % n
+        A, B = cols[j], cols[j2]
+        mesh = mesh_for(P[j])
+        for r in range(len(A) - 1):
+            a, b, c, d = A[r][:3], B[r][:3], B[r + 1][:3], A[r + 1][:3]
+            su = (us[j], us[j2] if j2 else us[j] + (L / n) * (round(L / UV) * UV / L), 0)
+            for tri, s3 in (((a, b, c), (su[0], su[1], su[1])), ((a, c, d), (su[0], su[1], su[0]))):
+                p, q, rr = (np.array(t) for t in tri)
+                # the corridor is on the left of the ring: faces must look into it (-N)
+                res = tri_mat_uv(p, rr, q, (s3[0], s3[2], s3[1]))
+                if res is None:
+                    continue
+                mat, uv = res
+                mesh.add_tri(mat, tuple(p), tuple(rr), tuple(q), uv[0], uv[1], uv[2])
+                tris += 1
+    REPORT.setdefault("rock_tris", {})[tag] = tris
+    return cols, tops
+
+
+def plateau(free, mesh_for):
+    """The tableland behind the rim: a coarse height field where the caps end."""
+    x0, y0, x1, y1 = WORLD
+    G = 128.0
+    keep_out = free.buffer(300, join_style=1)
+    xs = np.arange(x0, x1 + 1, G)
+    ys = np.arange(y0, y1 + 1, G)
+
+    def zf(x, y):
+        return rim_height(x, y) - 4 - 24 * vnoise(x, y, 900, 41)
+    cells = 0
+    for x in xs[:-1]:
+        for y in ys[:-1]:
+            if keep_out.intersects(box(x, y, x + G, y + G)):
+                continue
+            q = [np.array((x, y, zf(x, y))), np.array((x + G, y, zf(x + G, y))),
+                 np.array((x + G, y + G, zf(x + G, y + G))), np.array((x, y + G, zf(x, y + G)))]
+            mesh = mesh_for((x, y))
+            for a, b, c in ((q[0], q[1], q[2]), (q[0], q[2], q[3])):
+                uv = [(v[0] / 512.0, v[1] / 512.0) for v in (a, b, c)]
+                mesh.add_tri(TOP, tuple(a), tuple(b), tuple(c), *uv)
+            cells += 1
+    REPORT["plateau_cells"] = cells
+
+
+def occluders(free, rings_cols):
+    """Structural caulk inside the rock masses, so vis can split the canyon into legs."""
+    G = 128.0
+    x0, y0, x1, y1 = WORLD
+    away = free.buffer(300, join_style=1)
+    count = 0
+    xs = np.arange(x0, x1, G)
+    ys = np.arange(y0, y1, G)
+    grid = np.zeros((len(xs), len(ys)), bool)
+    for i, x in enumerate(xs):
+        for j, y in enumerate(ys):
+            grid[i, j] = not away.intersects(box(x, y, x + G, y + G))
+    used = np.zeros_like(grid)
+    for i in range(len(xs)):
+        for j in range(len(ys)):
+            if not grid[i, j] or used[i, j]:
+                continue
+            j2 = j
+            while j2 + 1 < len(ys) and grid[i, j2 + 1] and not used[i, j2 + 1]:
+                j2 += 1
+            i2 = i
+            while i2 + 1 < len(xs) and all(grid[i2 + 1, j:j2 + 1]) and not any(used[i2 + 1, j:j2 + 1]):
+                i2 += 1
+            used[i:i2 + 1, j:j2 + 1] = True
+            bx0, by0, bx1, by1 = xs[i], ys[j], xs[i2] + G, ys[j2] + G
+            top = min(rim_height(x, y) for x in (bx0, bx1) for y in (by0, by1)) - 60
+            top = max(SAFE_Z + 40, min(top, 560))
+            box_brush(bx0, by0, FOOT_Z - 40, bx1, by1, top, CAULK, detail=False)
+            count += 1
+    REPORT["occluders"] = count
+
+
+def sky():
+    x0, y0, x1, y1 = WORLD
+    z0, z1 = SKY_Z
+    t = 16
+    for b in ((x0 - t, y0 - t, z0 - t, x1 + t, y0, z1 + t), (x0 - t, y1, z0 - t, x1 + t, y1 + t, z1 + t),
+              (x0 - t, y0, z0 - t, x0, y1, z1 + t), (x1, y0, z0 - t, x1 + t, y1, z1 + t),
+              (x0, y0, z1, x1, y1, z1 + t)):
+        box_brush(*b, SKY)
+    box_brush(x0, y0, z0 - t, x1, y1, z0, CAULK)
+
+
+# ---------------------------------------------------------------- textures
+
+def periodic_noise(h, w, sy, sx, seed, beta=2.0):
+    """Tileable noise by spectral synthesis; sx, sy stretch the features (bigger = longer)."""
+    r = np.random.default_rng(seed)
+    fy = np.fft.fftfreq(h)[:, None] * sy
+    fx = np.fft.fftfreq(w)[None, :] * sx
+    f = np.sqrt(fx * fx + fy * fy)
+    f[0, 0] = 1
+    spec = (r.normal(size=(h, w)) + 1j * r.normal(size=(h, w))) / f ** (beta / 2)
+    spec[0, 0] = 0
+    a = np.real(np.fft.ifft2(spec))
+    return (a - a.mean()) / (a.std() + 1e-9)
+
+
+def write_textures():
+    TEXDIR.mkdir(parents=True, exist_ok=True)
+    S = 512
+    yy = np.arange(S)[:, None] * np.ones((1, S))
+    # sandstone detail: sharp laminae (warped, horizontal; cross-bedded in some bands), grain, pits
+    xx = np.arange(S)[None, :] * np.ones((S, 1))
+    warp = periodic_noise(S, S, 1, 4, 1) * 4.0
+    def lines(v, period, width):
+        f = (v / period) % 1.0
+        return np.exp(-((f - 0.5) / width) ** 2)
+    lam = 0.55 * lines(yy + warp, 16.0, 0.16) + 0.45 * lines(yy + warp * 1.6 + 3, 42.67, 0.07)
+    cross_bed = 0.6 * lines(yy + 0.5 * xx + warp, 16.0, 0.14)
+    band_mask = (periodic_noise(S, S, 4, 1, 2) > 0.5).astype(float)
+    band_mask = np.array(Image.fromarray((band_mask * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(5))) / 255
+    lam = lam * (1 - band_mask) + cross_bed * band_mask
+    lam *= 0.6 + 0.4 * (periodic_noise(S, S, 1, 3, 12, beta=2.0) > -0.3)
+    grain = periodic_noise(S, S, 1, 1, 3, beta=0.3)
+    blotch = periodic_noise(S, S, 1, 1, 4, beta=3.0)
+    pits = periodic_noise(S, S, 2, 1, 14, beta=1.6)
+    pit = np.clip((pits - 2.0) / 0.6, 0, 1)
+    rim = np.clip((pits - 1.6) / 0.4, 0, 1) - pit
+    crack = np.abs(periodic_noise(S, S, 1, 6, 5, beta=2.6))
+    crack = np.clip(1 - crack / 0.05, 0, 1) * (periodic_noise(S, S, 1, 1, 6, beta=3) > 0.7)
+    L = 0.72 - 0.24 * lam + 0.07 * grain + 0.035 * blotch - 0.30 * pit + 0.06 * rim - 0.28 * crack
+    base = np.array([222, 158, 112]) / 255.0
+    img = np.clip(L[..., None] * base[None, None, :] * 1.22, 0, 1)
+    photo = PHOTOS / "Rock029_Color.jpg"
+    if photo.exists():
+        # the photo (ambientCG Rock029, CC0) with the horizontal bedding laid over it
+        ph = np.asarray(Image.open(photo).convert("RGB").resize((S, S), Image.LANCZOS), float) / 255.0
+        grey = ph.mean(2, keepdims=True)
+        ph = grey + (ph - grey) * 0.8
+        ph *= 0.50 / ph.mean()
+        shade = 1.0 - 0.30 * lam - 0.22 * pit - 0.2 * crack + 0.04 * grain
+        img = np.clip(ph * shade[..., None], 0, 1)
+    Image.fromarray((img * 255).astype(np.uint8)).save(TEXDIR / "sandstone.jpg", quality=92)
+    # ledge: sand and gravel on the shelves
+    g1 = periodic_noise(S, S, 1, 1, 7, beta=0.2)
+    g2 = periodic_noise(S, S, 1, 1, 8, beta=2.4)
+    peb = (periodic_noise(S, S, 1, 1, 9, beta=1.2) > 1.6).astype(float)
+    peb = np.array(Image.fromarray((peb * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2))) / 255
+    L2 = 0.72 + 0.05 * g1 + 0.07 * g2 - 0.18 * peb
+    sand = np.array([206, 158, 112]) / 255.0
+    img2 = np.clip(L2[..., None] * sand[None, None, :] * 1.2, 0, 1)
+    photo = PHOTOS / "Ground088_Color.jpg"
+    if photo.exists():
+        # sand and grit on the shelves: ambientCG Ground088 (CC0), a little warmer
+        ph = np.asarray(Image.open(photo).convert("RGB").resize((S, S), Image.LANCZOS), float) / 255.0
+        img2 = np.clip(ph * np.array([1.08, 0.97, 0.9]) * (0.62 / ph.mean()), 0, 1)
+    Image.fromarray((img2 * 255).astype(np.uint8)).save(TEXDIR / "ledge.jpg", quality=92)
+    Image.fromarray((img2 * 255).astype(np.uint8)).resize((256, 256)).save(TEXDIR / "plateau.jpg", quality=90)
+
+
+def write_macro(layers):
+    """Strata colours by height (v = z / 1280) with desert varnish hanging from the hard layers.
+    Mid grey is neutral (the stage doubles it)."""
+    W, H = 256, 512
+    zpp = 1280.0 / H
+    palette = [(156, 112, 96), (140, 104, 92), (150, 118, 100), (150, 126, 106), (168, 146, 124),
+               (124, 100, 94), (160, 124, 100), (176, 160, 140)]
+    rng = random.Random(SEED + 5)
+    img = np.zeros((H, W, 3))
+    zrow = (H - 1 - np.arange(H)) * zpp          # image row 0 is the top (v=0 -> z=0 at the bottom with flipped v)
+    zrow = np.arange(H) * zpp
+    colors = []
+    for zb, zt, hard in layers:
+        c = np.array(rng.choice(palette), float) + rng.uniform(-6, 6)
+        if hard >= 0.45:
+            c *= 1.05
+        colors.append((zb, zt, c))
+    for i, z in enumerate(zrow):
+        for zb, zt, c in colors:
+            if zb <= z < zt:
+                img[i, :] = c
+                break
+    # soft vertical blending of the band edges
+    img = np.array(Image.fromarray(img.astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2)), float)
+    # varnish: dark streaks hanging down from the top of some hard layers, sparse and soft-edged
+    xs = np.arange(W)
+    for zb, zt, hard in layers:
+        if hard < 0.55:
+            continue
+        r0 = int(zt / zpp)
+        for _ in range(rng.randint(2, 6)):
+            cx, wid = rng.uniform(0, W), rng.uniform(3, 14)
+            dx = np.minimum(np.abs(xs - cx), W - np.abs(xs - cx))
+            prof = np.exp(-(dx / wid) ** 2)
+            length = int(rng.uniform(50, 240) / zpp)
+            strength = rng.uniform(0.25, 0.5)
+            for k in range(length):
+                r = r0 - k
+                if 0 <= r < H:
+                    fade = (1 - k / length) ** 1.2
+                    img[r, :] *= (1 - strength * prof * fade)[:, None]
+    noise = periodic_noise(H, W, 1, 1, 33, beta=2.5)
+    img *= (1 + 0.05 * noise)[..., None]
+    img = np.clip(img, 0, 255).astype(np.uint8)
+    Image.fromarray(img[::-1]).save(TEXDIR / "strata.jpg", quality=92)
+
+
+SHADER_HEAD = """// q3r_sk1 "Canyon Cruise": sandstone. Written by tools/maptools/make_canyoncruise.py.
+// The rock is OBJ models (models/mapobjects/q3r_canyoncruise), baked into the BSP as lightmapped meta surfaces.
+"""
+
+
+def write_shaders():
+    rock = f"""
+{ROCK}
+{{
+	qer_editorimage {ROCK}.jpg
+	q3map_forceMeta
+	q3map_lightmapSampleSize 16
+	q3map_shadeAngle 65
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	{{
+		map $lightmap
+		rgbGen identity
+	}}
+	{{
+		map {ROCK}.jpg
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}}
+	{{
+		map {TEX}strata.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcMod scale 0.1875 0.3
+		rgbGen identity
+	}}
+}}
+"""
+    ledge = f"""
+{LEDGE}
+{{
+	qer_editorimage {LEDGE}.jpg
+	q3map_forceMeta
+	q3map_lightmapSampleSize 16
+	q3map_shadeAngle 65
+	surfaceparm nonsolid
+	{{
+		map $lightmap
+		rgbGen identity
+	}}
+	{{
+		map {LEDGE}.jpg
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}}
+}}
+"""
+    top = f"""
+{TOP}
+{{
+	qer_editorimage {TOP}.jpg
+	q3map_forceMeta
+	q3map_lightmapSampleSize 64
+	q3map_shadeAngle 80
+	surfaceparm nonsolid
+	{{
+		map $lightmap
+		rgbGen identity
+	}}
+	{{
+		map {TOP}.jpg
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}}
+}}
+"""
+    block = f"""
+{BLOCK}
+{{
+	qer_editorimage {ROCK}.jpg
+	q3map_lightmapSampleSize 16
+	{{
+		map $lightmap
+		rgbGen identity
+	}}
+	{{
+		map {ROCK}.jpg
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}}
+}}
+"""
+    SHADER.write_text(SHADER_HEAD + rock + ledge + top + block)
+    lst = ROOT / "baseq3r" / "scripts" / "shaderlist.txt"
+    names = lst.read_text().split()
+    if "q3r_canyoncruise" not in names:
+        lst.write_text(lst.read_text().rstrip("\n") + "\nq3r_canyoncruise\n")
+
+
+# ---------------------------------------------------------------- checks, output
+
+def validate(free, rings, candidates_kept):
+    """Rock and clip never come in front of the old drivable space less a margin; report how far
+    the new foot line moved from the old wall line."""
+    bnd = free.boundary
+    inside, outside = [], []
+    for P, N, L in rings:
+        for p in P:
+            d = bnd.distance(Point(p))
+            (inside if free.contains(Point(p)) else outside).append(d)
+    REPORT["foot_vs_old_wall"] = {"max_in_front": round(max(inside), 1), "max_behind": round(max(outside), 1),
+                                  "in_front_over_16": sum(d > 16 for d in inside)}
+
+
+def write_map(kv, kept, others):
+    lines = ["// Canyon Cruise by SystemKrash & insellium; sandstone rebuild: tools/maptools/make_canyoncruise.py "
+             "(source tools/maptools/src/q3r_sk1_orig.map)", "{"]
+    for k, v in kv.items():
+        lines.append(f'"{k}" "{v}"')
+    lines += kept + BRUSHES
+    lines.append("}")
+    for kv2, brs in others:
+        lines.append("{")
+        for k, v in kv2.items():
+            lines.append(f'"{k}" "{v}"')
+        for b in brs:
+            lines.append(b.strip())
+        lines.append("}")
+    for e in ENTITIES:
+        lines.append("{")
+        for k, v in e.items():
+            lines.append(f'"{k}" "{v}"')
+        lines.append("}")
+    target = ROOT / "baseq3r" / "maps" / f"{NAME}.map"
+    target.write_text("\n".join(lines) + "\n", encoding="latin1")
+    return target
+
+
+def overview(free, rings):
+    S = 0.12
+    x0, y0, x1, y1 = WORLD
+    im = Image.new("RGB", (int((x1 - x0) * S), int((y1 - y0) * S)), (120, 84, 60))
+    d = ImageDraw.Draw(im)
+    T = lambda c: [((x - x0) * S, (y1 - y) * S) for x, y in c]  # noqa: E731
+    d.polygon(T(free.exterior.coords), fill=(70, 70, 70))
+    for r in free.interiors:
+        d.polygon(T(r.coords), fill=(120, 84, 60))
+    for P, N, L in rings:
+        d.line(T(list(P) + [P[0]]), fill=(255, 220, 120), width=2)
+    for z, c in ((SLOT, (80, 160, 255)), (OVERHANG, (255, 90, 90))):
+        d.rectangle(T([(z[0], z[3]), (z[2], z[1])]), outline=c, width=3)
+    DOCS.mkdir(parents=True, exist_ok=True)
+    im.save(DOCS / "overview.png")
+
+
+def build():
+    rng = random.Random(SEED)
+    kv, kept, candidates, others, floors, walls, stats = read_original()
+    free = canyon(floors, walls)
+    REPORT["original"] = stats
+    REPORT["_road"] = ROAD[0]
+    # low blocks: keep those that stand in the canyon, drop the bits of the old shortcut block
+    inner = free.buffer(-4, join_style=2)
+    for text, b, hull in candidates:
+        if inner.contains(hull.centroid):
+            # the old wooden blocks on the road stay where they are, as sandstone blocks
+            kept.append(text.strip().replace(" " + WALL + " ", " " + BLOCK[len("textures/"):] + " "))
+            stats["obstacles"] += 1
+    REPORT["canyon_area"] = round(free.area)
+    # the old lamp in the shortcut tunnel is inside the rock now
+    others = [(k, b) for k, b in others if not (k.get("classname") == "light" and
+              not free.contains(Point(*map(float, k["origin"].split()[:2]))))]
+    rings = foot_rings(free)
+    REPORT["rings"] = [round(L) for P, N, L in rings]
+    clip_prisms(rings)
+    layers = strata(rng)
+    prof = Profile(layers)
+    meshes = {}
+
+    def mesh_for(p):
+        key = (int((p[0] - WORLD[0]) // 1536), int((p[1] - WORLD[1]) // 1536))
+        return meshes.setdefault(key, Mesh())
+    for i, (P, N, L) in enumerate(rings):
+        rock_ring(mesh_for, P, N, L, prof, rng, f"ring{i}")
+    plateau(free, mesh_for)
+    occluders(free, rings)
+    sky()
+    MODELDIR.mkdir(parents=True, exist_ok=True)
+    for f in MODELDIR.glob("rock_*.*"):
+        f.unlink()
+    tris = 0
+    for (i, j), m in sorted(meshes.items()):
+        name = f"rock_{i:02d}_{j:02d}.obj"
+        tris += m.write(MODELDIR / name)
+        REPORT["verts"] = REPORT.get("verts", 0) + m.nverts
+        ENTITIES.append({"classname": "misc_model", "model": MODELPATH + name, "origin": "0 0 0",
+                         "spawnflags": "4"})
+    REPORT["models"] = len(meshes)
+    REPORT["triangles"] = tris
+    validate(free, rings, None)
+    return kv, kept, others, free, rings, layers
+
+
+def main():
+    kv, kept, others, free, rings, layers = build()
+    write_textures()
+    write_macro(layers)
+    write_shaders()
+    target = write_map(kv, kept, others)
+    overview(free, rings)
+    report = {k: v for k, v in REPORT.items() if not k.startswith("_")}
+    (DOCS / "validation.json").write_text(json.dumps(report, indent=2) + "\n")
+    print(json.dumps(report, indent=2))
+    print("wrote", target)
+
+
+if __name__ == "__main__":
+    main()

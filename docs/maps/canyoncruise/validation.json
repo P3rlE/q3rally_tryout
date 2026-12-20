@@ -1,0 +1,33 @@
+{
+  "original": {
+    "walls": 144,
+    "caps": 46,
+    "sky": 30,
+    "clips": 29,
+    "dropped_shortcut": 2,
+    "floors": 158,
+    "obstacles": 36
+  },
+  "canyon_area": 14363038,
+  "rings": [
+    28735,
+    21968,
+    8941
+  ],
+  "clip_brushes": 2065,
+  "rock_tris": {
+    "ring0": 42724,
+    "ring1": 32174,
+    "ring2": 12276
+  },
+  "plateau_cells": 4197,
+  "occluders": 63,
+  "verts": 67250,
+  "models": 48,
+  "triangles": 95568,
+  "foot_vs_old_wall": {
+    "max_in_front": 36.6,
+    "max_behind": 18.8,
+    "in_front_over_16": 4
+  }
+}

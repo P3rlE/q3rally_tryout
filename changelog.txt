@@ -4,6 +4,11 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Canyon Cruise (q3r_sk1), stage 1 of the rebuild: layered sandstone canyon
+  instead of the wooden walls, same track, checkpoints and both lengths. The
+  collision now follows the visible rock foot. The shortcut ramp, ladder and
+  tunnel are gone (bots could not use them); the low wooden blocks on the road
+  are sandstone blocks. Rock photos: ambientCG (CC0).
 - Bullet prop physics runs at 1/32 scale internally: its tolerances were
   tuned for metres and lost contacts in game units. Crate and tyre stacks no
   longer fall over by themselves, bales no longer creep down slopes, sliding
