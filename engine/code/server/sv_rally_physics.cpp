@@ -156,7 +156,11 @@ static float PlaneDistance( const cplane_t *plane, const btVector3 &point ) {
 static qboolean BrushHullPoints( const cbrush_t *brush, std::vector<btVector3> &points,
 	btVector3 &center, float inset ) {
 	int i, j, k, l;
-	qboolean outwardNormals = qtrue;
+	/* Brush side planes in a BSP always face outwards. (This used to be
+	 * guessed from the bounding box centre, which lies outside e.g. a corner
+	 * tetrahedron; all plane tests were then inverted and the solid brush was
+	 * left out of Bullet.) */
+	const qboolean outwardNormals = qtrue;
 	float epsilon = 0.1f;
 
 	center.setValue(
@@ -165,18 +169,6 @@ static qboolean BrushHullPoints( const cbrush_t *brush, std::vector<btVector3> &
 		( brush->bounds[0][2] + brush->bounds[1][2] ) * 0.5f );
 	if ( brush->numsides < 4 || !brush->sides )
 		return qfalse;
-
-	for ( i = 0; i < brush->numsides; i++ ) {
-		const cplane_t *plane = brush->sides[i].plane;
-		float centerDistance;
-		if ( !plane )
-			continue;
-		centerDistance = PlaneDistance( plane, center );
-		if ( centerDistance > epsilon ) {
-			outwardNormals = qfalse;
-			break;
-		}
-	}
 
 	for ( i = 0; i < brush->numsides; i++ ) {
 		for ( j = i + 1; j < brush->numsides; j++ ) {
@@ -539,10 +531,17 @@ static void DestroyBody( rallyBody_t &entry ) {
 
 } // namespace
 
-extern "C" void SV_RallyPhysics_Init( float gravity ) {
-	if ( rallyWorld )
-		SV_RallyPhysics_Shutdown();
+/* The world (and the static map in it) is built when the first body is
+ * created: maps without props or Autoball pay neither the load time (about
+ * 170 ms on Riviera, 27,700 brush hulls) nor a Bullet query per trace. */
+static qboolean rallyWorldPending;
+static float rallyWorldGravity;
 
+static void BuildWorld( void ) {
+	float gravity = rallyWorldGravity;
+	int startTime = Sys_Milliseconds();
+
+	rallyWorldPending = qfalse;
 	rallyWorld = new rallyWorld_t();
 	rallyWorld->configuration = new btDefaultCollisionConfiguration();
 	rallyWorld->dispatcher = new btCollisionDispatcher( rallyWorld->configuration );
@@ -560,12 +559,22 @@ extern "C" void SV_RallyPhysics_Init( float gravity ) {
 		rallyBodies[i] = rallyBody_t();
 	AddBrushWorld();
 	AddPatchWorld();
-	Com_Printf( "rally_bullet: initialized (Bullet 3.25, fixed %.2f Hz, gravity %.1f)\n",
-		1.0f / RALLY_PHYSICS_FIXED_STEP, -fabsf( gravity ) );
+	Com_Printf( "rally_bullet: initialized (Bullet 3.25, fixed %.2f Hz, gravity %.1f, %d ms)\n",
+		1.0f / RALLY_PHYSICS_FIXED_STEP, -fabsf( gravity ), Sys_Milliseconds() - startTime );
+}
+
+extern "C" void SV_RallyPhysics_Init( float gravity ) {
+	if ( rallyWorld )
+		SV_RallyPhysics_Shutdown();
+	for ( int i = 0; i < MAX_GENTITIES; i++ )
+		rallyBodies[i] = rallyBody_t();
+	rallyWorldGravity = gravity;
+	rallyWorldPending = qtrue;
 }
 
 extern "C" void SV_RallyPhysics_Shutdown( void ) {
 	int i;
+	rallyWorldPending = qfalse;
 	if ( !rallyWorld )
 		return;
 	for ( i = 0; i < MAX_GENTITIES; i++ )
@@ -631,6 +640,8 @@ extern "C" qboolean SV_RallyPhysics_CreateBody( int entityNum,
 	btVector3 inertia( 0.0f, 0.0f, 0.0f );
 	btRigidBody::btRigidBodyConstructionInfo info( 0.0f, NULL, NULL );
 	float mass;
+	if ( !rallyWorld && rallyWorldPending && desc )
+		BuildWorld();
 	if ( !rallyWorld || !rallyWorld->world || !desc || entityNum < 0 || entityNum >= MAX_GENTITIES )
 		return qfalse;
 	if ( numVertices < 0 || numVertices > RALLY_PHYSICS_MAX_HULL_VERTS )

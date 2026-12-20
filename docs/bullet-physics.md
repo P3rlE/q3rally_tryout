@@ -9,8 +9,13 @@ prop is resolved by the game (`G_ScriptedObject_VehicleImpact` /
 
 ## World
 
+- The Bullet world is built when the first body is created (first prop or
+  the Autoball). Maps without either skip it: no load time (about 100 ms on
+  Riviera with 27,700 brush hulls) and no Bullet query per trace.
 - Static world: every solid world brush becomes a convex hull (one compound
-  body); patches become a triangle mesh. Inline brush models (doors,
+  body); patches become a triangle mesh. Brush planes are taken as facing
+  outwards, as they always do in a BSP (the old guess from the bounding box
+  centre dropped brushes such as corner tetrahedra). Inline brush models (doors,
   platforms) are not in Bullet: props pass through movers.
 - Fixed step 120 Hz, at most 12 steps per server frame, 20 solver
   iterations, split impulse.
@@ -60,10 +65,12 @@ and the trap interface still work in game units.
 | Case | Before | After |
 |---|---|---|
 | 6 crates stacked | collapses | stands (keeps a slight sway, does not sleep) |
-| 5 tyres stacked | collapses | stands, sleeps after 2 s |
+| 5 tyres stacked | collapses | stands (sleeps after about 9 s, or keeps a slight sway) |
+| 3 bales stacked | stands, sleeps after 3 s | stands, sleeps after 10-15 s |
 | round bale (hull) | rolls away, never sleeps | stands, sleeps after 2 s |
 | bale on a 15 degree slope | creeps, never sleeps | sleeps after 2 s |
-| crate sliding over a floor seam | sinks 0.6..1.1 units | -0.2..+0.1 units |
+| crate sliding over a floor seam | sinks 0.6..1.1 units | -0.3..+0.9 units |
+| crate on a corner tetrahedron | falls through (brush missing) | rests on it |
 | 4-unit wall at 3000-6000 units/s | no tunnelling | no tunnelling |
 | Autoball kick and bounces | | same heights, speeds within 2% |
 | step time, 40 bodies | 1.33 ms per server frame | 1.24 ms |
@@ -76,6 +83,10 @@ the surface and the prop ended up below the world. It now starts again from
 above the object, or leaves it where it was placed.
 
 ## Ideas not done yet
+
+- Rolling friction is scaled so tuned values (Autoball, Funland bumper cars)
+  behave as before. The template default (0.1) therefore stays as weak as it
+  was; a higher default would let stacks settle sooner.
 
 - 240 Hz steps: tall stacks also go to sleep; costs about twice the step time
   while bodies are awake.
