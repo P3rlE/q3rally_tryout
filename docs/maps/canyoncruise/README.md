@@ -38,6 +38,19 @@ die Tafelberge im Hintergrund folgen in den nächsten Stufen.
   verdeckt hätte) werden ausgeschnitten und ohne das Flussbett neu gesetzt; der Metallsteg samt
   Rampen ist weg, an seiner Stelle wieder Straße.
 
+## Stufe 3: die stillgelegte Erzbahn
+
+- Auf halber Wandhöhe (Schienen bei z 326) läuft eine alte Bahn durch den inneren Fels: je ein
+  Tunnelportal in beiden Wänden von Abschnitt 4, dazwischen eine Stahl-Fachwerkbrücke über die
+  Strecke, deren Mitte eingestürzt ist (ein Träger hängt schräg nach unten), und auf der anderen
+  Seite des Blocks ein Portal in der Westwand des Abschnitts von Checkpoint 6 nach 7 mit einer
+  Galerie in der Wand, Gleis, Felsbrocken am Ende und einem alten Erzwagen.
+- Portale und Galerie sind Aussparungen im Felsnetz (zusätzliche Zeilen bei 325/327 und 467/469
+  für glatte Böden und Decken), davor Holzrahmen, hinten vernagelte Bretter, Gleis bis zu den
+  Brettern. Alles liegt über dem Clip-Deckel (291) oder im Fels: nichts davon steht im Fahrraum.
+- Texturen: ambientCG **Rust009** (Stahl, Schienen, Wagen), **Planks039** (Schwellen, Bretter),
+  **Wood035** (Rahmen), alle CC0.
+
 ## Was bleibt, was geht
 
 - Bleibt: Boden, Straße, Checkpoints, Startplätze, Schilder, `func_static` mit

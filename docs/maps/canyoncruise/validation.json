@@ -29,16 +29,22 @@
   ],
   "clip_brushes": 2070,
   "rock_tris": {
-    "ring0": 49076,
-    "ring1": 35856,
-    "ring2": 13078
+    "ring0": 53444,
+    "ring1": 39096,
+    "ring2": 14342
+  },
+  "railway": {
+    "west": 3,
+    "east": 3,
+    "gallery": 5,
+    "far": 3
   },
   "plateau_cells": 4052,
   "rock_blocks": 29,
   "occluders": 72,
-  "verts": 87989,
+  "verts": 96223,
   "models": 48,
-  "triangles": 127092,
+  "triangles": 139520,
   "foot_vs_old_wall": {
     "max_in_front": 18.2,
     "max_behind": 17.0,

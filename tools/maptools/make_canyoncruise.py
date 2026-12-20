@@ -516,6 +516,11 @@ def rock_ring(mesh_for, P, N, L, prof, rng, tag):
     tops = np.array(tops)
     # one common row table per ring keeps the grid regular: rows from the highest rim, clamped per column
     zs_all = rows_for(prof.layers, float(tops.max()))
+    # sharp floors and ceilings for the rail tunnels and the gallery
+    extra = []
+    for zz in {RAIL_Z0, RAIL_Z1}:
+        extra += [zz - 1.0, zz + 1.0]
+    zs_all = sorted(set(zs_all) | {z for z in extra if FOOT_Z < z < tops.max()})
     for j in range(n):
         x, y = P[j]
         m = N[j]
@@ -523,9 +528,14 @@ def rock_ring(mesh_for, P, N, L, prof, rng, tag):
         wf = math.dist((x, y), WATERFALL) < WF_HALF + 30
         if wf:
             WF_COLS.append(j)
+        rec = recess_at(x, y)
+        if rec:
+            RECESS_COLS.setdefault(rec[0], []).append((j, x, y, m))
         for z in zs_all:
             zc = min(z, tops[j])
-            off = prof.offset(x, y, zc, 0 if wf else joints[j])
+            off = prof.offset(x, y, zc, 0 if (wf or rec) else joints[j])
+            if rec and RAIL_Z0 <= zc <= RAIL_Z1:
+                off = max(off, rec[1])
             if wf:
                 # a chute behind the fall, a lip at the rim the water shoots off
                 off = 30 - 50 * smoothstep(tops[j] - 70, tops[j] - 10, zc) if zc > 40 else min(off, 12)
@@ -1068,6 +1078,207 @@ def clip_poly(poly, z0, z1):
             hull_brush([(x, y, z) for x, y in c for z in (z0, z1)], CLIP, detail=True)
 
 
+# ---------------------------------------------------------------- the old railway (stage 3)
+# A disused ore railway runs through the inner rock at mid height: a tunnel portal in each wall of
+# section 4, a half collapsed steel bridge across it, and on the far side of the block a portal and
+# a gallery cut into the west wall of the leg from checkpoint 6 down to 7, with an old ore wagon.
+RAIL_Z0, RAIL_Z1 = 326.0, 468.0          # floor (rails sit on it) and roof of the openings
+RAIL_Y = 2560.0
+PORTALS = {"west": ((-159.0, RAIL_Y), 74.0, 210.0), "east": ((197.0, RAIL_Y), 74.0, 210.0),
+           "far": ((1461.0, RAIL_Y), 74.0, 210.0)}
+GALLERY = ((1461.0, RAIL_Y), (1448.0, 2940.0))      # along the wall north from the far portal
+GALLERY_DEPTH = 96.0
+RECESS_COLS: dict = {}
+RUST, PLANKS, TIMBER = TEX + "rust", TEX + "planks", TEX + "timber"
+
+
+def recess_at(x, y):
+    for name, (pt, hw, depth) in PORTALS.items():
+        if math.dist((x, y), pt) < hw:
+            return (name, depth)
+    a, b = np.array(GALLERY[0]), np.array(GALLERY[1])
+    p = np.array((x, y))
+    t = np.clip(np.dot(p - a, b - a) / np.dot(b - a, b - a), 0, 1)
+    if np.linalg.norm(a + (b - a) * t - p) < 40 and t > 0.05:
+        return ("gallery", GALLERY_DEPTH)
+    return None
+
+
+def box_faces(mesh, corners, mat, uvs=64.0):
+    """Six faces of a box given its 8 corners (index bits: x, y, z), all facing out."""
+    C = [np.asarray(c, float) for c in corners]
+    ctr = sum(C) / 8
+    quads = ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3))
+    for q in quads:
+        a, b, c, d = (C[k] for k in q)
+        for p, q2, r in ((a, b, c), (a, c, d)):
+            nn = np.cross(q2 - p, r - p)
+            if np.linalg.norm(nn) < 1e-4:
+                continue
+            if np.dot(nn, (p + q2 + r) / 3 - ctr) < 0:
+                q2, r = r, q2
+                nn = -nn
+            nz = abs(nn[2]) / np.linalg.norm(nn)
+            def uv(v):
+                if nz > 0.7:
+                    return (v[0] / uvs, v[1] / uvs)
+                return ((v[0] + v[1]) / uvs, v[2] / uvs)
+            mesh.add_tri(mat, tuple(p), tuple(q2), tuple(r), uv(p), uv(q2), uv(r))
+
+
+def beam(mesh, p0, p1, w, h, mat, up=(0, 0, 1), uvs=64.0):
+    """A square beam from p0 to p1, w wide and h high."""
+    p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
+    d = p1 - p0
+    L = np.linalg.norm(d)
+    if L < 1e-3:
+        return
+    d /= L
+    upv = np.asarray(up, float)
+    side = np.cross(d, upv)
+    if np.linalg.norm(side) < 1e-3:
+        side = np.cross(d, (1, 0, 0))
+    side /= np.linalg.norm(side)
+    upn = np.cross(side, d)
+    corners = []
+    for k in range(8):
+        e = p1 if k & 1 else p0
+        sx = (1 if k & 2 else -1) * w / 2
+        sz = (1 if k & 4 else -1) * h / 2
+        corners.append(e + side * sx + upn * sz)
+    box_faces(mesh, corners, mat, uvs)
+
+
+def track(mesh, a, b, z, rng, broken=None):
+    """Sleepers and two rails from a to b at floor height z; broken=(t0, t1) leaves a gap."""
+    a, b = np.array(a, float), np.array(b, float)
+    d = b - a
+    L = np.linalg.norm(d)
+    d /= L
+    side = np.array((-d[1], d[0]))
+    t = 10.0
+    while t < L - 8:
+        if not broken or not (broken[0] * L < t < broken[1] * L):
+            c = a + d * t
+            jitter = rng.uniform(-3, 3)
+            p0 = np.r_[c + side * 44 + d * jitter * 0.3, z + 2]
+            p1 = np.r_[c - side * 44 - d * jitter * 0.3, z + 2]
+            beam(mesh, p0, p1, 9, 4, PLANKS, uvs=48.0)
+        t += rng.uniform(20, 26)
+    for sgn in (-1, 1):
+        segs = [(0.0, 1.0)] if not broken else [(0.0, broken[0]), (broken[1], 1.0)]
+        for t0, t1 in segs:
+            p0 = np.r_[a + d * L * t0 + side * 27 * sgn, z + 7]
+            p1 = np.r_[a + d * L * t1 + side * 27 * sgn, z + 7]
+            beam(mesh, p0, p1, 3, 6, RUST, uvs=32.0)
+
+
+def portal_frame(mesh, name, rng):
+    """Timber posts and lintel at a portal, the boards that close the tunnel, the rails inside."""
+    cols = RECESS_COLS.get(name)
+    if not cols:
+        return
+    (px, py), hw, depth = PORTALS[name]
+    m = np.mean([c[3] for c in cols], axis=0)
+    m /= np.linalg.norm(m)                       # into the rock
+    t = np.array((-m[1], m[0]))                  # along the wall
+    c0 = np.array((px, py))
+    for sgn in (-1, 1):
+        base = c0 + t * sgn * (hw - 18) - m * 4
+        beam(mesh, (*base, RAIL_Z0 - 4), (*base, RAIL_Z1 + 18), 20, 20, TIMBER)
+        beam(mesh, (*(base + m * 60), RAIL_Z0 - 4), (*(base + m * 60), RAIL_Z1 + 6), 16, 16, TIMBER)
+    l0, l1 = c0 - t * (hw + 6) - m * 4, c0 + t * (hw + 6) - m * 4
+    beam(mesh, (*l0, RAIL_Z1 + 12), (*l1, RAIL_Z1 + 12), 22, 20, TIMBER)
+    # boards across the back, a few missing
+    back = c0 + m * (depth - 12)
+    z = RAIL_Z0
+    while z < RAIL_Z1 - 4:
+        if rng.random() > 0.15:
+            b0, b1 = back - t * (hw - 4), back + t * (hw - 4)
+            jit = rng.uniform(-4, 4)
+            beam(mesh, (*b0, z + 7 + jit * 0.2), (*b1, z + 7 - jit * 0.2), 4, 13, PLANKS, uvs=96.0)
+        z += 15
+    track(mesh, c0 - m * 2, back - m * 4, RAIL_Z0, rng)
+
+
+def bridge(mesh, rng):
+    """A steel truss bridge across section 4 between the two portals, its middle fallen in."""
+    a = np.array(PORTALS["west"][0]) + np.array((-60.0, 0))
+    b = np.array(PORTALS["east"][0]) + np.array((60.0, 0))
+    L = np.linalg.norm(b - a)
+    d = (b - a) / L
+    side = np.array((-d[1], d[0]))
+    gap = (0.46, 0.62)
+    zt = RAIL_Z0
+    for t0, t1 in ((0.0, gap[0]), (gap[1], 1.0)):
+        for sgn in (-1, 1):
+            g0, g1 = a + d * L * t0 + side * 40 * sgn, a + d * L * t1 + side * 40 * sgn
+            beam(mesh, (*g0, zt - 22), (*g1, zt - 22), 10, 36, RUST, uvs=96.0)           # girder
+            beam(mesh, (*(g0 + side * 14 * sgn), zt + 74), (*(g1 + side * 14 * sgn), zt + 74), 8, 8, RUST)  # top chord
+            n = max(2, int((t1 - t0) * L / 56))
+            for k in range(n + 1):
+                tt = t0 + (t1 - t0) * k / n
+                q = a + d * L * tt + side * 54 * sgn
+                beam(mesh, (*q, zt - 4), (*q, zt + 74), 6, 6, RUST)
+                if k < n:
+                    q2 = a + d * L * (t0 + (t1 - t0) * (k + 1) / n) + side * 54 * sgn
+                    beam(mesh, (*q, zt - 4), (*q2, zt + 74), 4, 4, RUST)
+    # the piece that broke off: hanging from the west part, tipped down
+    pivot = a + d * L * gap[0]
+    ang = math.radians(38)
+    for sgn in (-1, 1):
+        p0 = np.r_[pivot + side * 40 * sgn, zt - 22]
+        p1 = p0 + np.r_[d * math.cos(ang) * L * 0.16, -math.sin(ang) * L * 0.16]
+        beam(mesh, p0, p1, 10, 36, RUST, uvs=96.0)
+    track(mesh, a - d * 4, b + d * 4, zt, rng, broken=gap)
+
+
+def gallery(mesh, rng):
+    """Rails along the gallery cut into the wall, a wagon left standing on them."""
+    cols = RECESS_COLS.get("gallery", [])
+    if not cols:
+        return
+    cols = sorted(cols, key=lambda c: c[2])
+    pts = [np.array((c[1], c[2])) + c[3] * (GALLERY_DEPTH * 0.5) for c in cols]
+    start = np.array(PORTALS["far"][0]) + np.array((-40.0, 0))
+    line = [start] + pts
+    for p, q in zip(line[:-1], line[1:]):
+        track(mesh, p, q, RAIL_Z0, rng)
+    # a few rocks fallen onto the end of the gallery
+    end = line[-1]
+    for k in range(5):
+        ctr = end + np.array((rng.uniform(-20, 20), rng.uniform(-50, 10)))
+        u = np.array((1.0, 0.0)); v = np.array((0.0, 1.0))
+        STONES.append((ctr, u, v, rng.uniform(16, 30), rng.uniform(14, 26), RAIL_Z0 - 4, RAIL_Z0 + rng.uniform(16, 40)))
+    # the ore wagon
+    k = len(line) // 2
+    c = line[k]
+    d = line[min(k + 1, len(line) - 1)] - line[max(k - 1, 0)]
+    d /= np.linalg.norm(d)
+    side = np.array((-d[1], d[0]))
+    z0 = RAIL_Z0 + 16
+    body = []
+    for kk in range(8):
+        ex = (1 if kk & 1 else -1) * 52 * (1.0 if kk & 4 else 0.82)
+        ey = (1 if kk & 2 else -1) * 32 * (1.0 if kk & 4 else 0.85)
+        ez = z0 + (44 if kk & 4 else 6)
+        body.append(np.r_[c + d * ex + side * ey, ez])
+    box_faces(mesh, body, RUST, 48.0)
+    for ex in (-30, 30):
+        for ey in (-27, 27):
+            w = c + d * ex + side * ey
+            beam(mesh, (*(w - side * 3), RAIL_Z0 + 16), (*(w + side * 3), RAIL_Z0 + 16), 18, 18, RUST)
+
+
+def railway(mesh_for, rng):
+    for name in PORTALS:
+        cols = RECESS_COLS.get(name)
+        if cols:
+            portal_frame(mesh_for(cols[0][1:3]), name, rng)
+    bridge(mesh_for(PORTALS["east"][0]), rng)
+    gallery(mesh_for(PORTALS["far"][0]), rng)
+    REPORT["railway"] = {k: len(v) for k, v in RECESS_COLS.items()}
+
 # ---------------------------------------------------------------- textures
 
 def periodic_noise(h, w, sy, sx, seed, beta=2.0):
@@ -1138,6 +1349,12 @@ def write_textures():
     peb2 = np.array(Image.fromarray((peb2 * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.5))) / 255
     bed = np.clip(img2 * np.array([0.55, 0.52, 0.5]) * (1 - 0.25 * peb2[..., None]) + 0.08 * peb2[..., None], 0, 1)
     Image.fromarray((bed * 255).astype(np.uint8)).save(TEXDIR / "riverbed.jpg", quality=92)
+    for name, src, mul in (("rust", "Rust009_Color.jpg", 0.85), ("planks", "Planks039_Color.jpg", 0.55),
+                           ("timber", "Wood035_Color.jpg", 0.9)):
+        ph = PHOTOS / src
+        if ph.exists():
+            im = np.asarray(Image.open(ph).convert("RGB").resize((S, S), Image.LANCZOS), float) / 255.0
+            Image.fromarray((np.clip(im * mul, 0, 1) * 255).astype(np.uint8)).save(TEXDIR / (name + ".jpg"), quality=90)
     shore = np.clip(img2 * np.array([0.6, 0.56, 0.52]), 0, 1)
     Image.fromarray((shore * 255).astype(np.uint8)).save(TEXDIR / "shore.jpg", quality=92)
     Image.fromarray((img2 * 255).astype(np.uint8)).resize((256, 256)).save(TEXDIR / "plateau.jpg", quality=90)
@@ -1362,7 +1579,27 @@ def write_shaders():
 	}}
 }}
 """
-    SHADER.write_text(SHADER_HEAD + rock + ledge + top + block + ground + water)
+    props = ""
+    for name in (RUST, PLANKS, TIMBER):
+        props += f"""
+{name}
+{{
+	qer_editorimage {name}.jpg
+	q3map_forceMeta
+	q3map_lightmapSampleSize 8
+	surfaceparm nonsolid
+	{{
+		map $lightmap
+		rgbGen identity
+	}}
+	{{
+		map {name}.jpg
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}}
+}}
+"""
+    SHADER.write_text(SHADER_HEAD + rock + ledge + top + block + ground + water + props)
     lst = ROOT / "baseq3r" / "scripts" / "shaderlist.txt"
     names = lst.read_text().split()
     if "q3r_canyoncruise" not in names:
@@ -1487,6 +1724,7 @@ def build():
     for i, (P, N, L) in enumerate(rings):
         rock_ring(mesh_for, P, N, L, prof, rng, f"ring{i}")
     river_lip(river, mesh_for, rng)
+    railway(mesh_for, random.Random(SEED + 31))
     for k, st in enumerate(STONES):
         boulder_mesh(mesh_for, *st, seed=k)
     plateau(free, mesh_for)

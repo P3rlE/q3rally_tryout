@@ -175,3 +175,54 @@ textures/q3r_canyoncruise/falls
 		tcMod scroll 0.06 -1.7
 	}
 }
+
+textures/q3r_canyoncruise/rust
+{
+	qer_editorimage textures/q3r_canyoncruise/rust.jpg
+	q3map_forceMeta
+	q3map_lightmapSampleSize 8
+	surfaceparm nonsolid
+	{
+		map $lightmap
+		rgbGen identity
+	}
+	{
+		map textures/q3r_canyoncruise/rust.jpg
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_canyoncruise/planks
+{
+	qer_editorimage textures/q3r_canyoncruise/planks.jpg
+	q3map_forceMeta
+	q3map_lightmapSampleSize 8
+	surfaceparm nonsolid
+	{
+		map $lightmap
+		rgbGen identity
+	}
+	{
+		map textures/q3r_canyoncruise/planks.jpg
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_canyoncruise/timber
+{
+	qer_editorimage textures/q3r_canyoncruise/timber.jpg
+	q3map_forceMeta
+	q3map_lightmapSampleSize 8
+	surfaceparm nonsolid
+	{
+		map $lightmap
+		rgbGen identity
+	}
+	{
+		map textures/q3r_canyoncruise/timber.jpg
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
