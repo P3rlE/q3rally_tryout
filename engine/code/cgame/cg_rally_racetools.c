@@ -1718,6 +1718,7 @@ void CG_UpdateGhostSplitDelta( void ) {
         int ghostSplitMs;
         int localElapsed;
         int deltaMs;
+        qboolean tookLead;
 
         if ( !cg.snap || cg.snap->ps.clientNum >= MAX_CLIENTS ) {
                 return;
@@ -1736,6 +1737,7 @@ void CG_UpdateGhostSplitDelta( void ) {
         if ( cg.ghostSplitLastLapStartTime != startLapTime || cg.ghostSplitLastNextCheckpoint <= 0 ) {
                 cg.ghostSplitLastLapStartTime = startLapTime;
                 cg.ghostSplitLastNextCheckpoint = nextCheckpoint;
+                cg.ghostSplitDeltaValid = qfalse;
                 return;
         }
 
@@ -1761,12 +1763,13 @@ void CG_UpdateGhostSplitDelta( void ) {
                 return;
         }
 
-        localElapsed = cg.time - startLapTime;
+        localElapsed = cg.snap->serverTime - startLapTime;
         if ( localElapsed < 0 ) {
                 localElapsed = 0;
         }
 
         deltaMs = localElapsed - ghostSplitMs;
+        tookLead = deltaMs < 0 && ( !cg.ghostSplitDeltaValid || cg.ghostSplitDeltaMs >= 0 );
         cg.ghostSplitDeltaMs = deltaMs;
         cg.ghostSplitDeltaTime = cg.time;
         cg.ghostSplitDeltaValid = qtrue;
@@ -1783,7 +1786,7 @@ void CG_UpdateGhostSplitDelta( void ) {
         }
 
         trap_Cvar_Update( &cg_ghostSplitAudio );
-        if ( cg_ghostSplitAudio.integer && deltaMs < 0 && cgs.media.excellentSound ) {
+        if ( cg_ghostSplitAudio.integer && tookLead && cgs.media.excellentSound ) {
                 trap_S_StartLocalSound( cgs.media.excellentSound, CHAN_ANNOUNCER );
         }
 
