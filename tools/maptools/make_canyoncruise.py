@@ -755,32 +755,48 @@ class River:
         self.end_s = self.s[-1]
         from scipy.spatial import cKDTree
         self.tree = cKDTree(self.c)
+        fw = np.array(ws) + 170 * f
+        near = unary_union([Point(*p).buffer(w * 0.8, 8) for p, w, ff in zip(self.c[::4], fw[::4], f[::4]) if ff > 0.99])
+        self.ford_area = ROAD[0].union(box(-2176, -1024, -768, -768)).intersection(
+            box(-2300, -1400, -500, -400)).intersection(near.buffer(60))
+        if self.ford_area.is_empty:
+            self.ford_area = None
         polys = [Point(*p).buffer(hw, 12) for p, hw in zip(self.c[::3], self.hw[::3])]
         self.poly = unary_union(polys).buffer(0).simplify(2)
 
     def depth_at(self, i):
-        """Bed level along the river: deeper into the slot at the end."""
+        """Bed level along the river: a deep pool under the fall, deeper into the slot at the end."""
         si = self.s[i]
-        bed = -56 - 50 * smoothstep(self.end_s - 700, self.end_s, si)
-        return bed * (1 - self.f[i]) + (-14) * self.f[i]
+        return -56 - 30 * (1 - smoothstep(120, 320, si)) - 50 * smoothstep(self.end_s - 700, self.end_s, si)
+
+    def ford_weight(self, x, y):
+        """1 on and near the road where it crosses the river, 0 from 220 units away."""
+        if self.ford_area is None:
+            return 0.0
+        return 1 - smoothstep(70, 220, self.ford_area.distance(Point(x, y)))
 
     def z(self, x, y):
         d, i = self.tree.query((x, y))
         hw = self.hw[i]
-        bed = self.depth_at(i)
-        f = self.f[i]
-        # at the ford: one long smooth dip, no step (cars at speed must not take off)
-        zf = 4 - (4 - bed) * 0.5 * (1 + math.cos(math.pi * min(1.0, d / hw)))
+        f = self.ford_weight(x, y)
+        # the ford: one long smooth dip across the river, no step (cars at speed must not take off)
+        zf = 4 - 18 * 0.5 * (1 + math.cos(math.pi * min(1.0, d / hw)))
         if f > 0.999:
             return zf
-        bh = (0.45 + 0.25 * self.f[i]) * hw
-        if d < bh:
+        bed = self.depth_at(i)
+        far = self.side[i] == 0 or np.dot(np.array((x, y)) - self.c[i], self.nor[i]) * self.side[i] < 0
+        if far and d >= 0.85 * hw:
+            z = -20 + 4 * (vnoise(x, y, 70, 63) - 0.5)       # the rock goes straight into the water
+            return z if f < 0.001 else z * (1 - f) + zf * f
+        # the river: bed, an underwater slope, then a steep bank up to the floor (a clean waterline)
+        if d < 0.5 * hw:
             z = bed + 4 * (vnoise(x, y, 90, 61) - 0.5)
-        elif d < 0.93 * hw:
-            t = smoothstep(bh, 0.93 * hw, d)
-            z = bed + (-4 - bed) * t
+        elif d < 0.85 * hw:
+            z = bed + (-20 - bed) * smoothstep(0.5 * hw, 0.85 * hw, d)
+        elif d < 0.97 * hw:
+            z = -20 + 8 * smoothstep(0.85 * hw, 0.97 * hw, d)
         else:
-            z = -4 + 8 * smoothstep(0.93 * hw, hw, d)
+            z = -12 + 16 * smoothstep(0.97 * hw, hw, d)
         return z if f < 0.001 else z * (1 - f) + zf * f
 
 
@@ -816,7 +832,7 @@ def poly_prisms(poly, z0, z1, top_tex):
     return n
 
 
-def river_floor(river, kept):
+def river_floor(river, kept, free=None, floors=None):
     """Cut the old floor brushes where the river runs, lay the bed and banks, the water and the road
     over the ford; the old metal deck over the creek goes."""
     C = river.poly
@@ -851,12 +867,21 @@ def river_floor(river, kept):
     # the road where the deck was
     road = box(-2176, -1024, -768, -768).difference(C)
     poly_prisms(road, 0, 4, "q3r_dirt_grass/dirt02road04f")
-    # bed and banks: a triangulated height field inside the river polygon
+    # bed and banks: a triangulated height field inside the river polygon, widened up to the rock foot
+    # on the far side (the corridor round the river is a little wider than the river itself)
     from scipy.spatial import Delaunay
     from shapely.prepared import prep
+    T = C
+    if free is not None and floors is not None:
+        old = unary_union(floors).difference(C)
+        T = unary_union([C, C.buffer(40).intersection(free).difference(old.buffer(1))]).buffer(0)
+        if hasattr(T, "geoms"):
+            T = max(T.geoms, key=lambda g: g.area)
+    C = T
     pts = []
     x0, y0, x1, y1 = C.bounds
     pc = prep(C)
+    road_ford = prep(ROAD[0].union(box(-2176, -1024, -768, -768)).buffer(-1))
     for x in np.arange(x0, x1 + 24, 24):
         for y in np.arange(y0, y1 + 24, 24):
             if pc.contains(Point(x, y)):
@@ -874,22 +899,17 @@ def river_floor(river, kept):
         if not pc.contains(Point(*cpt)):
             continue
         t3 = [(pts[k][0], pts[k][1], zs[k]) for k in simp]
-        tex = BED if np.mean(zs[simp]) < -14 else SHORE
+        tex = "textures/q3r_dirt_grass/dirt02road04f" if road_ford.contains(Point(*cpt)) \
+            else BED if np.mean(zs[simp]) < -14 else SHORE
         nb += prism_brush(t3, -140, tex[len("textures/"):])
-    # the water: a thin slab per stretch of the centre line, the surface on top
+    # the water: thin slabs over the whole river polygon (no straight ends or overlaps at the bends)
+    import shapely
     nw = 0
-    step = 6
-    for i in range(0, len(river.c) - step, step):
-        j = i + step
-        q = []
-        for k, sgn in ((i, 1), (j, 1), (j, -1), (i, -1)):
-            q.append(river.c[k] + sgn * river.nor[k] * (river.hw[k] + 4))
-        faces = []
-        poly = Polygon(q)
-        if not poly.is_valid or poly.area < 10:
+    for t in shapely.constrained_delaunay_triangles(C.simplify(3)).geoms:
+        if t.area < 4:
             continue
-        pts3 = [(x, y, z) for x, y in q for z in (WATER_Z - 2, WATER_Z)]
-        nw += water_brush(pts3)
+        q = list(t.exterior.coords)[:3]
+        nw += water_brush([(x, y, z) for x, y in q for z in (WATER_Z - 2, WATER_Z)])
     REPORT["river"] = {"floor_brushes_cut": cut, "bed_prisms": nb, "water_brushes": nw,
                        "length": round(river.end_s), "ford_at": [round(v) for v in river.ford_pt]}
     return keep
@@ -924,7 +944,7 @@ def river_lip(river, mesh_for, rng):
     for i in range(0, len(river.c), 3):
         sd = river.side[i]
         c, nrm, hw = river.c[i], river.nor[i] * sd, river.hw[i]
-        if sd == 0 or river.f[i] > 0.9 or keep_off.contains(Point(*(c + nrm * hw * 1.2))):
+        if sd == 0 or keep_off.contains(Point(*(c + nrm * hw * 1.2))) or (river.ford_area is not None and river.ford_area.distance(Point(*(c + nrm * hw * 1.1))) < 150):
             prev = None
             continue
         col = []
@@ -982,17 +1002,17 @@ def icosphere(level):
     return np.array(V), F
 
 
-def boulder_mesh(mesh_for, ctr, u, v, ru, rv, h, rnd, seed=0):
-    """A rounded, lumpy stone sitting in the water; its collision is the box inside it."""
+def boulder_mesh(mesh_for, ctr, u, v, ru, rv, zb, zt, seed=0):
+    """A rounded, lumpy stone sitting on the river bed and standing out of the water."""
     V, F = icosphere(2)
-    rz = h * 0.62
-    cz = h - rz
+    rz = (zt - zb) / 2
+    cz = (zt + zb) / 2
     P = []
     for p in V:
         lump = 1 + 0.18 * (fbm(p[0] * 40 + seed * 13, p[1] * 40 + p[2] * 30, 25, 201 + seed, 2) - 0.5)
         q = ctr + u * p[0] * ru * lump + v * p[1] * rv * lump
         z = cz + p[2] * rz * lump
-        P.append(np.array((q[0], q[1], max(z, -24.0))))
+        P.append(np.array((q[0], q[1], z)))
     mesh = mesh_for(ctr)
     for a, b, c in F:
         pa, pb, pc = P[a], P[b], P[c]
@@ -1006,29 +1026,47 @@ def boulder_mesh(mesh_for, ctr, u, v, ru, rv, h, rnd, seed=0):
 
 
 def ford_stones(river):
-    """Stones across the river at both edges of the ford: you cross, you do not drive up the river."""
+    """Stones across the river on both sides of the ford, 150 units off the road, sitting on the bed and
+    standing out of the water; a low clip along each line: you cross, you do not drive up the river."""
     STONES_FROM[0] = len(BLOCKS)
     rs = random.Random(SEED + 9)
-    k0 = int(np.argmin(np.abs(river.s - river.s_ford)))
-    for sgn in (-1, 1):
-        k = int(np.argmin(np.abs(river.s - (river.s_ford + sgn * 245))))
-        c, nrm, t, hw = river.c[k], river.nor[k], river.tan[k], river.hw[k]
-        # no squeezing between the stones: a low clip along the line of stones
-        q = [c + nrm * a * (hw + 8) + t * b * 12 for a in (-1, 1) for b in (-1, 1)]
-        hull_brush([(x, y, z) for x, y in q for z in (-70.0, 14.0)], CLIP, detail=True)
-        m = -hw + 30
-        while m < hw - 20:
-            size = rs.uniform(26, 46)
-            ctr = c + nrm * m + t * rs.uniform(-10, 10)
-            h = rs.uniform(14, 34)
-            ang = rs.uniform(0, math.pi)
+    if river.ford_area is None:
+        return
+    C = river.poly.buffer(-6)
+    road = ROAD[0].union(box(-2176, -1024, -768, -768)).buffer(60)
+    ring = river.ford_area.buffer(150, join_style=1).exterior
+    lines = ring.intersection(C).difference(road)
+    for line in getattr(lines, "geoms", [lines]):
+        if line.length < 20:
+            continue
+        strip = line.buffer(14, cap_style=2).intersection(river.poly)
+        clip_poly(strip, -90.0, 16.0)
+        t = 6.0
+        while t < line.length - 6:
+            size = rs.uniform(30, 46)
+            p0 = np.array(line.interpolate(t).coords[0])
+            p1 = np.array(line.interpolate(min(line.length, t + 1)).coords[0])
+            along = (p1 - p0) / (np.linalg.norm(p1 - p0) + 1e-9)
+            ang = math.atan2(along[1], along[0]) + rs.uniform(-0.5, 0.5)
             u = np.array((math.cos(ang), math.sin(ang))); v = np.array((-u[1], u[0]))
-            wv = size * rs.uniform(0.35, 0.5)
-            corners = [ctr + u * a * size * 0.42 + v * b * wv * 0.85 for a in (-1, 1) for b in (-1, 1)]
-            pts = [(x, y, z) for x, y in corners for z in (-30.0, h - 4)]
-            hull_brush(pts, CLIP, detail=True)
-            STONES.append((ctr, u, v, size * 0.5, wv, h, rs.random()))
-            m += size * 0.8 + rs.uniform(10, 20)
+            wv = size * rs.uniform(0.38, 0.5)
+            gz = river.z(*p0)
+            zb, zt = gz - 8, WATER_Z + rs.uniform(12, 26)
+            STONES.append((p0, u, v, size * 0.5, wv, zb, zt))
+            t += size * 0.85 + rs.uniform(4, 12)
+
+
+def clip_poly(poly, z0, z1):
+    import shapely
+    for g in getattr(poly, "geoms", [poly]):
+        if g.geom_type != "Polygon" or g.area < 4:
+            continue
+        for t in shapely.constrained_delaunay_triangles(g).geoms:
+            if t.area < 2:
+                continue
+            c = list(t.exterior.coords)[:3]
+            hull_brush([(x, y, z) for x, y in c for z in (z0, z1)], CLIP, detail=True)
+
 
 # ---------------------------------------------------------------- textures
 
@@ -1100,7 +1138,7 @@ def write_textures():
     peb2 = np.array(Image.fromarray((peb2 * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.5))) / 255
     bed = np.clip(img2 * np.array([0.55, 0.52, 0.5]) * (1 - 0.25 * peb2[..., None]) + 0.08 * peb2[..., None], 0, 1)
     Image.fromarray((bed * 255).astype(np.uint8)).save(TEXDIR / "riverbed.jpg", quality=92)
-    shore = np.clip(img2 * np.array([0.74, 0.7, 0.66]), 0, 1)
+    shore = np.clip(img2 * np.array([0.6, 0.56, 0.52]), 0, 1)
     Image.fromarray((shore * 255).astype(np.uint8)).save(TEXDIR / "shore.jpg", quality=92)
     Image.fromarray((img2 * 255).astype(np.uint8)).resize((256, 256)).save(TEXDIR / "plateau.jpg", quality=90)
 
@@ -1420,7 +1458,7 @@ def build():
     # stage 2: the river widens the canyon where it runs
     river = River(free)
     free = clean_corridor(free.union(river.poly))
-    kept = river_floor(river, kept)
+    kept = river_floor(river, kept, free, floors)
     near = river.poly.buffer(80)
     drop = [k for k, v in enumerate(BLOCKS) if near.intersects(MultiPoint([tuple(p[:2]) for p in v]).convex_hull)]
     for k in sorted(drop, reverse=True):

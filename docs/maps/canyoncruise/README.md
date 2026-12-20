@@ -28,7 +28,9 @@ die Tafelberge im Hintergrund folgen in den nächsten Stufen.
   der Furt. Die Furt ist eine lange, weiche Senke (Kosinus über 270 Units zu jeder Seite, Sohle −14,
   6 Units Wasser), damit schnelle Autos nicht abheben. Oberhalb und unterhalb liegen
   Steinreihen mit einem niedrigen Clip dahinter: man fährt durch, nicht den Fluss entlang. Die alten
-  Blöcke am Fluss sind weg.
+  Blöcke am Fluss sind weg. Die Furt richtet sich nach der Straße: bis 70 Units neben der Straße
+  ist es die flache Senke, ab 220 das tiefe Bett; die Steine liegen 150 neben der Straße auf dem
+  Grund und nie auf der Fahrbahn. Auf der Felsseite reicht das Bett unter Wasser bis an die Wand.
 - **Wasser:** eigener Shader `q3r_canyoncruise/river` (wie `q3r_water_pool`, schlammig, ohne
   Oberflächenlicht), Wasserfall `q3r_canyoncruise/falls` (gedimmtes `q3r_waterfall`), Gischt
   `rally_fx_spray` und Rauschen (`sound/world/waterfall`) am Becken.

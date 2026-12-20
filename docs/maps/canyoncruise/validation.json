@@ -12,15 +12,15 @@
   "wind_speakers": 7,
   "river": {
     "floor_brushes_cut": 28,
-    "bed_prisms": 9018,
-    "water_brushes": 199,
+    "bed_prisms": 9012,
+    "water_brushes": 117,
     "length": 9763,
     "ford_at": [
       -1376,
       -896
     ],
     "blocks_removed": 7,
-    "lip_clips": 339
+    "lip_clips": 312
   },
   "rings": [
     30602,
@@ -36,9 +36,9 @@
   "plateau_cells": 4052,
   "rock_blocks": 29,
   "occluders": 72,
-  "verts": 86207,
+  "verts": 87989,
   "models": 48,
-  "triangles": 123522,
+  "triangles": 127092,
   "foot_vs_old_wall": {
     "max_in_front": 18.2,
     "max_behind": 17.0,
