@@ -55,6 +55,8 @@ die Tafelberge im Hintergrund folgen in den nächsten Stufen.
 
 - Ein natürlicher Sandsteinbogen spannt bei x 900 über die obere Gerade (Abschnitt 5): Unterkante
   von 440 an den Wänden bis 590 in der Mitte, oben etwa 720, die Enden stecken im Fels.
+- Drei Hoodoos (430 bis 560 hoch, gebänderte Säule, dünner Hals, harte Kappe) stehen auf der Kante
+  über dem Kreisverkehr. Auf der Insel selbst geht es nicht: die Ideallinie führt darüber.
 - Texturen: wo die Abbildung nach (Weg entlang der Wand, Höhe) strecken würde (Tunneldecken,
   Laibungen, Unterseiten), nimmt der Fels die Weltprojektion nach der Hauptachse der Normalen;
   ebenso Steine, Felskante am Fluss, Blöcke, Bahn und Bogen.

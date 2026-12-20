@@ -1032,10 +1032,10 @@ maps/q3r_school_08.map,1120275,Karte q3r_school_08,Karten,eigen (generiert),tool
 maps/q3r_school_08.prt,509,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,
 maps/q3r_school_08.srf,454734,Karte q3r_school_08,Karten,eigen (generiert),tools/maptools,
 maps/q3r_sk1.aas,340560,Karte q3r_sk1,Karten,unbekannt,,F
-maps/q3r_sk1.bsp,18140404,Karte q3r_sk1,Karten,unbekannt,,F
+maps/q3r_sk1.bsp,18197632,Karte q3r_sk1,Karten,unbekannt,,F
 maps/q3r_sk1.map,7339361,Karte q3r_sk1,Karten,unbekannt,,F
 maps/q3r_sk1.prt,435523,Karte q3r_sk1,Karten,unbekannt,,F
-maps/q3r_sk1.srf,961362,Karte q3r_sk1,Karten,unbekannt,,F
+maps/q3r_sk1.srf,965430,Karte q3r_sk1,Karten,unbekannt,,F
 maps/q3r_sk1_tl0.bpd,926,Karte q3r_sk1,Karten,unbekannt,,F
 maps/q3r_sk1_tl1.bpd,927,Karte q3r_sk1,Karten,unbekannt,,F
 maps/q3r_sundown.aas,207308,Karte q3r_sundown,Karten,unbekannt,,F
@@ -1753,7 +1753,7 @@ models/mapobjects/q3r_canyoncruise/rock_03_01.obj,1062937,Karte q3r_sk1,Karten,e
 models/mapobjects/q3r_canyoncruise/rock_03_02.mtl,95,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
 models/mapobjects/q3r_canyoncruise/rock_03_02.obj,12998,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
 models/mapobjects/q3r_canyoncruise/rock_03_03.mtl,287,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
-models/mapobjects/q3r_canyoncruise/rock_03_03.obj,386008,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
+models/mapobjects/q3r_canyoncruise/rock_03_03.obj,473720,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
 models/mapobjects/q3r_canyoncruise/rock_03_04.mtl,287,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
 models/mapobjects/q3r_canyoncruise/rock_03_04.obj,27701,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,
 models/mapobjects/q3r_canyoncruise/rock_03_05.mtl,95,Karte q3r_sk1,Karten,eigen (generiert),tools/maptools/make_canyoncruise.py,

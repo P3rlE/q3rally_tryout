@@ -1343,6 +1343,73 @@ def natural_arch(mesh_for, free):
                 mesh.add_tri(mat, tuple(p), tuple(q), tuple(r), *uv_dominant((p, q, r), nrm, UV))
     REPORT["arch"] = {"x": ARCH_X, "span": [round(y0), round(y1)]}
 
+# ---------------------------------------------------------------- hoodoos (stage 4)
+HOODOO_AT = (-1044.0, 2200.0)      # above the roundabout
+
+
+def hoodoos(mesh_for, rings, prof, rng):
+    """Three hoodoos on the rim above the roundabout: pillars of soft rock under a hard cap."""
+    pts = []
+    for P, N, L in rings:
+        for p, n in zip(P, N):
+            d = math.dist(p, HOODOO_AT)
+            if d < 520:
+                pts.append((d, p, n))
+    pts.sort(key=lambda t: t[0])
+    chosen = []
+    for d, p, n in pts:
+        if all(math.dist(p, q) > 300 for _, q, _ in chosen):
+            chosen.append((d, p, n))
+        if len(chosen) == 3:
+            break
+    for k, (d, p, n) in enumerate(chosen):
+        x, y = p
+        top = rim_height(x, y)
+        off = prof.offset(x, y, top, 0)
+        base = p + n * (off + 75)
+        z0 = top - 30
+        H = rng.uniform(430, 560)
+        lean = np.array((rng.uniform(-0.06, 0.06), rng.uniform(-0.06, 0.06)))
+        # radius profile: (height fraction, radius) - wide foot, banded column, thin neck, cap
+        prof_r = [(0.0, 82), (0.08, 70), (0.16, 56), (0.22, 62), (0.33, 46), (0.40, 52), (0.52, 38),
+                  (0.60, 44), (0.70, 32), (0.78, 26), (0.82, 54), (0.88, 62), (0.95, 58), (1.0, 30)]
+        seg = 16
+        rings_h = []
+        for f, r in prof_r:
+            z = z0 + H * f
+            c = base + lean * (z - z0)
+            ring = []
+            for a in np.linspace(0, 2 * math.pi, seg, endpoint=False):
+                rr = 1.3 * r * (1 + 0.16 * (vnoise(c[0] + 50 * math.cos(a), c[1] + 50 * math.sin(a) + z, 40, 401 + k) - 0.5))
+                ring.append(np.array((c[0] + rr * math.cos(a), c[1] + rr * math.sin(a), z)))
+            rings_h.append((c, z, ring))
+        mesh = mesh_for(base)
+        for (c0, za, A), (c1, zb, B) in zip(rings_h[:-1], rings_h[1:]):
+            for i in range(seg):
+                i2 = (i + 1) % seg
+                for a, b, c in ((A[i], B[i], B[i2]), (A[i], B[i2], A[i2])):
+                    nn = np.cross(b - a, c - a)
+                    if np.linalg.norm(nn) < 1e-3:
+                        continue
+                    fc = (a + b + c) / 3
+                    axis = np.array((c0[0], c0[1], fc[2]))
+                    if np.dot(nn, fc - axis) < 0:
+                        b, c = c, b
+                        nn = -nn
+                    nrm = nn / np.linalg.norm(nn)
+                    mat = LEDGE if nrm[2] > 0.62 else ROCK
+                    mesh.add_tri(mat, tuple(a), tuple(b), tuple(c), *uv_dominant((a, b, c), nrm, UV))
+        # the top of the cap
+        c1, zt, T = rings_h[-1]
+        apex = np.array((c1[0], c1[1], zt + 10))
+        for i in range(seg):
+            a, b = T[i], T[(i + 1) % seg]
+            nn = np.cross(b - a, apex - a)
+            if nn[2] < 0:
+                a, b = b, a
+            mesh.add_tri(LEDGE, tuple(a), tuple(b), tuple(apex), *uv_dominant((a, b, apex), np.array((0, 0, 1.0)), UV))
+    REPORT["hoodoos"] = len(chosen)
+
 # ---------------------------------------------------------------- textures
 
 def periodic_noise(h, w, sy, sx, seed, beta=2.0):
@@ -1790,6 +1857,7 @@ def build():
     river_lip(river, mesh_for, rng)
     railway(mesh_for, random.Random(SEED + 31))
     natural_arch(mesh_for, free)
+    hoodoos(mesh_for, rings, prof, random.Random(SEED + 41))
     for k, st in enumerate(STONES):
         boulder_mesh(mesh_for, *st, seed=k)
     plateau(free, mesh_for)

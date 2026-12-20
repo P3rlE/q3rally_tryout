@@ -46,12 +46,13 @@
       3534
     ]
   },
+  "hoodoos": 3,
   "plateau_cells": 4052,
   "rock_blocks": 29,
   "occluders": 72,
-  "verts": 105870,
+  "verts": 106845,
   "models": 48,
-  "triangles": 140360,
+  "triangles": 141656,
   "foot_vs_old_wall": {
     "max_in_front": 18.2,
     "max_behind": 17.0,
