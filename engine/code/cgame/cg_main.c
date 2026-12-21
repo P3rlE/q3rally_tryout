@@ -560,7 +560,7 @@ void CG_RegisterCvars( void ) {
 // Q3Rally Code Start
 	trap_Cvar_Register(NULL, "headmodel", DEFAULT_MODEL, CVAR_USERINFO | CVAR_ARCHIVE );
 	trap_Cvar_Register(NULL, "head", DEFAULT_HEAD, CVAR_USERINFO | CVAR_ARCHIVE );
-	trap_Cvar_Register(NULL, "rim", DEFAULT_RIM, CVAR_USERINFO | CVAR_ARCHIVE );
+	trap_Cvar_Register(NULL, "rim", RALLY_DEFAULT_RIM3D, CVAR_USERINFO | CVAR_ARCHIVE );
 	trap_Cvar_Register(NULL, "plate", DEFAULT_PLATE_SKIN, CVAR_USERINFO | CVAR_ARCHIVE );
 	// UPDATE: remove team versions?
 // Q3Rally Code END

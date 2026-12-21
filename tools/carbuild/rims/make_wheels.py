@@ -149,12 +149,23 @@ def loft(mesh, sections, shaders, closed=True):
 
 # ---------------------------------------------------------------- tyre
 
+DETAIL = 1.0        # level of detail while building: 1, 0.5 (LOD 1), 0.25 (LOD 2)
+
+
+def seg(n, lo=8):
+    """A segment count scaled by the level of detail."""
+    return max(lo, int(round(n * DETAIL)))
+
+
 def tyre():
     mesh = meshlib.Mesh()
     # half profile from the bead over the sidewall to the middle of the tread
     side = [(26.5, RB + 0.5), (28.8, RB + 3.0), (30.6, RB + 7.0), (31.6, 0.80 * R), (31.8, 0.86 * R),
             (31.2, 0.92 * R), (29.6, 0.965 * R), (27.4, 0.99 * R)]
     tread = [(27.4, 0.99 * R), (24.0, R), (12.0, R + 0.2), (0.0, R + 0.3)]
+    if DETAIL < 0.4:
+        side = side[::2] + [side[-1]]
+        tread = [tread[0], tread[1], tread[-1]]
 
     def side_uv(x, r, a, i):
         return (a / (2 * math.pi) * 8, (r - RB) / (R - RB))
@@ -162,52 +173,59 @@ def tyre():
     def tread_uv(x, r, a, i):
         return (a / math.pi * 6, 0.5 - x / 64.0)
 
+    n = seg(64, 16)
     for sgn in (1, -1):
         sp = [(sgn * x, r) for x, r in side]
         tp = [(sgn * x, r) for x, r in tread]
         if sgn < 0:
             sp, tp = sp[::-1], tp[::-1]
-            lathe_smooth(mesh, TREAD, tp, 64, tread_uv)
-            lathe_smooth(mesh, SIDEWALL, sp, 64, side_uv)
-        else:
-            lathe_smooth(mesh, SIDEWALL, sp, 64, side_uv)
-            lathe_smooth(mesh, TREAD, tp, 64, tread_uv)
+        lathe_smooth(mesh, SIDEWALL, sp, n, side_uv)
+        lathe_smooth(mesh, TREAD, tp, n, tread_uv)
     return mesh
 
 
 # ---------------------------------------------------------------- rim parts
 
+def finish(name):
+    return {"chrome": CHROME, "paint": PAINT, "machined": MACHINED, "dark": DARK}[name]
+
+
 def lip_and_barrel(mesh, d):
     """Rim flange, lip down to the face, barrel, back closure."""
-    lip = CHROME if d.get("lip", "chrome") == "chrome" else PAINT
+    lip = finish(d.get("lip", "chrome"))
     xf = d["face_x"]                                   # where the spokes meet the barrel
     prof = [(27.0, RB + 2.6), (28.6, RB + 1.6), (28.9, RB + 0.2), (28.2, RB - 1.2), (26.8, RB - 2.2),
             (26.0, RB - 2.9)]
-    lathe_x(mesh, lip, prof, 64)
+    if DETAIL < 0.4:
+        prof = [prof[0], prof[2], prof[4], prof[5]]
+    lathe_x(mesh, lip, prof, seg(64, 16))
     # step down the lip to the face (deep lip designs show a polished band)
-    lathe_x(mesh, lip if d.get("deep_lip") else DARK, [(26.0, RI), (xf + 1.0, RI)], 64, prefer=(0.0, -1.0))
+    lathe_x(mesh, lip if d.get("deep_lip") else DARK, [(26.0, RI), (xf + 1.0, RI)], seg(64, 16), prefer=(0.0, -1.0))
     # barrel inside, seen through the spokes: normals point to the axle
-    lathe_x(mesh, DARK, [(-27.0, RI), (xf + 1.0, RI)], 48, prefer=(0.0, -1.0))
-    lathe_x(mesh, DARK, [(-28.0, RB + 1.5), (-27.0, RI)], 48, prefer=(1.0, -0.5))
+    lathe_x(mesh, DARK, [(-27.0, RI), (xf + 1.0, RI)], seg(48, 12), prefer=(0.0, -1.0))
+    lathe_x(mesh, DARK, [(-28.0, RB + 1.5), (-27.0, RI)], seg(48, 12), prefer=(1.0, -0.5))
     # back plate closing the wheel on the car side
-    lathe_x(mesh, DARK, [(-26.0, 0.0), (-26.0, RI)], 32)
+    lathe_x(mesh, DARK, [(-26.0, 0.0), (-26.0, RI)], seg(32, 8))
 
 
 def brake(mesh, d):
     rd = 0.84 * RI
-    lathe_x(mesh, BRAKE, [(-4.0, 14.0), (-4.0, rd), (-10.0, rd)], 48, prefer=(1.0, 1.0),
+    lathe_x(mesh, BRAKE, [(-4.0, 14.0), (-4.0, rd), (-10.0, rd)], seg(48, 12), prefer=(1.0, 1.0),
             uv=lambda x, r, a: (0.5 + r * math.cos(a) / (2 * rd), 0.5 + r * math.sin(a) / (2 * rd)))
     # hub hat
-    lathe_x(mesh, DARK, [(-4.0, 14.0), (d["face_x"] - d["concave"] - 3.0, 12.0)], 24, prefer=(0.0, 1.0))
+    lathe_x(mesh, DARK, [(-4.0, 14.0), (d["face_x"] - d["concave"] - 3.0, 12.0)], seg(24, 8), prefer=(0.0, 1.0))
 
 
 def hub(mesh, d):
     xh = d["face_x"] - d["concave"]                   # face height at the hub
     rh = d.get("hub_r", 13.0)
-    shader = MACHINED if d.get("machined") else PAINT
-    lathe_x(mesh, shader, [(xh - 1.5, rh), (xh, rh - 0.6), (xh + 0.3, rh - 2.0), (xh + 0.3, 7.5)], 40)
+    shader = finish(d.get("hub", "machined" if d.get("machined") else "paint"))
+    lathe_x(mesh, shader, [(xh - 1.5, rh), (xh, rh - 0.6), (xh + 0.3, rh - 2.0), (xh + 0.3, 7.5)], seg(40, 10))
     # centre cap
-    lathe_x(mesh, CHROME, [(xh + 0.3, 7.5), (xh + 1.6, 6.8), (xh + 2.3, 4.5), (xh + 2.5, 0.0)], 32)
+    cap = finish(d.get("cap", "chrome"))
+    lathe_x(mesh, cap, [(xh + 0.3, 7.5), (xh + 1.6, 6.8), (xh + 2.3, 4.5), (xh + 2.5, 0.0)], seg(32, 8))
+    if DETAIL < 0.4:
+        return
     # lug nuts
     n = d.get("lugs", 5)
     rl = 0.68 * rh + 1.0
@@ -224,14 +242,14 @@ def hub(mesh, d):
 def section(r, ac, hw, xt, thick, ch, k):
     """Cross section of a spoke at radius r: centre angle ac, half width hw
     (measured along the circle, so wide spokes follow it), top at x = xt,
-    chamfer ch. Returns the ring of points and the band shaders' roles."""
+    chamfer ch, top split into k pieces."""
     def p(s, x):
         a = ac + s / r
         return (x, r * math.cos(a), r * math.sin(a))
     ch = min(ch, hw * 0.45)
     top = [p(-hw + ch + (2 * hw - 2 * ch) * i / k, xt) for i in range(k + 1)]
     bot = [p(hw - 2 * hw * i / k, xt - thick) for i in range(k + 1)]
-    return [p(-hw, xt - ch)] + top + [p(hw, xt - ch)] + bot, k
+    return [p(-hw, xt - ch)] + top + [p(hw, xt - ch)] + bot
 
 
 def face_x(d, r):
@@ -241,45 +259,110 @@ def face_x(d, r):
     return d["face_x"] - d["concave"] * (1 - f) ** d.get("curve", 1.6)
 
 
+def smoothstep(a, b, x):
+    t = min(1.0, max(0.0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+def window_gap(win, r):
+    """Width (along the circle) of a window at radius r. shape: "round"
+    (a circle of radius rr round rc), "tear" (wider towards the rim),
+    "slot" (a long slot with round ends), "bean" (soft sine)."""
+    t = (r - win["rc"]) / win["rr"]
+    if abs(t) >= 1.0:
+        return 0.0
+    shape = win.get("shape", "round")
+    if shape == "round":
+        return 2.0 * win["rr"] * math.sqrt(1 - t * t) * win.get("squash", 1.0)
+    if shape == "tear":
+        return win["w"] * math.sqrt(1 - t * t) * (0.45 + 0.55 * (t + 1) / 2) ** 1.2
+    if shape == "slot":
+        end = win.get("end", 0.25)
+        e = max(0.0, (abs(t) - (1 - end)) / end)
+        return win["w"] * math.sqrt(max(0.0, 1 - e * e))
+    return win["w"] * math.sin(math.pi * (t + 1) / 2) ** win.get("pow", 0.7)
+
+
 def spokes(mesh, d):
-    """Spoke families. Each family: count, width at hub and at the rim, twist
-    (radians over the length), split (Y spokes: angle of each arm at the rim),
-    bulge (extra width in the middle, negative = waist), phase."""
-    top_shader = MACHINED if d.get("machined") else PAINT
+    """Spoke families. A family: n spokes with width w0 at the hub and w1 at
+    the rim, twist (radians over the length), split (Y spokes: angle of each
+    arm at the rim), bulge (extra width in the middle, negative = waist),
+    phase, lift, thick, chamfer. With "win" the family is a disc: each spoke
+    fills its share of the circle except for a window (see window_gap)."""
+    top_default = "machined" if d.get("machined") else "paint"
     r0, r1 = d.get("hub_r", 13.0) - 1.5, RI + 1.2
-    steps = d.get("steps", 12)
     for fam in d["spokes"]:
+        steps = max(3, int(round(fam.get("steps", d.get("steps", 12)) * DETAIL)))
+        top_shader = finish(fam.get("top", top_default))
+        side_shader = finish(fam.get("side", "paint"))
         n = fam["n"]
+        win = fam.get("win")
         arms = [0.0] if not fam.get("split") else [-1.0, 1.0]
-        for k in range(n):
-            a0 = 2 * math.pi * k / n + fam.get("phase", 0.0)
+        if win:
+            wmax = 2 * math.pi * r1 / n
+        else:
             wmax = max(fam["w0"], fam["w1"]) + max(0.0, fam.get("bulge", 0.0))
-            k = max(1, int(math.ceil(wmax / 6.0)))       # top split along the arc for wide spokes
+        splits = max(1, int(math.ceil(wmax / (6.0 / max(DETAIL, 0.25)))))
+        for j in range(n):
+            a0 = 2 * math.pi * j / n + fam.get("phase", 0.0)
             for arm in arms:
                 secs = []
                 for i in range(steps + 1):
                     f = i / steps
-                    r = r0 + (r1 - r0) * f
-                    ac = a0 + fam.get("twist", 0.0) * f ** fam.get("twist_pow", 1.0)
-                    if arm:
-                        ac += arm * fam["split"] * max(0.0, (f - fam.get("split_at", 0.3)) /
-                                                        (1 - fam.get("split_at", 0.3))) ** 1.3
-                    w = fam["w0"] + (fam["w1"] - fam["w0"]) * f
-                    w += fam.get("bulge", 0.0) * math.sin(math.pi * f)
-                    if arm:
-                        w *= fam.get("arm_w", 0.62) if f > fam.get("split_at", 0.3) else 1.0
+                    if fam.get("straight"):
+                        # a straight bar from the hub to a point twist further round the rim
+                        p0 = (r0 * math.cos(a0), r0 * math.sin(a0))
+                        a1 = a0 + fam["twist"]
+                        p1 = (r1 * math.cos(a1), r1 * math.sin(a1))
+                        q = (p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f)
+                        r = math.hypot(*q)
+                        ac = math.atan2(q[1], q[0])
+                    else:
+                        r = r0 + (r1 - r0) * f
+                        ac = a0 + fam.get("twist", 0.0) * f ** fam.get("twist_pow", 1.0)
+                    ch = fam.get("chamfer", 1.0)
+                    if win:
+                        gap = window_gap(win, r)
+                        w = 2 * math.pi * r / n - gap
+                        ch = ch * min(1.0, gap / 1.5)   # no groove where neighbours meet
+                    else:
+                        w = fam["w0"] + (fam["w1"] - fam["w0"]) * f
+                        w += fam.get("bulge", 0.0) * math.sin(math.pi * f)
+                        if arm:
+                            # twin: two parallel bars "gap" apart; y: one bar that forks at split_at
+                            sa = fam.get("split_at", 0.0)
+                            g = smoothstep(sa - 0.12, sa + 0.18, f) if sa > 0 else 1.0
+                            half = (fam["split"] * (0.5 + 0.5 * f) * g) / 2.0 + w * fam.get("arm_w", 0.45) / 2.0 * g
+                            ac += arm * half / r
+                            w *= 1.0 - (1.0 - fam.get("arm_w", 0.45)) * g
+                    w = max(w, 0.4)
                     xt = face_x(d, r) + fam.get("lift", 0.0)
-                    sec, _ = section(r, ac, w / 2, xt, fam.get("thick", 5.0), fam.get("chamfer", 1.0), k)
-                    secs.append(sec)
-                # bands: chamfer, k top pieces, chamfer, side, k bottom pieces, side
-                roles = [PAINT] + [top_shader] * k + [PAINT, PAINT] + [PAINT] * k + [PAINT]
+                    secs.append(section(r, ac, w / 2, xt, fam.get("thick", 5.0), ch, splits))
+                # bands: chamfer, top pieces, chamfer, side, bottom pieces, side
+                roles = [side_shader] + [top_shader] * splits + [side_shader] * 2 + [DARK] * splits + [side_shader]
                 loft(mesh, secs, roles)
 
 
-def ring(mesh, d, r_in, r_out, x_top, thick=4.0):
-    shader = MACHINED if d.get("machined") else PAINT
-    lathe_x(mesh, shader, [(x_top - thick, r_out), (x_top, r_out - 0.6), (x_top, r_in + 0.6)], 64)
-    lathe_x(mesh, shader, [(x_top, r_in + 0.6), (x_top - thick, r_in)], 64, prefer=(0.3, -1.0))
+def ring(mesh, d, r_in, r_out, x_top, thick=4.0, fin=None):
+    shader = finish(fin or ("machined" if d.get("machined") else "paint"))
+    lathe_x(mesh, shader, [(x_top - thick, r_out), (x_top, r_out - 0.6), (x_top, r_in + 0.6)], seg(64, 16))
+    lathe_x(mesh, shader, [(x_top, r_in + 0.6), (x_top - thick, r_in)], seg(64, 16), prefer=(0.3, -1.0))
+
+
+def rivets(mesh, d):
+    """Bolts round the rim of two-piece designs."""
+    if DETAIL < 0.6 or not d.get("rivets"):
+        return
+    n, rr = d["rivets"], RI - 1.6
+    x0 = d["face_x"] + 0.3
+    for j in range(n):
+        a = 2 * math.pi * (j + 0.5) / n
+        cy, cz = rr * math.cos(a), rr * math.sin(a)
+        poly = [(cy + 0.7 * math.cos(q * math.pi / 3), cz + 0.7 * math.sin(q * math.pi / 3)) for q in range(6)]
+        top = [(x0 + 0.8, y, z) for y, z in poly]
+        bot = [(x0 - 0.6, y, z) for y, z in poly]
+        loft(mesh, [bot, top], [CHROME] * 6)
+        quad(mesh, CHROME, top[::-1], nrm=(1, 0, 0))
 
 
 def rim(d):
@@ -290,24 +373,102 @@ def rim(d):
     spokes(mesh, d)
     for rr in d.get("rings", []):
         ring(mesh, d, *rr)
+    rivets(mesh, d)
     return mesh
 
 
 # ---------------------------------------------------------------- designs
+# Modelled on the best of the old flat rim pictures (numbers: their place in
+# the old alphabetical list), as generic designs without makers' names.
+
+TAU = 2 * math.pi
+
+
+def disc(n):
+    """Width of a spoke that fills 1/n of the circle at the hub / at the rim."""
+    return dict(w0=TAU * 11.5 / n, w1=TAU * (RI + 1.2) / n)
+
 
 DESIGNS = {
-    # cross-spoke mesh, after the classic two-piece motorsport mesh rims
-    "mesh10": dict(face_x=22.0, concave=7.0, hub_r=12.0, deep_lip=True, lugs=5, steps=10,
-                   spokes=[dict(n=10, w0=3.8, w1=3.0, twist=0.63, thick=4.0, chamfer=0.6),
-                           dict(n=10, w0=3.8, w1=3.0, twist=-0.63, thick=4.0, chamfer=0.6, lift=-0.3)],
+    # classic five-spoke star (old 0, 9, 30)
+    "star5": dict(label="Star 5", face_x=24.0, concave=5.0, hub_r=13.0,
+                  spokes=[dict(n=5, w0=19.0, w1=15.0, bulge=-3.0, thick=5.5, chamfer=1.8)]),
+    # five twin spokes (old 35, 36, 55)
+    "split5": dict(label="Split 5", face_x=24.0, concave=6.0, hub_r=12.5, machined=True,
+                   spokes=[dict(n=5, w0=16.0, w1=15.0, split=3.0, arm_w=0.42, thick=5.0, chamfer=1.0)]),
+    # deep polished dish with five spokes (old 80, 81)
+    "deep5": dict(label="Deep Dish 5", face_x=15.0, concave=3.0, hub_r=13.0, deep_lip=True, rivets=20,
+                  spokes=[dict(n=5, w0=17.0, w1=12.0, thick=4.5, chamfer=1.4)]),
+    # concave curved five spokes (old 52, 68, 96)
+    "curve5": dict(label="Curve 5", face_x=24.5, concave=9.0, curve=1.2, hub_r=12.5,
+                   spokes=[dict(n=5, w0=17.0, w1=14.0, bulge=-3.0, twist=0.32, twist_pow=1.5, thick=5.0, chamfer=1.6)]),
+    # strongly twisted blades (old 17)
+    "twist5": dict(label="Twister", face_x=24.0, concave=6.0, hub_r=12.0, machined=True,
+                   spokes=[dict(n=5, w0=16.0, w1=19.0, bulge=-3.0, twist=0.85, twist_pow=1.2, thick=5.0, chamfer=1.0)]),
+    # thin sharp five spokes, wide gaps (old 82)
+    "blade5": dict(label="Blade 5", face_x=24.0, concave=8.0, hub_r=11.0,
+                   spokes=[dict(n=5, w0=12.0, w1=6.0, thick=6.0, chamfer=1.6)]),
+    # aero disc with five bean windows (old 4, 45, 46)
+    "aero5": dict(label="Aero", face_x=24.5, concave=3.0, hub_r=13.5, machined=True, phase=math.pi / 5,
+                  spokes=[dict(n=5, **disc(5), twist=0.25, thick=5.0, chamfer=1.2, steps=14,
+                               win=dict(shape="bean", rc=28.0, rr=11.0, w=16.0, pow=0.6))]),
+    # dish with five teardrop windows (old 8, 116)
+    "tear5": dict(label="Teardrop", face_x=23.0, concave=4.0, hub_r=13.0,
+                  spokes=[dict(n=5, **disc(5), thick=5.0, chamfer=1.2, steps=14,
+                               win=dict(shape="tear", rc=29.0, rr=11.5, w=19.0))]),
+    # flat disc with five round holes (old 73)
+    "dial5": dict(label="Dial", face_x=25.0, concave=1.0, hub_r=12.0, machined=True,
+                  spokes=[dict(n=5, **disc(5), thick=4.0, chamfer=1.0, steps=16,
+                               win=dict(shape="round", rc=28.0, rr=8.5))]),
+    # disc with seven windows (old 47)
+    "holes7": dict(label="Seven", face_x=23.5, concave=4.0, hub_r=13.0,
+                   spokes=[dict(n=7, **disc(7), thick=5.0, chamfer=1.0, steps=14,
+                                win=dict(shape="slot", rc=29.0, rr=10.0, w=8.5, end=0.4))]),
+    # turbine: many curved slits (old 92)
+    "turbine": dict(label="Turbine", face_x=24.0, concave=4.0, hub_r=12.5, machined=True,
+                    spokes=[dict(n=16, **disc(16), twist=0.55, thick=4.5, chamfer=0.6, steps=12,
+                                 win=dict(shape="slot", rc=28.5, rr=11.5, w=3.4, end=0.35))]),
+    # straight six spokes, motorsport (old 95)
+    "six": dict(label="Rally 6", face_x=22.0, concave=6.0, curve=1.0, hub_r=13.0,
+                spokes=[dict(n=6, w0=13.0, w1=12.0, thick=6.0, chamfer=1.4)]),
+    # eight thick spokes on a flat face, white rally rim (old 91, 93)
+    "rally8": dict(label="Rally 8", face_x=23.0, concave=2.0, hub_r=14.0, lip="paint",
+                   spokes=[dict(n=8, w0=9.5, w1=12.0, thick=5.0, chamfer=1.2)]),
+    # seven spokes (old 13)
+    "star7": dict(label="Star 7", face_x=24.0, concave=5.0, hub_r=12.5,
+                  spokes=[dict(n=7, w0=12.0, w1=10.0, bulge=-1.5, thick=5.0, chamfer=1.4)]),
+    # ten straight spokes (old 22, 44)
+    "spoke10": dict(label="Ten", face_x=24.0, concave=6.0, hub_r=12.0, machined=True,
+                    spokes=[dict(n=10, w0=7.0, w1=6.0, thick=5.0, chamfer=1.0)]),
+    # eight twin spokes (old 23, 24, 25)
+    "split8": dict(label="Split 8", face_x=23.5, concave=6.0, hub_r=12.0,
+                   spokes=[dict(n=8, w0=10.0, w1=10.0, split=2.2, arm_w=0.4, thick=4.5, chamfer=0.8)]),
+    # twenty thin spokes (old 42, 114)
+    "fan20": dict(label="Fan", face_x=24.0, concave=5.0, hub_r=13.5, steps=8,
+                  spokes=[dict(n=20, w0=2.4, w1=2.6, thick=4.0, chamfer=0.5)],
+                  rings=[(RI - 2.5, RI + 0.5, 23.7, 3.0)]),
+    # cross-spoke mesh (old 20, 21, 28, 84)
+    "mesh10": dict(label="Mesh", face_x=22.0, concave=7.0, hub_r=12.0, deep_lip=True, steps=10, rivets=20,
+                   spokes=[dict(n=10, w0=4.2, w1=3.4, twist=0.62, straight=True, thick=4.0, chamfer=0.6),
+                           dict(n=10, w0=4.2, w1=3.4, twist=-0.62, straight=True, thick=4.0, chamfer=0.6, lift=-0.3)],
                    rings=[(RI - 3.0, RI + 0.5, 21.6, 3.0)]),
-    # classic five spoke, after the star-shaped sports rims
-    "star5": dict(face_x=24.0, concave=5.0, hub_r=13.0, lugs=5, steps=12, machined=False,
-                  spokes=[dict(n=5, w0=14.0, w1=10.0, bulge=-2.0, twist=0.0, thick=5.5, chamfer=1.6)]),
-    # aero disc with five windows, after the 90s turbine/aero rims
-    "aero5": dict(face_x=24.5, concave=3.0, hub_r=13.5, lugs=5, steps=14, machined=True, phase=math.pi / 5,
-                  spokes=[dict(n=5, w0=2 * math.pi * 11.5 / 5, w1=2 * math.pi * (RI + 1.2) / 5,
-                               bulge=-16.0, twist=0.25, thick=5.0, chamfer=1.2)]),
+    # cross-spoke mesh on a deep polished lip (old 51)
+    "deepmesh": dict(label="Deep Mesh", face_x=14.0, concave=4.0, hub_r=12.0, deep_lip=True, steps=10, rivets=24,
+                     spokes=[dict(n=8, w0=4.4, w1=3.8, twist=0.78, straight=True, thick=4.0, chamfer=0.6),
+                             dict(n=8, w0=4.4, w1=3.8, twist=-0.78, straight=True, thick=4.0, chamfer=0.6, lift=-0.3)],
+                     rings=[(RI - 3.0, RI + 0.5, 13.6, 3.0)]),
+    # spider web: curved crossing spokes (old 40)
+    "web": dict(label="Spider", face_x=23.5, concave=6.0, hub_r=12.0, machined=True, steps=12,
+                spokes=[dict(n=7, w0=4.2, w1=3.4, twist=0.7, thick=4.5, chamfer=0.6),
+                        dict(n=7, w0=4.2, w1=3.4, twist=-0.7, thick=4.5, chamfer=0.6, lift=-0.3)]),
+    # six Y spokes (old 54, 61)
+    "y6": dict(label="Y 6", face_x=24.0, concave=7.0, hub_r=12.0,
+               spokes=[dict(n=6, w0=12.0, w1=12.0, split=7.0, split_at=0.45, arm_w=0.45, thick=5.0, chamfer=1.0)]),
+    # painted steel rally wheel with round holes (old 120)
+    "steel": dict(label="Steelie", face_x=22.0, concave=6.0, curve=1.0, hub_r=14.0, lip="paint", hub="paint",
+                  cap="dark",
+                  spokes=[dict(n=8, **disc(8), thick=3.0, chamfer=0.8, steps=12,
+                               win=dict(shape="round", rc=27.5, rr=5.4))]),
 }
 
 
@@ -452,16 +613,52 @@ models/rims/brake
 """
 
 
+LABELS_H = os.path.join(ROOT, "engine", "code", "q3_ui", "ui_rally_garage_labels.h")
+
+
+def write_labels():
+    """The rim names for the menus: the UI_WHEEL_LABELS table."""
+    with open(LABELS_H, encoding="utf-8") as f:
+        text = f.read()
+    a = text.index("#define UI_WHEEL_LABELS( ENTRY )")
+    b = text.index("\n\n", a)
+    rows = ["\tENTRY( \"%s\", \"%s\" )" % (k, DESIGNS[k]["label"]) for k in sorted(DESIGNS)]
+    block = "#define UI_WHEEL_LABELS( ENTRY ) \\\n" + " \\\n".join(rows)
+    text = text[:a] + block + text[b:]
+    with open(LABELS_H, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+
+
+def build(name, make):
+    """Writes name.md3 and its two LODs name_1.md3, name_2.md3."""
+    global DETAIL
+    out = []
+    for lod, detail in enumerate((1.0, 0.5, 0.25)):
+        DETAIL = detail
+        path = os.path.join(OUT, name + (".md3" if not lod else "_%d.md3" % lod))
+        out.append(meshlib.write_md3(path, name, make())[2])
+    DETAIL = 1.0
+    print("%-9s tris per LOD: %s" % (name, " / ".join(str(t) for t in out)))
+
+
+def icons(names):
+    sys.path.insert(0, HERE)
+    import preview
+    for name in names:
+        img = preview.render(name, 128, 20.0)
+        img.save(os.path.join(OUT, "icon_%s.tga" % name))
+
+
 def main():
-    names = sys.argv[1:] or list(DESIGNS)
+    names = sys.argv[1:] or sorted(DESIGNS)
     textures()
     with open(SHADER_FILE, "w", newline="\n") as f:
         f.write(SHADERS)
-    info = meshlib.write_md3(os.path.join(OUT, "tyre.md3"), "tyre", tyre())
-    print("tyre: %d surfaces, %d verts, %d tris" % info[:3])
+    build("tyre", tyre)
     for name in names:
-        info = meshlib.write_md3(os.path.join(OUT, name + ".md3"), name, rim(DESIGNS[name]))
-        print("%s: %d surfaces, %d verts, %d tris" % ((name,) + info[:3]))
+        build(name, lambda: rim(DESIGNS[name]))
+    write_labels()
+    icons(names)
 
 
 if __name__ == "__main__":

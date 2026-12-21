@@ -20,12 +20,18 @@
 
 #define RALLY_TYRE_MODEL		"models/rims/tyre.md3"
 #define RALLY_RIM_MODEL			"models/rims/%s.md3"
+#define RALLY_RIM_FOLDER		"models/rims"
+#define RALLY_RIM_ICON			"models/rims/icon_%s"
 #define RALLY_DEFAULT_RIM3D		"star5"
 #define RALLY_DEFAULT_RIM_COLOR	0xc0c2c6
 #define RALLY_WHEEL_CANON		64.0f
 
 void Rally_ParseRim( const char *rim, char *design, int designSize, byte color[4] );
 const char *Rally_RimDesign( const char *rim );
+int Rally_RimColor( const char *rim );
+void Rally_ComposeRim( const char *design, int rgb, char *out, int size );
+qboolean Rally_SameRim( const char *a, const char *b );
+qboolean Rally_IsRimDesign( const char *name );
 void Rally_ScaleWheelEntity( refEntity_t *ent, const vec3_t mins, const vec3_t maxs );
 
 #endif /* RALLY_WHEELS_H */
@@ -35,9 +41,14 @@ void Rally_ScaleWheelEntity( refEntity_t *ent, const vec3_t mins, const vec3_t m
 
 /* splits "design:rrggbb" into the design name and the colour (RGBA bytes) */
 void Rally_ParseRim( const char *rim, char *design, int designSize, byte color[4] ) {
-	const char *colon = strchr( rim, ':' );
+	const char *colon;
 	int rgb = RALLY_DEFAULT_RIM_COLOR;
 	int len;
+
+	if ( !rim ) {
+		rim = "";
+	}
+	colon = strchr( rim, ':' );
 
 	if ( colon ) {
 		char *end;
@@ -66,6 +77,41 @@ const char *Rally_RimDesign( const char *rim ) {
 	byte color[4];
 	Rally_ParseRim( rim, design, sizeof( design ), color );
 	return design;
+}
+
+/* the paint colour of a rim string as 0xRRGGBB */
+int Rally_RimColor( const char *rim ) {
+	char design[64];
+	byte color[4];
+	Rally_ParseRim( rim, design, sizeof( design ), color );
+	return ( color[0] << 16 ) | ( color[1] << 8 ) | color[2];
+}
+
+/* "<design>:<rrggbb>" */
+void Rally_ComposeRim( const char *design, int rgb, char *out, int size ) {
+	Com_sprintf( out, size, "%s:%06x", design, rgb & 0xffffff );
+}
+
+/* the same design and colour ("star5" is "star5" in the default colour) */
+qboolean Rally_SameRim( const char *a, const char *b ) {
+	char da[64], db[64];
+	byte ca[4], cb[4];
+	Rally_ParseRim( a, da, sizeof( da ), ca );
+	Rally_ParseRim( b, db, sizeof( db ), cb );
+	return !Q_stricmp( da, db ) && ca[0] == cb[0] && ca[1] == cb[1] && ca[2] == cb[2];
+}
+
+/* a file name in models/rims (without .md3) that is a rim the player can pick:
+ * not the tyre and not a level of detail (name_1, name_2) */
+qboolean Rally_IsRimDesign( const char *name ) {
+	int len = name ? strlen( name ) : 0;
+	if ( !len || !Q_stricmp( name, "tyre" ) ) {
+		return qfalse;
+	}
+	if ( len > 2 && name[len - 2] == '_' && name[len - 1] >= '0' && name[len - 1] <= '9' ) {
+		return qfalse;
+	}
+	return qtrue;
 }
 
 /*

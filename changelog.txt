@@ -4,6 +4,12 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- 3D wheels, stage 2: 22 rim designs modelled on the best of the old rim
+  pictures (star, twin and Y spokes, deep dish, mesh, aero, teardrop, dial,
+  turbine, steelie and more), each with two LODs and a menu icon. The garage
+  and the player model menu list the 3D rims; the Paintshop has a "Rims" tool
+  for the rim colour (also when only the rims change, a factory paint stays).
+  The default rim is now star5.
 - 3D wheels, stage 1 (prototype): all cars can draw a generated 3D tyre and a
   3D rim instead of the flat rim picture; the car's wheel.md3 only gives the
   size. Three rim designs (mesh10, star5, aero5) with a brake disc behind
