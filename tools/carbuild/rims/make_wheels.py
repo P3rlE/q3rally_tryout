@@ -499,7 +499,7 @@ DESIGNS = {
                   spokes=[dict(n=20, w0=2.4, w1=2.6, thick=4.0, chamfer=0.5)],
                   rings=[(RI - 2.5, RI + 0.5, 23.7, 3.0)]),
     # cross-spoke mesh (old 20, 21, 28, 84)
-    "mesh10": dict(label="Mesh", face_x=22.0, concave=7.0, hub_r=12.0, deep_lip=True, steps=10, rivets=20,
+    "mesh10": dict(label="Mesh", lip="dish", face_x=22.0, concave=7.0, hub_r=12.0, deep_lip=True, steps=10, rivets=20,
                    spokes=[dict(n=10, w0=4.2, w1=3.4, twist=0.62, straight=True, thick=4.0, chamfer=0.6),
                            dict(n=10, w0=4.2, w1=3.4, twist=-0.62, straight=True, thick=4.0, chamfer=0.6, lift=-0.3)],
                    rings=[(RI - 3.0, RI + 0.5, 21.6, 3.0)]),
@@ -508,7 +508,7 @@ DESIGNS = {
                      step=dict(x=13.0, r=RI - 7.0), rivets=30, rivet_size=1.05,
                      spokes=[dict(n=6, w0=12.5, w1=9.0, bulge=-1.5, thick=5.5, chamfer=1.6)]),
     # cross-spoke mesh on a deep polished lip (old 51)
-    "deepmesh": dict(label="Deep Mesh", face_x=14.0, concave=4.0, hub_r=12.0, deep_lip=True, steps=10, rivets=24,
+    "deepmesh": dict(label="Deep Mesh", lip="dish", face_x=14.0, concave=4.0, hub_r=12.0, deep_lip=True, steps=10, rivets=24,
                      spokes=[dict(n=8, w0=4.4, w1=3.8, twist=0.78, straight=True, thick=4.0, chamfer=0.6),
                              dict(n=8, w0=4.4, w1=3.8, twist=-0.78, straight=True, thick=4.0, chamfer=0.6, lift=-0.3)],
                      rings=[(RI - 3.0, RI + 0.5, 13.6, 3.0)]),
@@ -533,7 +533,7 @@ DESIGNS = {
     "spoke15": dict(label="Fifteen", face_x=24.0, concave=5.0, hub_r=13.0, steps=8,
                     spokes=[dict(n=15, w0=4.2, w1=4.0, thick=4.5, chamfer=0.6)]),
     # classic wire wheel with a knock-off spinner (old zagato_gtz)
-    "wire": dict(label="Wire", face_x=20.0, concave=10.0, curve=1.0, hub_r=9.0, deep_lip=True, machined=True,
+    "wire": dict(label="Wire", lip="dish", face_x=20.0, concave=10.0, curve=1.0, hub_r=9.0, deep_lip=True, machined=True,
                  hub="chrome", steps=6,
                  spokes=[dict(n=24, w0=1.5, w1=1.3, twist=0.5, straight=True, thick=1.5, chamfer=0.3, top="chrome",
                               side="chrome"),
@@ -565,7 +565,7 @@ DESIGNS = {
                     spokes=[dict(n=8, **disc(8), thick=4.5, chamfer=0.9,
                                  wins=[dict(shape="round", rc=21.5, rr=4.0), dict(shape="round", rc=34.0, rr=4.6)])]),
     # eight-window magnesium rally rim of the 60s
-    "mini8": dict(label="Classic 8", face_x=23.0, concave=4.0, hub_r=13.5, deep_lip=True,
+    "mini8": dict(label="Classic 8", lip="dish", face_x=23.0, concave=4.0, hub_r=13.5, deep_lip=True,
                   spokes=[dict(n=8, **disc(8), thick=5.0, chamfer=1.2,
                                win=dict(shape="tear", rc=28.5, rr=11.0, w=10.0))]),
     # snowflake: five spokes that fork early

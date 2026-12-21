@@ -12,8 +12,9 @@ Changed:
   removed. Bots get a random rim and rim colour and send it to the clients.
 - New rim "Mega Dish": an extreme stepped deep dish with a polished lip,
   a rivet ring and a six-spoke centre sunk deep into the wheel (37 rims).
-  Its polished lip and the one of Deep Dish 5 use a new shader that still
-  shines inside the deep lip, where plain chrome was almost black.
+  Its polished lip and the deep lips of Deep Dish 5, Deep Mesh, Mesh, Wire
+  and Classic 8 use a new shader that still shines inside the lip, where
+  plain chrome was almost black.
 - 3D wheels, stage 2: 22 rim designs modelled on the best of the old rim
   pictures (star, twin and Y spokes, deep dish, mesh, aero, teardrop, dial,
   turbine, steelie and more), each with two LODs and a menu icon. The garage
