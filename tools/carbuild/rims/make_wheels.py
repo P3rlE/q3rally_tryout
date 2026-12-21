@@ -40,6 +40,7 @@ SIDEWALL = "models/rims/sidewall"
 PAINT = "models/rims/paint"          # takes the player's rim colour
 MACHINED = "models/rims/machined"    # diamond-cut faces, bare metal
 CHROME = "models/rims/chrome"        # polished lip, cap
+DISH = "models/rims/dish"            # polished deep dish: shines even where the light does not reach
 DARK = "models/rims/dark"            # barrel, back, nuts
 BRAKE = "models/rims/brake"
 
@@ -187,7 +188,12 @@ def tyre():
 # ---------------------------------------------------------------- rim parts
 
 def finish(name):
-    return {"chrome": CHROME, "paint": PAINT, "machined": MACHINED, "dark": DARK}[name]
+    return {"chrome": CHROME, "dish": DISH, "paint": PAINT, "machined": MACHINED, "dark": DARK}[name]
+
+
+def face_r(d):
+    """Radius where the spokes meet the barrel: RI, or the dish wall of a stepped lip."""
+    return d["step"]["r"] if d.get("step") else RI
 
 
 def lip_and_barrel(mesh, d):
@@ -199,6 +205,17 @@ def lip_and_barrel(mesh, d):
     if DETAIL < 0.4:
         prof = [prof[0], prof[2], prof[4], prof[5]]
     lathe_x(mesh, lip, prof, seg(64, 16))
+    if d.get("step"):
+        # stepped deep dish: the lip drops to a flat ring at x_s, then a second,
+        # narrower dish wall goes down to the face (radius r_s)
+        xs, rs = d["step"]["x"], d["step"]["r"]
+        lathe_x(mesh, lip, [(26.0, RI), (xs + 0.8, RI)], seg(64, 16), prefer=(0.0, -1.0))
+        lathe_x(mesh, lip, [(xs + 0.8, RI), (xs, RI - 0.8), (xs, rs + 0.9), (xs - 0.9, rs)], seg(64, 16))
+        lathe_x(mesh, lip, [(xs - 0.9, rs), (xf + 1.0, rs)], seg(64, 16), prefer=(0.0, -1.0))
+        lathe_x(mesh, DARK, [(-27.0, rs), (xf + 1.0, rs)], seg(48, 12), prefer=(0.0, -1.0))
+        lathe_x(mesh, DARK, [(-28.0, RB + 1.5), (-27.0, rs)], seg(48, 12), prefer=(1.0, -0.5))
+        lathe_x(mesh, DARK, [(-26.0, 0.0), (-26.0, rs)], seg(32, 8))
+        return
     # step down the lip to the face (deep lip designs show a polished band)
     lathe_x(mesh, lip if d.get("deep_lip") else DARK, [(26.0, RI), (xf + 1.0, RI)], seg(64, 16), prefer=(0.0, -1.0))
     # barrel inside, seen through the spokes: normals point to the axle
@@ -209,11 +226,12 @@ def lip_and_barrel(mesh, d):
 
 
 def brake(mesh, d):
-    rd = 0.84 * RI
-    lathe_x(mesh, BRAKE, [(-4.0, 14.0), (-4.0, rd), (-10.0, rd)], seg(48, 12), prefer=(1.0, 1.0),
+    rd = 0.84 * face_r(d)
+    xb = d.get("brake_x", -4.0)
+    lathe_x(mesh, BRAKE, [(xb, 14.0), (xb, rd), (xb - 6.0, rd)], seg(48, 12), prefer=(1.0, 1.0),
             uv=lambda x, r, a: (0.5 + r * math.cos(a) / (2 * rd), 0.5 + r * math.sin(a) / (2 * rd)))
     # hub hat
-    lathe_x(mesh, DARK, [(-4.0, 14.0), (d["face_x"] - d["concave"] - 3.0, 12.0)], seg(24, 8), prefer=(0.0, 1.0))
+    lathe_x(mesh, DARK, [(xb, 14.0), (d["face_x"] - d["concave"] - 3.0, 12.0)], seg(24, 8), prefer=(0.0, 1.0))
 
 
 def hub(mesh, d):
@@ -255,7 +273,7 @@ def section(r, ac, hw, xt, thick, ch, k, kb=1):
 
 def face_x(d, r):
     """Height of the face at radius r: concave towards the hub."""
-    r0, r1 = d.get("hub_r", 13.0), RI
+    r0, r1 = d.get("hub_r", 13.0), face_r(d)
     f = min(1.0, max(0.0, (r - r0) / (r1 - r0)))
     return d["face_x"] - d["concave"] * (1 - f) ** d.get("curve", 1.6)
 
@@ -291,7 +309,7 @@ def spokes(mesh, d):
     phase, lift, thick, chamfer. With "win" the family is a disc: each spoke
     fills its share of the circle except for a window (see window_gap)."""
     top_default = "machined" if d.get("machined") else "paint"
-    r0, r1 = d.get("hub_r", 13.0) - 1.5, RI + 1.2
+    r0, r1 = d.get("hub_r", 13.0) - 1.5, face_r(d) + 1.2
     for fam in d["spokes"]:
         steps = max(3, int(round(fam.get("steps", d.get("steps", 8 if (fam.get("win") or fam.get("wins")) else 12))
                                  * DETAIL)))
@@ -369,10 +387,14 @@ def rivets(mesh, d):
         return
     n, rr = d["rivets"], RI - 1.6
     x0 = d["face_x"] + 0.3
+    if d.get("step"):
+        # on the flat ring of a stepped lip
+        rr, x0 = 0.5 * (RI - 0.8 + d["step"]["r"] + 0.9), d["step"]["x"]
     for j in range(n):
         a = 2 * math.pi * (j + 0.5) / n
         cy, cz = rr * math.cos(a), rr * math.sin(a)
-        poly = [(cy + 0.7 * math.cos(q * math.pi / 3), cz + 0.7 * math.sin(q * math.pi / 3)) for q in range(6)]
+        rs = d.get("rivet_size", 0.7)
+        poly = [(cy + rs * math.cos(q * math.pi / 3), cz + rs * math.sin(q * math.pi / 3)) for q in range(6)]
         top = [(x0 + 0.8, y, z) for y, z in poly]
         bot = [(x0 - 0.6, y, z) for y, z in poly]
         loft(mesh, [bot, top], [CHROME] * 6)
@@ -481,6 +503,10 @@ DESIGNS = {
                    spokes=[dict(n=10, w0=4.2, w1=3.4, twist=0.62, straight=True, thick=4.0, chamfer=0.6),
                            dict(n=10, w0=4.2, w1=3.4, twist=-0.62, straight=True, thick=4.0, chamfer=0.6, lift=-0.3)],
                    rings=[(RI - 3.0, RI + 0.5, 21.6, 3.0)]),
+    # extreme stepped deep dish: polished lip, rivet ring on the step, raised hub
+    "megadish": dict(label="Mega Dish", lip="dish", face_x=-9.0, concave=-4.0, curve=1.3, hub_r=12.5, brake_x=-18.0,
+                     step=dict(x=13.0, r=RI - 7.0), rivets=30, rivet_size=1.05,
+                     spokes=[dict(n=6, w0=12.5, w1=9.0, bulge=-1.5, thick=5.5, chamfer=1.6)]),
     # cross-spoke mesh on a deep polished lip (old 51)
     "deepmesh": dict(label="Deep Mesh", face_x=14.0, concave=4.0, hub_r=12.0, deep_lip=True, steps=10, rivets=24,
                      spokes=[dict(n=8, w0=4.4, w1=3.8, twist=0.78, straight=True, thick=4.0, chamfer=0.6),
@@ -659,6 +685,32 @@ models/rims/machined
 		map models/rims/machined.tga
 		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
 		rgbGen lightingDiffuse
+	}
+}
+
+models/rims/dish
+{
+	{
+		map $dynamicreflection
+		tcGen environment
+		rgbGen lightingDiffuse
+	}
+	{
+		map $dynamicreflection
+		tcGen environment
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.30 0.30 0.31 )
+	}
+	{
+		map models/rims/machined.tga
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.20 0.20 0.21 )
+	}
+	{
+		map models/rims/machined.tga
+		blendFunc GL_SRC_ALPHA GL_ONE
+		rgbGen lightingDiffuse
+		alphaGen const 0.6
 	}
 }
 

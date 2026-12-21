@@ -50,6 +50,32 @@ models/rims/machined
 	}
 }
 
+models/rims/dish
+{
+	{
+		map $dynamicreflection
+		tcGen environment
+		rgbGen lightingDiffuse
+	}
+	{
+		map $dynamicreflection
+		tcGen environment
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.30 0.30 0.31 )
+	}
+	{
+		map models/rims/machined.tga
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.20 0.20 0.21 )
+	}
+	{
+		map models/rims/machined.tga
+		blendFunc GL_SRC_ALPHA GL_ONE
+		rgbGen lightingDiffuse
+		alphaGen const 0.6
+	}
+}
+
 models/rims/chrome
 {
 	{

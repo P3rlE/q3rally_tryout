@@ -16,9 +16,9 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 RIMS = os.path.join(ROOT, "baseq3r", "models", "rims")
 
 BASE = {"tread": (0.16, 0.16, 0.17), "sidewall": (0.15, 0.15, 0.16), "paint": None,
-        "machined": (0.86, 0.86, 0.88), "chrome": (0.95, 0.95, 0.97), "dark": (0.20, 0.20, 0.21),
+        "machined": (0.86, 0.86, 0.88), "chrome": (0.95, 0.95, 0.97), "dish": (0.97, 0.97, 0.99), "dark": (0.20, 0.20, 0.21),
         "brake": (0.42, 0.41, 0.40)}
-SPEC = {"paint": 0.45, "machined": 0.6, "chrome": 0.9, "dark": 0.05, "brake": 0.1, "tread": 0.02, "sidewall": 0.05}
+SPEC = {"paint": 0.45, "machined": 0.6, "chrome": 0.9, "dish": 0.95, "dark": 0.05, "brake": 0.1, "tread": 0.02, "sidewall": 0.05}
 
 
 def load(path):

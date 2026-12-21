@@ -10,6 +10,8 @@ Changed:
   player's rim. The 124 old rim names map to the closest 3D design (old
   profiles keep working), the old flat rim textures, icons and skins are
   removed. Bots get a random rim and rim colour and send it to the clients.
+- New rim "Mega Dish": an extreme stepped deep dish with a polished lip,
+  a rivet ring and a six-spoke centre sunk deep into the wheel (37 rims).
 - 3D wheels, stage 2: 22 rim designs modelled on the best of the old rim
   pictures (star, twin and Y spokes, deep dish, mesh, aero, teardrop, dial,
   turbine, steelie and more), each with two LODs and a menu icon. The garage
