@@ -163,7 +163,7 @@ typedef struct {
 #define	DEFAULT_TEAM_HEAD		"classic"
 #endif
 #define	DEFAULT_HEAD			"classic"
-#define	DEFAULT_RIM				"svt_cobra"
+#define	DEFAULT_RIM				RALLY_DEFAULT_RIM3D
 #define	DEFAULT_PLATE			"plate_usa"
 #define	DEFAULT_PLATE_SKIN		"player0"
 
@@ -538,6 +538,11 @@ typedef struct localEntity_s {
 	leTrailType_t		leTrailType;		// trail to show behind fragment
 
 	refEntity_t		refEntity;		
+
+	// Q3Rally: a flying 3D wheel draws the tyre and this rim (rally_wheels.h)
+	qhandle_t		rimModel;
+	byte			rimColor[4];
+	vec3_t			wheelMins, wheelMaxs;
 } localEntity_t;
 
 //======================================================================
@@ -2267,7 +2272,7 @@ void CG_ParticlesFromEntityState( vec3_t origin, int type, entityState_t *es);
 // void CG_GibPlayer( vec3_t playerOrigin );
 void CG_GibPlayer( vec3_t playerOrigin, vec3_t playerVelocity, int client );
 // Q3Rally Code END
-void CG_LaunchGib( vec3_t origin, vec3_t velocity, qhandle_t hModel, qhandle_t hSkin, float radius, qboolean carPart );
+localEntity_t *CG_LaunchGib( vec3_t origin, vec3_t velocity, qhandle_t hModel, qhandle_t hSkin, float radius, qboolean carPart );
 void CG_LaunchDebris( vec3_t origin, vec3_t velocity, qhandle_t hModel );
 void CG_BigExplode( vec3_t playerOrigin );
 void CG_BreakGlass( vec3_t playerOrigin );

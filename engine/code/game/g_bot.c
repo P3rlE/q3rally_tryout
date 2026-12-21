@@ -641,6 +641,49 @@ qboolean G_BotConnect( int clientNum, qboolean restart ) {
 
 /*
 ===============
+G_BotRim
+
+Q3Rally: a random 3D rim (models/rims, see qcommon/rally_wheels.h) in a
+random rim colour, mostly metal tones, as "<design>:<rrggbb>".
+===============
+*/
+static void G_BotRim( char *out, int size ) {
+	static const int metals[] = { 0xc0c2c6, 0x8c9096, 0x4a4d52, 0x1c1d20, 0xe9e7e1, 0xb8862a, 0x8a5a32 };
+	static const int colors[] = { 0xb01818, 0xff681f, 0xe0b020, 0x2e7d4f, 0x1f4fb0 };
+	char list[4096], *name, picked[MAX_QPATH];
+	int count, i, n = 0, color;
+
+	picked[0] = 0;
+	count = trap_FS_GetFileList( "models/rims", ".md3", list, sizeof( list ) );
+	for ( i = 0, name = list; i < count; i++, name += strlen( name ) + 1 ) {
+		char design[MAX_QPATH];
+		int len;
+
+		COM_StripExtension( name, design, sizeof( design ) );
+		len = strlen( design );
+		if ( !Q_stricmp( design, "tyre" ) || ( len > 2 && design[len - 2] == '_' && design[len - 1] >= '0' && design[len - 1] <= '9' ) ) {
+			continue;
+		}
+		/* reservoir sampling: every design has the same chance */
+		n++;
+		if ( rand() % n == 0 ) {
+			Q_strncpyz( picked, design, sizeof( picked ) );
+		}
+	}
+	if ( !picked[0] ) {
+		out[0] = 0;
+		return;
+	}
+	if ( rand() % 10 < 7 ) {
+		color = metals[rand() % (int)( sizeof( metals ) / sizeof( metals[0] ) )];
+	} else {
+		color = colors[rand() % (int)( sizeof( colors ) / sizeof( colors[0] ) )];
+	}
+	Com_sprintf( out, size, "%s:%06x", picked, color );
+}
+
+/*
+===============
 G_AddBot
 ===============
 */
@@ -767,6 +810,18 @@ static void G_AddBot( const char *name, float skill, const char *team, int delay
 	Info_SetValueForKey( userinfo, key, headmodel );
 	key = "team_headmodel";
 	Info_SetValueForKey( userinfo, key, headmodel );
+
+	/* Q3Rally: the bot's rim from its bot file, else a random 3D rim */
+	s = Info_ValueForKey( botinfo, "rim" );
+	if ( *s ) {
+		Info_SetValueForKey( userinfo, "rim", s );
+	} else {
+		char rim[MAX_QPATH];
+		G_BotRim( rim, sizeof( rim ) );
+		if ( rim[0] ) {
+			Info_SetValueForKey( userinfo, "rim", rim );
+		}
+	}
 
 	key = "gender";
 	s = Info_ValueForKey( botinfo, key );

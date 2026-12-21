@@ -53,8 +53,10 @@ the rim), `concave` (how much deeper it is at the hub), `hub_r`, `lip`
 | `split`, `split_at`, `arm_w` | twin spokes (gap `split`) or a Y that forks at `split_at` |
 | `win` | the family fills the circle except for windows: `shape` round, tear, slot or bean |
 
-The 22 designs follow the best of the old flat rim pictures, as generic shapes
-without makers' names. A new design only needs an entry in `DESIGNS`; the
+The 36 designs follow the best of the old flat rim pictures, as generic shapes
+without makers' names, plus a few of their own (tri3, quad4, cross4, holes16,
+mini8, snow5). `wire` has a knock-off spinner (`spinner=True`); `wins` puts
+several rings of windows on one disc. A new design only needs an entry in `DESIGNS`; the
 menus list every `models/rims/<design>.md3` that has an icon.
 
 ## Paintshop
@@ -63,8 +65,20 @@ The Paintshop has a "Rims" tool with metal tones and the colour picker. The
 colour goes into the bay's rim string (`turbine:b8862a`), not into the paint
 key; if only the rims change, a factory paint stays a factory paint.
 
+## Old rim names
+
+The 124 flat rims (`models/players/wheels`, removed in stage 3) live on as
+names: `Rally_ParseRim` maps each to the closest 3D design, with a colour where
+the old rim was not silver (`rallyOldRims` in `rally_wheels.h`). Old profiles,
+favourites and configs keep working; the next save writes the new name.
+
+## Bots
+
+Bots get a random design in a random rim colour (mostly metal tones) unless
+their bot file sets `rim` (`G_BotRim` in `g_bot.c`).
+
 ## Status
 
-Stage 1 (prototype) and stage 2 (22 designs, LODs, icons, menus, Paintshop)
-are done. Stage 3: the 22 cars, the flying wheels, the mapping of the 124 old
-rim names and the removal of the old rim textures.
+Done: stage 1 (prototype), stage 2 (designs, LODs, icons, menus, Paintshop),
+stage 3 (36 designs, all cars, flying wheels, old names, bots, old rim
+textures removed).

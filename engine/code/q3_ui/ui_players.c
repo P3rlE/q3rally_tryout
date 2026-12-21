@@ -1629,7 +1629,7 @@ static qboolean	UI_RegisterClientSkin( playerInfo_t *pi, const char *modelName, 
 //	Com_sprintf( filename, sizeof(filename), "models/players/%s/icon_%s.tga", modelName, skinName );
 //	pi->modelIcon = trap_R_RegisterShader( filename );
 
-	// 3D rim: "<design>[:rrggbb]"; the old flat rim skin stays as the fallback
+	// 3D rim: "<design>[:rrggbb]"; old rim names map to a design (rally_wheels.h)
 	{
 		char design[MAX_QPATH];
 
@@ -1647,18 +1647,11 @@ static qboolean	UI_RegisterClientSkin( playerInfo_t *pi, const char *modelName, 
 		rimName = design[0] ? va( "%s", design ) : DEFAULT_RIM;
 	}
 
-	Com_sprintf( filename, sizeof(filename), "models/players/wheels/%s.skin", rimName );
-	pi->wheelSkin = trap_R_RegisterSkin( filename );
-	if( !pi->wheelSkin && !pi->rimModel ) {
-		Com_Printf( S_COLOR_YELLOW "Q3R Warning: Failed to load wheel skin: %s\n", filename );
-
-		// try loading default skin
-		Com_sprintf( filename, sizeof(filename), "models/players/wheels/%s.skin", DEFAULT_RIM );
-		pi->wheelSkin = trap_R_RegisterSkin( filename );
-		if( !pi->wheelSkin ) {
-			Com_Printf( S_COLOR_RED "Q3R Error: Failed to load default wheel skin: %s\n", filename );
-			return qfalse;
-		}
+	// the flat rim skins (models/players/wheels) are gone since the 3D rims;
+	// without a rim model the car's wheel.md3 is drawn with its own textures
+	pi->wheelSkin = 0;
+	if ( !pi->rimModel ) {
+		Com_Printf( S_COLOR_YELLOW "Q3R Warning: no 3D rim for: %s\n", rimName );
 	}
 
 	Com_sprintf( filename, sizeof(filename), "models/players/heads/%s.skin", headName );

@@ -4,6 +4,12 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- 3D wheels, stage 3: 36 rim designs (new: Y 5, Split 6, Ring 10, Fifteen,
+  Wire with knock-off spinner, Bottle Cap, Concave 6, Daisy, Tri, Quad,
+  Cross 4, Sixteen, Classic 8, Flake). Flying wheels show the tyre and the
+  player's rim. The 124 old rim names map to the closest 3D design (old
+  profiles keep working), the old flat rim textures, icons and skins are
+  removed. Bots get a random rim and rim colour and send it to the clients.
 - 3D wheels, stage 2: 22 rim designs modelled on the best of the old rim
   pictures (star, twin and Y spokes, deep dish, mesh, aero, teardrop, dial,
   turbine, steelie and more), each with two LODs and a menu icon. The garage

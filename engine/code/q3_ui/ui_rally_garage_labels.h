@@ -113,25 +113,39 @@ Paints unlocked by rank are named in game/garage_unlocks.h.
 #define UI_WHEEL_LABELS( ENTRY ) \
 	ENTRY( "aero5", "Aero" ) \
 	ENTRY( "blade5", "Blade 5" ) \
+	ENTRY( "cap10", "Bottle Cap" ) \
+	ENTRY( "concave6", "Concave 6" ) \
+	ENTRY( "cross4", "Cross 4" ) \
 	ENTRY( "curve5", "Curve 5" ) \
+	ENTRY( "daisy8", "Daisy" ) \
 	ENTRY( "deep5", "Deep Dish 5" ) \
 	ENTRY( "deepmesh", "Deep Mesh" ) \
 	ENTRY( "dial5", "Dial" ) \
 	ENTRY( "fan20", "Fan" ) \
+	ENTRY( "holes16", "Sixteen" ) \
 	ENTRY( "holes7", "Seven" ) \
 	ENTRY( "mesh10", "Mesh" ) \
+	ENTRY( "mini8", "Classic 8" ) \
+	ENTRY( "quad4", "Quad" ) \
 	ENTRY( "rally8", "Rally 8" ) \
+	ENTRY( "ring10", "Ring 10" ) \
 	ENTRY( "six", "Rally 6" ) \
+	ENTRY( "snow5", "Flake" ) \
 	ENTRY( "split5", "Split 5" ) \
+	ENTRY( "split6", "Split 6" ) \
 	ENTRY( "split8", "Split 8" ) \
 	ENTRY( "spoke10", "Ten" ) \
+	ENTRY( "spoke15", "Fifteen" ) \
 	ENTRY( "star5", "Star 5" ) \
 	ENTRY( "star7", "Star 7" ) \
 	ENTRY( "steel", "Steelie" ) \
 	ENTRY( "tear5", "Teardrop" ) \
+	ENTRY( "tri3", "Tri" ) \
 	ENTRY( "turbine", "Turbine" ) \
 	ENTRY( "twist5", "Twister" ) \
 	ENTRY( "web", "Spider" ) \
+	ENTRY( "wire", "Wire" ) \
+	ENTRY( "y5", "Y 5" ) \
 	ENTRY( "y6", "Y 6" )
 
 #endif
