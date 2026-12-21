@@ -448,7 +448,7 @@ DESIGNS = {
     "split5": dict(label="Split 5", face_x=24.0, concave=6.0, hub_r=12.5, machined=True,
                    spokes=[dict(n=5, w0=16.0, w1=15.0, split=3.0, arm_w=0.42, thick=5.0, chamfer=1.0)]),
     # deep polished dish with five spokes (old 80, 81)
-    "deep5": dict(label="Deep Dish 5", face_x=15.0, concave=3.0, hub_r=13.0, deep_lip=True, rivets=20,
+    "deep5": dict(label="Deep Dish 5", lip="dish", face_x=15.0, concave=3.0, hub_r=13.0, deep_lip=True, rivets=20,
                   spokes=[dict(n=5, w0=17.0, w1=12.0, thick=4.5, chamfer=1.4)]),
     # concave curved five spokes (old 52, 68, 96)
     "curve5": dict(label="Curve 5", face_x=24.5, concave=9.0, curve=1.2, hub_r=12.5,
