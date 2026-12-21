@@ -3,8 +3,9 @@
 v1.0 DevBuild - unreleased
 
 Changed:
-- Paintshop: the tool buttons (Body, Stripes, Roof, Number, Stickers, Rims) wrap into even rows when their labels would not fit.
 
+- Paintshop: the tool buttons (Body, Stripes, Roof, Number, Stickers, Rims)
+  wrap into even rows when their labels would not fit.
 - 3D wheels, stage 3: 36 rim designs (new: Y 5, Split 6, Ring 10, Fifteen,
   Wire with knock-off spinner, Bottle Cap, Concave 6, Daisy, Tri, Quad,
   Cross 4, Sixteen, Classic 8, Flake). Flying wheels show the tyre and the
