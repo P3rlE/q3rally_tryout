@@ -111,17 +111,27 @@ Paints unlocked by rank are named in game/garage_unlocks.h.
 
 /* wheel set, name */
 #define UI_WHEEL_LABELS( ENTRY ) \
-	ENTRY( "q3r_bastion", "Q3Rally Bastion" ) \
-	ENTRY( "q3r_crown", "Q3Rally Crown" ) \
-	ENTRY( "q3r_rally13", "Rally 13" ) \
-	ENTRY( "q3r_rally13_dark", "Rally 13 Dark" ) \
-	ENTRY( "q3r_stage6", "Q3Rally Stage6" ) \
-	ENTRY( "q3r_talon", "Q3Rally Talon" ) \
-	ENTRY( "svt_cobra", "SVT Cobra" ) \
-	ENTRY( "svt_cobra_99", "SVT Cobra 99" ) \
-	ENTRY( "svt_cobra_contour", "SVT Cobra Contour" ) \
-	ENTRY( "svt_cobra_r", "SVT Cobra R" ) \
-	ENTRY( "svt_lightning", "SVT Lightning" ) \
-	ENTRY( "svt_tbird", "SVT Tbird" )
+	ENTRY( "aero5", "Aero" ) \
+	ENTRY( "blade5", "Blade 5" ) \
+	ENTRY( "curve5", "Curve 5" ) \
+	ENTRY( "deep5", "Deep Dish 5" ) \
+	ENTRY( "deepmesh", "Deep Mesh" ) \
+	ENTRY( "dial5", "Dial" ) \
+	ENTRY( "fan20", "Fan" ) \
+	ENTRY( "holes7", "Seven" ) \
+	ENTRY( "mesh10", "Mesh" ) \
+	ENTRY( "rally8", "Rally 8" ) \
+	ENTRY( "six", "Rally 6" ) \
+	ENTRY( "split5", "Split 5" ) \
+	ENTRY( "split8", "Split 8" ) \
+	ENTRY( "spoke10", "Ten" ) \
+	ENTRY( "star5", "Star 5" ) \
+	ENTRY( "star7", "Star 7" ) \
+	ENTRY( "steel", "Steelie" ) \
+	ENTRY( "tear5", "Teardrop" ) \
+	ENTRY( "turbine", "Turbine" ) \
+	ENTRY( "twist5", "Twister" ) \
+	ENTRY( "web", "Spider" ) \
+	ENTRY( "y6", "Y 6" )
 
 #endif

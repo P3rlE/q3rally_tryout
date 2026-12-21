@@ -6,8 +6,8 @@ and the rim to its bounds (`engine/code/qcommon/rally_wheels.h`).
 
 | File | Purpose |
 |---|---|
-| `make_wheels.py` | Builds `models/rims/tyre.md3`, one `models/rims/<design>.md3` per entry of `DESIGNS`, the textures and `scripts/rims.shader`. |
-| `preview.py` | Small software renderer for a rim on the tyre (design work, later the menu icons). |
+| `make_wheels.py` | Builds `models/rims/tyre.md3`, one `models/rims/<design>.md3` per entry of `DESIGNS` with two LODs (`_1`, `_2`), the menu icons `icon_<design>.tga`, the textures and `scripts/rims.shader`, and writes the rim names into `UI_WHEEL_LABELS` (`engine/code/q3_ui/ui_rally_garage_labels.h`). |
+| `preview.py` | Small software renderer for a rim on the tyre (design work and the menu icons). |
 
 ```
 python tools/carbuild/rims/make_wheels.py            # all designs
@@ -37,9 +37,34 @@ the second part being the colour of the rim paint. Shaders:
 A design without a model falls back to `star5`; without `tyre.md3` the game
 draws the old flat-rim wheels.
 
+## Designs
+
+Each entry of `DESIGNS` describes the face: `face_x` (height of the face at
+the rim), `concave` (how much deeper it is at the hub), `hub_r`, `lip`
+(chrome/paint/machined), `deep_lip`, `machined` (diamond-cut tops), `rivets`,
+`rings` and one or more spoke families:
+
+| Key | Meaning |
+|---|---|
+| `n`, `w0`, `w1` | number of spokes, width at the hub and at the rim |
+| `bulge` | extra width in the middle (negative: a waist) |
+| `twist`, `twist_pow` | how far the spoke turns round (radians) |
+| `straight` | the spoke is a straight bar to a point `twist` further round (mesh) |
+| `split`, `split_at`, `arm_w` | twin spokes (gap `split`) or a Y that forks at `split_at` |
+| `win` | the family fills the circle except for windows: `shape` round, tear, slot or bean |
+
+The 22 designs follow the best of the old flat rim pictures, as generic shapes
+without makers' names. A new design only needs an entry in `DESIGNS`; the
+menus list every `models/rims/<design>.md3` that has an icon.
+
+## Paintshop
+
+The Paintshop has a "Rims" tool with metal tones and the colour picker. The
+colour goes into the bay's rim string (`turbine:b8862a`), not into the paint
+key; if only the rims change, a factory paint stays a factory paint.
+
 ## Status
 
-Stage 1 (prototype): three designs (`mesh10`, `star5`, `aero5`). To do:
-the full design library after the best old rims, the rim colour in the
-Paintshop, LODs, menu icons, the 22 cars, the flying wheels, the mapping of
-the 124 old rim names and the removal of the old rim textures.
+Stage 1 (prototype) and stage 2 (22 designs, LODs, icons, menus, Paintshop)
+are done. Stage 3: the 22 cars, the flying wheels, the mapping of the 124 old
+rim names and the removal of the old rim textures.
