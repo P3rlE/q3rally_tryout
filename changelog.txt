@@ -15,6 +15,9 @@ Changed:
   Its polished lip and the deep lips of Deep Dish 5, Deep Mesh, Mesh, Wire
   and Classic 8 use a new shader that still shines inside the lip, where
   plain chrome was almost black.
+- New rim "F421": Per's own ten-spoke rim with a deep polished lip and a
+  ring of rivets, modelled in 3ds Max (38 rims). make_wheels.py can now
+  build rims from OBJ files of a 3D program.
 - 3D wheels, stage 2: 22 rim designs modelled on the best of the old rim
   pictures (star, twin and Y spokes, deep dish, mesh, aero, teardrop, dial,
   turbine, steelie and more), each with two LODs and a menu icon. The garage

@@ -188,7 +188,7 @@ def tyre():
 # ---------------------------------------------------------------- rim parts
 
 def finish(name):
-    return {"chrome": CHROME, "dish": DISH, "paint": PAINT, "machined": MACHINED, "dark": DARK}[name]
+    return {"chrome": CHROME, "dish": DISH, "paint": PAINT, "machined": MACHINED, "dark": DARK, "brake": BRAKE}[name]
 
 
 def face_r(d):
@@ -415,7 +415,95 @@ def spinner(mesh, d):
         loft(mesh, secs, [CHROME] * 6)
 
 
+# ---------------------------------------------------------------- rims modelled elsewhere
+
+SOURCE = os.path.join(HERE, "source")
+_obj_cache = {}
+
+
+def load_obj(name):
+    """Groups of an OBJ in rim space: {group: (points, triangles)}."""
+    if name not in _obj_cache:
+        P, groups, cur = [], {}, None
+        with open(os.path.join(SOURCE, name), encoding="utf-8") as f:
+            for line in f:
+                t = line.split()
+                if not t:
+                    continue
+                if t[0] == "v":
+                    P.append([float(c) for c in t[1:4]])
+                elif t[0] == "g":
+                    cur = groups.setdefault(t[1], [])
+                elif t[0] == "f":
+                    idx = [int(c.split("/")[0]) - 1 for c in t[1:]]
+                    cur += [(idx[0], idx[i], idx[i + 1]) for i in range(1, len(idx) - 1)]
+        P = np.array(P)
+        out = {}
+        for g, tris in groups.items():
+            T = np.array(tris)
+            used, inv = np.unique(T, return_inverse=True)
+            out[g] = (P[used], inv.reshape(-1, 3))
+        _obj_cache[name] = out
+    return _obj_cache[name]
+
+
+def add_smooth(mesh, shader, V, T, crease=35.0):
+    """Triangles with vertex normals averaged over faces that meet at less
+    than crease degrees; the winding (counter-clockwise from outside) gives
+    the face normals."""
+    FN = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+    ln = np.linalg.norm(FN, axis=1)
+    keep = ln > 1e-9
+    T, FN = T[keep], FN[keep] / ln[keep][:, None]
+    faces_of = [[] for _ in range(len(V))]
+    for fi, tri in enumerate(T):
+        for v in tri:
+            faces_of[v].append(fi)
+    cos_c = math.cos(math.radians(crease))
+    corner = []                              # (vertex, normal) per triangle corner
+    for fi, tri in enumerate(T):
+        for v in tri:
+            near = [g for g in faces_of[v] if FN[g] @ FN[fi] >= cos_c]
+            n = FN[near].sum(axis=0)
+            corner.append((v, n / max(np.linalg.norm(n), 1e-9)))
+    # md3 surfaces hold < 1000 vertices: add the triangles in pieces, sharing
+    # vertices with the same normal inside a piece
+    tri_i = 0
+    while tri_i < len(T):
+        key, verts, norms, tris = {}, [], [], []
+        while tri_i < len(T) and len(verts) < 990 - 3 and len(tris) < 1990:
+            idx = []
+            for c in range(3):
+                v, n = corner[3 * tri_i + c]
+                k = (v, tuple(np.round(n, 3)))
+                if k not in key:
+                    key[k] = len(verts)
+                    verts.append(V[v])
+                    norms.append(n)
+                idx.append(key[k])
+            tris.append(tuple(idx))
+            tri_i += 1
+        sts = [(0.5 + q[1] / 64.0, 0.5 + q[2] / 64.0) for q in verts]
+        mesh.add(shader, verts, norms, sts, tris)
+
+
+def source_rim(d):
+    """A rim modelled in a 3D program: d["source"] names one OBJ per LOD in
+    source/ (rim space, one group per part, already decimated), d["groups"]
+    gives each group's shader. Adds the brake disc and a back plate."""
+    mesh = meshlib.Mesh()
+    lod = 0 if DETAIL > 0.75 else 1 if DETAIL > 0.4 else 2
+    for group, (V, T) in load_obj(d["source"] % lod).items():
+        add_smooth(mesh, finish(d["groups"][group]), V, T)
+    brake(mesh, d)
+    xb, rb = d["back"]
+    lathe_x(mesh, DARK, [(xb, 0.0), (xb, rb)], seg(32, 8))
+    return mesh
+
+
 def rim(d):
+    if d.get("source"):
+        return source_rim(d)
     mesh = meshlib.Mesh()
     lip_and_barrel(mesh, d)
     brake(mesh, d)
@@ -507,6 +595,11 @@ DESIGNS = {
     "megadish": dict(label="Mega Dish", lip="dish", face_x=-9.0, concave=-4.0, curve=1.3, hub_r=12.5, brake_x=-18.0,
                      step=dict(x=13.0, r=RI - 7.0), rivets=30, rivet_size=1.05,
                      spokes=[dict(n=6, w0=12.5, w1=9.0, bulge=-1.5, thick=5.5, chamfer=1.6)]),
+    # Per's own rim, modelled in 3ds Max (source/f421_*.obj): ten spokes on
+    # a deep polished lip, a ring of rivets
+    "f421": dict(label="F421", source="f421_%d.obj", face_x=4.0, concave=0.0, brake_x=0.5, back=(-15.4, 41.0),
+                 groups={"face": "paint", "lip": "dish", "barrel": "dish", "cap": "chrome", "emblem": "machined",
+                         "nuts": "chrome", "rivets": "chrome"}),
     # cross-spoke mesh on a deep polished lip (old 51)
     "deepmesh": dict(label="Deep Mesh", lip="dish", face_x=14.0, concave=4.0, hub_r=12.0, deep_lip=True, steps=10, rivets=24,
                      spokes=[dict(n=8, w0=4.4, w1=3.8, twist=0.78, straight=True, thick=4.0, chamfer=0.6),
