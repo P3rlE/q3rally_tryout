@@ -536,7 +536,7 @@ CG_LaunchGib
 ==================
 */
 // Q3Rally Code Start (add blood and oil splats)
-void CG_LaunchGib( vec3_t origin, vec3_t velocity, qhandle_t hModel, qhandle_t hSkin, float radius, qboolean carPart ) {
+localEntity_t *CG_LaunchGib( vec3_t origin, vec3_t velocity, qhandle_t hModel, qhandle_t hSkin, float radius, qboolean carPart ) {
 // Q3Rally Code END
 	localEntity_t	*le;
 	refEntity_t		*re;
@@ -578,6 +578,27 @@ void CG_LaunchGib( vec3_t origin, vec3_t velocity, qhandle_t hModel, qhandle_t h
 		le->leMarkType = LEMT_BLOOD;
 	}
 // Q3Rally Code END
+	return le;
+}
+
+/*
+==================
+CG_LaunchWheelGib
+
+Q3Rally: a wheel torn off a car: the 3D tyre and the player's rim, or the
+old flat-rim wheel without them.
+==================
+*/
+static void CG_LaunchWheelGib( vec3_t origin, vec3_t velocity, int client ) {
+	clientInfo_t *ci = &cgs.clientinfo[client];
+	localEntity_t *le = CG_LaunchGib( origin, velocity, ci->wheelModel, ci->wheelSkin, WHEEL_RADIUS, qtrue );
+
+	if ( le && ci->rimModel && cgs.media.tyreModel ) {
+		le->rimModel = ci->rimModel;
+		memcpy( le->rimColor, ci->rimColor, sizeof( le->rimColor ) );
+		VectorCopy( ci->wheelMins, le->wheelMins );
+		VectorCopy( ci->wheelMaxs, le->wheelMaxs );
+	}
 }
 
 /*
@@ -735,28 +756,28 @@ void CG_GibPlayer( vec3_t playerOrigin, vec3_t playerVelocity, int client ) {
 	velocity[1] = crandom()*GIB_VELOCITY;
 	velocity[2] = GIB_JUMP + crandom()*GIB_VELOCITY;
 	VectorAdd( playerVelocity, velocity, velocity );
-	CG_LaunchGib( origin, velocity, cgs.clientinfo[client].wheelModel, cgs.clientinfo[client].wheelSkin, WHEEL_RADIUS, qtrue );
+	CG_LaunchWheelGib( origin, velocity, client );
 
 	VectorCopy( playerOrigin, origin );
 	velocity[0] = crandom()*GIB_VELOCITY;
 	velocity[1] = crandom()*GIB_VELOCITY;
 	velocity[2] = GIB_JUMP + crandom()*GIB_VELOCITY;
 	VectorAdd( playerVelocity, velocity, velocity );
-	CG_LaunchGib( origin, velocity, cgs.clientinfo[client].wheelModel, cgs.clientinfo[client].wheelSkin, WHEEL_RADIUS, qtrue );
+	CG_LaunchWheelGib( origin, velocity, client );
 
 	VectorCopy( playerOrigin, origin );
 	velocity[0] = crandom()*GIB_VELOCITY;
 	velocity[1] = crandom()*GIB_VELOCITY;
 	velocity[2] = GIB_JUMP + crandom()*GIB_VELOCITY;
 	VectorAdd( playerVelocity, velocity, velocity );
-	CG_LaunchGib( origin, velocity, cgs.clientinfo[client].wheelModel, cgs.clientinfo[client].wheelSkin, WHEEL_RADIUS, qtrue );
+	CG_LaunchWheelGib( origin, velocity, client );
 
 	VectorCopy( playerOrigin, origin );
 	velocity[0] = crandom()*GIB_VELOCITY;
 	velocity[1] = crandom()*GIB_VELOCITY;
 	velocity[2] = GIB_JUMP + crandom()*GIB_VELOCITY;
 	VectorAdd( playerVelocity, velocity, velocity );
-	CG_LaunchGib( origin, velocity, cgs.clientinfo[client].wheelModel, cgs.clientinfo[client].wheelSkin, WHEEL_RADIUS, qtrue );
+	CG_LaunchWheelGib( origin, velocity, client );
 
 	VectorCopy( playerOrigin, origin );
 	velocity[0] = crandom()*GIB_VELOCITY;

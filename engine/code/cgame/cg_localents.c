@@ -293,6 +293,35 @@ void CG_ReflectVelocity( localEntity_t *le, trace_t *trace ) {
 CG_AddFragment
 ================
 */
+/*
+================
+CG_AddFragmentEntity
+
+Q3Rally: a flying 3D wheel is the shared tyre plus its rim, scaled like the
+wheels on the car (rally_wheels.h); any other fragment is its own model.
+================
+*/
+static void CG_AddFragmentEntity( localEntity_t *le ) {
+	refEntity_t tyre, rim;
+
+	if ( !le->rimModel || !cgs.media.tyreModel ) {
+		trap_R_AddRefEntityToScene( &le->refEntity );
+		return;
+	}
+	tyre = le->refEntity;
+	tyre.hModel = cgs.media.tyreModel;
+	tyre.customSkin = 0;
+	Rally_ScaleWheelEntity( &tyre, le->wheelMins, le->wheelMaxs );
+	rim = tyre;
+	rim.hModel = le->rimModel;
+	rim.shaderRGBA[0] = le->rimColor[0];
+	rim.shaderRGBA[1] = le->rimColor[1];
+	rim.shaderRGBA[2] = le->rimColor[2];
+	rim.shaderRGBA[3] = 255;
+	trap_R_AddRefEntityToScene( &tyre );
+	trap_R_AddRefEntityToScene( &rim );
+}
+
 void CG_AddFragment( localEntity_t *le ) {
 	vec3_t	newOrigin;
 	trace_t	trace;
@@ -347,10 +376,10 @@ void CG_AddFragment( localEntity_t *le ) {
 			le->refEntity.renderfx |= RF_LIGHTING_ORIGIN;
 			oldZ = le->refEntity.origin[2];
 			le->refEntity.origin[2] -= 16 * ( 1.0 - (float)t / SINK_TIME );
-			trap_R_AddRefEntityToScene( &le->refEntity );
+			CG_AddFragmentEntity( le );
 			le->refEntity.origin[2] = oldZ;
 		} else {
-			trap_R_AddRefEntityToScene( &le->refEntity );
+			CG_AddFragmentEntity( le );
 		}
 
 		return;
@@ -385,11 +414,11 @@ void CG_AddFragment( localEntity_t *le ) {
 		}
 
 // Q3Rally Code Start
-//		trap_R_AddRefEntityToScene( &le->refEntity );
+//		CG_AddFragmentEntity( le );
 		if( le->leFlags & LEF_SCALE_FADE_OUT )
 			CG_Draw3DLine( oldOrigin, newOrigin, le->refEntity.shaderRGBA[0] / 255.0f, le->refEntity.shaderRGBA[1] / 255.0f, le->refEntity.shaderRGBA[2] / 255.0f, le->refEntity.shaderRGBA[3] / 255.0f );
 		else
-			trap_R_AddRefEntityToScene( &le->refEntity );
+			CG_AddFragmentEntity( le );
 // Q3Rally Code END
 
 		// add a blood trail
@@ -418,11 +447,11 @@ void CG_AddFragment( localEntity_t *le ) {
 	CG_ReflectVelocity( le, &trace );
 
 // Q3Rally Code Start
-//	trap_R_AddRefEntityToScene( &le->refEntity );
+//	CG_AddFragmentEntity( le );
 	if( le->leFlags & LEF_SCALE_FADE_OUT )
 		CG_Draw3DLine( oldOrigin, trace.endpos, le->refEntity.shaderRGBA[0] / 255.0f, le->refEntity.shaderRGBA[1] / 255.0f, le->refEntity.shaderRGBA[2] / 255.0f, le->refEntity.shaderRGBA[3] / 255.0f );
 	else
-		trap_R_AddRefEntityToScene( &le->refEntity );
+		CG_AddFragmentEntity( le );
 // Q3Rally Code END
 }
 
