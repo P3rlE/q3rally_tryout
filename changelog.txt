@@ -4,6 +4,12 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- 3D wheels, stage 1 (prototype): all cars can draw a generated 3D tyre and a
+  3D rim instead of the flat rim picture; the car's wheel.md3 only gives the
+  size. Three rim designs (mesh10, star5, aero5) with a brake disc behind
+  the spokes; the rim cvar takes an optional paint colour ("star5:c0c2c6").
+  Ghost cars use them too. Old rim names fall back to star5 for now.
+
 - Canyon Cruise (q3r_sk1), stage 1 of the rebuild: layered sandstone canyon
   instead of the wooden walls, same track, checkpoints and both lengths. The
   collision now follows the visible rock foot. The shortcut ramp, ladder and

@@ -37,6 +37,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "../game/bg_public.h"
 #include "../game/profile_shared.h"
 #include "../qcommon/rally_plate_tools.h"
+#include "../qcommon/rally_wheels.h"
 #include "../qcommon/showroom_weather.h"
 
 typedef void (*voidfunc_f)(void);
@@ -730,6 +731,10 @@ typedef struct {
 
 	qhandle_t		wheelModel;
 	qhandle_t		wheelSkin;
+	qhandle_t		tyreModel;		// 3D wheels (rally_wheels.h), 0 = the old flat rim skin
+	qhandle_t		rimModel;
+	byte			rimColor[4];
+	vec3_t			wheelMins, wheelMaxs;
 
 //	animation_t		animations[MAX_ANIMATIONS];
 

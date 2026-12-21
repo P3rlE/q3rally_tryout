@@ -3927,6 +3927,16 @@ models/rearfire/rf_oil.tga,49196,Modelle rearfire,Modelle,unbekannt,,F
 models/rearfire/rf_smoke.md3,2228,Modelle rearfire,Modelle,unbekannt,,F
 models/rearfire/rf_smoke.tga,49196,Modelle rearfire,Modelle,unbekannt,,F
 models/rearfire/yellow.skin,76,Modelle rearfire,Modelle,unbekannt,,F
+models/rims/aero5.md3,200772,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
+models/rims/brake.tga,196626,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
+models/rims/dark.tga,196626,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
+models/rims/machined.tga,262162,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
+models/rims/mesh10.md3,169204,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
+models/rims/metal.tga,262162,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
+models/rims/sidewall.tga,196626,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
+models/rims/star5.md3,104676,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
+models/rims/tread.tga,98322,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
+models/rims/tyre.md3,56372,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
 models/test/sphere01.md3,3204,"Modelle Sonstiges (test, mapobjects ohne Unterordner)",Modelle,unbekannt,,F
 models/test/sphere01.tga,12332,"Modelle Sonstiges (test, mapobjects ohne Unterordner)",Modelle,unbekannt,,F
 models/test/sphere02.md3,3204,"Modelle Sonstiges (test, mapobjects ohne Unterordner)",Modelle,unbekannt,,F
@@ -4144,6 +4154,7 @@ scripts/q3r_valley.arena,365,Karte q3r_valley,Karten,unbekannt,,F
 scripts/q3r_weapons.shader,6093,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/carbuild/weapons,F
 scripts/q3r_garage_rooms.shader,1648,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/ui_webstyle,
 scripts/q3r_webstyle.shader,899,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/ui_webstyle,
+scripts/rims.shader,1173,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
 scripts/shaderlist.txt,604,"Skripte, Shader, Konfiguration",Text/Code,eigen (alter Name),,E
 scripts/skies.shader,8156,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/sprites.shader,1869,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
