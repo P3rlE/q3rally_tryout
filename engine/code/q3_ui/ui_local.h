@@ -50,7 +50,7 @@ typedef void (*voidfunc_f)(void);
 #define	DEFAULT_TEAM_MODEL		"sidepipe"
 #define	DEFAULT_TEAM_HEAD		"classic"
 #define	DEFAULT_HEAD			"classic"
-#define	DEFAULT_RIM				"svt_cobra"
+#define	DEFAULT_RIM				RALLY_DEFAULT_RIM3D
 #define	DEFAULT_PLATE			"plate_usa"
 #define	DEFAULT_PLATE_SKIN		"default"
 // END
