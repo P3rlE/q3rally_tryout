@@ -4,6 +4,10 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Cars: Mini, Viper, Murcielago and Roadster are remastered like the Alpine:
+  smoother bodies and round wheel arches with liners; the Mini and the
+  Roadster get door mirrors, the Mini a single exhaust, Viper and Roadster
+  twin exhaust tips. Their wrecks are made again from the new bodies.
 - Cars: the Alpine is remastered. It has a smoother body, round wheel
   arches with round liners, door mirrors in the body colour and twin chrome
   exhaust tips. The model goes from 602 to about 11,400 triangles; skins,

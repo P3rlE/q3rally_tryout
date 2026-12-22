@@ -17,17 +17,24 @@ out the body first. Needs numpy and shapely (2.1 or later).
    edges, sills, light recesses) and along open edges the split is straight,
    so those stay crisp. Shading normals are recomputed within the same angle.
 2. **Round wheel arches.** Around each `tag_wheel*` the outer side of the
-   body is cut along a true circle that takes in the old, polygonal opening.
+   body is cut along a true circle that takes in the old, polygonal opening
+   (found from the old liner, `*well*` surfaces, or else by looking out from
+   the hub to the first bit of outer body side; old liner faces inside the
+   new arch are removed).
    The centre sits a little below the hub, so there is more room beside the
    tyre than above it, as on real cars. The arch liner is built again as a
-   round tube from the cut edge inwards and closed by a wall. Positions,
+   round tube from the cut edge inwards and closed by a wall (into the car's
+   `*well*` surface, or the new surface `b_liner`, shader
+   `models/carparts/liner`). Positions,
    texture coordinates and normals on the cut come from the old triangles,
    so every skin and Paintshop paint still fits.
 3. **Parts** (`parts.py`, set per car in `PARTS`):
    - door mirrors: a rounded housing on a stalk on each door, part of the
      painted body surface (coloured like the door behind it), glass on the
      new surface `b_mirror`
-   - exhaust tips: chrome (`b_exhaust`) with a sooty inside (`b_exhaust_in`)
+   - exhaust tips: chrome (`b_exhaust`) with a sooty inside (`b_exhaust_in`),
+     placed at fixed points or at `tag_turbo`, sticking out of the body
+     behind it
 
    The new surfaces carry their shaders (`scripts/carparts.shader`) and are
    added to every skin of the car. The renderers also fall back to an md3
@@ -38,3 +45,10 @@ out the body first. Needs numpy and shapely (2.1 or later).
 | car | triangles | done |
 |---|---|---|
 | alpine | 602 → 11,432 | arches, smoothing, mirrors, twin exhaust |
+| mini | 640 → 11,581 | arches, smoothing, mirrors, single exhaust |
+| viper | 808 → 13,242 | arches, smoothing, twin exhaust (has mirrors) |
+| murcielago | 514 → 8,976 | arches, smoothing (has mirrors and tailpipes) |
+| roadster | 973 → 18,286 | arches, smoothing, mirrors, twin exhaust |
+
+The wrecks (`tools/carbuild/damage/make_wrecks.py`) and the menu snow cover
+are made again from the new bodies.

@@ -33,3 +33,17 @@ models/carparts/mirror
 		rgbGen const ( 0.75 0.78 0.82 )
 	}
 }
+
+// round wheel arch liners (remaster.py)
+models/carparts/liner
+{
+	{
+		map $whiteimage
+		rgbGen lightingDiffuse
+	}
+	{
+		map $whiteimage
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen const ( 0.09 0.09 0.09 )
+	}
+}
