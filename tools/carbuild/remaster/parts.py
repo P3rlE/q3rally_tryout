@@ -23,6 +23,19 @@ PARTS = {
         "mirror": {"centre": (15.0, 24.4, 8.4), "size": (2.4, 4.2, 2.6), "body": "b_main"},
         "exhaust": {"tips": [(-51.3, 3.1, -7.3), (-51.3, -3.1, -7.3)], "radius": 1.2, "length": 4.5},
     },
+    # "at": "tag_turbo" puts the tips at the tag (offsets: y of each tip, dz:
+    # height from the tag), sticking out of the body behind them by "stick"
+    "mini": {
+        "mirror": {"centre": (13.2, 21.2, 7.4), "size": (1.9, 3.0, 2.1), "body": "b_main"},
+        "exhaust": {"at": "tag_turbo", "offsets": [-8.5], "dz": -0.8, "radius": 0.95, "stick": 1.2, "length": 5.0},
+    },
+    "viper": {
+        "exhaust": {"at": "tag_turbo", "offsets": [3.6, -3.6], "dz": -0.6, "radius": 1.25, "stick": 1.0, "length": 5.0},
+    },
+    "roadster": {
+        "mirror": {"centre": (16.2, 23.2, 8.4), "size": (2.2, 3.8, 2.4), "body": "b_main"},
+        "exhaust": {"at": "tag_turbo", "offsets": [4.2, -4.2], "dz": -0.6, "radius": 1.2, "stick": 1.0, "length": 5.0},
+    },
 }
 
 SHADERS = {
@@ -163,12 +176,32 @@ def mirror(cfg, body, side):
     return paint, glass, st
 
 
-def exhaust(cfg):
+def tips_at(cfg, surfs, tags):
+    """tips behind the body at a tag: the body's rear at each tip's height"""
+    ox, oy, oz = tags[cfg["at"]]
+    out = []
+    for dy in cfg["offsets"]:
+        y, z = oy + dy, oz + cfg["dz"]
+        start = np.array([ox - 60.0, y, z])
+        best = None
+        for s in surfs:
+            if not len(s.tris) or any(k in s.name.lower() for k in ("glass", "window", "int", "exhaust")):
+                continue
+            h = ray_hit(s, start, np.array([1.0, 0, 0]))
+            if h is not None and (best is None or h[0] < best):
+                best = h[0]
+        x = start[0] + best if best is not None else ox
+        out.append((x - cfg["stick"], y, z))
+    return out
+
+
+def exhaust(cfg, surfs=None, tags=None):
     chrome, soot = Mesh(), Mesh()
     r = cfg["radius"]
     a = np.linspace(0, 2 * math.pi, 20, endpoint=False)
     circ = np.c_[np.cos(a), np.sin(a)]
-    for tx, ty, tz in cfg["tips"]:
+    tips = cfg["tips"] if "tips" in cfg else tips_at(cfg, surfs, tags)
+    for tx, ty, tz in tips:
         def ring(x, rad):
             return np.c_[np.full(20, x), ty + circ[:, 0] * rad, tz + circ[:, 1] * rad]
         axis = lambda p, s=1.0: s * np.array([0, p[1] - ty, p[2] - tz])
@@ -183,7 +216,7 @@ def exhaust(cfg):
     return chrome, soot
 
 
-def add_parts(surfs, car, Surf, log):
+def add_parts(surfs, car, Surf, log, tags=None):
     cfg = PARTS.get(car)
     if not cfg:
         return surfs
@@ -201,10 +234,10 @@ def add_parts(surfs, car, Surf, log):
             put("b_mirror", glass, np.array([0.5, 0.5]))
         log.append("mirrors on %s" % body.name)
     if "exhaust" in cfg:
-        chrome, soot = exhaust(cfg["exhaust"])
+        chrome, soot = exhaust(cfg["exhaust"], surfs, dict(tags or []))
         put("b_exhaust", chrome, np.array([0.5, 0.5]))
         put("b_exhaust_in", soot, np.array([0.5, 0.5]))
-        log.append("%d exhaust tips" % len(cfg["exhaust"]["tips"]))
+        log.append("%d exhaust tips" % len(cfg["exhaust"].get("tips", cfg["exhaust"].get("offsets", []))))
 
     for name, parts in meshes.items():
         s = by_name.get(name)
@@ -224,29 +257,24 @@ def add_parts(surfs, car, Surf, log):
     return surfs
 
 
-def update_skins(car_dir, car):
-    """name the new surfaces in every skin of the car (engines that predate
-    the renderer's fallback to the md3's own shader need it)"""
-    cfg = PARTS.get(car)
-    if not cfg:
-        return 0
-    names = []
-    if "mirror" in cfg:
-        names.append("b_mirror")
-    if "exhaust" in cfg:
-        names += ["b_exhaust", "b_exhaust_in"]
+def update_skins(car_dir, new):
+    """name the surfaces remaster.py added ({name: shader}) in every skin of
+    the car (engines that predate the renderer's fallback to the md3's own
+    shader need it)"""
     count = 0
     for f in sorted(os.listdir(car_dir)):
         if not f.endswith(".skin"):
             continue
         path = os.path.join(car_dir, f)
-        lines = open(path, newline="").read().splitlines()
+        text = open(path, newline="").read()
+        nl = "\r\n" if "\r\n" in text else "\n"
+        lines = text.splitlines()
         have = {l.split(",")[0].strip().lower() for l in lines}
-        new = ["%s,%s" % (n, SHADERS[n]) for n in names if n not in have]
-        if not new:
+        add = ["%s,%s" % (n, sh) for n, sh in new.items() if n.lower() not in have]
+        if not add:
             continue
         at = next((i for i, l in enumerate(lines) if l.lower().startswith("tag_")), len(lines))
-        lines[at:at] = new
-        open(path, "w", newline="").write("\n".join(lines) + "\n")
+        lines[at:at] = add
+        open(path, "w", newline="").write(nl.join(lines) + nl)
         count += 1
     return count

@@ -44,7 +44,12 @@ XYZ = 1.0 / 64
 CREASE = 40.0            # degrees: faces meeting at this angle or more keep a hard edge
 PASSES = 2
 ARC_SEGMENTS = 72        # segments of a full arch circle
-NOT_BODY = ("int", "glass", "lite", "plate", "driver", "under", "well", "recess", "light")
+NOT_BODY = ("int", "glass", "window", "lite", "plate", "driver", "under", "well", "recess", "light", "mirror")
+# what the arch cut leaves alone (the underbody's outer sides are cut too)
+NOT_CUT = ("int", "glass", "window", "lite", "plate", "driver", "well", "recess", "light", "mirror", "liner",
+           "exhaust", "steer")
+LINER = "b_liner"
+LEGACY = {"alpine"}
 
 
 # ---------------------------------------------------------------- model io
@@ -221,10 +226,56 @@ def is_body(s):
     return not any(w in s.name.lower() for w in NOT_BODY)
 
 
-def wheel_size(car):
+def is_cut(s, legacy):
+    if legacy:                      # how the Alpine was made (PR #1693): keep it reproducible
+        return is_body(s)
+    return not any(w in s.name.lower() for w in NOT_CUT)
+
+
+def opening(surfs, cx, cz, side, y_split, r, legacy):
+    """points on the edge of the old wheel opening, seen from the side: rays
+    from the hub to the first bit of outer body side they meet"""
+    from PIL import Image, ImageDraw
+    k = 12.0                                         # pixels per unit
+    w = 2.0 * r
+    img = Image.new("L", (int(2 * w * k) + 1, int(2 * w * k) + 1), 0)
+    d = ImageDraw.Draw(img)
+    covered_z = []
+    for s in surfs:
+        if not is_cut(s, legacy) or not len(s.tris):
+            continue
+        fn, _ = face_normals(s.P, s.tris)
+        cen = s.P[s.tris].mean(1)
+        sel = (cen[:, 1] * side > y_split) & (fn[:, 1] * side > 0.2)
+        for t in s.tris[sel]:
+            q = s.P[t][:, [0, 2]]
+            if np.abs(q[:, 0] - cx).min() > 2 * w:
+                continue
+            d.polygon([((x - cx + w) * k, (cz + w - z) * k) for x, z in q], fill=255)
+            covered_z.append(q[:, 1].min())
+    if not covered_z:
+        return np.zeros((0, 2))
+    m = np.array(img) > 0
+    rows = np.where(m.any(1))[0]
+    z_low = cz + w - rows.max() / k                  # the lowest body side here
+    pts = []
+    for a in np.linspace(-0.3 * math.pi, 1.3 * math.pi, 160):
+        for rad in np.arange(0.3 * r, 1.7 * r, 1 / k):
+            x, z = cx + rad * math.cos(a), cz + rad * math.sin(a)
+            if z < z_low:
+                break
+            i, j = int((cz + w - z) * k), int((x - cx + w) * k)
+            if 0 <= i < m.shape[0] and 0 <= j < m.shape[1] and m[i, j]:
+                pts.append((x, z))
+                break
+    return np.array(pts).reshape(-1, 2)
+
+
+def wheel_size(car, legacy=False):
+    """tyre radius and half its width (wheel.md3: axle along x)"""
     w = md3.load(os.path.join(CARS, car, "wheel.md3"))
     V = np.concatenate([np.array(s.frames[0])[:, :3] for s in w.surfs]) * XYZ
-    return float(V[:, 2].max()), float(V[:, 1].max())
+    return float(V[:, 2].max()), float(V[:, 1 if legacy else 0].max())
 
 
 def lift(tri3, st3, n3, pts2):
@@ -240,9 +291,14 @@ def lift(tri3, st3, n3, pts2):
     return P, st, N
 
 
-def round_arches(surfs, tags, car, log):
-    r, half = wheel_size(car)
+def round_arches(surfs, tags, car, log, legacy=False):
+    r, half = wheel_size(car, legacy)
     wells = [s for s in surfs if "well" in s.name.lower()]
+    if not wells and not legacy:
+        wells = [Surf(LINER, 0, [("models/carparts/liner", 0)], np.zeros((0, 3)), np.zeros((0, 3)),
+                      np.zeros((0, 2)), np.zeros((0, 3)))]
+        surfs.append(wells[0])
+    made = [s for s in wells if s.name == LINER]
     ring = np.linspace(0, 2 * math.pi, ARC_SEGMENTS, endpoint=False)
     for tname, origin in tags:
         if not tname.startswith("tag_wheel"):
@@ -250,6 +306,21 @@ def round_arches(surfs, tags, car, log):
         cx, cy, cz = origin
         side = 1.0 if cy > 0 else -1.0
         y_split = abs(cy) - half * 0.6
+        if not legacy:
+            # the outer skin next to the wheel: only faces close to it count
+            # as body side (some cars have a flat plate further in, behind
+            # the wheel, that must stay)
+            ys = []
+            for s in surfs:
+                if not is_cut(s, legacy) or not len(s.tris):
+                    continue
+                fn, _ = face_normals(s.P, s.tris)
+                v = s.P[s.tris]
+                c = v.mean(1)
+                near = (np.abs(c[:, 0] - cx) < 1.6 * r) & (c[:, 2] > cz - r) & (c[:, 2] < cz + 1.6 * r) & (fn[:, 1] * side > 0.5)
+                ys += list((v[near][:, :, 1] * side).max(1))
+            if ys:
+                y_split = max(y_split, float(np.percentile(ys, 90)) - max(1.5, half * 0.6))
         # the old opening: the outer ends of the old liner, or else the open
         # edges of the body side next to the wheel
         hole = []
@@ -262,12 +333,15 @@ def round_arches(surfs, tags, car, log):
                 outer = near & (s.P[:, 1] * side > y_split)
                 hole.append(s.P[outer])
         hole = np.concatenate(hole) if hole else np.zeros((0, 3))
-        if not len(hole):
-            log.append("%s: no well found, left as it is" % tname)
-            continue
-        hz = hole[:, 2]
-        bottom = float(hz.min())
-        dx, dz = hole[:, 0] - cx, hz - cz
+        if len(hole):
+            hx, hz = hole[:, 0], hole[:, 2]
+        else:
+            o = opening(surfs, cx, cz, side, y_split, r, legacy)
+            if not len(o):
+                log.append("%s: no opening found, left as it is" % tname)
+                continue
+            hx, hz = o[:, 0], o[:, 1]
+        dx, dz = hx - cx, hz - cz
         best = None
         for d in np.linspace(0, 0.45 * r, 46):
             R = max(float(np.sqrt(dx ** 2 + (dz + d) ** 2).max()) + 0.02, r + 0.6 + d)
@@ -278,11 +352,20 @@ def round_arches(surfs, tags, car, log):
         circle = Polygon(np.c_[cx + R * np.cos(ring), ccz + R * np.sin(ring)])
         arc = []          # (angle key, 3D point) on the cut
         for s in surfs:
-            if not is_body(s):
+            if not is_cut(s, legacy) or not len(s.tris):
                 continue
             fn, _ = face_normals(s.P, s.tris)
             cen = s.P[s.tris].mean(1)
             P, N, st = list(s.P), list(s.N), list(s.st)
+            if not legacy:
+                # an old liner or wheel well inside the new arch goes: all of
+                # it inside the circle, between the inner wall and the side
+                inside = np.hypot(s.P[s.tris][:, :, 0] - cx, s.P[s.tris][:, :, 2] - ccz).max(1) < R - 0.02
+                between = (s.P[s.tris][:, :, 1] * side).min(1) > y_in + 0.4
+                old = inside & between & (fn[:, 2] > -0.7)
+                if old.any():
+                    s.tris = s.tris[~old]
+                    fn, cen = fn[~old], cen[~old]
             keep, add = [], []
             for f, t in enumerate(s.tris):
                 tri3 = s.P[t]
@@ -331,9 +414,11 @@ def round_arches(surfs, tags, car, log):
         q = np.round(arc / (XYZ * 0.5)).astype(np.int64)
         _, first = np.unique(q, axis=0, return_index=True)
         arc = arc[np.sort(first)]
-        liner(wells[0], arc, cx, ccz, (y_in + 0.3) * side, side)
+        liner(made[0] if made else wells[0], arc, cx, ccz, (y_in + 0.3) * side, side)
         # the old liner of this wheel goes
         for s in wells:
+            if s.name == LINER or not len(s.tris):
+                continue
             cen = s.P[s.tris].mean(1)
             gone = (np.abs(cen[:, 0] - cx) < R + 3) & (cen[:, 1] * side > 0) & (s.tris.max(1) < s.n_old)
             s.tris = s.tris[~gone]
@@ -392,14 +477,15 @@ def liner(s, arc, cx, ccz, y_in, side):
 # ---------------------------------------------------------------- main
 def remaster(src, dst, car):
     m, surfs = load(src)
+    names = {s.name for s in surfs}
     before = sum(len(s.tris) for s in surfs)
     for _ in range(PASSES):
         surfs = smooth_pass(surfs)
     surfs = reshade(surfs)
     log = []
     tags = [(t[0], t[1]) for t in m.tags[0]]
-    round_arches(surfs, tags, car, log)
-    surfs = parts.add_parts(surfs, car, Surf, log)
+    round_arches(surfs, tags, car, log, legacy=car in LEGACY)
+    surfs = parts.add_parts(surfs, car, Surf, log, tags)
     after = sum(len(s.tris) for s in surfs)
     for s in surfs:
         if len(s.P) > 9999 or len(s.tris) > 19999:
@@ -408,6 +494,7 @@ def remaster(src, dst, car):
     print("%s: %d -> %d triangles" % (car, before, after))
     for line in log:
         print("   " + line)
+    return {s.name: s.shaders[0][0] for s in surfs if s.name not in names}
 
 
 def main():
@@ -420,8 +507,8 @@ def main():
         keep = "/tmp/%s_body_orig.md3" % car
         if not os.path.exists(keep):
             shutil.copy(body, keep)
-        remaster(keep, body, car)
-        n = parts.update_skins(os.path.join(CARS, car), car)
+        new = remaster(keep, body, car)
+        n = parts.update_skins(os.path.join(CARS, car), new)
         if n:
             print("   new surfaces named in %d skins" % n)
 
