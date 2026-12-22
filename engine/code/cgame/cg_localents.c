@@ -305,7 +305,7 @@ static void CG_AddFragmentEntity( localEntity_t *le ) {
 	refEntity_t parts[RALLY_WHEEL_PARTS];
 	int i, n;
 
-	n = le->wheel3d.base ? Rally_WheelEntities( &le->wheel3d, &le->refEntity, le->wheelMins, le->wheelMaxs, 0.0f, 0.0f, parts ) : 0;
+	n = le->wheel3d.base ? Rally_WheelEntities( &le->wheel3d, &le->refEntity, le->wheelMins, le->wheelMaxs, 0.0f, 0.0f, NULL, RALLY_CALIPER_TOP, parts ) : 0;
 	if ( !n ) {
 		trap_R_AddRefEntityToScene( &le->refEntity );
 		return;

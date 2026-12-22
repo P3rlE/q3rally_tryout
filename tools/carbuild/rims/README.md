@@ -28,7 +28,7 @@ meet, is at 0.72 of the radius.
 | `models/rims/<design>.md3` | everything with its own finish: chrome, machined faces, barrel, brake disc, nuts | its own shaders |
 | `parts/<design>_paint.md3` | the rim paint | the finish shader (`customShader`) in the rim colour |
 | `parts/<design>_lip.md3` | a metal lip (chrome or dish); designs with a painted lip have none | its own shaders, or the finish shader in the lip colour |
-| `parts/<design>_cal.md3` | the brake caliper over the top of the disc | `models/rims/paint` in the caliper colour, on the wheel's axes without the spin |
+| `parts/<design>_cal.md3` | the brake caliper, modelled over the top of the disc | `models/rims/paint` in the caliper colour, on the wheel's axes without the spin, turned behind the hub on the front axle and in front of it on the rear axle |
 | `parts/<design>_blur.md3` | a disc in front of the spokes with the face averaged round the axle (`blur/blur_<design>.tga`, `blur_<design>_p.tga` for the rim paint) | faded in with the wheel's speed (`alphaGen entity`), up to 90 % |
 
 Keeping the parts in `parts/` keeps them out of the rim lists of the menus and

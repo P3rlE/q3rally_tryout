@@ -1488,7 +1488,8 @@ static void CG_AddGhostWheels( clientInfo_t *ci, refEntity_t *body, int ghostAlp
 			int n, j;
 
 			trap_R_ModelBounds( wheelModel, mins, maxs );
-			n = Rally_WheelEntities( &ci->wheel3d, &wheel, mins, maxs, 0.0f, 0.0f, parts );
+			n = Rally_WheelEntities( &ci->wheel3d, &wheel, mins, maxs, 0.0f, 0.0f, body->axis[0],
+			                         i < 2 ? RALLY_CALIPER_FRONT : RALLY_CALIPER_REAR, parts );
 			for ( j = 0; j < n; j++ ) {
 				parts[j].shaderRGBA[3] = ghostAlpha;
 				trap_R_AddRefEntityToScene( &parts[j] );

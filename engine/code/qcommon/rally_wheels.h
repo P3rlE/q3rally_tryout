@@ -62,6 +62,12 @@ typedef struct {
 
 #define RALLY_WHEEL_PARTS	6	/* refEntities one wheel can need */
 
+/* where the caliper sits on the disc: at the top (menus, no car), behind the
+ * hub on the front axle, in front of it on the rear axle */
+#define RALLY_CALIPER_TOP	0
+#define RALLY_CALIPER_FRONT	1
+#define RALLY_CALIPER_REAR	2
+
 void Rally_ParseRimEx( const char *rim, rallyRim_t *out );
 void Rally_ComposeRimEx( const rallyRim_t *rim, char *out, int size );
 void Rally_RimWithDesign( const char *rim, const char *design, char *out, int size );
@@ -70,7 +76,8 @@ const char *Rally_FinishName( int finish );
 const char *Rally_TyreName( int tyre );
 qboolean Rally_RegisterWheel( const char *rim, rallyWheel_t *wheel );
 int Rally_WheelEntities( const rallyWheel_t *wheel, const refEntity_t *ent, const vec3_t mins, const vec3_t maxs,
-                         float spin, float spinSpeed, refEntity_t out[RALLY_WHEEL_PARTS] );
+                         float spin, float spinSpeed, const vec3_t carForward, int caliper,
+                         refEntity_t out[RALLY_WHEEL_PARTS] );
 void Rally_ParseRim( const char *rim, char *design, int designSize, byte color[4] );
 const char *Rally_RimDesign( const char *rim );
 int Rally_RimColor( const char *rim );
@@ -490,12 +497,15 @@ void Rally_ScaleWheelEntity( refEntity_t *ent, const vec3_t mins, const vec3_t m
 /*
  * The refEntities of one wheel from its positioned wheel entity (unit axes,
  * the spin already turned in as the ROLL of AnglesToAxis): tyre, rim, paint,
- * lip, caliper (with the spin taken out again, so it stays on top of the
- * disc) and, at speed, the blur disc. spin: that ROLL in degrees; spinSpeed:
- * radians per second (0: no blur). Returns how many were written.
+ * lip, caliper (with the spin taken out again, so it stays put on the disc)
+ * and, at speed, the blur disc. spin: that ROLL in degrees; spinSpeed:
+ * radians per second (0: no blur); carForward and caliper: where the caliper
+ * goes (RALLY_CALIPER_*; carForward may be NULL for the top). Returns how
+ * many were written.
  */
 int Rally_WheelEntities( const rallyWheel_t *wheel, const refEntity_t *ent, const vec3_t mins, const vec3_t maxs,
-                         float spin, float spinSpeed, refEntity_t out[RALLY_WHEEL_PARTS] ) {
+                         float spin, float spinSpeed, const vec3_t carForward, int caliper,
+                         refEntity_t out[RALLY_WHEEL_PARTS] ) {
 	refEntity_t base;
 	int n = 0;
 	float f;
@@ -520,6 +530,25 @@ int Rally_WheelEntities( const rallyWheel_t *wheel, const refEntity_t *ent, cons
 		for ( i = 0; i < 3; i++ ) {
 			cal->axis[1][i] = c * ent->axis[1][i] - s * ent->axis[2][i];
 			cal->axis[2][i] = s * ent->axis[1][i] + c * ent->axis[2][i];
+		}
+		if ( caliper != RALLY_CALIPER_TOP && carForward ) {
+			/* the model has the caliper at the top (-z). Turned a quarter round the
+			 * axle it sits at +y or -y of the steered wheel: pick the side that is
+			 * behind the hub (front axle) or in front of it (rear axle) */
+			vec3_t y, z;
+			qboolean ahead = DotProduct( cal->axis[1], carForward ) >= 0.0f;
+			qboolean wantAhead = caliper == RALLY_CALIPER_REAR;
+			VectorCopy( cal->axis[1], y );
+			VectorCopy( cal->axis[2], z );
+			if ( ahead == wantAhead ) {
+				/* top -> +y: y' = z, z' = -y */
+				VectorCopy( z, cal->axis[1] );
+				VectorNegate( y, cal->axis[2] );
+			} else {
+				/* top -> -y: y' = -z, z' = y */
+				VectorNegate( z, cal->axis[1] );
+				VectorCopy( y, cal->axis[2] );
+			}
 		}
 		cal->hModel = wheel->caliper;
 		cal->shaderRGBA[0] = wheel->caliperColor[0];
