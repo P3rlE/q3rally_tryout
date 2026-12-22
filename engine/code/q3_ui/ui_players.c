@@ -2095,6 +2095,20 @@ static void UI_AddDisplayVehicle( playerInfo_t *pi, const vec3_t origin, const v
 	AnglesToAxis( angles, body.axis );
 	trap_R_AddRefEntityToScene( &body );
 	UI_AddWheels( pi, &body, 0.0f );
+
+	/* the driver's helmet (the garage's Driver choice), seen in open cars */
+	if ( pi->headModel && UI_TagExists( pi->bodyModel, "tag_head" ) ) {
+		refEntity_t head;
+
+		memset( &head, 0, sizeof( head ) );
+		head.hModel = pi->headModel;
+		head.customSkin = pi->headSkin;
+		head.renderfx = body.renderfx;
+		AxisCopy( axisDefault, head.axis );
+		VectorCopy( origin, head.lightingOrigin );
+		UI_PositionRotatedEntityOnTag( &head, &body, pi->bodyModel, "tag_head" );
+		trap_R_AddRefEntityToScene( &head );
+	}
 }
 
 /*
@@ -2105,8 +2119,9 @@ The active vehicle the way the WebUI's three.js showroom frames it
 (engine/webui/vehicleShowroom.ts, opened with yaw 135 and distance 2.6):
 the bounding sphere of body and wheels, a 36 degree vertical field of view,
 the camera at yaw (135 for the WebUI's opening view), elevationDegrees (18)
-and distanceRadii (2.6) around its center. No driver and no plate, the WebUI
-export has neither. x, y, w, h are screen pixels.
+and distanceRadii (2.6) around its center. The driver's helmet is drawn (the
+garage lets you choose it, and it shows in open cars), no plate. x, y, w, h
+are screen pixels.
 ==========================
 */
 static qboolean UI_BuildVehicleView( refdef_t *view, float x, float y, float w, float h,
