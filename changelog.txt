@@ -4,6 +4,9 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- New rim "Signature ONE": Per's own rim from Blender, with branching concave
+  spokes, a ring of rivets and a deep polished lip; rim colour, lip colour and
+  finishes work as on every rim (39 rims).
 - Garage and photo view: the driver's helmet is drawn on the car (it was
   left out, so open cars like the Roadster showed an empty seat although the
   garage lets you choose the driver).

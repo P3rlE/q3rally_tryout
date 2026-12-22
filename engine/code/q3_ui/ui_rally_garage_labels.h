@@ -131,6 +131,7 @@ Paints unlocked by rank are named in game/garage_unlocks.h.
 	ENTRY( "quad4", "Quad" ) \
 	ENTRY( "rally8", "Rally 8" ) \
 	ENTRY( "ring10", "Ring 10" ) \
+	ENTRY( "signature", "Signature ONE" ) \
 	ENTRY( "six", "Rally 6" ) \
 	ENTRY( "snow5", "Flake" ) \
 	ENTRY( "split5", "Split 5" ) \

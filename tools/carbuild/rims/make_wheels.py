@@ -754,6 +754,12 @@ DESIGNS = {
     "f421": dict(label="F421", source="f421_%d.obj", face_x=4.0, concave=0.0, brake_x=0.5, back=(-15.4, 41.0),
                  groups={"face": "paint", "lip": "lip:dish", "barrel": "lip:dish", "cap": "chrome", "emblem": "machined",
                          "nuts": "chrome", "rivets": "chrome"}),
+    # Per's own rim, modelled in Blender (source/signature_*.obj): branching
+    # concave spokes, a ring of rivets, a deep polished lip
+    "signature": dict(label="Signature ONE", source="signature_%d.obj", face_x=7.3, concave=10.4, brake_x=-5.0,
+                      back=(-14.0, 39.0),
+                      groups={"face": "paint", "lip": "lip:dish", "cap": "chrome", "nuts": "chrome",
+                              "rivets": "chrome"}),
     # cross-spoke mesh on a deep polished lip (old 51)
     "deepmesh": dict(label="Deep Mesh", lip="dish", face_x=14.0, concave=4.0, hub_r=12.0, deep_lip=True, steps=10, rivets=24,
                      spokes=[dict(n=8, w0=4.4, w1=3.8, twist=0.78, straight=True, thick=4.0, chamfer=0.6),

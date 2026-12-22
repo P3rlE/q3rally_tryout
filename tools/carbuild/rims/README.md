@@ -86,7 +86,7 @@ one or more spoke families:
 
 The 37 designs built from keys follow the best of the old flat rim pictures, as generic shapes
 without makers' names, plus a few of their own (tri3, quad4, cross4, holes16,
-mini8, snow5, megadish); `f421` comes from a 3D program (see below). `wire` has a knock-off spinner (`spinner=True`); `wins` puts
+mini8, snow5, megadish); `f421` and `signature` come from a 3D program (see below). `wire` has a knock-off spinner (`spinner=True`); `wins` puts
 several rings of windows on one disc. A new design only needs an entry in `DESIGNS`; the
 menus list every `models/rims/<design>.md3` that has an icon.
 
@@ -98,7 +98,9 @@ decimated, one group per part. `groups` gives each group its shader;
 `make_wheels.py` adds smooth normals (crease 35°), the brake disc and a back
 plate (`back`: x and radius). `f421` is Per's own rim from 3ds Max;
 `source/f421_from_max.py` turns the .max file into the three OBJs (it says
-what it needs and how the parts are placed).
+what it needs and how the parts are placed). `signature` is Per's
+"Signature ONE" from Blender; `source/signature_from_obj.py` turns its OBJ
+export into `signature_%d.obj` the same way.
 
 ## Paintshop
 
