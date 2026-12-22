@@ -636,6 +636,104 @@ void CG_LaunchDebris( vec3_t origin, vec3_t velocity, qhandle_t hModel ) {
 
 /*
 ===================
+CG_CarWreck
+
+Q3Rally: a car that explodes (EV_GIB_PLAYER, after CG_GibPlayer): its body
+panels fly off in its livery (the panel models carry the body's surface
+names, so the car's skin goes on them) and the burnt-out wreck without them
+stays behind for a while, smoking and glowing at first, then sinks into the
+ground. The models come from tools/carbuild/damage/make_wrecks.py.
+===================
+*/
+#define WRECK_TIME			14000
+#define WRECK_FIRE_TIME		7000
+
+void CG_CarWreck( centity_t *cent ) {
+	clientInfo_t	*ci;
+	localEntity_t	*le;
+	vec3_t			angles, axis[3], vel, mins, maxs;
+	float			seed;
+	int				i, client;
+
+	if ( !cg_gibs.integer ) {
+		return;
+	}
+	client = cent->currentState.clientNum;
+	if ( client < 0 || client >= MAX_CLIENTS ) {
+		return;
+	}
+	ci = &cgs.clientinfo[client];
+	if ( !ci->wreckModel ) {
+		return;
+	}
+	VectorCopy( cent->lerpAngles, angles );
+	if ( ci->oppositeRoll ) {
+		angles[ROLL] *= -1.0f;
+	}
+	AnglesToAxis( angles, axis );
+	seed = (float)( ( client * 37 ) % 101 ) * 1.37f;
+
+	// the panels: off the car, outwards and up, tumbling
+	for ( i = 0; i < 6; i++ ) {
+		orientation_t	tag;
+		vec3_t			pos, out;
+		int				j;
+
+		if ( !ci->panelModels[i] || !trap_R_LerpTag( &tag, ci->panelModels[i], 0, 0, 0, "tag_origin" ) ) {
+			continue;
+		}
+		VectorCopy( cent->lerpOrigin, pos );
+		for ( j = 0; j < 3; j++ ) {
+			VectorMA( pos, tag.origin[j], axis[j], pos );
+		}
+		VectorSubtract( pos, cent->lerpOrigin, out );
+		out[2] = 0.0f;
+		VectorNormalize( out );
+		VectorScale( cent->currentState.pos.trDelta, 0.6f, vel );
+		VectorMA( vel, 180.0f + random() * 140.0f, out, vel );
+		vel[2] += 220.0f + random() * 200.0f;
+
+		le = CG_LaunchGib( pos, vel, ci->panelModels[i], ci->bodySkin, 4.0f, qtrue );
+		if ( !le ) {
+			continue;
+		}
+		AxisCopy( axis, le->refEntity.axis );
+		le->leFlags |= LEF_TUMBLE;
+		le->angles.trType = TR_LINEAR;
+		le->angles.trTime = cg.time;
+		VectorCopy( angles, le->angles.trBase );
+		le->angles.trDelta[0] = crandom() * 420.0f;
+		le->angles.trDelta[1] = crandom() * 420.0f;
+		le->angles.trDelta[2] = crandom() * 420.0f;
+		le->bounceFactor = 0.35f;
+		le->refEntity.renderfx |= RF_CARDIRT;
+		le->refEntity.damage[0] = 1.15f;
+		le->refEntity.damage[1] = seed;
+	}
+
+	// the wreck: where the car was, thrown up a little by the blast
+	VectorScale( cent->currentState.pos.trDelta, 0.35f, vel );
+	vel[2] += 120.0f;
+	// it has no wheels now: it rests on its sills, the wheel wells (the lowest
+	// part of the model) sunk into the ground (the box CG_AddFragment traces
+	// reaches down to about the sills)
+	trap_R_ModelBounds( ci->wreckModel, mins, maxs );
+	le = CG_LaunchGib( cent->lerpOrigin, vel, ci->wreckModel, ci->bodySkin, Com_Clamp( 4.0f, 16.0f, -mins[2] * 0.5f ), qtrue );
+	if ( !le ) {
+		return;
+	}
+	AxisCopy( axis, le->refEntity.axis );
+	le->endTime = cg.time + WRECK_TIME;
+	le->bounceFactor = 0.15f;
+	le->wreckInner = ci->wreckInnerModel ? ci->wreckInnerModel : -1;
+	le->wreckSmokeTime = cg.time;
+	le->refEntity.renderfx |= RF_CARDIRT;
+	le->refEntity.damage[0] = 2.0f;
+	le->refEntity.damage[1] = seed;
+}
+
+/*
+===================
 CG_GibPlayer
 
 Generated a bunch of gibs launching out from the bodies location

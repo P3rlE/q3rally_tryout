@@ -542,6 +542,9 @@ typedef struct localEntity_s {
 	// Q3Rally: a flying 3D wheel draws these (rally_wheels.h; wheel3d.base 0: none)
 	rallyWheel_t	wheel3d;
 	vec3_t			wheelMins, wheelMaxs;
+	// Q3Rally: a burnt-out wreck also draws its charred inner panels and smokes
+	qhandle_t		wreckInner;
+	int				wreckSmokeTime;
 } localEntity_t;
 
 //======================================================================
@@ -659,6 +662,10 @@ typedef struct {
 	qhandle_t		wheelModel;
 	qhandle_t		wheelSkin;
 	rallyWheel_t	wheel3d;		// 3D tyre and rim (rally_wheels.h); wheel3d.base 0: the old flat rim skin
+	// Q3Rally: what an exploding car leaves (models/players/<car>/wreck,
+	// tools/carbuild/damage/make_wrecks.py); 0 when the car has none
+	qhandle_t		wreckModel, wreckInnerModel;
+	qhandle_t		panelModels[6];
 	vec3_t			wheelMins, wheelMaxs;	// bounds of the car's wheel.md3: size of the 3D wheel
 /*
 	qhandle_t		legsModel;
@@ -1924,6 +1931,7 @@ extern	vmCvar_t		cg_tireSmoke;
 extern	vmCvar_t		cg_weatherAudio;
 extern	vmCvar_t		cg_weatherPreview;
 extern	vmCvar_t		cg_carDirtDebug;
+extern	vmCvar_t		cg_carDamageDebug;
 extern	vmCvar_t		cg_startLightPreview;
 extern	vmCvar_t		cg_developer;
 
@@ -2268,6 +2276,7 @@ void CG_ParticlesFromEntityState( vec3_t origin, int type, entityState_t *es);
 
 // Q3Rally Code Start
 // void CG_GibPlayer( vec3_t playerOrigin );
+void CG_CarWreck( centity_t *cent );
 void CG_GibPlayer( vec3_t playerOrigin, vec3_t playerVelocity, int client );
 // Q3Rally Code END
 localEntity_t *CG_LaunchGib( vec3_t origin, vec3_t velocity, qhandle_t hModel, qhandle_t hSkin, float radius, qboolean carPart );
@@ -2398,6 +2407,8 @@ void CG_WeatherFallAt( const vec3_t point, float *rain, float *snowfall );
 void CG_CarDirtContact( centity_t *cent, int surfaceFlags, qboolean snowSurface, qboolean wetSurface, qboolean inWater );
 void CG_CarDirtUpdate( centity_t *cent, const centity_t *drawn );
 void CG_CarDirtApply( const centity_t *cent, refEntity_t *ent, qboolean wheel );
+float CG_CarDamage( const centity_t *drawn );
+void CG_CarDamageApply( const centity_t *drawn, refEntity_t *ent, float damage );
 void CG_CarDirt_f( void );
 
 //
