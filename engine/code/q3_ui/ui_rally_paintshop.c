@@ -107,13 +107,6 @@ static qboolean Paintshop_Dirty( void );
 static qboolean Paintshop_SameRecipe( const paintshopRecipe_t *a, const paintshopRecipe_t *b );
 static void Paintshop_Commit( void );
 
-static int Paintshop_HexDigit( int c ) {
-	if ( c >= '0' && c <= '9' ) return c - '0';
-	if ( c >= 'a' && c <= 'f' ) return c - 'a' + 10;
-	if ( c >= 'A' && c <= 'F' ) return c - 'A' + 10;
-	return -1;
-}
-
 /* the color the current tool edits */
 static int Paintshop_ToolColor( void ) {
 	if ( shop.tool == PAINTSHOP_TOOL_RIMS ) {
@@ -135,6 +128,13 @@ static void Paintshop_ShowRims( void ) {
 
 	Rally_ComposeRimEx( &shop.rim, rim, sizeof( rim ) );
 	if ( Rally_RegisterWheel( rim, &wheel ) ) shop.car.wheel3d = wheel;
+}
+
+static int Paintshop_HexDigit( int c ) {
+	if ( c >= '0' && c <= '9' ) return c - '0';
+	if ( c >= 'a' && c <= 'f' ) return c - 'a' + 10;
+	if ( c >= 'A' && c <= 'F' ) return c - 'A' + 10;
+	return -1;
 }
 
 static qboolean Paintshop_ReadNumberRecipe( const char *key, paintshopRecipe_t *recipe ) {
