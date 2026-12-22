@@ -121,9 +121,11 @@ Paints unlocked by rank are named in game/garage_unlocks.h.
 	ENTRY( "deep5", "Deep Dish 5" ) \
 	ENTRY( "deepmesh", "Deep Mesh" ) \
 	ENTRY( "dial5", "Dial" ) \
+	ENTRY( "f421", "F421" ) \
 	ENTRY( "fan20", "Fan" ) \
 	ENTRY( "holes16", "Sixteen" ) \
 	ENTRY( "holes7", "Seven" ) \
+	ENTRY( "megadish", "Mega Dish" ) \
 	ENTRY( "mesh10", "Mesh" ) \
 	ENTRY( "mini8", "Classic 8" ) \
 	ENTRY( "quad4", "Quad" ) \

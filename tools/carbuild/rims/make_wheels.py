@@ -40,6 +40,7 @@ SIDEWALL = "models/rims/sidewall"
 PAINT = "models/rims/paint"          # takes the player's rim colour
 MACHINED = "models/rims/machined"    # diamond-cut faces, bare metal
 CHROME = "models/rims/chrome"        # polished lip, cap
+DISH = "models/rims/dish"            # polished deep dish: shines even where the light does not reach
 DARK = "models/rims/dark"            # barrel, back, nuts
 BRAKE = "models/rims/brake"
 
@@ -187,7 +188,12 @@ def tyre():
 # ---------------------------------------------------------------- rim parts
 
 def finish(name):
-    return {"chrome": CHROME, "paint": PAINT, "machined": MACHINED, "dark": DARK}[name]
+    return {"chrome": CHROME, "dish": DISH, "paint": PAINT, "machined": MACHINED, "dark": DARK, "brake": BRAKE}[name]
+
+
+def face_r(d):
+    """Radius where the spokes meet the barrel: RI, or the dish wall of a stepped lip."""
+    return d["step"]["r"] if d.get("step") else RI
 
 
 def lip_and_barrel(mesh, d):
@@ -199,6 +205,17 @@ def lip_and_barrel(mesh, d):
     if DETAIL < 0.4:
         prof = [prof[0], prof[2], prof[4], prof[5]]
     lathe_x(mesh, lip, prof, seg(64, 16))
+    if d.get("step"):
+        # stepped deep dish: the lip drops to a flat ring at x_s, then a second,
+        # narrower dish wall goes down to the face (radius r_s)
+        xs, rs = d["step"]["x"], d["step"]["r"]
+        lathe_x(mesh, lip, [(26.0, RI), (xs + 0.8, RI)], seg(64, 16), prefer=(0.0, -1.0))
+        lathe_x(mesh, lip, [(xs + 0.8, RI), (xs, RI - 0.8), (xs, rs + 0.9), (xs - 0.9, rs)], seg(64, 16))
+        lathe_x(mesh, lip, [(xs - 0.9, rs), (xf + 1.0, rs)], seg(64, 16), prefer=(0.0, -1.0))
+        lathe_x(mesh, DARK, [(-27.0, rs), (xf + 1.0, rs)], seg(48, 12), prefer=(0.0, -1.0))
+        lathe_x(mesh, DARK, [(-28.0, RB + 1.5), (-27.0, rs)], seg(48, 12), prefer=(1.0, -0.5))
+        lathe_x(mesh, DARK, [(-26.0, 0.0), (-26.0, rs)], seg(32, 8))
+        return
     # step down the lip to the face (deep lip designs show a polished band)
     lathe_x(mesh, lip if d.get("deep_lip") else DARK, [(26.0, RI), (xf + 1.0, RI)], seg(64, 16), prefer=(0.0, -1.0))
     # barrel inside, seen through the spokes: normals point to the axle
@@ -209,11 +226,12 @@ def lip_and_barrel(mesh, d):
 
 
 def brake(mesh, d):
-    rd = 0.84 * RI
-    lathe_x(mesh, BRAKE, [(-4.0, 14.0), (-4.0, rd), (-10.0, rd)], seg(48, 12), prefer=(1.0, 1.0),
+    rd = 0.84 * face_r(d)
+    xb = d.get("brake_x", -4.0)
+    lathe_x(mesh, BRAKE, [(xb, 14.0), (xb, rd), (xb - 6.0, rd)], seg(48, 12), prefer=(1.0, 1.0),
             uv=lambda x, r, a: (0.5 + r * math.cos(a) / (2 * rd), 0.5 + r * math.sin(a) / (2 * rd)))
     # hub hat
-    lathe_x(mesh, DARK, [(-4.0, 14.0), (d["face_x"] - d["concave"] - 3.0, 12.0)], seg(24, 8), prefer=(0.0, 1.0))
+    lathe_x(mesh, DARK, [(xb, 14.0), (d["face_x"] - d["concave"] - 3.0, 12.0)], seg(24, 8), prefer=(0.0, 1.0))
 
 
 def hub(mesh, d):
@@ -255,7 +273,7 @@ def section(r, ac, hw, xt, thick, ch, k, kb=1):
 
 def face_x(d, r):
     """Height of the face at radius r: concave towards the hub."""
-    r0, r1 = d.get("hub_r", 13.0), RI
+    r0, r1 = d.get("hub_r", 13.0), face_r(d)
     f = min(1.0, max(0.0, (r - r0) / (r1 - r0)))
     return d["face_x"] - d["concave"] * (1 - f) ** d.get("curve", 1.6)
 
@@ -291,7 +309,7 @@ def spokes(mesh, d):
     phase, lift, thick, chamfer. With "win" the family is a disc: each spoke
     fills its share of the circle except for a window (see window_gap)."""
     top_default = "machined" if d.get("machined") else "paint"
-    r0, r1 = d.get("hub_r", 13.0) - 1.5, RI + 1.2
+    r0, r1 = d.get("hub_r", 13.0) - 1.5, face_r(d) + 1.2
     for fam in d["spokes"]:
         steps = max(3, int(round(fam.get("steps", d.get("steps", 8 if (fam.get("win") or fam.get("wins")) else 12))
                                  * DETAIL)))
@@ -369,10 +387,14 @@ def rivets(mesh, d):
         return
     n, rr = d["rivets"], RI - 1.6
     x0 = d["face_x"] + 0.3
+    if d.get("step"):
+        # on the flat ring of a stepped lip
+        rr, x0 = 0.5 * (RI - 0.8 + d["step"]["r"] + 0.9), d["step"]["x"]
     for j in range(n):
         a = 2 * math.pi * (j + 0.5) / n
         cy, cz = rr * math.cos(a), rr * math.sin(a)
-        poly = [(cy + 0.7 * math.cos(q * math.pi / 3), cz + 0.7 * math.sin(q * math.pi / 3)) for q in range(6)]
+        rs = d.get("rivet_size", 0.7)
+        poly = [(cy + rs * math.cos(q * math.pi / 3), cz + rs * math.sin(q * math.pi / 3)) for q in range(6)]
         top = [(x0 + 0.8, y, z) for y, z in poly]
         bot = [(x0 - 0.6, y, z) for y, z in poly]
         loft(mesh, [bot, top], [CHROME] * 6)
@@ -393,7 +415,95 @@ def spinner(mesh, d):
         loft(mesh, secs, [CHROME] * 6)
 
 
+# ---------------------------------------------------------------- rims modelled elsewhere
+
+SOURCE = os.path.join(HERE, "source")
+_obj_cache = {}
+
+
+def load_obj(name):
+    """Groups of an OBJ in rim space: {group: (points, triangles)}."""
+    if name not in _obj_cache:
+        P, groups, cur = [], {}, None
+        with open(os.path.join(SOURCE, name), encoding="utf-8") as f:
+            for line in f:
+                t = line.split()
+                if not t:
+                    continue
+                if t[0] == "v":
+                    P.append([float(c) for c in t[1:4]])
+                elif t[0] == "g":
+                    cur = groups.setdefault(t[1], [])
+                elif t[0] == "f":
+                    idx = [int(c.split("/")[0]) - 1 for c in t[1:]]
+                    cur += [(idx[0], idx[i], idx[i + 1]) for i in range(1, len(idx) - 1)]
+        P = np.array(P)
+        out = {}
+        for g, tris in groups.items():
+            T = np.array(tris)
+            used, inv = np.unique(T, return_inverse=True)
+            out[g] = (P[used], inv.reshape(-1, 3))
+        _obj_cache[name] = out
+    return _obj_cache[name]
+
+
+def add_smooth(mesh, shader, V, T, crease=35.0):
+    """Triangles with vertex normals averaged over faces that meet at less
+    than crease degrees; the winding (counter-clockwise from outside) gives
+    the face normals."""
+    FN = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+    ln = np.linalg.norm(FN, axis=1)
+    keep = ln > 1e-9
+    T, FN = T[keep], FN[keep] / ln[keep][:, None]
+    faces_of = [[] for _ in range(len(V))]
+    for fi, tri in enumerate(T):
+        for v in tri:
+            faces_of[v].append(fi)
+    cos_c = math.cos(math.radians(crease))
+    corner = []                              # (vertex, normal) per triangle corner
+    for fi, tri in enumerate(T):
+        for v in tri:
+            near = [g for g in faces_of[v] if FN[g] @ FN[fi] >= cos_c]
+            n = FN[near].sum(axis=0)
+            corner.append((v, n / max(np.linalg.norm(n), 1e-9)))
+    # md3 surfaces hold < 1000 vertices: add the triangles in pieces, sharing
+    # vertices with the same normal inside a piece
+    tri_i = 0
+    while tri_i < len(T):
+        key, verts, norms, tris = {}, [], [], []
+        while tri_i < len(T) and len(verts) < 990 - 3 and len(tris) < 1990:
+            idx = []
+            for c in range(3):
+                v, n = corner[3 * tri_i + c]
+                k = (v, tuple(np.round(n, 3)))
+                if k not in key:
+                    key[k] = len(verts)
+                    verts.append(V[v])
+                    norms.append(n)
+                idx.append(key[k])
+            tris.append(tuple(idx))
+            tri_i += 1
+        sts = [(0.5 + q[1] / 64.0, 0.5 + q[2] / 64.0) for q in verts]
+        mesh.add(shader, verts, norms, sts, tris)
+
+
+def source_rim(d):
+    """A rim modelled in a 3D program: d["source"] names one OBJ per LOD in
+    source/ (rim space, one group per part, already decimated), d["groups"]
+    gives each group's shader. Adds the brake disc and a back plate."""
+    mesh = meshlib.Mesh()
+    lod = 0 if DETAIL > 0.75 else 1 if DETAIL > 0.4 else 2
+    for group, (V, T) in load_obj(d["source"] % lod).items():
+        add_smooth(mesh, finish(d["groups"][group]), V, T)
+    brake(mesh, d)
+    xb, rb = d["back"]
+    lathe_x(mesh, DARK, [(xb, 0.0), (xb, rb)], seg(32, 8))
+    return mesh
+
+
 def rim(d):
+    if d.get("source"):
+        return source_rim(d)
     mesh = meshlib.Mesh()
     lip_and_barrel(mesh, d)
     brake(mesh, d)
@@ -426,7 +536,7 @@ DESIGNS = {
     "split5": dict(label="Split 5", face_x=24.0, concave=6.0, hub_r=12.5, machined=True,
                    spokes=[dict(n=5, w0=16.0, w1=15.0, split=3.0, arm_w=0.42, thick=5.0, chamfer=1.0)]),
     # deep polished dish with five spokes (old 80, 81)
-    "deep5": dict(label="Deep Dish 5", face_x=15.0, concave=3.0, hub_r=13.0, deep_lip=True, rivets=20,
+    "deep5": dict(label="Deep Dish 5", lip="dish", face_x=15.0, concave=3.0, hub_r=13.0, deep_lip=True, rivets=20,
                   spokes=[dict(n=5, w0=17.0, w1=12.0, thick=4.5, chamfer=1.4)]),
     # concave curved five spokes (old 52, 68, 96)
     "curve5": dict(label="Curve 5", face_x=24.5, concave=9.0, curve=1.2, hub_r=12.5,
@@ -477,12 +587,21 @@ DESIGNS = {
                   spokes=[dict(n=20, w0=2.4, w1=2.6, thick=4.0, chamfer=0.5)],
                   rings=[(RI - 2.5, RI + 0.5, 23.7, 3.0)]),
     # cross-spoke mesh (old 20, 21, 28, 84)
-    "mesh10": dict(label="Mesh", face_x=22.0, concave=7.0, hub_r=12.0, deep_lip=True, steps=10, rivets=20,
+    "mesh10": dict(label="Mesh", lip="dish", face_x=22.0, concave=7.0, hub_r=12.0, deep_lip=True, steps=10, rivets=20,
                    spokes=[dict(n=10, w0=4.2, w1=3.4, twist=0.62, straight=True, thick=4.0, chamfer=0.6),
                            dict(n=10, w0=4.2, w1=3.4, twist=-0.62, straight=True, thick=4.0, chamfer=0.6, lift=-0.3)],
                    rings=[(RI - 3.0, RI + 0.5, 21.6, 3.0)]),
+    # extreme stepped deep dish: polished lip, rivet ring on the step, raised hub
+    "megadish": dict(label="Mega Dish", lip="dish", face_x=-9.0, concave=-4.0, curve=1.3, hub_r=12.5, brake_x=-18.0,
+                     step=dict(x=13.0, r=RI - 7.0), rivets=30, rivet_size=1.05,
+                     spokes=[dict(n=6, w0=12.5, w1=9.0, bulge=-1.5, thick=5.5, chamfer=1.6)]),
+    # Per's own rim, modelled in 3ds Max (source/f421_*.obj): ten spokes on
+    # a deep polished lip, a ring of rivets
+    "f421": dict(label="F421", source="f421_%d.obj", face_x=4.0, concave=0.0, brake_x=0.5, back=(-15.4, 41.0),
+                 groups={"face": "paint", "lip": "dish", "barrel": "dish", "cap": "chrome", "emblem": "machined",
+                         "nuts": "chrome", "rivets": "chrome"}),
     # cross-spoke mesh on a deep polished lip (old 51)
-    "deepmesh": dict(label="Deep Mesh", face_x=14.0, concave=4.0, hub_r=12.0, deep_lip=True, steps=10, rivets=24,
+    "deepmesh": dict(label="Deep Mesh", lip="dish", face_x=14.0, concave=4.0, hub_r=12.0, deep_lip=True, steps=10, rivets=24,
                      spokes=[dict(n=8, w0=4.4, w1=3.8, twist=0.78, straight=True, thick=4.0, chamfer=0.6),
                              dict(n=8, w0=4.4, w1=3.8, twist=-0.78, straight=True, thick=4.0, chamfer=0.6, lift=-0.3)],
                      rings=[(RI - 3.0, RI + 0.5, 13.6, 3.0)]),
@@ -507,7 +626,7 @@ DESIGNS = {
     "spoke15": dict(label="Fifteen", face_x=24.0, concave=5.0, hub_r=13.0, steps=8,
                     spokes=[dict(n=15, w0=4.2, w1=4.0, thick=4.5, chamfer=0.6)]),
     # classic wire wheel with a knock-off spinner (old zagato_gtz)
-    "wire": dict(label="Wire", face_x=20.0, concave=10.0, curve=1.0, hub_r=9.0, deep_lip=True, machined=True,
+    "wire": dict(label="Wire", lip="dish", face_x=20.0, concave=10.0, curve=1.0, hub_r=9.0, deep_lip=True, machined=True,
                  hub="chrome", steps=6,
                  spokes=[dict(n=24, w0=1.5, w1=1.3, twist=0.5, straight=True, thick=1.5, chamfer=0.3, top="chrome",
                               side="chrome"),
@@ -539,7 +658,7 @@ DESIGNS = {
                     spokes=[dict(n=8, **disc(8), thick=4.5, chamfer=0.9,
                                  wins=[dict(shape="round", rc=21.5, rr=4.0), dict(shape="round", rc=34.0, rr=4.6)])]),
     # eight-window magnesium rally rim of the 60s
-    "mini8": dict(label="Classic 8", face_x=23.0, concave=4.0, hub_r=13.5, deep_lip=True,
+    "mini8": dict(label="Classic 8", lip="dish", face_x=23.0, concave=4.0, hub_r=13.5, deep_lip=True,
                   spokes=[dict(n=8, **disc(8), thick=5.0, chamfer=1.2,
                                win=dict(shape="tear", rc=28.5, rr=11.0, w=10.0))]),
     # snowflake: five spokes that fork early
@@ -659,6 +778,32 @@ models/rims/machined
 		map models/rims/machined.tga
 		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
 		rgbGen lightingDiffuse
+	}
+}
+
+models/rims/dish
+{
+	{
+		map $dynamicreflection
+		tcGen environment
+		rgbGen lightingDiffuse
+	}
+	{
+		map $dynamicreflection
+		tcGen environment
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.30 0.30 0.31 )
+	}
+	{
+		map models/rims/machined.tga
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.20 0.20 0.21 )
+	}
+	{
+		map models/rims/machined.tga
+		blendFunc GL_SRC_ALPHA GL_ONE
+		rgbGen lightingDiffuse
+		alphaGen const 0.6
 	}
 }
 
