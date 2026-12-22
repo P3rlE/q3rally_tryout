@@ -49,7 +49,7 @@ out the body first. Needs numpy and shapely (2.1 or later).
 | viper | 808 → 13,242 | arches, smoothing, twin exhaust (has mirrors) |
 | murcielago | 514 → 8,976 | arches, smoothing (has mirrors and tailpipes) |
 | roadster | 973 → 18,286 | arches, smoothing, mirrors, twin exhaust |
-| gremlin | 260 → 5,476 | smoothing, mirrors, single exhaust, wider track (its squared arches are the design) |
+| gremlin | 260 → 5,783 | arches, smoothing, mirrors, single exhaust, wider track |
 | slingshot | 466 → 9,772 | arches, smoothing, mirrors, twin exhaust |
 | gravelord | 647 → 11,718 | front arches (the rear wheels sit behind skirts), smoothing, mirrors, single exhaust |
 | sidepipe | 630 → 11,176 | smoothing, mirrors (its flared arches are the design; has side pipes) |
