@@ -892,6 +892,20 @@ static void Paintshop_Draw( void ) {
 	boxWidth = panel.w - page.sectionPad * 2.0f;
 	toolCount = 4 + hasPanel + ( shop.numberPositions != 0 );
 	columns = boxWidth < 250.0f ? 2 : boxWidth < 400.0f && toolCount > 3 ? 3 : toolCount;
+	{
+		/* fewer columns until the longest label fits its button (as WS_DrawButton sets it) */
+		wsTextStyle_t style = { WS_BODY_BOLD, WS_REM, 0.0f, 24.0f, qfalse };
+		float need = 0.0f;
+		for ( i = 0; i < PAINTSHOP_TOOL_COUNT; i++ ) {
+			const char *label = Paintshop_ToolLabel( i );
+			float w = WS_TextWidth( &style, label, strlen( label ) ) + 2.0f * 0.85f * WS_REM + 4.0f;
+			if ( w > need ) need = w;
+		}
+		while ( columns > 2 && ( boxWidth - ( columns - 1 ) * gap ) / columns < need ) columns--;
+		/* even rows look tidier: 6 tools as 3 + 3, not 4 + 2 or 5 + 1 */
+		rows = ( toolCount + columns - 1 ) / columns;
+		columns = ( toolCount + rows - 1 ) / rows;
+	}
 	rows = ( toolCount + columns - 1 ) / columns;
 	size = ( boxWidth - ( columns - 1 ) * gap ) / columns;
 	memset( &shop.tools, 0, sizeof( shop.tools ) );
