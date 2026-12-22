@@ -50,6 +50,9 @@ NOT_CUT = ("int", "glass", "window", "lite", "plate", "driver", "well", "recess"
            "exhaust", "steer")
 LINER = "b_liner"
 LEGACY = {"alpine"}
+# wider track: the wheels' distance from the middle (tag_wheel* y). Only the
+# look: the physics put every car's wheels at WHEEL_RIGHT (bg_physics.h)
+TRACK = {"gremlin": 17.6}
 # arches left as they are: wheels standing free of the body (reaper), or
 # openings whose shape is the design (sidepipe's and raptor's flares,
 # macdaddy's half moons, the gremlin's squared arches); these only get the
@@ -538,6 +541,11 @@ def remaster(src, dst, car):
         surfs = smooth_pass(surfs)
     surfs = reshade(surfs)
     log = []
+    if car in TRACK:
+        for fr in m.tags:
+            for t in fr:
+                if t[0].startswith("tag_wheel"):
+                    t[1][1] = math.copysign(TRACK[car], t[1][1])
     tags = [(t[0], t[1]) for t in m.tags[0]]
     round_arches(surfs, tags, car, log, legacy=car in LEGACY)
     surfs = [s for s in surfs if len(s.tris) or s.name in names]
