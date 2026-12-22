@@ -593,9 +593,9 @@ static void CG_LaunchWheelGib( vec3_t origin, vec3_t velocity, int client ) {
 	clientInfo_t *ci = &cgs.clientinfo[client];
 	localEntity_t *le = CG_LaunchGib( origin, velocity, ci->wheelModel, ci->wheelSkin, WHEEL_RADIUS, qtrue );
 
-	if ( le && ci->rimModel && cgs.media.tyreModel ) {
-		le->rimModel = ci->rimModel;
-		memcpy( le->rimColor, ci->rimColor, sizeof( le->rimColor ) );
+	if ( le && ci->wheel3d.base ) {
+		le->wheel3d = ci->wheel3d;
+		le->wheel3d.caliper = 0;	/* the caliper stays on the car */
 		VectorCopy( ci->wheelMins, le->wheelMins );
 		VectorCopy( ci->wheelMaxs, le->wheelMaxs );
 	}

@@ -31,18 +31,28 @@ def load(path):
     return out
 
 
-def render(design, size=384, yaw=28.0, paint=(0.75, 0.76, 0.78), bg=(0, 0, 0, 0)):
-    surfs = load(os.path.join(RIMS, "tyre.md3")) + load(os.path.join(RIMS, design + ".md3"))
-    # camera looks at the outer face (+x) from the side, turned by yaw around z
+def surfaces(design, parts=("", "_paint", "_lip"), tyre=True):
+    """The surfaces of a rim: its models (base, paint, lip) and the tyre."""
+    out = load(os.path.join(RIMS, "tyre.md3")) if tyre else []
+    for part in parts:
+        path = os.path.join(RIMS, "parts" if part else "", design + part + ".md3")
+        if os.path.exists(path):
+            out += load(path)
+    return out
+
+
+def raster(surfs, W, yaw=0.0, paint=(0.75, 0.76, 0.78), bg=(0, 0, 0, 0), scale=70.0):
+    """Orthographic view of the outer face (+x) turned by yaw around z:
+    an RGBA image and a label per pixel (-1 nothing, 0 other, 1 rim paint)."""
     a = math.radians(yaw)
     rot = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
     light = np.array([-0.7, -0.3, 0.6])
     light /= np.linalg.norm(light)
-    W = size * 2
     zbuf = np.full((W, W), -1e9)
     img = np.zeros((W, W, 4))
     img[:] = bg
-    sc = W / 2 / 70.0
+    lab = np.full((W, W), -1, int)
+    sc = W / 2 / scale
     for name, V, N, T in surfs:
         Vr = V @ rot.T
         Nr = N @ rot.T
@@ -54,6 +64,7 @@ def render(design, size=384, yaw=28.0, paint=(0.75, 0.76, 0.78), bg=(0, 0, 0, 0)
         sx = W / 2 + Vr[:, 1] * sc
         sy = W / 2 + Vr[:, 2] * sc
         depth = Vr[:, 0]
+        is_paint = 1 if name == "paint" else 0
         for t in T:
             # md3 triangles are clockwise seen from outside: cull the back faces like the game
             if np.cross(Vr[t[1]] - Vr[t[0]], Vr[t[2]] - Vr[t[0]])[0] > 0:
@@ -81,6 +92,12 @@ def render(design, size=384, yaw=28.0, paint=(0.75, 0.76, 0.78), bg=(0, 0, 0, 0)
             c = w0[..., None] * shade[t[0]] + w1[..., None] * shade[t[1]] + w2[..., None] * shade[t[2]]
             sub[m] = z[m]
             img[y0:y1 + 1, x0:x1 + 1][m] = np.concatenate([np.clip(c[m], 0, 1), np.ones((m.sum(), 1))], 1)
+            lab[y0:y1 + 1, x0:x1 + 1][m] = is_paint
+    return img, lab
+
+
+def render(design, size=384, yaw=28.0, paint=(0.75, 0.76, 0.78), bg=(0, 0, 0, 0)):
+    img, _ = raster(surfaces(design), size * 2, yaw, paint, bg)
     im = Image.fromarray((img * 255).astype(np.uint8), "RGBA")
     return im.resize((size, size), Image.LANCZOS)
 

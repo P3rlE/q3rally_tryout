@@ -8,8 +8,19 @@
  * wheel.md3, which only gives the size now. Generator:
  * tools/carbuild/rims/make_wheels.py.
  *
- * The rim string (cvar "rim", userinfo, favourites) is "<design>" or
- * "<design>:<rrggbb>" with the colour of the rim paint.
+ * The rim string (cvar "rim", userinfo, favourites) is
+ *   <design>[:<paint>[:<lip>[:<caliper>[:<finish>[<tyre>]]]]]
+ * paint, lip, caliper: rrggbb ("-" or missing: the lip keeps its own polish,
+ * the caliper is dark grey); finish: g gloss, m matte, b brushed, c chrome;
+ * tyre: r road, g gravel, s slick, w whitewall. Fields at their default are
+ * left off, so "star5:c0c2c6" is still a whole rim string.
+ *
+ * A rim is drawn in parts (make_wheels.py): <design>.md3 keeps its own
+ * finishes; in models/rims/parts, <design>_paint.md3 takes the finish shader
+ * and the paint colour, <design>_lip.md3 is the polished lip (painted when a
+ * lip colour is set), <design>_cal.md3 the brake caliper (on the wheel's axes
+ * without the spin) and <design>_blur.md3 the face blurred round the axle,
+ * faded in with the wheel's speed.
  *
  * One file per module (cg_players.c, ui_players.c) defines
  * RALLY_WHEELS_IMPLEMENTATION before including this header (q3asm does not
@@ -25,7 +36,41 @@
 #define RALLY_DEFAULT_RIM3D		"star5"
 #define RALLY_DEFAULT_RIM_COLOR	0xc0c2c6
 #define RALLY_WHEEL_CANON		64.0f
+#define RALLY_DEFAULT_CALIPER	0x2c2d30
 
+typedef enum { RALLY_FINISH_GLOSS, RALLY_FINISH_MATTE, RALLY_FINISH_BRUSHED, RALLY_FINISH_CHROME, RALLY_FINISH_COUNT } rallyFinish_t;
+typedef enum { RALLY_TYRE_ROAD, RALLY_TYRE_GRAVEL, RALLY_TYRE_SLICK, RALLY_TYRE_WHITE, RALLY_TYRE_COUNT } rallyTyre_t;
+
+/* a rim string taken apart */
+typedef struct {
+	char	design[MAX_QPATH];
+	int		color;		/* 0xRRGGBB, the rim paint */
+	int		lip;		/* 0xRRGGBB, -1: the design's own polished lip */
+	int		caliper;	/* 0xRRGGBB, -1: RALLY_DEFAULT_CALIPER */
+	int		finish;		/* rallyFinish_t */
+	int		tyre;		/* rallyTyre_t */
+} rallyRim_t;
+
+/* the models and shaders of one player's wheels */
+typedef struct {
+	qhandle_t	tyre, base, paint, lip, caliper, blur;
+	qhandle_t	finish;		/* customShader of the paint, 0: its own (gloss) */
+	qhandle_t	lipShader;	/* customShader of a painted lip */
+	byte		color[4], lipColor[4], caliperColor[4];
+	qboolean	lipPainted;
+} rallyWheel_t;
+
+#define RALLY_WHEEL_PARTS	6	/* refEntities one wheel can need */
+
+void Rally_ParseRimEx( const char *rim, rallyRim_t *out );
+void Rally_ComposeRimEx( const rallyRim_t *rim, char *out, int size );
+void Rally_RimWithDesign( const char *rim, const char *design, char *out, int size );
+qboolean Rally_SameRimEx( const rallyRim_t *a, const rallyRim_t *b );
+const char *Rally_FinishName( int finish );
+const char *Rally_TyreName( int tyre );
+qboolean Rally_RegisterWheel( const char *rim, rallyWheel_t *wheel );
+int Rally_WheelEntities( const rallyWheel_t *wheel, const refEntity_t *ent, const vec3_t mins, const vec3_t maxs,
+                         float spin, float spinSpeed, refEntity_t out[RALLY_WHEEL_PARTS] );
 void Rally_ParseRim( const char *rim, char *design, int designSize, byte color[4] );
 const char *Rally_RimDesign( const char *rim );
 int Rally_RimColor( const char *rim );
@@ -168,63 +213,144 @@ static const char *const rallyOldRims[][2] = {
 	{ "zagato_sz_551536", "rally8" },
 };
 
-/* splits "design:rrggbb" into the design name and the colour (RGBA bytes);
- * an old rim name becomes its 3D design (rallyOldRims) */
-void Rally_ParseRim( const char *rim, char *design, int designSize, byte color[4] ) {
-	const char *colon;
-	int rgb = RALLY_DEFAULT_RIM_COLOR;
-	int len;
+static const char rallyFinishLetters[RALLY_FINISH_COUNT + 1] = "gmbc";
+static const char rallyTyreLetters[RALLY_TYRE_COUNT + 1] = "rgsw";
+static const char *const rallyFinishNames[RALLY_FINISH_COUNT] = { "Gloss", "Matte", "Brushed", "Chrome" };
+static const char *const rallyTyreNames[RALLY_TYRE_COUNT] = { "Road", "Gravel", "Slick", "Whitewall" };
+static const char *const rallyFinishShaders[RALLY_FINISH_COUNT] = {
+	"models/rims/paint", "models/rims/paint_matte", "models/rims/paint_brushed", "models/rims/paint_chrome"
+};
+static const char *const rallyTyreModels[RALLY_TYRE_COUNT] = {
+	"models/rims/tyre.md3", "models/rims/tyre_gravel.md3", "models/rims/tyre_slick.md3", "models/rims/tyre_white.md3"
+};
+
+const char *Rally_FinishName( int finish ) {
+	return finish >= 0 && finish < RALLY_FINISH_COUNT ? rallyFinishNames[finish] : rallyFinishNames[0];
+}
+
+const char *Rally_TyreName( int tyre ) {
+	return tyre >= 0 && tyre < RALLY_TYRE_COUNT ? rallyTyreNames[tyre] : rallyTyreNames[0];
+}
+
+/* one colour field: rrggbb, or def when missing, empty or "-" */
+static int Rally_RimField( const char *s, int len, int def ) {
+	char buf[8];
+	char *end;
+	long v;
+
+	if ( len <= 0 || len > 6 || s[0] == '-' ) {
+		return def;
+	}
+	memcpy( buf, s, len );
+	buf[len] = 0;
+	v = strtol( buf, &end, 16 );
+	return ( end != buf && !*end && v >= 0 && v <= 0xffffff ) ? (int)v : def;
+}
+
+/* takes a rim string apart (see the top of this file); an old rim name
+ * becomes its 3D design (rallyOldRims) */
+void Rally_ParseRimEx( const char *rim, rallyRim_t *out ) {
+	const char *f[6];
+	int lens[6], count = 0, i;
+	const char *p;
 
 	if ( !rim ) {
 		rim = "";
 	}
-	colon = strchr( rim, ':' );
+	memset( out, 0, sizeof( *out ) );
+	out->color = RALLY_DEFAULT_RIM_COLOR;
+	out->lip = out->caliper = -1;
+	for ( p = rim; count < 6; ) {
+		const char *c = strchr( p, ':' );
+		f[count] = p;
+		lens[count] = c ? (int)( c - p ) : (int)strlen( p );
+		count++;
+		if ( !c ) break;
+		p = c + 1;
+	}
+	i = lens[0] < (int)sizeof( out->design ) ? lens[0] : (int)sizeof( out->design ) - 1;
+	memcpy( out->design, f[0], i );
+	out->design[i] = 0;
+	if ( count > 1 ) out->color = Rally_RimField( f[1], lens[1], RALLY_DEFAULT_RIM_COLOR );
+	if ( count > 2 ) out->lip = Rally_RimField( f[2], lens[2], -1 );
+	if ( count > 3 ) out->caliper = Rally_RimField( f[3], lens[3], -1 );
+	if ( count > 4 && lens[4] > 0 ) {
+		const char *l = strchr( rallyFinishLetters, f[4][0] );
+		if ( l && f[4][0] ) out->finish = l - rallyFinishLetters;
+		if ( lens[4] > 1 && ( l = strchr( rallyTyreLetters, f[4][1] ) ) != NULL && f[4][1] ) {
+			out->tyre = l - rallyTyreLetters;
+		}
+	}
+	for ( i = 0; i < (int)( sizeof( rallyOldRims ) / sizeof( rallyOldRims[0] ) ); i++ ) {
+		const char *to, *c;
+		int len;
+		if ( Q_stricmp( out->design, rallyOldRims[i][0] ) ) {
+			continue;
+		}
+		to = rallyOldRims[i][1];
+		c = strchr( to, ':' );
+		len = c ? (int)( c - to ) : (int)strlen( to );
+		if ( len >= (int)sizeof( out->design ) ) {
+			len = sizeof( out->design ) - 1;
+		}
+		memcpy( out->design, to, len );
+		out->design[len] = 0;
+		if ( c && count < 2 ) {
+			out->color = (int)strtol( c + 1, NULL, 16 );
+		}
+		break;
+	}
+}
 
-	if ( colon ) {
-		char *end;
-		long v = strtol( colon + 1, &end, 16 );
-		if ( end != colon + 1 && v >= 0 && v <= 0xffffff ) {
-			rgb = (int)v;
-		}
-		len = colon - rim;
-	} else {
-		len = strlen( rim );
+/* the rim string; fields at their default are left off */
+void Rally_ComposeRimEx( const rallyRim_t *rim, char *out, int size ) {
+	char lip[8], caliper[8], style[4];
+	int fields = 2;
+
+	if ( rim->lip >= 0 ) fields = 3;
+	if ( rim->caliper >= 0 ) fields = 4;
+	if ( rim->finish > 0 || rim->tyre > 0 ) fields = 5;
+	Com_sprintf( lip, sizeof( lip ), rim->lip >= 0 ? "%06x" : "-", rim->lip & 0xffffff );
+	Com_sprintf( caliper, sizeof( caliper ), rim->caliper >= 0 ? "%06x" : "-", rim->caliper & 0xffffff );
+	style[0] = rallyFinishLetters[rim->finish >= 0 && rim->finish < RALLY_FINISH_COUNT ? rim->finish : 0];
+	style[1] = rallyTyreLetters[rim->tyre >= 0 && rim->tyre < RALLY_TYRE_COUNT ? rim->tyre : 0];
+	style[2] = 0;
+	if ( rim->tyre <= 0 ) style[1] = 0;
+	switch ( fields ) {
+	case 2: Com_sprintf( out, size, "%s:%06x", rim->design, rim->color & 0xffffff ); break;
+	case 3: Com_sprintf( out, size, "%s:%06x:%s", rim->design, rim->color & 0xffffff, lip ); break;
+	case 4: Com_sprintf( out, size, "%s:%06x:%s:%s", rim->design, rim->color & 0xffffff, lip, caliper ); break;
+	default: Com_sprintf( out, size, "%s:%06x:%s:%s:%s", rim->design, rim->color & 0xffffff, lip, caliper, style ); break;
 	}
-	if ( len >= designSize ) {
-		len = designSize - 1;
-	}
-	memcpy( design, rim, len );
-	design[len] = 0;
-	{
-		int i;
-		for ( i = 0; i < (int)( sizeof( rallyOldRims ) / sizeof( rallyOldRims[0] ) ); i++ ) {
-			const char *to, *c;
-			if ( Q_stricmp( design, rallyOldRims[i][0] ) ) {
-				continue;
-			}
-			to = rallyOldRims[i][1];
-			c = strchr( to, ':' );
-			len = c ? (int)( c - to ) : (int)strlen( to );
-			if ( len >= designSize ) {
-				len = designSize - 1;
-			}
-			memcpy( design, to, len );
-			design[len] = 0;
-			if ( c && !colon ) {
-				rgb = (int)strtol( c + 1, NULL, 16 );
-			}
-			break;
-		}
-	}
-	color[0] = ( rgb >> 16 ) & 255;
-	color[1] = ( rgb >> 8 ) & 255;
-	color[2] = rgb & 255;
+}
+
+/* the same rim with another design: colours, finish and tyres stay */
+void Rally_RimWithDesign( const char *rim, const char *design, char *out, int size ) {
+	rallyRim_t r;
+	Rally_ParseRimEx( rim, &r );
+	Q_strncpyz( r.design, design, sizeof( r.design ) );
+	Rally_ComposeRimEx( &r, out, size );
+}
+
+qboolean Rally_SameRimEx( const rallyRim_t *a, const rallyRim_t *b ) {
+	return !Q_stricmp( a->design, b->design ) && a->color == b->color && a->lip == b->lip &&
+	       a->caliper == b->caliper && a->finish == b->finish && a->tyre == b->tyre;
+}
+
+/* splits a rim string into the design name and the paint colour (RGBA bytes) */
+void Rally_ParseRim( const char *rim, char *design, int designSize, byte color[4] ) {
+	rallyRim_t r;
+	Rally_ParseRimEx( rim, &r );
+	Q_strncpyz( design, r.design, designSize );
+	color[0] = ( r.color >> 16 ) & 255;
+	color[1] = ( r.color >> 8 ) & 255;
+	color[2] = r.color & 255;
 	color[3] = 255;
 }
 
 /* the design name of a rim string, for menus */
 const char *Rally_RimDesign( const char *rim ) {
-	static char design[64];
+	static char design[MAX_QPATH];
 	byte color[4];
 	Rally_ParseRim( rim, design, sizeof( design ), color );
 	return design;
@@ -232,10 +358,9 @@ const char *Rally_RimDesign( const char *rim ) {
 
 /* the paint colour of a rim string as 0xRRGGBB */
 int Rally_RimColor( const char *rim ) {
-	char design[64];
-	byte color[4];
-	Rally_ParseRim( rim, design, sizeof( design ), color );
-	return ( color[0] << 16 ) | ( color[1] << 8 ) | color[2];
+	rallyRim_t r;
+	Rally_ParseRimEx( rim, &r );
+	return r.color;
 }
 
 /* "<design>:<rrggbb>" */
@@ -243,25 +368,92 @@ void Rally_ComposeRim( const char *design, int rgb, char *out, int size ) {
 	Com_sprintf( out, size, "%s:%06x", design, rgb & 0xffffff );
 }
 
-/* the same design and colour ("star5" is "star5" in the default colour) */
+/* the same rim: design, colours, finish and tyres ("star5" is "star5" in the default colour) */
 qboolean Rally_SameRim( const char *a, const char *b ) {
-	char da[64], db[64];
-	byte ca[4], cb[4];
-	Rally_ParseRim( a, da, sizeof( da ), ca );
-	Rally_ParseRim( b, db, sizeof( db ), cb );
-	return !Q_stricmp( da, db ) && ca[0] == cb[0] && ca[1] == cb[1] && ca[2] == cb[2];
+	rallyRim_t ra, rb;
+	Rally_ParseRimEx( a, &ra );
+	Rally_ParseRimEx( b, &rb );
+	return Rally_SameRimEx( &ra, &rb );
 }
 
 /* a file name in models/rims (without .md3) that is a rim the player can pick:
- * not the tyre and not a level of detail (name_1, name_2) */
+ * not a tyre, not a part of a rim (_paint, _lip, _cal, _blur) and not a level
+ * of detail (name_1, name_2) */
 qboolean Rally_IsRimDesign( const char *name ) {
+	static const char *const parts[] = { "_paint", "_lip", "_cal", "_blur" };
 	int len = name ? strlen( name ) : 0;
-	if ( !len || !Q_stricmp( name, "tyre" ) ) {
+	int i;
+	if ( !len || !Q_stricmpn( name, "tyre", 4 ) ) {
 		return qfalse;
 	}
 	if ( len > 2 && name[len - 2] == '_' && name[len - 1] >= '0' && name[len - 1] <= '9' ) {
 		return qfalse;
 	}
+	for ( i = 0; i < (int)( sizeof( parts ) / sizeof( parts[0] ) ); i++ ) {
+		int pl = strlen( parts[i] );
+		if ( len > pl && !Q_stricmp( name + len - pl, parts[i] ) ) {
+			return qfalse;
+		}
+	}
+	return qtrue;
+}
+
+static void Rally_Bytes( int rgb, byte out[4] ) {
+	out[0] = ( rgb >> 16 ) & 255;
+	out[1] = ( rgb >> 8 ) & 255;
+	out[2] = rgb & 255;
+	out[3] = 255;
+}
+
+/* a part model only when it is there (no warning for rims without that part) */
+static qhandle_t Rally_PartModel( const char *design, const char *part ) {
+	char name[MAX_QPATH];
+	fileHandle_t f;
+	int len;
+
+	Com_sprintf( name, sizeof( name ), part[0] ? "models/rims/parts/%s%s.md3" : "models/rims/%s.md3", design, part );
+	len = trap_FS_FOpenFile( name, &f, FS_READ );
+	if ( len <= 0 ) {
+		return 0;
+	}
+	trap_FS_FCloseFile( f );
+	return trap_R_RegisterModel( name );
+}
+
+/* registers the models and shaders of a rim string; qfalse: no 3D rim
+ * (the default design is tried when the named one is missing) */
+qboolean Rally_RegisterWheel( const char *rim, rallyWheel_t *wheel ) {
+	rallyRim_t r;
+
+	memset( wheel, 0, sizeof( *wheel ) );
+	Rally_ParseRimEx( rim, &r );
+	wheel->tyre = trap_R_RegisterModel( rallyTyreModels[r.tyre] );
+	if ( !wheel->tyre ) {
+		wheel->tyre = trap_R_RegisterModel( rallyTyreModels[0] );
+	}
+	if ( !wheel->tyre ) {
+		return qfalse;
+	}
+	wheel->base = Rally_PartModel( r.design, "" );
+	if ( !wheel->base ) {
+		Q_strncpyz( r.design, RALLY_DEFAULT_RIM3D, sizeof( r.design ) );
+		wheel->base = Rally_PartModel( r.design, "" );
+	}
+	if ( !wheel->base ) {
+		return qfalse;
+	}
+	wheel->paint = Rally_PartModel( r.design, "_paint" );
+	wheel->lip = Rally_PartModel( r.design, "_lip" );
+	wheel->caliper = Rally_PartModel( r.design, "_cal" );
+	wheel->blur = Rally_PartModel( r.design, "_blur" );
+	wheel->finish = r.finish > 0 ? trap_R_RegisterShader( rallyFinishShaders[r.finish] ) : 0;
+	Rally_Bytes( r.color, wheel->color );
+	wheel->lipPainted = r.lip >= 0;
+	if ( wheel->lipPainted ) {
+		wheel->lipShader = wheel->finish ? wheel->finish : trap_R_RegisterShader( rallyFinishShaders[0] );
+	}
+	Rally_Bytes( r.lip >= 0 ? r.lip : r.color, wheel->lipColor );
+	Rally_Bytes( r.caliper >= 0 ? r.caliper : RALLY_DEFAULT_CALIPER, wheel->caliperColor );
 	return qtrue;
 }
 
@@ -287,6 +479,85 @@ void Rally_ScaleWheelEntity( refEntity_t *ent, const vec3_t mins, const vec3_t m
 	VectorScale( ent->axis[1], radius / RALLY_WHEEL_CANON, ent->axis[1] );
 	VectorScale( ent->axis[2], radius / RALLY_WHEEL_CANON, ent->axis[2] );
 	ent->nonNormalizedAxes = qtrue;
+}
+
+/* how far the blur disc is faded in at a spin speed (radians per second):
+ * from a slow roll up to where the spokes start to strobe */
+#define RALLY_BLUR_START	14.0f
+#define RALLY_BLUR_FULL		36.0f
+#define RALLY_BLUR_MAX		0.9f
+
+/*
+ * The refEntities of one wheel from its positioned wheel entity (unit axes,
+ * the spin already turned in as the ROLL of AnglesToAxis): tyre, rim, paint,
+ * lip, caliper (with the spin taken out again, so it stays on top of the
+ * disc) and, at speed, the blur disc. spin: that ROLL in degrees; spinSpeed:
+ * radians per second (0: no blur). Returns how many were written.
+ */
+int Rally_WheelEntities( const rallyWheel_t *wheel, const refEntity_t *ent, const vec3_t mins, const vec3_t maxs,
+                         float spin, float spinSpeed, refEntity_t out[RALLY_WHEEL_PARTS] ) {
+	refEntity_t base;
+	int n = 0;
+	float f;
+
+	if ( !wheel->tyre || !wheel->base ) {
+		return 0;
+	}
+	base = *ent;
+	base.customSkin = 0;
+	base.customShader = 0;
+	base.shaderRGBA[0] = wheel->color[0];
+	base.shaderRGBA[1] = wheel->color[1];
+	base.shaderRGBA[2] = wheel->color[2];
+	base.shaderRGBA[3] = 255;
+
+	if ( wheel->caliper ) {
+		/* roll r turned the wheel's y and z axes: y' = cos r y + sin r z, z' = -sin r y + cos r z */
+		float a = DEG2RAD( spin ), c = cos( a ), s = sin( a );
+		refEntity_t *cal = &out[n++];
+		int i;
+		*cal = base;
+		for ( i = 0; i < 3; i++ ) {
+			cal->axis[1][i] = c * ent->axis[1][i] - s * ent->axis[2][i];
+			cal->axis[2][i] = s * ent->axis[1][i] + c * ent->axis[2][i];
+		}
+		cal->hModel = wheel->caliper;
+		cal->shaderRGBA[0] = wheel->caliperColor[0];
+		cal->shaderRGBA[1] = wheel->caliperColor[1];
+		cal->shaderRGBA[2] = wheel->caliperColor[2];
+		Rally_ScaleWheelEntity( cal, mins, maxs );
+	}
+
+	Rally_ScaleWheelEntity( &base, mins, maxs );
+	out[n] = base;
+	out[n++].hModel = wheel->tyre;
+	out[n] = base;
+	out[n++].hModel = wheel->base;
+	if ( wheel->paint ) {
+		out[n] = base;
+		out[n].hModel = wheel->paint;
+		out[n++].customShader = wheel->finish;
+	}
+	if ( wheel->lip ) {
+		out[n] = base;
+		out[n].hModel = wheel->lip;
+		if ( wheel->lipPainted ) {
+			out[n].customShader = wheel->lipShader;
+			out[n].shaderRGBA[0] = wheel->lipColor[0];
+			out[n].shaderRGBA[1] = wheel->lipColor[1];
+			out[n].shaderRGBA[2] = wheel->lipColor[2];
+		}
+		n++;
+	}
+	f = ( Q_fabs( spinSpeed ) - RALLY_BLUR_START ) / ( RALLY_BLUR_FULL - RALLY_BLUR_START );
+	if ( wheel->blur && f > 0.02f ) {
+		if ( f > 1.0f ) f = 1.0f;
+		out[n] = base;
+		out[n].hModel = wheel->blur;
+		out[n].renderfx &= ~( RF_CARDIRT | RF_CARDIRT_WHEEL );
+		out[n++].shaderRGBA[3] = (byte)( f * RALLY_BLUR_MAX * 255.0f );
+	}
+	return n;
 }
 
 #endif /* RALLY_WHEELS_IMPLEMENTATION */

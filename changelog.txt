@@ -4,6 +4,13 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Wheels: the Paintshop's Rims tool picks the finish (gloss, matte, brushed,
+  chrome) and paints the rim, its lip (on rims with a metal lip) and the
+  brake calipers; a new Tyres tool picks road, gravel (with knobs), slick or
+  whitewall tyres. Calipers stay on top of the brake disc while the wheel
+  turns; at speed the spokes blur. All of it goes into the rim string, the
+  garage keeps it when another design is picked, bots get random extras.
+  Rim parts moved to models/rims/parts, blur textures to models/rims/blur.
 - Paintshop: the tool buttons (Body, Stripes, Roof, Number, Stickers, Rims)
   wrap into even rows when their labels would not fit.
 - 3D wheels, stage 3: 36 rim designs (new: Y 5, Split 6, Ring 10, Fifteen,

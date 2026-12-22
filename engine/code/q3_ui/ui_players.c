@@ -847,24 +847,17 @@ Q3Rally: one positioned wheel; the 3D tyre and rim when they are there
 */
 static void UI_AddCarWheel( playerInfo_t *pi, refEntity_t *wheel )
 {
-	refEntity_t tyre, rim;
+	refEntity_t parts[RALLY_WHEEL_PARTS];
+	int i, n;
 
-	if ( !pi->rimModel || !pi->tyreModel ) {
+	n = Rally_WheelEntities( &pi->wheel3d, wheel, pi->wheelMins, pi->wheelMaxs, 0.0f, 0.0f, parts );
+	if ( !n ) {
 		trap_R_AddRefEntityToScene( wheel );
 		return;
 	}
-	tyre = *wheel;
-	tyre.hModel = pi->tyreModel;
-	tyre.customSkin = 0;
-	Rally_ScaleWheelEntity( &tyre, pi->wheelMins, pi->wheelMaxs );
-	rim = tyre;
-	rim.hModel = pi->rimModel;
-	rim.shaderRGBA[0] = pi->rimColor[0];
-	rim.shaderRGBA[1] = pi->rimColor[1];
-	rim.shaderRGBA[2] = pi->rimColor[2];
-	rim.shaderRGBA[3] = 255;
-	trap_R_AddRefEntityToScene( &tyre );
-	trap_R_AddRefEntityToScene( &rim );
+	for ( i = 0; i < n; i++ ) {
+		trap_R_AddRefEntityToScene( &parts[i] );
+	}
 }
 
 /*
@@ -1629,28 +1622,15 @@ static qboolean	UI_RegisterClientSkin( playerInfo_t *pi, const char *modelName, 
 //	Com_sprintf( filename, sizeof(filename), "models/players/%s/icon_%s.tga", modelName, skinName );
 //	pi->modelIcon = trap_R_RegisterShader( filename );
 
-	// 3D rim: "<design>[:rrggbb]"; old rim names map to a design (rally_wheels.h)
-	{
-		char design[MAX_QPATH];
-
-		Rally_ParseRim( rimName, design, sizeof( design ), pi->rimColor );
-		pi->tyreModel = trap_R_RegisterModel( RALLY_TYRE_MODEL );
-		pi->rimModel = 0;
-		if ( pi->tyreModel ) {
-			Com_sprintf( filename, sizeof(filename), RALLY_RIM_MODEL, design );
-			pi->rimModel = trap_R_RegisterModel( filename );
-			if ( !pi->rimModel ) {
-				Com_sprintf( filename, sizeof(filename), RALLY_RIM_MODEL, RALLY_DEFAULT_RIM3D );
-				pi->rimModel = trap_R_RegisterModel( filename );
-			}
-		}
-		rimName = design[0] ? va( "%s", design ) : DEFAULT_RIM;
+	// 3D rim: the rim string (rally_wheels.h); old rim names map to a design
+	if ( !Rally_RegisterWheel( rimName, &pi->wheel3d ) ) {
+		memset( &pi->wheel3d, 0, sizeof( pi->wheel3d ) );
 	}
 
 	// the flat rim skins (models/players/wheels) are gone since the 3D rims;
 	// without a rim model the car's wheel.md3 is drawn with its own textures
 	pi->wheelSkin = 0;
-	if ( !pi->rimModel ) {
+	if ( !pi->wheel3d.base ) {
 		Com_Printf( S_COLOR_YELLOW "Q3R Warning: no 3D rim for: %s\n", rimName );
 	}
 

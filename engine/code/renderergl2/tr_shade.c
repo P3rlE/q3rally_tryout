@@ -1342,7 +1342,7 @@ static void RB_CarDirtPass( shaderCommands_t *input )
 	qboolean small;
 
 	if ( !r_carDirt->integer || !sp->program || backEnd.depthFill || !ent || ent == &tr.worldEntity
-		|| !( ent->e.renderfx & RF_CARDIRT ) || ent->e.customShader
+		|| !( ent->e.renderfx & RF_CARDIRT )
 		|| ( backEnd.viewParms.flags & ( VPF_SHADOWMAP | VPF_DEPTHSHADOW | VPF_CARREFLECT ) ) )
 	{
 		return;

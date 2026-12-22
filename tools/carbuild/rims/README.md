@@ -6,7 +6,7 @@ and the rim to its bounds (`engine/code/qcommon/rally_wheels.h`).
 
 | File | Purpose |
 |---|---|
-| `make_wheels.py` | Builds `models/rims/tyre.md3`, one `models/rims/<design>.md3` per entry of `DESIGNS` with two LODs (`_1`, `_2`), the menu icons `icon_<design>.tga`, the textures and `scripts/rims.shader`, and writes the rim names into `UI_WHEEL_LABELS` (`engine/code/q3_ui/ui_rally_garage_labels.h`). |
+| `make_wheels.py` | Builds the four tyres (`models/rims/tyre*.md3`), one rim per entry of `DESIGNS` in parts (below) with two LODs (`_1`, `_2`), the menu icons `icon_<design>.tga`, the blur textures, the other textures and `scripts/rims.shader`, and writes the rim names into `UI_WHEEL_LABELS` (`engine/code/q3_ui/ui_rally_garage_labels.h`). |
 | `preview.py` | Small software renderer for a rim on the tyre (design work and the menu icons). |
 
 ```
@@ -21,10 +21,34 @@ Radius 64, width 64 (x -32..32) around the axle; +x out of the car, y forward,
 z down (the space of the cars' `wheel.md3`). The tyre's bead, where tyre and rim
 meet, is at 0.72 of the radius.
 
+## Parts of a rim
+
+| File | What | Drawn with |
+|---|---|---|
+| `models/rims/<design>.md3` | everything with its own finish: chrome, machined faces, barrel, brake disc, nuts | its own shaders |
+| `parts/<design>_paint.md3` | the rim paint | the finish shader (`customShader`) in the rim colour |
+| `parts/<design>_lip.md3` | a metal lip (chrome or dish); designs with a painted lip have none | its own shaders, or the finish shader in the lip colour |
+| `parts/<design>_cal.md3` | the brake caliper over the top of the disc | `models/rims/paint` in the caliper colour, on the wheel's axes without the spin |
+| `parts/<design>_blur.md3` | a disc in front of the spokes with the face averaged round the axle (`blur/blur_<design>.tga`, `blur_<design>_p.tga` for the rim paint) | faded in with the wheel's speed (`alphaGen entity`), up to 90 % |
+
+Keeping the parts in `parts/` keeps them out of the rim lists of the menus and
+the bots. `Rally_RegisterWheel` and `Rally_WheelEntities` in `rally_wheels.h`
+load and place them; cgame (cars, ghosts, flying wheels) and q3_ui (garage,
+Paintshop) both use them. The existing car dirt (`cg_cardirt.c`) covers all
+opaque parts.
+
 ## The rim string
 
-The cvar `rim` (userinfo, favourites) holds `<design>` or `<design>:<rrggbb>`,
-the second part being the colour of the rim paint. Shaders:
+The cvar `rim` (userinfo, favourites) holds
+
+    <design>[:<paint>[:<lip>[:<caliper>[:<finish><tyre>]]]]
+
+paint, lip and caliper as `rrggbb` (`-` or missing: the lip keeps its polish,
+the caliper is dark grey); finish `g` gloss, `m` matte, `b` brushed, `c` chrome;
+tyre `r` road, `g` gravel, `s` slick, `w` whitewall. Fields at their default are
+left off, so `star5:c0c2c6` is still a whole rim string. Example:
+`f421:1c1d20:b8862a:c81e1e:bg` is a black F421 with a gold lip, red calipers,
+brushed, on gravel tyres. Shaders:
 
 | Shader | Colour |
 |---|---|
@@ -34,6 +58,8 @@ the second part being the colour of the rim paint. Shaders:
 | `models/rims/dish` | polished deep dish: like chrome, but it still shines where little light reaches (inside a deep lip) |
 | `models/rims/dark` | barrel, back, lug nuts |
 | `models/rims/brake` | brake disc behind the spokes |
+| `models/rims/paint_matte`, `paint_brushed`, `paint_chrome` | the other finishes, tinted with the entity colour |
+| `models/rims/tread_gravel`, `tread_slick`, `sidewall_white` | the other tyres; the gravel tyre also has knobs as geometry |
 
 A design without a model falls back to `star5`; without `tyre.md3` the game
 draws the old flat-rim wheels.
@@ -76,9 +102,12 @@ what it needs and how the parts are placed).
 
 ## Paintshop
 
-The Paintshop has a "Rims" tool with metal tones and the colour picker. The
-colour goes into the bay's rim string (`turbine:b8862a`), not into the paint
-key; if only the rims change, a factory paint stays a factory paint.
+The "Rims" tool has the finish (Gloss, Matte, Brushed, Chrome), what to paint
+(Rim, Lip, Calipers; "Polished" and "Plain" go back to the factory lip and
+calipers) and the colour picker; the "Tyres" tool picks Road, Gravel, Slick or
+Whitewall. All of it goes into the bay's rim string, not into the paint key; if
+only the wheels change, a factory paint stays a factory paint. Picking another
+design in the garage keeps colours, finish and tyres.
 
 ## Old rim names
 
@@ -89,11 +118,12 @@ favourites and configs keep working; the next save writes the new name.
 
 ## Bots
 
-Bots get a random design in a random rim colour (mostly metal tones) unless
+Bots get a random design in a random rim colour (mostly metal tones), now and
+then a painted lip, coloured calipers, another finish or other tyres, unless
 their bot file sets `rim` (`G_BotRim` in `g_bot.c`).
 
 ## Status
 
 Done: stage 1 (prototype), stage 2 (designs, LODs, icons, menus, Paintshop),
 stage 3 (36 designs, all cars, flying wheels, old names, bots, old rim
-textures removed).
+textures removed), finishes, lip and caliper colours, four tyres, speed blur.

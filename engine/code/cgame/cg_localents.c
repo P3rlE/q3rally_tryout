@@ -302,24 +302,17 @@ wheels on the car (rally_wheels.h); any other fragment is its own model.
 ================
 */
 static void CG_AddFragmentEntity( localEntity_t *le ) {
-	refEntity_t tyre, rim;
+	refEntity_t parts[RALLY_WHEEL_PARTS];
+	int i, n;
 
-	if ( !le->rimModel || !cgs.media.tyreModel ) {
+	n = le->wheel3d.base ? Rally_WheelEntities( &le->wheel3d, &le->refEntity, le->wheelMins, le->wheelMaxs, 0.0f, 0.0f, parts ) : 0;
+	if ( !n ) {
 		trap_R_AddRefEntityToScene( &le->refEntity );
 		return;
 	}
-	tyre = le->refEntity;
-	tyre.hModel = cgs.media.tyreModel;
-	tyre.customSkin = 0;
-	Rally_ScaleWheelEntity( &tyre, le->wheelMins, le->wheelMaxs );
-	rim = tyre;
-	rim.hModel = le->rimModel;
-	rim.shaderRGBA[0] = le->rimColor[0];
-	rim.shaderRGBA[1] = le->rimColor[1];
-	rim.shaderRGBA[2] = le->rimColor[2];
-	rim.shaderRGBA[3] = 255;
-	trap_R_AddRefEntityToScene( &tyre );
-	trap_R_AddRefEntityToScene( &rim );
+	for ( i = 0; i < n; i++ ) {
+		trap_R_AddRefEntityToScene( &parts[i] );
+	}
 }
 
 void CG_AddFragment( localEntity_t *le ) {
