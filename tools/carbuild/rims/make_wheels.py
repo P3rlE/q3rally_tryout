@@ -9,9 +9,14 @@ see engine/code/qcommon/rally_wheels.h. The rim paint takes the colour the
 player picked (rgbGen entity), the polished and machined parts do not.
 
 Writes:
-  baseq3r/models/rims/tyre.md3            the tyre
-  baseq3r/models/rims/<design>.md3        one rim per design (DESIGNS)
-  baseq3r/models/rims/*.tga               tread, sidewall, metal, brake textures
+  baseq3r/models/rims/tyre.md3            the tyres: road; tyre_gravel, tyre_slick, tyre_white
+  baseq3r/models/rims/<design>.md3        one rim per design (DESIGNS), in parts:
+      <design>.md3                everything that keeps its own finish
+      parts/<design>_paint.md3    the rim paint (the player's colour and finish)
+      parts/<design>_lip.md3      a polished lip (the player can paint it)
+      parts/<design>_cal.md3      the brake caliper (does not turn with the wheel)
+      parts/<design>_blur.md3     the blurred face shown when the wheel turns fast
+  baseq3r/models/rims/*.tga               tread, sidewall, metal, brake textures; blur/*.tga
   baseq3r/scripts/rims.shader
 
 usage: python tools/carbuild/rims/make_wheels.py [design ...]
@@ -28,6 +33,8 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "mapobjects"))
 import meshlib  # noqa: E402
 
 OUT = os.path.join(ROOT, "baseq3r", "models", "rims")
+PARTS_DIR = os.path.join(OUT, "parts")         # rim parts, calipers, blur discs (not listed as rims)
+BLUR_DIR = os.path.join(OUT, "blur")           # blur textures
 SHADER_FILE = os.path.join(ROOT, "baseq3r", "scripts", "rims.shader")
 
 R = 64.0            # tyre radius
@@ -37,6 +44,13 @@ RI = RB - 3.0       # inside of the rim barrel, where the spokes end
 
 TREAD = "models/rims/tread"
 SIDEWALL = "models/rims/sidewall"
+TYRES = {  # kind: (file, tread shader, sidewall shader)
+    "road": ("tyre", TREAD, SIDEWALL),
+    "gravel": ("tyre_gravel", "models/rims/tread_gravel", SIDEWALL),
+    "slick": ("tyre_slick", "models/rims/tread_slick", SIDEWALL),
+    "white": ("tyre_white", TREAD, "models/rims/sidewall_white"),
+}
+LIP_TAG = "lip|"                     # marks lip surfaces: they go into <design>_lip.md3
 PAINT = "models/rims/paint"          # takes the player's rim colour
 MACHINED = "models/rims/machined"    # diamond-cut faces, bare metal
 CHROME = "models/rims/chrome"        # polished lip, cap
@@ -158,12 +172,17 @@ def seg(n, lo=8):
     return max(lo, int(round(n * DETAIL)))
 
 
-def tyre():
+def tyre(kind="road"):
     mesh = meshlib.Mesh()
+    _, tread_sh, side_sh = TYRES[kind]
     # half profile from the bead over the sidewall to the middle of the tread
     side = [(26.5, RB + 0.5), (28.8, RB + 3.0), (30.6, RB + 7.0), (31.6, 0.80 * R), (31.8, 0.86 * R),
             (31.2, 0.92 * R), (29.6, 0.965 * R), (27.4, 0.99 * R)]
     tread = [(27.4, 0.99 * R), (24.0, R), (12.0, R + 0.2), (0.0, R + 0.3)]
+    knobs = kind == "gravel" and DETAIL > 0.4
+    if knobs:
+        # the knobs stand on a lower carcass and reach the road radius
+        tread = [(27.4, 0.99 * R), (24.0, R - 1.3), (12.0, R - 1.2), (0.0, R - 1.1)]
     if DETAIL < 0.4:
         side = side[::2] + [side[-1]]
         tread = [tread[0], tread[1], tread[-1]]
@@ -180,15 +199,51 @@ def tyre():
         tp = [(sgn * x, r) for x, r in tread]
         if sgn < 0:
             sp, tp = sp[::-1], tp[::-1]
-        lathe_smooth(mesh, SIDEWALL, sp, n, side_uv)
-        lathe_smooth(mesh, TREAD, tp, n, tread_uv)
+        lathe_smooth(mesh, side_sh, sp, n, side_uv)
+        lathe_smooth(mesh, tread_sh, tp, n, tread_uv)
+    if knobs:
+        gravel_knobs(mesh, tread_sh)
     return mesh
+
+
+def gravel_knobs(mesh, shader):
+    """Blocks of a gravel tyre: three staggered rows round the tread."""
+    count = seg(30, 10)
+    pitch = 2 * math.pi / count
+    r0, r1 = R - 1.6, R + 0.2
+    for row, (xc, hw, shift) in enumerate(((-18.0, 6.5, 0.0), (0.0, 5.5, 0.5), (18.0, 6.5, 0.0))):
+        for k in range(count):
+            ac = (k + shift) * pitch
+            half = 0.3 * pitch
+            # the outer rows lean a little, like a directional tread
+            lean = 0.06 * (1 if xc > 0 else -1 if xc < 0 else 0)
+            corners = []
+            for x, da in ((xc - hw, -half - lean), (xc - hw, half - lean), (xc + hw, half + lean), (xc + hw, -half + lean)):
+                corners.append((x, ac + da))
+            top = [to3(x, r1, a) for x, a in corners]
+            bot = [to3(x, r0, a) for x, a in corners]
+            quad(mesh, shader, top, nrm=to3(0.0, 1.0, ac))
+            for i in range(4):
+                j = (i + 1) % 4
+                p = [bot[i], bot[j], top[j], top[i]]
+                mid = np.mean(np.array(p), axis=0)
+                c = np.array(to3(xc, 0.5 * (r0 + r1), ac))
+                quad(mesh, shader, p, nrm=tuple(mid - c))
 
 
 # ---------------------------------------------------------------- rim parts
 
 def finish(name):
+    if name.startswith("lip:"):
+        return lip_finish(name[4:])
     return {"chrome": CHROME, "dish": DISH, "paint": PAINT, "machined": MACHINED, "dark": DARK, "brake": BRAKE}[name]
+
+
+def lip_finish(name):
+    """A metal lip goes into <design>_lip.md3, where the player can paint it;
+    a painted lip is part of the rim paint."""
+    f = finish(name)
+    return f if f == PAINT else LIP_TAG + f
 
 
 def face_r(d):
@@ -198,7 +253,7 @@ def face_r(d):
 
 def lip_and_barrel(mesh, d):
     """Rim flange, lip down to the face, barrel, back closure."""
-    lip = finish(d.get("lip", "chrome"))
+    lip = lip_finish(d.get("lip", "chrome"))
     xf = d["face_x"]                                   # where the spokes meet the barrel
     prof = [(27.0, RB + 2.6), (28.6, RB + 1.6), (28.9, RB + 0.2), (28.2, RB - 1.2), (26.8, RB - 2.2),
             (26.0, RB - 2.9)]
@@ -516,6 +571,105 @@ def rim(d):
     return mesh
 
 
+# ---------------------------------------------------------------- caliper, blur
+
+def caliper(d):
+    """The brake caliper over the top of the disc: it stays put while the
+    wheel turns (drawn on the wheel's axes without the spin) and takes the
+    caliper colour (the paint shader's rgbGen entity)."""
+    mesh = meshlib.Mesh()
+    xb = d.get("brake_x", -4.0)
+    rd = 0.84 * face_r(d)
+    xf, xr = xb + 2.2, max(xb - 8.2, -25.5)
+    ri, ro = rd - 8.0, rd + 2.2
+    half, steps = 0.42, 6
+    ac = -math.pi / 2                       # z points down: the top of the wheel
+    secs = []
+    for i in range(steps + 1):
+        a = ac - half + 2 * half * i / steps
+        secs.append([to3(xf, ri, a), to3(xf, ro, a), to3(xr, ro, a), to3(xr, ri, a)])
+    loft(mesh, secs, [PAINT] * 4)
+    for sec, sgn in ((secs[0], -1.0), (secs[-1], 1.0)):
+        a = ac + sgn * half
+        quad(mesh, PAINT, sec, nrm=(0.0, -sgn * math.sin(a), sgn * math.cos(a)))
+    return mesh
+
+
+BLUR = {}            # design: (x, radius) of its blur disc, from building LOD 0
+BLUR_BINS = 64
+
+
+def blur_geometry(d, mesh):
+    """Where the blur disc goes: just in front of the spokes, as wide as they reach."""
+    pts = []
+    for shader in (PAINT, MACHINED):
+        for V, N, S, T in mesh.parts.get(shader, []):
+            pts.append(V)
+    P = np.concatenate(pts) if pts else np.zeros((0, 3))
+    r = np.hypot(P[:, 1], P[:, 2])
+    rb = face_r(d) + 1.2 if not d.get("source") else float(r.max()) if len(r) else RI
+    inner = P[r < rb - 0.5]
+    xb = float(inner[:, 0].max()) + 0.3 if len(inner) else d["face_x"] + 0.3
+    return xb, rb
+
+
+def blur(name):
+    """A face seen while it turns fast: the front view averaged round the axle.
+    Two radial textures: blur_<design> (what is not rim paint, and what shows
+    through the gaps) and blur_<design>_p (how much rim paint, its shading:
+    coloured in the game by the rim colour). The disc model carries both."""
+    sys.path.insert(0, HERE)
+    import preview
+    xb, rb = BLUR[name]
+    W, scale = 512, 70.0
+    img, lab = preview.raster(preview.surfaces(name, ("", "_paint"), tyre=False), W, 0.0, (1.0, 1.0, 1.0),
+                              bg=(0.03, 0.03, 0.03, 1.0), scale=scale)
+    sc = W / 2 / scale
+    yy, xx = np.mgrid[0:W, 0:W] + 0.5 - W / 2
+    rr = np.hypot(xx, yy) / sc
+    k = np.clip((rr / rb * BLUR_BINS).astype(int), 0, BLUR_BINS)
+    base = np.zeros((BLUR_BINS, 4))
+    paint = np.zeros((BLUR_BINS, 4))
+    for i in range(BLUR_BINS):
+        m = k == i
+        n = m.sum()
+        if not n:
+            continue
+        other = m & (lab != 1)
+        pm = m & (lab == 1)
+        base[i, :3] = img[other][:, :3].mean(axis=0) if other.any() else 0.5
+        base[i, 3] = 1.0
+        shade = img[pm][:, :3].mean() if pm.any() else 0.5
+        paint[i] = (shade, shade, shade, pm.sum() / n)
+    for tex, arr in (("blur_%s.tga" % name, base), ("blur_%s_p.tga" % name, paint)):
+        out = np.repeat(arr[None, :, :], 4, axis=0)
+        meshlib.write_tga(os.path.join(BLUR_DIR, tex), (np.clip(out, 0, 1) * 255).astype(np.uint8))
+    mesh = meshlib.Mesh()
+    rings, segs = 4, 24
+    for shader, x in (("models/rims/blur_%s" % name, xb), ("models/rims/blur_%s_p" % name, xb + 0.05)):
+        verts, norms, sts, tris = [], [], [], []
+        for ring in range(rings + 1):
+            r = rb * ring / rings
+            u = (r / rb) * (BLUR_BINS - 1) / BLUR_BINS + 0.5 / BLUR_BINS
+            for sgm in range(segs if ring else 1):
+                a = 2 * math.pi * sgm / segs
+                verts.append(to3(x, r, a))
+                norms.append((1.0, 0.0, 0.0))
+                sts.append((u, 0.5))
+        for ring in range(rings):
+            for sgm in range(segs):
+                b = sgm + 1 if ring == 0 else 1 + (ring - 1) * segs + sgm
+                c = 1 + ring * segs + sgm
+                c2 = 1 + ring * segs + (sgm + 1) % segs
+                if ring == 0:
+                    tris.append((0, c, c2))
+                else:
+                    b2 = 1 + (ring - 1) * segs + (sgm + 1) % segs
+                    tris += [(b, c, c2), (b, c2, b2)]
+        mesh.add(shader, verts, norms, sts, tris)
+    meshlib.write_md3(os.path.join(PARTS_DIR, name + "_blur.md3"), name + "_blur", mesh)
+
+
 # ---------------------------------------------------------------- designs
 # Modelled on the best of the old flat rim pictures (numbers: their place in
 # the old alphabetical list), as generic designs without makers' names.
@@ -598,7 +752,7 @@ DESIGNS = {
     # Per's own rim, modelled in 3ds Max (source/f421_*.obj): ten spokes on
     # a deep polished lip, a ring of rivets
     "f421": dict(label="F421", source="f421_%d.obj", face_x=4.0, concave=0.0, brake_x=0.5, back=(-15.4, 41.0),
-                 groups={"face": "paint", "lip": "dish", "barrel": "dish", "cap": "chrome", "emblem": "machined",
+                 groups={"face": "paint", "lip": "lip:dish", "barrel": "lip:dish", "cap": "chrome", "emblem": "machined",
                          "nuts": "chrome", "rivets": "chrome"}),
     # cross-spoke mesh on a deep polished lip (old 51)
     "deepmesh": dict(label="Deep Mesh", lip="dish", face_x=14.0, concave=4.0, hub_r=12.0, deep_lip=True, steps=10, rivets=24,
@@ -679,7 +833,8 @@ def noise(size, cells, seed):
 
 
 def textures():
-    os.makedirs(OUT, exist_ok=True)
+    for folder in (OUT, PARTS_DIR, BLUR_DIR):
+        os.makedirs(folder, exist_ok=True)
     rng = np.random.default_rng(5)
     S = 256
     # sidewall: rubber, a little lighter on the bulge, subtle moulding rings
@@ -727,6 +882,33 @@ def textures():
     # dark: barrel, nuts, back
     d = 0.22 + 0.04 * n
     meshlib.write_tga(os.path.join(OUT, "dark.tga"), (np.clip(np.dstack([d, d, d]), 0, 1) * 255).astype(np.uint8))
+    # matte paint: no reflection, a fine grain
+    m = 0.80 + 0.04 * n + 0.02 * noise(S, 128, 21)
+    meshlib.write_tga(os.path.join(OUT, "matte.tga"), (np.clip(np.dstack([m, m, m]), 0, 1) * 255).astype(np.uint8))
+    # brushed: concentric brushing round the axle (planar uv), streaks of uneven strength
+    streak = noise(S, 128, 31)
+    m = 0.84 + 0.08 * np.sin(rr * 2600 + 6 * streak) * (0.5 + 0.5 * noise(S, 8, 33)) + 0.03 * n
+    a = np.full((S, S), 0.8)
+    img = np.dstack([m, m, m * 1.01, a])
+    meshlib.write_tga(os.path.join(OUT, "brushed.tga"), (np.clip(img, 0, 1) * 255).astype(np.uint8))
+    # whitewall: a white band on the sidewall (v: bead 0 .. tread 1)
+    base = 0.13 + 0.05 * np.sin(np.pi * v) + 0.02 * noise(S, 16, 3)
+    band = (v > 0.24) & (v < 0.50)
+    edge = np.clip(1.0 - np.minimum(np.abs(v - 0.24), np.abs(v - 0.50)) / 0.012, 0, 1) * band
+    white = 0.90 + 0.03 * noise(S, 32, 41)
+    w = np.where(band, white - 0.15 * edge, base)
+    img = np.stack([w, w, w * 0.98], -1)
+    meshlib.write_tga(os.path.join(OUT, "sidewall_white.tga"), (np.clip(img, 0, 1) * 255).astype(np.uint8))
+    # slick: smooth rubber, a lighter scrubbed band in the middle
+    W, H = 256, 128
+    vv = np.arange(H)[:, None] * np.ones((1, W)) / H
+    g = 0.13 + 0.03 * np.exp(-((vv - 0.5) / 0.25) ** 2) + 0.015 * noise(W, 64, 51)[:H, :W]
+    img = np.stack([g, g, g * 1.02], -1)
+    meshlib.write_tga(os.path.join(OUT, "tread_slick.tga"), (np.clip(img, 0, 1) * 255).astype(np.uint8))
+    # gravel: the knobs are geometry; the carcass between them is dark and dusty
+    g = 0.10 + 0.03 * noise(W, 32, 61)[:H, :W] + 0.02 * noise(W, 128, 62)[:H, :W]
+    img = np.stack([g * 1.05, g, g * 0.95], -1)
+    meshlib.write_tga(os.path.join(OUT, "tread_gravel.tga"), (np.clip(img, 0, 1) * 255).astype(np.uint8))
 
 
 SHADERS = """// Generated by tools/carbuild/rims/make_wheels.py - do not edit.
@@ -836,6 +1018,93 @@ models/rims/brake
 		rgbGen lightingDiffuse
 	}
 }
+
+// tyres other than the road tyre
+models/rims/tread_gravel
+{
+	{
+		map models/rims/tread_gravel.tga
+		rgbGen lightingDiffuse
+	}
+}
+
+models/rims/tread_slick
+{
+	{
+		map models/rims/tread_slick.tga
+		rgbGen lightingDiffuse
+	}
+}
+
+models/rims/sidewall_white
+{
+	{
+		map models/rims/sidewall_white.tga
+		rgbGen lightingDiffuse
+	}
+}
+
+// the rim finishes the player picks: drawn over <design>_paint.md3 (and a
+// painted lip) as customShader; the colour is the entity colour
+models/rims/paint_matte
+{
+	{
+		map models/rims/matte.tga
+		rgbGen lightingDiffuse
+	}
+	{
+		map $whiteimage
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen entity
+	}
+}
+
+models/rims/paint_brushed
+{
+	{
+		map $dynamicreflection
+		tcGen environment
+		rgbGen lightingDiffuse
+	}
+	{
+		map models/rims/brushed.tga
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		rgbGen lightingDiffuse
+	}
+	{
+		map $whiteimage
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen entity
+	}
+}
+
+models/rims/paint_chrome
+{
+	{
+		map $dynamicreflection
+		tcGen environment
+		rgbGen lightingDiffuse
+	}
+	{
+		map $dynamicreflection
+		tcGen environment
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.30 0.30 0.31 )
+	}
+	{
+		map models/rims/machined.tga
+		blendFunc GL_SRC_ALPHA GL_ONE
+		rgbGen lightingDiffuse
+		alphaGen const 0.5
+	}
+	{
+		map $whiteimage
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen entity
+	}
+}
+
+// blur discs (<design>_blur.md3): faded in with the wheel's speed (alphaGen entity)
 """
 
 
@@ -855,16 +1124,45 @@ def write_labels():
         f.write(text)
 
 
-def build(name, make):
-    """Writes name.md3 and its two LODs name_1.md3, name_2.md3."""
+PARTS = ("", "_paint", "_lip")
+
+
+def split_parts(mesh):
+    """base (own finishes), paint (rim colour), lip (polished, can be painted)"""
+    out = {part: meshlib.Mesh() for part in PARTS}
+    for shader, pieces in mesh.parts.items():
+        if shader == PAINT:
+            out["_paint"].parts[shader] = pieces
+        elif shader.startswith(LIP_TAG):
+            out["_lip"].parts[shader[len(LIP_TAG):]] = pieces
+        else:
+            out[""].parts[shader] = pieces
+    return out
+
+
+def build(name, make, parts=False, design=None):
+    """Writes name.md3 and its two LODs name_1.md3, name_2.md3; a rim in its
+    parts (PARTS), its caliper and the geometry of its blur disc."""
     global DETAIL
     out = []
     for lod, detail in enumerate((1.0, 0.5, 0.25)):
         DETAIL = detail
-        path = os.path.join(OUT, name + (".md3" if not lod else "_%d.md3" % lod))
-        out.append(meshlib.write_md3(path, name, make())[2])
+        mesh = make()
+        tris = 0
+        for part, m in (split_parts(mesh).items() if parts else (("", mesh),)):
+            path = os.path.join(PARTS_DIR if part else OUT, name + part + (".md3" if not lod else "_%d.md3" % lod))
+            if not m.parts:
+                if os.path.exists(path):
+                    os.remove(path)
+                continue
+            tris += meshlib.write_md3(path, name + part, m)[2]
+        out.append(tris)
+        if parts and lod == 0:
+            BLUR[name] = blur_geometry(design, mesh)
     DETAIL = 1.0
-    print("%-9s tris per LOD: %s" % (name, " / ".join(str(t) for t in out)))
+    if parts:
+        meshlib.write_md3(os.path.join(PARTS_DIR, name + "_cal.md3"), name + "_cal", caliper(design))
+    print("%-11s tris per LOD: %s" % (name, " / ".join(str(t) for t in out)))
 
 
 def icons(names):
@@ -875,14 +1173,51 @@ def icons(names):
         img.save(os.path.join(OUT, "icon_%s.tga" % name))
 
 
+BLUR_SHADERS = """
+models/rims/blur_@
+{
+	nopicmip
+	sort 9
+	{
+		clampmap models/rims/blur/blur_@.tga
+		blendFunc blend
+		rgbGen lightingDiffuse
+		alphaGen entity
+	}
+}
+
+models/rims/blur_@_p
+{
+	nopicmip
+	sort 10
+	{
+		clampmap models/rims/blur/blur_@_p.tga
+		blendFunc blend
+		rgbGen entity
+		alphaGen entity
+	}
+}
+"""
+
+
+def shaders():
+    """The shader file: the shared shaders and the two blur shaders of every design."""
+    text = SHADERS
+    for name in sorted(DESIGNS):
+        text += BLUR_SHADERS.replace("@", name)
+    return text
+
+
 def main():
     names = sys.argv[1:] or sorted(DESIGNS)
     textures()
     with open(SHADER_FILE, "w", newline="\n") as f:
-        f.write(SHADERS)
-    build("tyre", tyre)
+        f.write(shaders())
+    for kind, (file, _, _) in TYRES.items():
+        build(file, lambda: tyre(kind))
     for name in names:
-        build(name, lambda: rim(DESIGNS[name]))
+        build(name, lambda: rim(DESIGNS[name]), parts=True, design=DESIGNS[name])
+        blur(name)
     write_labels()
     icons(names)
 

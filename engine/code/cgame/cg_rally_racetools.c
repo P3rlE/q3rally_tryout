@@ -1481,18 +1481,19 @@ static void CG_AddGhostWheels( clientInfo_t *ci, refEntity_t *body, int ghostAlp
                 AnglesToAxis( wheelAngles, wheel.axis );
                 CG_PositionRotatedEntityOnTag( &wheel, body, body->hModel, tags[i] );
 
-		if ( cgs.media.tyreModel && ci->rimModel ) {
+		if ( ci->wheel3d.base ) {
 			/* 3D wheels: the tyre and the rim in the shape of the ghost's wheel */
-			refEntity_t rim;
+			refEntity_t parts[RALLY_WHEEL_PARTS];
 			vec3_t mins, maxs;
+			int n, j;
 
 			trap_R_ModelBounds( wheelModel, mins, maxs );
-			wheel.hModel = cgs.media.tyreModel;
-			wheel.customSkin = 0;
-			Rally_ScaleWheelEntity( &wheel, mins, maxs );
-			rim = wheel;
-			rim.hModel = ci->rimModel;
-			trap_R_AddRefEntityToScene( &rim );
+			n = Rally_WheelEntities( &ci->wheel3d, &wheel, mins, maxs, 0.0f, 0.0f, parts );
+			for ( j = 0; j < n; j++ ) {
+				parts[j].shaderRGBA[3] = ghostAlpha;
+				trap_R_AddRefEntityToScene( &parts[j] );
+			}
+			if ( n ) continue;
 		}
                 trap_R_AddRefEntityToScene( &wheel );
         }

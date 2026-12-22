@@ -539,9 +539,8 @@ typedef struct localEntity_s {
 
 	refEntity_t		refEntity;		
 
-	// Q3Rally: a flying 3D wheel draws the tyre and this rim (rally_wheels.h)
-	qhandle_t		rimModel;
-	byte			rimColor[4];
+	// Q3Rally: a flying 3D wheel draws these (rally_wheels.h; wheel3d.base 0: none)
+	rallyWheel_t	wheel3d;
 	vec3_t			wheelMins, wheelMaxs;
 } localEntity_t;
 
@@ -659,8 +658,7 @@ typedef struct {
 
 	qhandle_t		wheelModel;
 	qhandle_t		wheelSkin;
-	qhandle_t		rimModel;		// 3D rim (models/rims/<design>.md3), 0 = the old flat rim skin
-	byte			rimColor[4];	// colour of the rim paint
+	rallyWheel_t	wheel3d;		// 3D tyre and rim (rally_wheels.h); wheel3d.base 0: the old flat rim skin
 	vec3_t			wheelMins, wheelMaxs;	// bounds of the car's wheel.md3: size of the 3D wheel
 /*
 	qhandle_t		legsModel;

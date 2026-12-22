@@ -1787,9 +1787,9 @@ static void PlayerModel_RimPicEvent( void* ptr, int event )
 	// get model and strip icon_
 	modelnum = PlayerModel_RimBrandStart() + s_playermodel.rimPage*MAX_RIMSPERPAGE + i;
 
-	/* a new design keeps the rim color picked in the Paintshop */
-	Rally_ComposeRim( s_playermodel.rimList[modelnum], Rally_RimColor( s_playermodel.rimskin ),
-	                  s_playermodel.rimskin, sizeof(s_playermodel.rimskin) );
+	/* a new design keeps the paint, lip, calipers, finish and tyres picked in the Paintshop */
+	Rally_RimWithDesign( s_playermodel.rimskin, s_playermodel.rimList[modelnum],
+	                     s_playermodel.rimskin, sizeof(s_playermodel.rimskin) );
 	s_playermodel.selectedRim = modelnum;
 
 	if( trap_MemoryRemaining() > LOW_MEMORY ) {

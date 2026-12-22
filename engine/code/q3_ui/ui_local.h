@@ -731,9 +731,7 @@ typedef struct {
 
 	qhandle_t		wheelModel;
 	qhandle_t		wheelSkin;
-	qhandle_t		tyreModel;		// 3D wheels (rally_wheels.h), 0 = the old flat rim skin
-	qhandle_t		rimModel;
-	byte			rimColor[4];
+	rallyWheel_t	wheel3d;		// 3D wheels (rally_wheels.h); wheel3d.base 0: the old flat rim skin
 	vec3_t			wheelMins, wheelMaxs;
 
 //	animation_t		animations[MAX_ANIMATIONS];
