@@ -675,7 +675,7 @@ static qboolean	CG_RegisterClientSkin( clientInfo_t *ci, const char *modelName, 
 	ci->modelIcon = trap_R_RegisterShader( filename );
 
 	// 3D rim: the rim string (rally_wheels.h); old rim names map to a design
-	if ( !Rally_RegisterWheel( rimName, &ci->wheel3d ) ) {
+	if ( !Rally_RegisterWheel( rimName, modelName, &ci->wheel3d ) ) {
 		memset( &ci->wheel3d, 0, sizeof( ci->wheel3d ) );
 	}
 
