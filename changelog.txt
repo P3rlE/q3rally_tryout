@@ -11,6 +11,15 @@ Changed:
   tools/carbuild/remaster/remaster.py, which more low-poly cars will follow.
 - Renderer: a model surface that its skin does not name keeps the shader
   given in the model, instead of the default (checkered) shader.
+- Cars: visible damage. As a car loses health it gets scratches, then dents
+  and chipped paint where cars get hit, cracked glass, and from about half
+  health soot at the engine bay and the wheel arches; a dead car is fully
+  beaten up. Other players see it too (their health travels with the engine
+  sound state). cg_carDamageDebug 0..2 (cheat) shows the levels.
+- Cars: when a car explodes, its hood, boot, bumpers and doors fly off in
+  the car's livery, and the burnt-out wreck stays where the car was for a
+  few seconds, glowing and smoking, before it sinks into the ground. Made
+  for all 22 cars by tools/carbuild/damage/make_wrecks.py.
 - Wheels: brake calipers sit behind the hub on the front axle and in front
   of it on the rear axle (they were on top of the disc).
 - Wheels: the Paintshop's Rims tool picks the finish (gloss, matte, brushed,

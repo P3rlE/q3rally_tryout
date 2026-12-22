@@ -301,9 +301,39 @@ Q3Rally: a flying 3D wheel is the shared tyre plus its rim, scaled like the
 wheels on the car (rally_wheels.h); any other fragment is its own model.
 ================
 */
+#define WRECK_FIRE_TIME_LE	7000.0f		/* = WRECK_TIME_FIRE in cg_effects.c */
+
 static void CG_AddFragmentEntity( localEntity_t *le ) {
 	refEntity_t parts[RALLY_WHEEL_PARTS];
 	int i, n;
+
+	if ( le->wreckInner ) {
+		/* a burnt-out wreck (CG_CarWreck): its charred inner panels, smoke, the fire dying down */
+		float age = (float)( cg.time - le->startTime );
+		vec3_t top;
+
+		trap_R_AddRefEntityToScene( &le->refEntity );
+		if ( le->wreckInner > 0 ) {
+			refEntity_t inner = le->refEntity;
+			inner.hModel = le->wreckInner;
+			inner.customSkin = 0;
+			inner.customShader = 0;
+			trap_R_AddRefEntityToScene( &inner );
+		}
+		VectorCopy( le->refEntity.origin, top );
+		top[2] += 10.0f;
+		if ( age < WRECK_FIRE_TIME_LE ) {
+			float f = 1.0f - age / WRECK_FIRE_TIME_LE;
+			trap_R_AddLightToScene( top, 90.0f + 140.0f * f + crandom() * 25.0f * f, 1.0f, 0.45f + 0.1f * random(), 0.1f );
+		}
+		if ( cg.time >= le->wreckSmokeTime && le->endTime - cg.time > 1500 ) {
+			vec3_t up = { 0.0f, 0.0f, 1.0f };
+			float c = age < WRECK_FIRE_TIME_LE ? 0.12f : 0.3f;
+			CreateSmokeCloudEntity( top, up, 70, age < WRECK_FIRE_TIME_LE ? 56 : 40, 1600, c, c, c, 0.85f, cgs.media.smokePuffShader );
+			le->wreckSmokeTime = cg.time + ( age < WRECK_FIRE_TIME_LE ? 110 : 220 );
+		}
+		return;
+	}
 
 	n = le->wheel3d.base ? Rally_WheelEntities( &le->wheel3d, &le->refEntity, le->wheelMins, le->wheelMaxs, 0.0f, 0.0f, NULL, RALLY_CALIPER_TOP, parts ) : 0;
 	if ( !n ) {
