@@ -870,6 +870,21 @@ static qboolean CG_RegisterClientModelname( clientInfo_t *ci, const char *modelN
 		}
 	}
 
+	// Q3Rally: the panels that fly off when the car explodes and the wreck
+	{
+		static const char *const panels[6] = { "hood", "boot", "bumper_f", "bumper_r", "door_l", "door_r" };
+		int i;
+
+		Com_sprintf( filename, sizeof( filename ), "models/players/%s/wreck/wreck.md3", modelName );
+		ci->wreckModel = trap_FS_FOpenFile( filename, NULL, FS_READ ) > 0 ? trap_R_RegisterModel( filename ) : 0;
+		Com_sprintf( filename, sizeof( filename ), "models/players/%s/wreck/wreck_inner.md3", modelName );
+		ci->wreckInnerModel = trap_FS_FOpenFile( filename, NULL, FS_READ ) > 0 ? trap_R_RegisterModel( filename ) : 0;
+		for ( i = 0; i < 6; i++ ) {
+			Com_sprintf( filename, sizeof( filename ), "models/players/%s/wreck/%s.md3", modelName, panels[i] );
+			ci->panelModels[i] = trap_FS_FOpenFile( filename, NULL, FS_READ ) > 0 ? trap_R_RegisterModel( filename ) : 0;
+		}
+	}
+
 	// if any skins failed to load, return failure
 	if ( !CG_RegisterClientSkin( ci, modelName, skinName, rimName, headName ) ) {
 		Com_Printf( S_COLOR_RED "Q3R Error: Failed to load skin files: %s : %s : %s : %s\n", modelName, skinName, rimName, headName );
@@ -1126,6 +1141,9 @@ static void CG_CopyClientInfoModel( clientInfo_t *from, clientInfo_t *to ) {
 	to->wheelModel = from->wheelModel;
 	to->wheelSkin = from->wheelSkin;
 	to->wheel3d = from->wheel3d;
+	to->wreckModel = from->wreckModel;
+	to->wreckInnerModel = from->wreckInnerModel;
+	memcpy( to->panelModels, from->panelModels, sizeof( to->panelModels ) );
 	VectorCopy( from->wheelMins, to->wheelMins );
 	VectorCopy( from->wheelMaxs, to->wheelMaxs );
 /*
@@ -4511,6 +4529,7 @@ void CG_Player( centity_t *cent ) {
 		CG_CarDirtUpdate( &cg_entities[clientNum], cent );
 	}
 	CG_CarDirtApply( &cg_entities[clientNum], &body, qfalse );
+	CG_CarDamageApply( cent, &body, CG_CarDamage( cent ) );
 
 //	if (cg_entities[clientNum].finishRaceTime)
 //		trap_R_AddRefEntityToScene( &body );
