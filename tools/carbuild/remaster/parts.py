@@ -32,6 +32,27 @@ PARTS = {
     "viper": {
         "exhaust": {"at": "tag_turbo", "offsets": [3.6, -3.6], "dz": -0.6, "radius": 1.25, "stick": 1.0, "length": 5.0},
     },
+    "gremlin": {
+        "mirror": {"centre": (9.6, 22.6, 6.8), "size": (1.9, 3.2, 2.1), "body": "b_main"},
+        "exhaust": {"origin": (-38.0, 0.0, -8.0), "offsets": [-8.0], "dz": 0.0, "radius": 1.0, "stick": 1.0, "length": 5.0},
+    },
+    "slingshot": {
+        "mirror": {"centre": (16.2, 23.2, 8.4), "size": (2.2, 3.8, 2.4), "body": "b_main"},
+        "exhaust": {"at": "tag_turbo", "offsets": [4.2, -4.2], "dz": -0.6, "radius": 1.2, "stick": 1.0, "length": 5.0},
+    },
+    "gravelord": {
+        "mirror": {"centre": (10.4, 24.2, 7.2), "size": (2.2, 3.6, 2.4), "body": "b_main"},
+        "exhaust": {"origin": (-52.0, 0.0, -8.6), "offsets": [-9.0], "dz": 0.0, "radius": 1.05, "stick": 1.0, "length": 5.0},
+    },
+    "sidepipe": {
+        "mirror": {"centre": (15.6, 22.5, 7.0), "size": (2.2, 3.8, 2.4), "body": "b_main"},
+    },
+    "raptor": {
+        "mirror": {"centre": (22.2, 22.4, 9.2), "size": (2.6, 4.4, 3.4), "body": "b_main"},
+    },
+    "macdaddy": {
+        "exhaust": {"origin": (-50.0, 0.0, -10.0), "offsets": [6.5, -6.5], "dz": 0.0, "radius": 1.1, "stick": 1.0, "length": 5.0},
+    },
     "roadster": {
         "mirror": {"centre": (16.2, 23.2, 8.4), "size": (2.2, 3.8, 2.4), "body": "b_main"},
         "exhaust": {"at": "tag_turbo", "offsets": [4.2, -4.2], "dz": -0.6, "radius": 1.2, "stick": 1.0, "length": 5.0},
@@ -178,7 +199,7 @@ def mirror(cfg, body, side):
 
 def tips_at(cfg, surfs, tags):
     """tips behind the body at a tag: the body's rear at each tip's height"""
-    ox, oy, oz = tags[cfg["at"]]
+    ox, oy, oz = tags[cfg["at"]] if "at" in cfg else cfg["origin"]
     out = []
     for dy in cfg["offsets"]:
         y, z = oy + dy, oz + cfg["dz"]

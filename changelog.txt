@@ -4,6 +4,12 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Cars: the last seven low-poly cars are remastered. All get smoother
+  bodies. Slingshot and Gravelord (front) get round wheel arches; the
+  arches of Gremlin, Sidepipe, Raptor and MacDaddy keep their own shapes and
+  the Reaper has open wheels. New door mirrors on Gremlin, Slingshot, Gravelord,
+  Sidepipe and Raptor, new exhaust tips on Gremlin, Slingshot, Gravelord and
+  MacDaddy. Their wrecks are made again from the new bodies.
 - Cars: Mini, Viper, Murcielago and Roadster are remastered like the Alpine:
   smoother bodies and round wheel arches with liners; the Mini and the
   Roadster get door mirrors, the Mini a single exhaust, Viper and Roadster
