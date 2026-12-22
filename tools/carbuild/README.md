@@ -14,6 +14,7 @@ incomplete tags, the Mini's wheel) into the finished car in
 | `render3d.py` | Small software renderer for previews and the menu icons (`icon_<skin>.tga`). |
 | `md3info.py` | Per-surface vertex/triangle counts against the engine limit (exit code 1 if a model would be rejected). |
 | `subdivide.py` | Splits every triangle into four per pass; smooth edges follow PN-triangle curves, hard edges stay sharp. For high-poly tests and smoothing low-poly bodies. |
+| `remaster/remaster.py` | Remasters a low-poly car body: smoother panels, round wheel arches, door mirrors and exhaust tips (see `remaster/README.md`). |
 | `straighten_wheel.py` | Rebuilds a `carlib.build_wheel` wheel.md3 with the tyre turned onto the axle (`carlib.straighten_tire`), for tyres taken from a steered or cambered source wheel that wobble in the game. Follow with `ground_fix.py`. |
 
 ## Rebuild

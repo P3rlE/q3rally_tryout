@@ -4,6 +4,13 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Cars: the Alpine is remastered. It has a smoother body, round wheel
+  arches with round liners, door mirrors in the body colour and twin chrome
+  exhaust tips. The model goes from 602 to about 11,400 triangles; skins,
+  liveries and the Paintshop work as before. Made by
+  tools/carbuild/remaster/remaster.py, which more low-poly cars will follow.
+- Renderer: a model surface that its skin does not name keeps the shader
+  given in the model, instead of the default (checkered) shader.
 - Wheels: brake calipers sit behind the hub on the front axle and in front
   of it on the rear axle (they were on top of the disc).
 - Wheels: the Paintshop's Rims tool picks the finish (gloss, matte, brushed,
