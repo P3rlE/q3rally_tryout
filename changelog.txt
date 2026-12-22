@@ -7,7 +7,8 @@ Changed:
 - Garage and photo view: the driver's helmet is drawn on the car (it was
   left out, so open cars like the Roadster showed an empty seat although the
   garage lets you choose the driver).
-- Cars: the Gremlin's wheels sit further out (wider track, only the look).
+- Cars: the Gremlin gets round wheel arches, and its wheels sit further out
+  (wider track, only the look).
 - Cars: the last seven low-poly cars are remastered. All get smoother
   bodies. Slingshot and Gravelord (front) get round wheel arches; the
   arches of Gremlin, Sidepipe, Raptor and MacDaddy keep their own shapes and
