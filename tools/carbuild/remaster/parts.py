@@ -182,16 +182,23 @@ def tips_at(cfg, surfs, tags):
     out = []
     for dy in cfg["offsets"]:
         y, z = oy + dy, oz + cfg["dz"]
-        start = np.array([ox - 60.0, y, z])
+        # the rearmost body at the tip and up to a little above it: under a
+        # bumper the ray would find the floor further in
         best = None
-        for s in surfs:
-            if not len(s.tris) or any(k in s.name.lower() for k in ("glass", "window", "int", "exhaust")):
-                continue
-            h = ray_hit(s, start, np.array([1.0, 0, 0]))
-            if h is not None and (best is None or h[0] < best):
-                best = h[0]
-        x = start[0] + best if best is not None else ox
-        out.append((x - cfg["stick"], y, z))
+        own = None          # where the pipe itself meets the body
+        for up in np.linspace(0, 2.5 * cfg["radius"], 6):
+            start = np.array([ox - 60.0, y, z + up])
+            for s in surfs:
+                if not len(s.tris) or any(k in s.name.lower() for k in ("glass", "window", "int", "exhaust")):
+                    continue
+                h = ray_hit(s, start, np.array([1.0, 0, 0]))
+                if h is not None and (best is None or h[0] < best):
+                    best = h[0]
+                if h is not None and up == 0 and (own is None or h[0] < own):
+                    own = h[0]
+        x = ox - 60.0 + best if best is not None else ox
+        reach = (own - best + cfg["stick"] + 1.0) if own is not None and best is not None else 0.0
+        out.append((x - cfg["stick"], y, z, reach))
     return out
 
 
@@ -201,13 +208,16 @@ def exhaust(cfg, surfs=None, tags=None):
     a = np.linspace(0, 2 * math.pi, 20, endpoint=False)
     circ = np.c_[np.cos(a), np.sin(a)]
     tips = cfg["tips"] if "tips" in cfg else tips_at(cfg, surfs, tags)
-    for tx, ty, tz in tips:
+    for tip in tips:
+        tx, ty, tz = tip[:3]
+        # long enough to reach into the body (under a bumper it has further to go)
+        length = max(cfg["length"], tip[3] if len(tip) > 3 else 0.0)
         def ring(x, rad):
             return np.c_[np.full(20, x), ty + circ[:, 0] * rad, tz + circ[:, 1] * rad]
         axis = lambda p, s=1.0: s * np.array([0, p[1] - ty, p[2] - tz])
         inner = r * 0.85
         # outer pipe, a rolled lip at the end, and the dark inside
-        chrome.grid([ring(tx + cfg["length"], r), ring(tx + 0.25, r), ring(tx, r * 0.97)], axis)
+        chrome.grid([ring(tx + length, r), ring(tx + 0.25, r), ring(tx, r * 0.97)], axis)
         chrome.grid([ring(tx, r * 0.97), ring(tx - 0.05, (r + inner) / 2), ring(tx, inner)],
                     lambda p: (-1.0, 0, 0))
         soot.grid([ring(tx, inner), ring(tx + 1.4, inner)], lambda p, ax=axis: ax(p, -1.0))
