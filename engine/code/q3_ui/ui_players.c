@@ -845,12 +845,12 @@ Q3Rally: one positioned wheel; the 3D tyre and rim when they are there
 (see CG_AddCarWheel), else the old flat-rim wheel.
 ===============
 */
-static void UI_AddCarWheel( playerInfo_t *pi, refEntity_t *wheel )
+static void UI_AddCarWheel( playerInfo_t *pi, refEntity_t *wheel, const vec3_t carForward, int caliper )
 {
 	refEntity_t parts[RALLY_WHEEL_PARTS];
 	int i, n;
 
-	n = Rally_WheelEntities( &pi->wheel3d, wheel, pi->wheelMins, pi->wheelMaxs, 0.0f, 0.0f, parts );
+	n = Rally_WheelEntities( &pi->wheel3d, wheel, pi->wheelMins, pi->wheelMaxs, 0.0f, 0.0f, carForward, caliper, parts );
 	if ( !n ) {
 		trap_R_AddRefEntityToScene( wheel );
 		return;
@@ -907,7 +907,7 @@ static void UI_AddWheels( playerInfo_t *pi, refEntity_t *body, float angle )
 		// move for suspension
 //		if (cent->currentState.clientNum == cg.snap->ps.clientNum)
 //			VectorMA(wheel_fl.origin, 8.2 - cg.snap->ps.legsTimer / 10.0f, body->axis[2], wheel_fl.origin);
-		UI_AddCarWheel( pi, &wheel_fl );
+		UI_AddCarWheel( pi, &wheel_fl, body->axis[0], RALLY_CALIPER_FRONT );
 
 		// skids
 //		if (!(cent->currentState.eFlags & EF_DEAD))
@@ -932,7 +932,7 @@ static void UI_AddWheels( playerInfo_t *pi, refEntity_t *body, float angle )
 		// move for suspension
 //		if (cent->currentState.clientNum == cg.snap->ps.clientNum)
 //			VectorMA(wheel_fr.origin, 8.2 - cg.snap->ps.legsAnim / 10.0f, body->axis[2], wheel_fr.origin);
-		UI_AddCarWheel( pi, &wheel_fr );
+		UI_AddCarWheel( pi, &wheel_fr, body->axis[0], RALLY_CALIPER_FRONT );
 
 		// skids
 //		if (!(cent->currentState.eFlags & EF_DEAD))
@@ -959,7 +959,7 @@ static void UI_AddWheels( playerInfo_t *pi, refEntity_t *body, float angle )
 		// move for suspension
 //		if (cent->currentState.clientNum == cg.snap->ps.clientNum)
 //			VectorMA(wheel_rl.origin, 8.2 - cg.snap->ps.torsoTimer / 10.0f, body->axis[2], wheel_rl.origin);
-		UI_AddCarWheel( pi, &wheel_rl );
+		UI_AddCarWheel( pi, &wheel_rl, body->axis[0], RALLY_CALIPER_REAR );
 
 		// skids
 //		if (!(cent->currentState.eFlags & EF_DEAD))
@@ -983,7 +983,7 @@ static void UI_AddWheels( playerInfo_t *pi, refEntity_t *body, float angle )
 		// move for suspension
 //		if (cent->currentState.clientNum == cg.snap->ps.clientNum)
 //			VectorMA(wheel_rr.origin, 8.2 - cg.snap->ps.torsoAnim / 10.0f, body->axis[2], wheel_rr.origin);
-		UI_AddCarWheel( pi, &wheel_rr );
+		UI_AddCarWheel( pi, &wheel_rr, body->axis[0], RALLY_CALIPER_REAR );
 
 		// skids
 //		if (!(cent->currentState.eFlags & EF_DEAD))

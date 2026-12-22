@@ -3967,12 +3967,13 @@ the car's wheel.md3 only gives the size: the shared tyre and the player's
 rim are drawn in its place. Without them the old flat-rim wheel is drawn.
 ===============
 */
-static void CG_AddCarWheel( clientInfo_t *ci, refEntity_t *wheel, entityState_t *state, float spin, float spinSpeed )
+static void CG_AddCarWheel( clientInfo_t *ci, refEntity_t *wheel, entityState_t *state, float spin, float spinSpeed,
+                            const vec3_t carForward, int caliper )
 {
 	refEntity_t parts[RALLY_WHEEL_PARTS];
 	int i, n;
 
-	n = Rally_WheelEntities( &ci->wheel3d, wheel, ci->wheelMins, ci->wheelMaxs, spin, spinSpeed, parts );
+	n = Rally_WheelEntities( &ci->wheel3d, wheel, ci->wheelMins, ci->wheelMaxs, spin, spinSpeed, carForward, caliper, parts );
 	if ( !n ) {
 		CG_AddRefEntityWithPowerups( wheel, state, ci->team );
 		return;
@@ -4062,7 +4063,7 @@ static void CG_AddWheels( centity_t *cent, refEntity_t *body, float angle )
 			VectorMA(wheel_fl.origin, 8.2 - CP_SPRING_MINLEN - cg.predictedPlayerState.legsTimer / CP_SPRING_SCALE, body->axis[2], wheel_fl.origin);
 		}
 		CG_CarDirtApply( cent2, &wheel_fl, qtrue );
-		CG_AddCarWheel( ci, &wheel_fl, &cent->currentState, whlAngles[ROLL], corpse ? 0.0f : cent2->wheelSpeeds[0] );
+		CG_AddCarWheel( ci, &wheel_fl, &cent->currentState, whlAngles[ROLL], corpse ? 0.0f : cent2->wheelSpeeds[0], body->axis[0], RALLY_CALIPER_FRONT );
 
 		// skids
 		if (!(cent->currentState.eFlags & EF_DEAD))
@@ -4095,7 +4096,7 @@ static void CG_AddWheels( centity_t *cent, refEntity_t *body, float angle )
 			VectorMA(wheel_fr.origin, springLength, body->axis[2], wheel_fr.origin);
 		}
 		CG_CarDirtApply( cent2, &wheel_fr, qtrue );
-		CG_AddCarWheel( ci, &wheel_fr, &cent->currentState, whlAngles[ROLL], corpse ? 0.0f : cent2->wheelSpeeds[1] );
+		CG_AddCarWheel( ci, &wheel_fr, &cent->currentState, whlAngles[ROLL], corpse ? 0.0f : cent2->wheelSpeeds[1], body->axis[0], RALLY_CALIPER_FRONT );
 
 		// skids
 		if (!(cent->currentState.eFlags & EF_DEAD))
@@ -4125,7 +4126,7 @@ static void CG_AddWheels( centity_t *cent, refEntity_t *body, float angle )
 			VectorMA(wheel_rl.origin, 8.2 - CP_SPRING_MINLEN - cg.predictedPlayerState.torsoTimer / CP_SPRING_SCALE, body->axis[2], wheel_rl.origin);
 		}
 		CG_CarDirtApply( cent2, &wheel_rl, qtrue );
-		CG_AddCarWheel( ci, &wheel_rl, &cent->currentState, whlAngles[ROLL], corpse ? 0.0f : cent2->wheelSpeeds[2] );
+		CG_AddCarWheel( ci, &wheel_rl, &cent->currentState, whlAngles[ROLL], corpse ? 0.0f : cent2->wheelSpeeds[2], body->axis[0], RALLY_CALIPER_REAR );
 
 		// skids
 		if (!(cent->currentState.eFlags & EF_DEAD))
@@ -4158,7 +4159,7 @@ static void CG_AddWheels( centity_t *cent, refEntity_t *body, float angle )
 			VectorMA(wheel_rr.origin, springLength, body->axis[2], wheel_rr.origin);
 		}
 		CG_CarDirtApply( cent2, &wheel_rr, qtrue );
-		CG_AddCarWheel( ci, &wheel_rr, &cent->currentState, whlAngles[ROLL], corpse ? 0.0f : cent2->wheelSpeeds[3] );
+		CG_AddCarWheel( ci, &wheel_rr, &cent->currentState, whlAngles[ROLL], corpse ? 0.0f : cent2->wheelSpeeds[3], body->axis[0], RALLY_CALIPER_REAR );
 
 		// skids
 		if (!(cent->currentState.eFlags & EF_DEAD))

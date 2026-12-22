@@ -4,6 +4,8 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Wheels: brake calipers sit behind the hub on the front axle and in front
+  of it on the rear axle (they were on top of the disc).
 - Wheels: the Paintshop's Rims tool picks the finish (gloss, matte, brushed,
   chrome) and paints the rim, its lip (on rims with a metal lip) and the
   brake calipers; a new Tyres tool picks road, gravel (with knobs), slick or
