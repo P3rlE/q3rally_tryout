@@ -673,6 +673,30 @@ models/rims/blur_ring10_p
 	}
 }
 
+models/rims/blur_signature
+{
+	nopicmip
+	sort 9
+	{
+		clampmap models/rims/blur/blur_signature.tga
+		blendFunc blend
+		rgbGen lightingDiffuse
+		alphaGen entity
+	}
+}
+
+models/rims/blur_signature_p
+{
+	nopicmip
+	sort 10
+	{
+		clampmap models/rims/blur/blur_signature_p.tga
+		blendFunc blend
+		rgbGen entity
+		alphaGen entity
+	}
+}
+
 models/rims/blur_six
 {
 	nopicmip

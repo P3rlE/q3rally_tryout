@@ -138,6 +138,13 @@ static int Paintshop_HexDigit( int c ) {
 	return -1;
 }
 
+static int Paintshop_HexDigit( int c ) {
+	if ( c >= '0' && c <= '9' ) return c - '0';
+	if ( c >= 'a' && c <= 'f' ) return c - 'a' + 10;
+	if ( c >= 'A' && c <= 'F' ) return c - 'A' + 10;
+	return -1;
+}
+
 static qboolean Paintshop_ReadNumberRecipe( const char *key, paintshopRecipe_t *recipe ) {
 	int color, i, value, digit;
 	size_t length = strlen( key );

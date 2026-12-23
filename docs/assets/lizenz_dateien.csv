@@ -2462,12 +2462,12 @@ models/players/gravelord/wreck/wreck_inner.md3,68780,Autowracks,Autos,eigen (gen
 models/players/gravelord/yellow.skin,700,Auto gravelord,Autos,unbekannt,,F
 models/players/gravelord/yellow.tga,1048620,Auto gravelord,Autos,unbekannt,,F
 models/players/gremlin/animation.cfg,10,Auto gremlin,Autos,unbekannt,,F
-models/players/gremlin/black.skin,308,Auto gremlin,Autos,unbekannt,,F
+models/players/gremlin/black.skin,338,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/black.tga,1048620,Auto gremlin,Autos,unbekannt,,F
-models/players/gremlin/blue.skin,307,Auto gremlin,Autos,unbekannt,,F
+models/players/gremlin/blue.skin,337,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/blue.tga,1048620,Auto gremlin,Autos,unbekannt,,F
-models/players/gremlin/body.md3,126516,Auto gremlin,Autos,unbekannt,,F
-models/players/gremlin/green.skin,308,Auto gremlin,Autos,unbekannt,,F
+models/players/gremlin/body.md3,150520,Auto gremlin,Autos,unbekannt,,F
+models/players/gremlin/green.skin,338,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/green.tga,1048620,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/icon_black.tga,590363,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/icon_blue.tga,590363,Auto gremlin,Autos,unbekannt,,F
@@ -2482,35 +2482,35 @@ models/players/gremlin/icon_rally88.tga,197922,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/icon_red.tga,590363,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/icon_white.tga,590363,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/icon_yellow.tga,590363,Auto gremlin,Autos,unbekannt,,F
-models/players/gremlin/orange.skin,309,Auto gremlin,Autos,unbekannt,,F
+models/players/gremlin/orange.skin,339,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/orange.tga,1048620,Auto gremlin,Autos,unbekannt,,F
-models/players/gremlin/rally01.skin,310,Auto gremlin,Autos,unbekannt,,F
+models/players/gremlin/rally01.skin,340,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/rally01.tga,465761,Auto gremlin,Autos,unbekannt,,F
-models/players/gremlin/rally07.skin,310,Auto gremlin,Autos,unbekannt,,F
+models/players/gremlin/rally07.skin,340,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/rally07.tga,489300,Auto gremlin,Autos,unbekannt,,F
-models/players/gremlin/rally13.skin,310,Auto gremlin,Autos,unbekannt,,F
+models/players/gremlin/rally13.skin,340,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/rally13.tga,523287,Auto gremlin,Autos,unbekannt,,F
-models/players/gremlin/rally27.skin,310,Auto gremlin,Autos,unbekannt,,F
+models/players/gremlin/rally27.skin,340,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/rally27.tga,489570,Auto gremlin,Autos,unbekannt,,F
-models/players/gremlin/rally44.skin,310,Auto gremlin,Autos,unbekannt,,F
+models/players/gremlin/rally44.skin,340,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/rally44.tga,505866,Auto gremlin,Autos,unbekannt,,F
-models/players/gremlin/rally88.skin,310,Auto gremlin,Autos,unbekannt,,F
+models/players/gremlin/rally88.skin,340,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/rally88.tga,524458,Auto gremlin,Autos,unbekannt,,F
-models/players/gremlin/red.skin,306,Auto gremlin,Autos,unbekannt,,F
+models/players/gremlin/red.skin,336,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/red.tga,1048620,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/under.tga,6188,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/wheel.md3,2876,Auto gremlin,Autos,unbekannt,,F
-models/players/gremlin/white.skin,308,Auto gremlin,Autos,unbekannt,,F
+models/players/gremlin/white.skin,338,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/white.tga,1048620,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/wreck/boot.md3,7972,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
 models/players/gremlin/wreck/bumper_f.md3,12660,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
 models/players/gremlin/wreck/bumper_r.md3,27220,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
-models/players/gremlin/wreck/door_l.md3,2608,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
-models/players/gremlin/wreck/door_r.md3,2552,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
+models/players/gremlin/wreck/door_l.md3,2700,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
+models/players/gremlin/wreck/door_r.md3,2644,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
 models/players/gremlin/wreck/hood.md3,3572,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
-models/players/gremlin/wreck/wreck.md3,75860,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
-models/players/gremlin/wreck/wreck_inner.md3,53476,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
-models/players/gremlin/yellow.skin,309,Auto gremlin,Autos,unbekannt,,F
+models/players/gremlin/wreck/wreck.md3,99360,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
+models/players/gremlin/wreck/wreck_inner.md3,53660,Autowracks,Autos,eigen (generiert),tools/carbuild/damage/make_wrecks.py,
+models/players/gremlin/yellow.skin,339,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/yellow.tga,1048620,Auto gremlin,Autos,unbekannt,,F
 models/players/gt500/animation.cfg,10,Auto gt500,Autos,unbekannt,,F
 models/players/gt500/blue.skin,646,Auto gt500,Autos,unbekannt,,F
@@ -3778,6 +3778,8 @@ models/rims/blur/blur_rally8.tga,1042,3D-Felgen,Autos,eigen (generiert),tools/ca
 models/rims/blur/blur_rally8_p.tga,1042,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
 models/rims/blur/blur_ring10.tga,1042,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
 models/rims/blur/blur_ring10_p.tga,1042,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
+models/rims/blur/blur_signature.tga,1042,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
+models/rims/blur/blur_signature_p.tga,1042,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
 models/rims/blur/blur_six.tga,1042,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
 models/rims/blur/blur_six_p.tga,1042,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
 models/rims/blur/blur_snow5.tga,1042,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
@@ -3873,6 +3875,7 @@ models/rims/icon_mini8.tga,65580,3D-Felgen,Autos,eigen (generiert),tools/carbuil
 models/rims/icon_quad4.tga,65580,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
 models/rims/icon_rally8.tga,65580,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
 models/rims/icon_ring10.tga,65580,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
+models/rims/icon_signature.tga,65580,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
 models/rims/icon_six.tga,65580,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
 models/rims/icon_snow5.tga,65580,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
 models/rims/icon_split5.tga,65580,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
@@ -4057,6 +4060,14 @@ models/rims/parts/ring10_lip_2.md3,3124,3D-Felgen,Autos,eigen (generiert),tools/
 models/rims/parts/ring10_paint.md3,42932,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
 models/rims/parts/ring10_paint_1.md3,21636,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
 models/rims/parts/ring10_paint_2.md3,10900,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
+models/rims/parts/signature_blur.md3,7652,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
+models/rims/parts/signature_cal.md3,2628,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
+models/rims/parts/signature_lip.md3,49236,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
+models/rims/parts/signature_lip_1.md3,25956,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
+models/rims/parts/signature_lip_2.md3,16604,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
+models/rims/parts/signature_paint.md3,206500,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
+models/rims/parts/signature_paint_1.md3,102660,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
+models/rims/parts/signature_paint_2.md3,52548,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
 models/rims/parts/six_blur.md3,7652,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
 models/rims/parts/six_cal.md3,2628,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
 models/rims/parts/six_lip.md3,18420,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
@@ -4206,6 +4217,9 @@ models/rims/ring10_1.md3,35076,3D-Felgen,Autos,eigen (generiert),tools/carbuild/
 models/rims/ring10_2.md3,16660,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
 models/rims/sidewall.tga,196626,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
 models/rims/sidewall_white.tga,196626,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
+models/rims/signature.md3,119036,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
+models/rims/signature_1.md3,58820,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
+models/rims/signature_2.md3,4940,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
 models/rims/six.md3,32788,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
 models/rims/six_1.md3,18580,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
 models/rims/six_2.md3,8228,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
@@ -4530,7 +4544,7 @@ scripts/q3r_valley.arena,365,Karte q3r_valley,Karten,unbekannt,,F
 scripts/q3r_weapons.shader,6093,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/carbuild/weapons,F
 scripts/q3r_garage_rooms.shader,1648,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/ui_webstyle,
 scripts/q3r_webstyle.shader,899,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/ui_webstyle,
-scripts/rims.shader,14767,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
+scripts/rims.shader,15091,3D-Felgen,Autos,eigen (generiert),tools/carbuild/rims/make_wheels.py,
 scripts/shaderlist.txt,625,"Skripte, Shader, Konfiguration",Text/Code,eigen (alter Name),,E
 scripts/skies.shader,8156,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/sprites.shader,1869,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F

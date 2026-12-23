@@ -55,9 +55,8 @@ LEGACY = {"alpine"}
 TRACK = {"gremlin": 17.6}
 # arches left as they are: wheels standing free of the body (reaper), or
 # openings whose shape is the design (sidepipe's and raptor's flares,
-# macdaddy's half moons, the gremlin's squared arches); these only get the
-# smoothing and the parts
-NO_ARCHES = {"reaper", "sidepipe", "raptor", "macdaddy", "gremlin"}
+# macdaddy's half moons); these only get the smoothing and the parts
+NO_ARCHES = {"reaper", "sidepipe", "raptor", "macdaddy"}
 # single axles left as they are: the gravelord's rear wheels sit behind skirts
 NO_ARCHES_AXLE = {("gravelord", "r")}
 # made before the opening search also looked level from the hub and before

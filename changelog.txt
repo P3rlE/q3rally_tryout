@@ -9,10 +9,14 @@ Changed:
   own size from the factory (classic and off-road cars 17", modern sports
   cars 19" and 20", the rest 18"); the Paintshop's Tyres tool changes it.
   Only the look: the driving stays the same.
+- New rim "Signature ONE": Per's own rim from Blender, with branching concave
+  spokes, a ring of rivets and a deep polished lip; rim colour, lip colour and
+  finishes work as on every rim (39 rims).
 - Garage and photo view: the driver's helmet is drawn on the car (it was
   left out, so open cars like the Roadster showed an empty seat although the
   garage lets you choose the driver).
-- Cars: the Gremlin's wheels sit further out (wider track, only the look).
+- Cars: the Gremlin gets round wheel arches, and its wheels sit further out
+  (wider track, only the look).
 - Cars: the last seven low-poly cars are remastered. All get smoother
   bodies. Slingshot and Gravelord (front) get round wheel arches; the
   arches of Gremlin, Sidepipe, Raptor and MacDaddy keep their own shapes and
