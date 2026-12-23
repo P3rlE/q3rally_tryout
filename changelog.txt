@@ -4,6 +4,11 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Wheels: sizes from 17" to 20". The tyre keeps its height, so a bigger rim
+  gets a lower tyre and a bigger brake disc and caliper. Every car has its
+  own size from the factory (classic and off-road cars 17", modern sports
+  cars 19" and 20", the rest 18"); the Paintshop's Tyres tool changes it.
+  Only the look: the driving stays the same.
 - New rim "Signature ONE": Per's own rim from Blender, with branching concave
   spokes, a ring of rivets and a deep polished lip; rim colour, lip colour and
   finishes work as on every rim (39 rims).

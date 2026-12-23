@@ -100,6 +100,7 @@ static struct {
 	rallyRim_t undoRim[PAINTSHOP_UNDO], redoRim[PAINTSHOP_UNDO];
 	int rimPart;
 	wsRect_t rimParts[PAINTSHOP_RIM_PART_COUNT], rimFactory;
+	wsRect_t rimSizes[RALLY_RIM_SIZE_COUNT];	/* the tyres tool: 17" to 20" */
 } shop;
 
 static qboolean Paintshop_PlaceSticker( float x, float y );
@@ -127,7 +128,14 @@ static void Paintshop_ShowRims( void ) {
 	rallyWheel_t wheel;
 
 	Rally_ComposeRimEx( &shop.rim, rim, sizeof( rim ) );
-	if ( Rally_RegisterWheel( rim, &wheel ) ) shop.car.wheel3d = wheel;
+	if ( Rally_RegisterWheel( rim, shop.setup.model, &wheel ) ) shop.car.wheel3d = wheel;
+}
+
+static int Paintshop_HexDigit( int c ) {
+	if ( c >= '0' && c <= '9' ) return c - '0';
+	if ( c >= 'a' && c <= 'f' ) return c - 'a' + 10;
+	if ( c >= 'A' && c <= 'F' ) return c - 'A' + 10;
+	return -1;
 }
 
 static int Paintshop_HexDigit( int c ) {
@@ -950,6 +958,16 @@ static void Paintshop_Draw( void ) {
 		}
 		y += WS_BUTTON_HEIGHT + 16.0f;
 	}
+	memset( &shop.rimSizes, 0, sizeof( shop.rimSizes ) );
+	if ( shop.tool == PAINTSHOP_TOOL_TYRES ) {
+		/* the wheel size: the tyre stays as tall, the rim grows */
+		y += WS_BODY_LINE + gap;
+		size = ( boxWidth - ( RALLY_RIM_SIZE_COUNT - 1 ) * gap ) / RALLY_RIM_SIZE_COUNT;
+		for ( i = 0; i < RALLY_RIM_SIZE_COUNT; i++ ) {
+			Paintshop_Rect( &shop.rimSizes[i], x + i * ( size + gap ), y, size, WS_BUTTON_HEIGHT );
+		}
+		y += WS_BUTTON_HEIGHT + 16.0f;
+	}
 	memset( &shop.swatch, 0, sizeof( shop.swatch ) );
 	memset( &shop.field, 0, sizeof( shop.field ) );
 	if ( showPalette ) {
@@ -1139,6 +1157,16 @@ static void Paintshop_Draw( void ) {
 			Library_DrawButton( &shop.rimParts[i], rimPartNames[i], qtrue, qtrue );	/* this design has no metal lip */
 		} else {
 			WS_DrawButton( &shop.rimParts[i], rimPartNames[i], i != shop.rimPart, qfalse );
+		}
+	}
+	if ( shop.rimSizes[0].w ) {
+		int factory = Rally_FactoryRimSize( shop.setup.model );
+		int current = shop.rim.size ? shop.rim.size : factory;
+		const char *label = va( "Wheel size (factory %d\")", factory );
+		WS_DrawText( &body, x, shop.rimSizes[0].y + dy - WS_BODY_LINE - gap, label, strlen( label ), wsWhite );
+		for ( i = 0; i < RALLY_RIM_SIZE_COUNT; i++ ) {
+			shop.rimSizes[i].y += dy;
+			WS_DrawButton( &shop.rimSizes[i], va( "%d\"", RALLY_RIM_SIZE_MIN + i ), RALLY_RIM_SIZE_MIN + i != current, qfalse );
 		}
 	}
 	if ( showPalette ) {
@@ -1405,6 +1433,15 @@ static void Paintshop_Click( float x, float y ) {
 				shop.rimPart = i;
 				shop.editing = qfalse;
 			}
+			return;
+		}
+	}
+	for ( i = 0; i < RALLY_RIM_SIZE_COUNT; i++ ) {
+		if ( Library_Inside( &shop.rimSizes[i], x, y ) ) {
+			/* the car's own size is stored as "factory", so it follows the car */
+			int inches = RALLY_RIM_SIZE_MIN + i;
+			shop.rim.size = inches == Rally_FactoryRimSize( shop.setup.model ) ? 0 : inches;
+			Paintshop_ShowRims();
 			return;
 		}
 	}

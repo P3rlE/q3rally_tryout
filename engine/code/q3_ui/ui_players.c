@@ -1623,7 +1623,7 @@ static qboolean	UI_RegisterClientSkin( playerInfo_t *pi, const char *modelName, 
 //	pi->modelIcon = trap_R_RegisterShader( filename );
 
 	// 3D rim: the rim string (rally_wheels.h); old rim names map to a design
-	if ( !Rally_RegisterWheel( rimName, &pi->wheel3d ) ) {
+	if ( !Rally_RegisterWheel( rimName, modelName, &pi->wheel3d ) ) {
 		memset( &pi->wheel3d, 0, sizeof( pi->wheel3d ) );
 	}
 

@@ -50,6 +50,11 @@ TYRES = {  # kind: (file, tread shader, sidewall shader)
     "slick": ("tyre_slick", "models/rims/tread_slick", SIDEWALL),
     "white": ("tyre_white", TREAD, "models/rims/sidewall_white"),
 }
+# wheel sizes (inches; rally_wheels.h): the tyre keeps its outside diameter,
+# the bead sits at RB * size / 18; the rims are built at 18" and scaled in
+# the game. tyre<kind><size>.md3, 18" is the plain tyre<kind>.md3
+RIM_SIZES = (17, 18, 19, 20)
+RIM_SIZE_BASE = 18
 LIP_TAG = "lip|"                     # marks lip surfaces: they go into <design>_lip.md3
 PAINT = "models/rims/paint"          # takes the player's rim colour
 MACHINED = "models/rims/machined"    # diamond-cut faces, bare metal
@@ -172,12 +177,16 @@ def seg(n, lo=8):
     return max(lo, int(round(n * DETAIL)))
 
 
-def tyre(kind="road"):
+def tyre(kind="road", inches=RIM_SIZE_BASE):
     mesh = meshlib.Mesh()
     _, tread_sh, side_sh = TYRES[kind]
     # half profile from the bead over the sidewall to the middle of the tread
     side = [(26.5, RB + 0.5), (28.8, RB + 3.0), (30.6, RB + 7.0), (31.6, 0.80 * R), (31.8, 0.86 * R),
             (31.2, 0.92 * R), (29.6, 0.965 * R), (27.4, 0.99 * R)]
+    # another wheel size: the sidewall from the new bead to the same shoulder
+    rb = RB * inches / RIM_SIZE_BASE
+    top = 0.99 * R
+    side = [(x, rb + (r - RB) * (top - rb) / (top - RB)) for x, r in side]
     tread = [(27.4, 0.99 * R), (24.0, R), (12.0, R + 0.2), (0.0, R + 0.3)]
     knobs = kind == "gravel" and DETAIL > 0.4
     if knobs:
@@ -188,7 +197,7 @@ def tyre(kind="road"):
         tread = [tread[0], tread[1], tread[-1]]
 
     def side_uv(x, r, a, i):
-        return (a / (2 * math.pi) * 8, (r - RB) / (R - RB))
+        return (a / (2 * math.pi) * 8, (r - rb) / (R - rb))
 
     def tread_uv(x, r, a, i):
         return (a / math.pi * 6, 0.5 - x / 64.0)
@@ -1220,7 +1229,8 @@ def main():
     with open(SHADER_FILE, "w", newline="\n") as f:
         f.write(shaders())
     for kind, (file, _, _) in TYRES.items():
-        build(file, lambda: tyre(kind))
+        for inches in RIM_SIZES:
+            build(file if inches == RIM_SIZE_BASE else "%s%d" % (file, inches), lambda: tyre(kind, inches))
     for name in names:
         build(name, lambda: rim(DESIGNS[name]), parts=True, design=DESIGNS[name])
         blur(name)

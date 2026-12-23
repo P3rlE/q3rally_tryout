@@ -102,12 +102,24 @@ what it needs and how the parts are placed). `signature` is Per's
 "Signature ONE" from Blender; `source/signature_from_obj.py` turns its OBJ
 export into `signature_%d.obj` the same way.
 
+## Wheel sizes
+
+17" to 20" (`RIM_SIZES`). The tyre keeps its outside diameter: its bead sits
+at `RB * size / 18`, so `make_wheels.py` builds every tyre kind for each size
+(`tyre<kind><size>.md3`; 18" is the plain `tyre<kind>.md3`). The rims are
+only built at 18": the game scales a rim, its brake disc, caliper and blur
+disc round the axle (`Rally_ScaleRim` in `rally_wheels.h`), the width stays.
+The size is the last field of the rim string (`...:gr20`, see the top of
+`rally_wheels.h`); without it a car gets its own size from the factory
+(`rallyFactorySizes`, the rest 18").
+
 ## Paintshop
 
 The "Rims" tool has the finish (Gloss, Matte, Brushed, Chrome), what to paint
 (Rim, Lip, Calipers; "Polished" and "Plain" go back to the factory lip and
 calipers) and the colour picker; the "Tyres" tool picks Road, Gravel, Slick or
-Whitewall. All of it goes into the bay's rim string, not into the paint key; if
+Whitewall and the wheel size (the car's own size is stored as "factory", so
+it follows the car). All of it goes into the bay's rim string, not into the paint key; if
 only the wheels change, a factory paint stays a factory paint. Picking another
 design in the garage keeps colours, finish and tyres.
 
