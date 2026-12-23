@@ -2063,6 +2063,8 @@ models/players/alpine/bluehglass.tga,16428,Auto alpine,Autos,unbekannt,,F
 models/players/alpine/bluehglass_t.tga,16428,Auto alpine,Autos,unbekannt,,F
 models/players/alpine/bluehlite.tga,4140,Auto alpine,Autos,unbekannt,,F
 models/players/alpine/body.md3,286676,Auto alpine,Autos,unbekannt,,F
+models/players/alpine/body_1.md3,136920,Auto alpine,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/alpine/body_2.md3,80464,Auto alpine,Autos,unbekannt,tools/carbuild/lod.py,F
 models/players/alpine/fff.tga,1048620,Auto alpine,Autos,unbekannt,,F
 models/players/alpine/fffflite.tga,4140,Auto alpine,Autos,unbekannt,,F
 models/players/alpine/fffhglass.tga,16428,Auto alpine,Autos,unbekannt,,F
@@ -2181,6 +2183,8 @@ models/players/camaro/black.tga,4748,Auto camaro,Autos,unbekannt,,F
 models/players/camaro/blue.skin,2643,Auto camaro,Autos,unbekannt,,F
 models/players/camaro/body.md3,261952,Auto camaro,Autos,unbekannt,,F
 models/players/camaro/body.qc,8392,Auto camaro,Autos,unbekannt,,F
+models/players/camaro/body_1.md3,123572,Auto camaro,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/camaro/body_2.md3,71380,Auto camaro,Autos,unbekannt,tools/carbuild/lod.py,F
 models/players/camaro/body_black.tga,963099,Auto camaro,Autos,unbekannt,,F
 models/players/camaro/body_blue.tga,963099,Auto camaro,Autos,unbekannt,,F
 models/players/camaro/body_green.tga,963099,Auto camaro,Autos,unbekannt,,F
@@ -2271,6 +2275,8 @@ models/players/cobra/animation.cfg,10,Auto cobra,Autos,unbekannt,,F
 models/players/cobra/blue.skin,649,Auto cobra,Autos,unbekannt,,F
 models/players/cobra/blue_main.tga,63532,Auto cobra,Autos,unbekannt,,F
 models/players/cobra/body.md3,1220968,Auto cobra,Autos,unbekannt,,F
+models/players/cobra/body_1.md3,569612,Auto cobra,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/cobra/body_2.md3,373376,Auto cobra,Autos,unbekannt,tools/carbuild/lod.py,F
 models/players/cobra/chrome.tga,684,Auto cobra,Autos,unbekannt,,F
 models/players/cobra/CREDITS.txt,1502,Auto cobra,Autos,unbekannt,,F
 models/players/cobra/driver.tga,39323,Auto cobra,Autos,unbekannt,,F
@@ -2318,6 +2324,8 @@ models/players/cutlass/black.tga,76,Auto cutlass,Autos,unbekannt,,F
 models/players/cutlass/blue.skin,588,Auto cutlass,Autos,unbekannt,,F
 models/players/cutlass/blue_main.tga,55436,Auto cutlass,Autos,unbekannt,,F
 models/players/cutlass/body.md3,958884,Auto cutlass,Autos,unbekannt,,F
+models/players/cutlass/body_1.md3,459232,Auto cutlass,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/cutlass/body_2.md3,289752,Auto cutlass,Autos,unbekannt,tools/carbuild/lod.py,F
 models/players/cutlass/chrome.tga,684,Auto cutlass,Autos,unbekannt,,F
 models/players/cutlass/CREDITS.txt,1291,Auto cutlass,Autos,unbekannt,,F
 models/players/cutlass/glass.tga,684,Auto cutlass,Autos,unbekannt,,F
@@ -2364,6 +2372,8 @@ models/players/db12/animation.cfg,10,Auto db12,Autos,unbekannt,,F
 models/players/db12/blue.skin,868,Auto db12,Autos,unbekannt,,F
 models/players/db12/blue_main.tga,62733,Auto db12,Autos,unbekannt,,F
 models/players/db12/body.md3,3532348,Auto db12,Autos,unbekannt,,F
+models/players/db12/body_1.md3,1437304,Auto db12,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/db12/body_2.md3,1066392,Auto db12,Autos,unbekannt,tools/carbuild/lod.py,F
 models/players/db12/chrome.tga,684,Auto db12,Autos,unbekannt,,F
 models/players/db12/CREDITS.txt,1348,Auto db12,Autos,unbekannt,,F
 models/players/db12/glass.tga,684,Auto db12,Autos,unbekannt,,F
@@ -2409,6 +2419,8 @@ models/players/gravelord/animation.cfg,10,Auto gravelord,Autos,unbekannt,,F
 models/players/gravelord/blue.skin,695,Auto gravelord,Autos,unbekannt,,F
 models/players/gravelord/blue.tga,1048620,Auto gravelord,Autos,unbekannt,,F
 models/players/gravelord/body.md3,284636,Auto gravelord,Autos,unbekannt,,F
+models/players/gravelord/body_1.md3,130708,Auto gravelord,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/gravelord/body_2.md3,64752,Auto gravelord,Autos,unbekannt,tools/carbuild/lod.py,F
 models/players/gravelord/bottom.tga,524332,Auto gravelord,Autos,unbekannt,,F
 models/players/gravelord/coffin.tga,32812,Auto gravelord,Autos,unbekannt,,F
 models/players/gravelord/curtain.tga,65580,Auto gravelord,Autos,unbekannt,,F
@@ -2467,6 +2479,8 @@ models/players/gremlin/black.tga,1048620,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/blue.skin,337,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/blue.tga,1048620,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/body.md3,150520,Auto gremlin,Autos,unbekannt,,F
+models/players/gremlin/body_1.md3,72900,Auto gremlin,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/gremlin/body_2.md3,40228,Auto gremlin,Autos,unbekannt,tools/carbuild/lod.py,F
 models/players/gremlin/green.skin,338,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/green.tga,1048620,Auto gremlin,Autos,unbekannt,,F
 models/players/gremlin/icon_black.tga,590363,Auto gremlin,Autos,unbekannt,,F
@@ -2516,6 +2530,8 @@ models/players/gt500/animation.cfg,10,Auto gt500,Autos,unbekannt,,F
 models/players/gt500/blue.skin,646,Auto gt500,Autos,unbekannt,,F
 models/players/gt500/blue_main.tga,62733,Auto gt500,Autos,unbekannt,,F
 models/players/gt500/body.md3,1644584,Auto gt500,Autos,unbekannt,,F
+models/players/gt500/body_1.md3,785236,Auto gt500,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/gt500/body_2.md3,581752,Auto gt500,Autos,unbekannt,tools/carbuild/lod.py,F
 models/players/gt500/chrome.tga,684,Auto gt500,Autos,unbekannt,,F
 models/players/gt500/CREDITS.txt,1324,Auto gt500,Autos,unbekannt,,F
 models/players/gt500/glass.tga,684,Auto gt500,Autos,unbekannt,,F
@@ -2561,6 +2577,8 @@ models/players/gtr/animation.cfg,10,Auto gtr,Autos,unbekannt,,F
 models/players/gtr/blue.skin,778,Auto gtr,Autos,unbekannt,,F
 models/players/gtr/blue_main.tga,63209,Auto gtr,Autos,unbekannt,,F
 models/players/gtr/body.md3,2604056,Auto gtr,Autos,unbekannt,,F
+models/players/gtr/body_1.md3,1287804,Auto gtr,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/gtr/body_2.md3,666052,Auto gtr,Autos,unbekannt,tools/carbuild/lod.py,F
 models/players/gtr/chrome.tga,684,Auto gtr,Autos,unbekannt,,F
 models/players/gtr/CREDITS.txt,1331,Auto gtr,Autos,unbekannt,,F
 models/players/gtr/glass.tga,684,Auto gtr,Autos,unbekannt,,F
@@ -2691,6 +2709,8 @@ models/players/macdaddy/blue.skin,501,Auto macdaddy,Autos,unbekannt,,F
 models/players/macdaddy/blue_hlites.tga,4140,Auto macdaddy,Autos,unbekannt,,F
 models/players/macdaddy/blue_main.tga,1048620,Auto macdaddy,Autos,unbekannt,,F
 models/players/macdaddy/body.md3,231860,Auto macdaddy,Autos,unbekannt,,F
+models/players/macdaddy/body_1.md3,100880,Auto macdaddy,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/macdaddy/body_2.md3,44860,Auto macdaddy,Autos,unbekannt,tools/carbuild/lod.py,F
 models/players/macdaddy/checker.skin,514,Auto macdaddy,Autos,unbekannt,,F
 models/players/macdaddy/checker_hlites.tga,4140,Auto macdaddy,Autos,unbekannt,,F
 models/players/macdaddy/checker_main.tga,1048620,Auto macdaddy,Autos,unbekannt,,F
@@ -2764,6 +2784,8 @@ models/players/macdaddy/yellow_main.tga,1048620,Auto macdaddy,Autos,unbekannt,,F
 models/players/mini/animation.cfg,10,Auto mini,Autos,unbekannt,,F
 models/players/mini/blue.skin,767,Auto mini,Autos,unbekannt,,F
 models/players/mini/body.md3,288000,Auto mini,Autos,unbekannt,,F
+models/players/mini/body_1.md3,135472,Auto mini,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/mini/body_2.md3,71380,Auto mini,Autos,unbekannt,tools/carbuild/lod.py,F
 models/players/mini/brown.skin,780,Auto mini,Autos,unbekannt,,F
 models/players/mini/brown_main.tga,1048620,Auto mini,Autos,unbekannt,,F
 models/players/mini/foglite.tga,6188,Auto mini,Autos,unbekannt,,F
@@ -2892,6 +2914,8 @@ models/players/murcielago/blue_under.tga,32812,Auto murcielago,Autos,unbekannt,,
 models/players/murcielago/bluestripe.skin,921,Auto murcielago,Autos,unbekannt,,F
 models/players/murcielago/bluestripe_main.tga,1048620,Auto murcielago,Autos,unbekannt,,F
 models/players/murcielago/body.md3,236468,Auto murcielago,Autos,unbekannt,,F
+models/players/murcielago/body_1.md3,115664,Auto murcielago,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/murcielago/body_2.md3,71424,Auto murcielago,Autos,unbekannt,tools/carbuild/lod.py,F
 models/players/murcielago/flame_main.tga,1048620,Auto murcielago,Autos,unbekannt,,F
 models/players/murcielago/glass.tga,65580,Auto murcielago,Autos,unbekannt,,F
 models/players/murcielago/green.skin,887,Auto murcielago,Autos,unbekannt,,F
@@ -3076,6 +3100,8 @@ models/players/raptor/blue.skin,739,Auto raptor,Autos,unbekannt,,F
 models/players/raptor/blue.tga,1048620,Auto raptor,Autos,unbekannt,,F
 models/players/raptor/blue_parts.tga,65580,Auto raptor,Autos,unbekannt,,F
 models/players/raptor/body.md3,240452,Auto raptor,Autos,unbekannt,,F
+models/players/raptor/body_1.md3,106560,Auto raptor,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/raptor/body_2.md3,48284,Auto raptor,Autos,unbekannt,tools/carbuild/lod.py,F
 models/players/raptor/dreamcast.skin,794,Auto raptor,Autos,unbekannt,,F
 models/players/raptor/dreamcast.tga,1048620,Auto raptor,Autos,unbekannt,,F
 models/players/raptor/dreamcast_parts.tga,82475,Auto raptor,Autos,unbekannt,,F
@@ -3157,6 +3183,8 @@ models/players/raptor/yellow_parts.tga,65580,Auto raptor,Autos,unbekannt,,F
 models/players/reaper/animation.cfg,10,Auto reaper,Autos,unbekannt,,F
 models/players/reaper/blue.skin,413,Auto reaper,Autos,unbekannt,,F
 models/players/reaper/body.md3,193220,Auto reaper,Autos,unbekannt,,F
+models/players/reaper/body_1.md3,84636,Auto reaper,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/reaper/body_2.md3,39532,Auto reaper,Autos,unbekannt,tools/carbuild/lod.py,F
 models/players/reaper/bw.skin,352,Auto reaper,Autos,unbekannt,,F
 models/players/reaper/bw.tga,1048620,Auto reaper,Autos,unbekannt,,F
 models/players/reaper/bw_parts.tga,262188,Auto reaper,Autos,unbekannt,,F
@@ -3234,6 +3262,8 @@ models/players/ridgeback/animation.cfg,10,Auto ridgeback,Autos,unbekannt,,F
 models/players/ridgeback/blue.skin,578,Auto ridgeback,Autos,unbekannt,,F
 models/players/ridgeback/blue_main.tga,59063,Auto ridgeback,Autos,unbekannt,,F
 models/players/ridgeback/body.md3,725040,Auto ridgeback,Autos,unbekannt,,F
+models/players/ridgeback/body_1.md3,469692,Auto ridgeback,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/ridgeback/body_2.md3,330676,Auto ridgeback,Autos,unbekannt,tools/carbuild/lod.py,F
 models/players/ridgeback/chassis.tga,628458,Auto ridgeback,Autos,unbekannt,,F
 models/players/ridgeback/CREDITS.txt,1247,Auto ridgeback,Autos,unbekannt,,F
 models/players/ridgeback/glass.tga,684,Auto ridgeback,Autos,unbekannt,,F
@@ -3279,6 +3309,8 @@ models/players/ridgeback/yellow_main.tga,60783,Auto ridgeback,Autos,unbekannt,,F
 models/players/roadster/animation.cfg,10,Auto roadster,Autos,unbekannt,,F
 models/players/roadster/blue.skin,521,Auto roadster,Autos,unbekannt,,F
 models/players/roadster/body.md3,467452,Auto roadster,Autos,unbekannt,,F
+models/players/roadster/body_1.md3,228452,Auto roadster,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/roadster/body_2.md3,124952,Auto roadster,Autos,unbekannt,tools/carbuild/lod.py,F
 models/players/roadster/green.skin,522,Auto roadster,Autos,unbekannt,,F
 models/players/roadster/icon_blue.tga,590363,Auto roadster,Autos,unbekannt,,F
 models/players/roadster/icon_green.tga,590363,Auto roadster,Autos,unbekannt,,F
@@ -3323,6 +3355,8 @@ models/players/sidepipe/animation.cfg,10,Auto sidepipe,Autos,unbekannt,,F
 models/players/sidepipe/blue.skin,584,Auto sidepipe,Autos,unbekannt,,F
 models/players/sidepipe/blue.tga,1048620,Auto sidepipe,Autos,unbekannt,,F
 models/players/sidepipe/body.md3,262676,Auto sidepipe,Autos,unbekannt,,F
+models/players/sidepipe/body_1.md3,113804,Auto sidepipe,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/sidepipe/body_2.md3,51180,Auto sidepipe,Autos,unbekannt,tools/carbuild/lod.py,F
 models/players/sidepipe/facias.tga,24620,Auto sidepipe,Autos,unbekannt,,F
 models/players/sidepipe/facias_g.tga,24620,Auto sidepipe,Autos,unbekannt,,F
 models/players/sidepipe/green.skin,589,Auto sidepipe,Autos,unbekannt,,F
@@ -3382,6 +3416,8 @@ models/players/skyline/animation.cfg,10,Auto skyline,Autos,unbekannt,,F
 models/players/skyline/blue.skin,670,Auto skyline,Autos,unbekannt,,F
 models/players/skyline/blue_main.tga,60854,Auto skyline,Autos,unbekannt,,F
 models/players/skyline/body.md3,972180,Auto skyline,Autos,unbekannt,,F
+models/players/skyline/body_1.md3,438316,Auto skyline,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/skyline/body_2.md3,195860,Auto skyline,Autos,unbekannt,tools/carbuild/lod.py,F
 models/players/skyline/chrome.tga,684,Auto skyline,Autos,unbekannt,,F
 models/players/skyline/CREDITS.txt,1324,Auto skyline,Autos,unbekannt,,F
 models/players/skyline/glass.tga,684,Auto skyline,Autos,unbekannt,,F
@@ -3430,6 +3466,8 @@ models/players/skyline/yellow_main.tga,62460,Auto skyline,Autos,unbekannt,,F
 models/players/slingshot/blue.skin,562,Auto slingshot,Autos,unbekannt,,F
 models/players/slingshot/blue_main.tga,1048620,Auto slingshot,Autos,unbekannt,,F
 models/players/slingshot/body.md3,252660,Auto slingshot,Autos,unbekannt,,F
+models/players/slingshot/body_1.md3,123044,Auto slingshot,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/slingshot/body_2.md3,67216,Auto slingshot,Autos,unbekannt,tools/carbuild/lod.py,F
 models/players/slingshot/glass.tga,4140,Auto slingshot,Autos,unbekannt,,F
 models/players/slingshot/green.skin,563,Auto slingshot,Autos,unbekannt,,F
 models/players/slingshot/green_main.tga,1048620,Auto slingshot,Autos,unbekannt,,F
@@ -3493,6 +3531,8 @@ models/players/viper/black.tga,2092,Auto viper,Autos,unbekannt,,F
 models/players/viper/blue.skin,663,Auto viper,Autos,unbekannt,,F
 models/players/viper/blue.tga,1048620,Auto viper,Autos,unbekannt,,F
 models/players/viper/body.md3,316140,Auto viper,Autos,unbekannt,,F
+models/players/viper/body_1.md3,147824,Auto viper,Autos,unbekannt,tools/carbuild/lod.py,F
+models/players/viper/body_2.md3,78144,Auto viper,Autos,unbekannt,tools/carbuild/lod.py,F
 models/players/viper/f_lites_blue.tga,8236,Auto viper,Autos,unbekannt,,F
 models/players/viper/f_lites_green.tga,8236,Auto viper,Autos,unbekannt,,F
 models/players/viper/f_lites_grey.tga,8236,Auto viper,Autos,unbekannt,,F

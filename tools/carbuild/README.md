@@ -48,6 +48,28 @@ python3 md3info.py ../../baseq3r/models/players/*/body.md3
 python3 subdivide.py $D/body.md3 /tmp/body_hp.md3 2
 ```
 
+## Levels of detail
+
+`lod.py` writes `body_1.md3` (about 40 % of the triangles) and `body_2.md3`
+(about 15 %, small loose parts dropped, lamps kept) next to every
+`body.md3` with 4000 triangles or more. The renderer loads them by itself and
+picks one by the car's size on the screen: a car of about 65 units radius
+switches to `body_1` from about 850 units away and to `body_2` from about
+1700 (at 90° fov; `r_lodbias 1` or `2` makes every car use the coarser
+models, e.g. for weak PCs). At the chase camera and in the garage a car is
+always `body.md3`.
+
+The simplifier keeps surface names, shaders and tags (the skins and cgame
+still fit) and never moves a vertex, it only drops some.
+`tests/test_car_lods.py` checks this, and fails when a LOD's vertices are not
+the body's any more: after a change to a `body.md3`, run `lod.py` again.
+
+```sh
+pip install meshoptimizer
+python3 lod.py            # every car
+python3 lod.py gtr db12   # some cars
+```
+
 ## Skyline (R34) – OBJ to MD3
 
 `r34/` builds `baseq3r/models/players/skyline/` from the Sketchfab model
