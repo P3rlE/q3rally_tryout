@@ -364,7 +364,7 @@ double BG_AchievementProgress( int categoryIndex, const profile_stats_t *s ) {
     case BG_ACHIEVEMENT_TOP_SPEED:      return s->topSpeedKph;
     case BG_ACHIEVEMENT_DRAG_WINS:      return s->dragWins;
     case BG_ACHIEVEMENT_DERBY_WRECKS:   return s->derbyKills;
-    case BG_ACHIEVEMENT_SURVIVOR:       return s->lcsWins + s->eliminationWins;
+    case BG_ACHIEVEMENT_SURVIVOR:       return s->lcsWins + s->eliminationWins + s->hotPotatoWins;
     case BG_ACHIEVEMENT_ZONE_TIME:
         return ( (double)s->dominationZoneHoldMs + (double)s->kothZoneHoldMs ) / 60000.0;
     case BG_ACHIEVEMENT_AUTOBALL_GOALS: return s->autoballGoals;

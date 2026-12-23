@@ -573,6 +573,7 @@ struct gclient_s {
 	carHitZone_t derbyDamageZone;
 	int derbyDamageZoneDamage;
 	int derbyLastRamTime;
+	int potatoPasses;		// Hot Potato: bombs this car handed on
 	int derbyNoRamWarningSecond;
 	/* the hits this driver dealt, sent to him as "derbyHit" (the HUD's
 	 * notification), at most every DERBY_HIT_SEND_MS: hits on the same car in
@@ -806,6 +807,15 @@ typedef struct {
 	int			finishRaceTime;
 	int			winnerNumber;
 	int			derbyStartPlayerCount;	// number of active players when the Derby/LCS race started
+	/* Hot Potato (g_hotpotato.c) */
+	qboolean	potatoStarted;
+	int			potatoCarrier;		// client with the bomb, -1 none
+	int			potatoFuseEnd;		// level time it goes off
+	int			potatoFuseLength;	// msec the bomb had when it was handed out
+	int			potatoNextBomb;		// level time the next one is handed out, 0 none due
+	int			potatoRound;		// bombs handed out so far
+	int			potatoLastGiver;	// who passed it last, -1 none
+	int			potatoPassTime;		// when
 	qboolean	trackIsReversable;
 	int			eliminationRound;
 	int			eliminationPlayersRemaining;
@@ -1283,6 +1293,18 @@ void G_Autoball_BallTouched( gentity_t *ball, gentity_t *other );
 void G_Autoball_BallHit( gentity_t *ball, gentity_t *other, const vec3_t impulse );
 void G_Autoball_VehicleContact( gentity_t *self, const vehicleCollisionContact_t *contact );
 qboolean G_Autoball_BlockDamage( gentity_t *targ, int mod );
+
+//
+// g_hotpotato.c
+//
+void G_HotPotato_Init( void );
+void G_HotPotato_Frame( void );
+int G_HotPotato_FuseSeconds( int alive );
+void G_HotPotato_VehicleContact( gentity_t *self, const vehicleCollisionContact_t *contact );
+qboolean G_HotPotato_BlockDamage( gentity_t *targ, int mod );
+qboolean G_HotPotato_ItemDisabled( gitem_t *item );
+void G_HotPotato_ClientSpawn( gentity_t *ent );
+void G_Profile_RecordHotPotatoPass( gclient_t *client );
 qboolean G_Autoball_ForceRespawn( gentity_t *ent );
 void G_Autoball_ClientSpawn( gentity_t *ent );
 qboolean G_Autoball_CarsFrozen( int serverTime );
@@ -1531,6 +1553,9 @@ extern  vmCvar_t        g_autoballKickoffDelay;
 extern  vmCvar_t        g_autoballGoalDelay;
 extern  vmCvar_t        g_autoballStartTurbo;
 extern  vmCvar_t        g_autoballWeapons;
+extern  vmCvar_t        g_hotPotatoWeapons;
+extern  vmCvar_t        g_hotPotatoFusePerCar;
+extern  vmCvar_t        g_hotPotatoMinFuse;
 extern  vmCvar_t        g_autoballDemoSpeed;
 extern  vmCvar_t        g_autoballGoalPush;
 extern  vmCvar_t        g_autoballBalls;

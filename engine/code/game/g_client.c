@@ -1478,7 +1478,7 @@ void ClientBegin( int clientNum ) {
 // STONELANCE
 	// Make sure that clients that were not fully connected when the
 	// race was started will spawn as spectators
-	if ((isRallyRace() || g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS) && level.startRaceTime &&
+	if ((isRallyRace() || BG_GametypeIsLastStanding( g_gametype.integer )) && level.startRaceTime &&
 		client->sess.sessionTeam != TEAM_SPECTATOR && !isRaceObserver( clientNum ) &&
 		!client->finishRaceTime ){
 
@@ -1840,6 +1840,8 @@ trap_GetUserinfo( index, userinfo, sizeof(userinfo) );
 
         // Autoball: no weapons by default, start turbo for every kick-off
         G_Autoball_ClientSpawn( ent );
+        // Hot Potato: no weapons unless g_hotPotatoWeapons
+        G_HotPotato_ClientSpawn( ent );
 
 	// health will count down towards max_health
 

@@ -116,6 +116,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // Autoball shares the KOTH slot; both modes never run at the same time.
 // "state kickoffEnd ballEntity goalTeam scorerClient goalSpeedKmh"
 #define CS_AUTOBALLSTATUS               CS_KOTHSTATUS
+// Hot Potato, the same slot again: "carrier fuseEnd round fuseLength" (carrier -1: no bomb)
+#define CS_HOTPOTATO                    CS_KOTHSTATUS
 #define CS_INTRO_ROUTE                  33  // BPD path, preview duration, direction, and pending-start flag
 // Q3Rally Code END
 
@@ -923,7 +925,8 @@ typedef enum {
         MOD_GRAPPLE,
         MOD_BREAKABLE_SPLASH,
         MOD_DERBY_NO_RAM,
-        MOD_AUTOBALL_DEMOLITION
+        MOD_AUTOBALL_DEMOLITION,
+        MOD_HOTPOTATO
 } meansOfDeath_t;
 
 #define MOD_CAR_COLLISION MOD_VEHICLE_COLLISION
@@ -1102,6 +1105,7 @@ typedef enum {
 // Register new gametypes here instead of extending hard-coded lists in
 // game, cgame and ui.
 qboolean        BG_GametypeIsRace( int gametype );
+qboolean        BG_GametypeIsLastStanding( int gametype );	// derby, LCS, Hot Potato: out is out
 qboolean        BG_GametypeIsTimedRace( int gametype );
 qboolean        BG_GametypeIsNonDMRace( int gametype, qboolean eliminationWeapons );
 qboolean        BG_GametypeHasRaceFinish( int gametype );

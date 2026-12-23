@@ -1165,6 +1165,10 @@ typedef struct {
 	qhandle_t   kothCrownModel;             /* floating crown above the hill: models/mapobjects/koth/crown.md3 */
 	qhandle_t   kothPostModel;              /* bollards on the hill border: models/mapobjects/koth/post.md3 */
 	qhandle_t   kothGlowShader;             /* soft additive glow sprite: gfx/misc/koth_glow */
+	qhandle_t   potatoBombModel;            /* Hot Potato: the bomb over the carrier */
+	qhandle_t   potatoGlowShader;           /* its fuse spark and warning glow */
+	sfxHandle_t potatoTickSound;
+	sfxHandle_t potatoAlarmSound;           /* you have the bomb */
 	qhandle_t   medalKothCapture;           /* KOTH hill-capture reward sprite */
 	qhandle_t   medalKothDefend;            /* KOTH hill-defend reward sprite */
 	qhandle_t	flagPoleModel;
@@ -1894,6 +1898,16 @@ extern	vmCvar_t		cg_autoballIntro;
 //
 centity_t *CG_Autoball_FindBall( void );
 void CG_ParseAutoballStatus( void );
+
+//
+// cg_hotpotato.c
+//
+int CG_HotPotato_Carrier( void );
+int CG_HotPotato_FuseMsec( void );
+void CG_ParseHotPotatoStatus( void );
+void CG_HotPotato_Frame( void );
+void CG_HotPotato_AddSceneEffects( void );
+void CG_HotPotato_Draw2D( void );
 void CG_Autoball_FreezeCommand( usercmd_t *cmd );
 void CG_Autoball_ToggleCam_f( void );
 void CG_Autoball_ApplyBallCam( void );

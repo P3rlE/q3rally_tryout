@@ -921,7 +921,7 @@ void ClientTimerActions( gentity_t *ent, int msec ) {
 			// count down health when over max
 // STONELANCE
 //			if ( ent->health > client->ps.stats[STAT_MAX_HEALTH] ) {
-			if (((!isRallyRace() && g_gametype.integer != GT_DERBY && g_gametype.integer != GT_LCS)
+			if (((!isRallyRace() && !BG_GametypeIsLastStanding( g_gametype.integer ))
 				|| level.startRaceTime) && ent->health > client->ps.stats[STAT_MAX_HEALTH]){
 // END
 				ent->health--;
@@ -931,7 +931,7 @@ void ClientTimerActions( gentity_t *ent, int msec ) {
 		// count down armor when over max
 // STONELANCE
 //		if ( client->ps.stats[STAT_ARMOR] > client->ps.stats[STAT_MAX_HEALTH] ) {
-		if (((!isRallyRace() && g_gametype.integer != GT_DERBY && g_gametype.integer != GT_LCS) || level.startRaceTime)
+		if (((!isRallyRace() && !BG_GametypeIsLastStanding( g_gametype.integer )) || level.startRaceTime)
 			&& client->ps.stats[STAT_ARMOR] > client->ps.stats[STAT_MAX_HEALTH]){
 // END
 			client->ps.stats[STAT_ARMOR]--;
@@ -1019,7 +1019,7 @@ void G_UseTrunkItem( gentity_t *ent, holdable_t tag ) {
 	     client->sess.sessionTeam == TEAM_SPECTATOR || client->finishRaceTime || level.intermissiontime ) {
 		return;
 	}
-	if ( ( isRallyRace() || g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS ) &&
+	if ( ( isRallyRace() || BG_GametypeIsLastStanding( g_gametype.integer ) ) &&
 	     ( !level.startRaceTime || level.startRaceTime > level.time ) ) {
 		return;
 	}
@@ -1940,7 +1940,7 @@ void ClientThink_real( gentity_t *ent ) {
 
 	G_DragFilterCommand( ent, ucmd );
 
-	if (g_gametype.integer != GT_DRAG && !level.startRaceTime &&	(isRallyRace() || g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS)){
+	if (g_gametype.integer != GT_DRAG && !level.startRaceTime &&	(isRallyRace() || BG_GametypeIsLastStanding( g_gametype.integer ))){
 		/* the tutorial: alone, ready at once */
 		if ( level.tutorial && !ent->ready && !( ent->r.svFlags & SVF_BOT ) ) ent->ready = qtrue;
 		if ( ucmd->buttons & ( BUTTON_ATTACK | BUTTON_USE_HOLDABLE ) && !ent->ready ) {
@@ -2438,6 +2438,7 @@ void ClientThink_real( gentity_t *ent ) {
 	G_ApplyDerbyVehicleCollisionDamage( ent, &pm.vehicleCollision );
 	G_DerbyHitFrame( ent );
 	G_Autoball_VehicleContact( ent, &pm.vehicleCollision );
+	G_HotPotato_VehicleContact( ent, &pm.vehicleCollision );
 	if ( g_derbyCollisionLog.integer && g_gametype.integer == GT_DERBY &&
 		pm.collisionDetected && !pm.vehicleCollision.valid ) {
 		G_Printf( "Derby collision detected for %d but no body-body impulse was recorded\n",
@@ -2598,7 +2599,7 @@ void ClientThink_real( gentity_t *ent ) {
 		if ( level.time > client->respawnTime && canRespawn ) {
 			if ( kothWaveRespawn ) {
 // STONELANCE
-				if ((g_gametype.integer != GT_DERBY && g_gametype.integer != GT_LCS && g_gametype.integer != GT_ELIMINATION) || !ent->client->finishRaceTime)
+				if ((!BG_GametypeIsLastStanding( g_gametype.integer ) && g_gametype.integer != GT_ELIMINATION) || !ent->client->finishRaceTime)
 // END
 				ClientRespawn( ent );
 				return;
@@ -2608,7 +2609,7 @@ void ClientThink_real( gentity_t *ent ) {
 			if ( g_forcerespawn.integer > 0 && 
 				( level.time - client->respawnTime ) > g_forcerespawn.integer * 1000 ) {
 // STONELANCE
-                                if ((g_gametype.integer != GT_DERBY && g_gametype.integer != GT_LCS && g_gametype.integer != GT_ELIMINATION) || !ent->client->finishRaceTime)
+                                if ((!BG_GametypeIsLastStanding( g_gametype.integer ) && g_gametype.integer != GT_ELIMINATION) || !ent->client->finishRaceTime)
 // END
 				ClientRespawn( ent );
 				return;
@@ -2617,7 +2618,7 @@ void ClientThink_real( gentity_t *ent ) {
 			// pressing attack or use is the normal respawn method
 			if ( ucmd->buttons & ( BUTTON_ATTACK | BUTTON_USE_HOLDABLE ) ) {
 // STONELANCE
-                                if ((g_gametype.integer != GT_DERBY && g_gametype.integer != GT_LCS && g_gametype.integer != GT_ELIMINATION) || !ent->client->finishRaceTime)
+                                if ((!BG_GametypeIsLastStanding( g_gametype.integer ) && g_gametype.integer != GT_ELIMINATION) || !ent->client->finishRaceTime)
 // END
 				ClientRespawn( ent );
 			}

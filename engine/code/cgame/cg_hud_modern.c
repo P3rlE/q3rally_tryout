@@ -1293,6 +1293,14 @@ static void MH_DrawDerbyCar( const mhRaceLayout_t *l ) {
 
 /* the card: cars left and the score, the match time and the leader; the
  * order: everyone's integrity as a bar, those still in first */
+/* Hot Potato: a driver's points from the scoreboard */
+static int MH_HotPotatoScore( int client ) {
+	int i;
+	for ( i = 0; i < cg.numScores; i++ )
+		if ( cg.scores[i].client == client ) return cg.scores[i].score;
+	return 0;
+}
+
 static void MH_LastCar( mhRaceLayout_t *l, const playerState_t *ps, const centity_t *cent ) {
 	static const vec4_t outName = { 119 / 255.0f, 119 / 255.0f, 119 / 255.0f, 1.0f };
 	int order[MAX_CLIENTS], count = 0, alive = 0, pass, i, client, row, time;
@@ -1345,6 +1353,16 @@ static void MH_LastCar( mhRaceLayout_t *l, const playerState_t *ps, const centit
 		MH_Time( time, mh.kvValue[l->kvCount], sizeof( mh.kvValue[0] ) );
 		mh.kvColor[l->kvCount++] = mhWhite;
 	}
+	/* Hot Potato: who has the bomb, how long it has left */
+	if ( cgs.gametype == GT_HOTPOTATO && CG_HotPotato_Carrier() >= 0 ) {
+		int fuse = CG_HotPotato_FuseMsec();
+		Q_strncpyz( mh.kvKey[l->kvCount], "BOMB", sizeof( mh.kvKey[0] ) );
+		MH_Plain( cgs.clientinfo[CG_HotPotato_Carrier()].name, mh.kvValue[l->kvCount], sizeof( mh.kvValue[0] ) );
+		mh.kvColor[l->kvCount++] = mhWhite;
+		Q_strncpyz( mh.kvKey[l->kvCount], "FUSE", sizeof( mh.kvKey[0] ) );
+		Com_sprintf( mh.kvValue[l->kvCount], sizeof( mh.kvValue[0] ), "%d S", ( fuse + 999 ) / 1000 );
+		mh.kvColor[l->kvCount++] = mhWhite;
+	}
 	if ( alive > 0 && cgs.gametype == GT_LCS ) {
 		Q_strncpyz( mh.kvKey[l->kvCount], "LEADER", sizeof( mh.kvKey[0] ) );
 		MH_Plain( cgs.clientinfo[order[0]].name, mh.kvValue[l->kvCount], sizeof( mh.kvValue[0] ) );
@@ -1357,8 +1375,8 @@ static void MH_LastCar( mhRaceLayout_t *l, const playerState_t *ps, const centit
 	}
 
 	l->orderTitle = cgs.gametype == GT_DERBY ? "Derby order" : "Still in";
-	l->orderRight = "Integrity";
-	l->rowBars = qtrue;
+	l->orderRight = cgs.gametype == GT_HOTPOTATO ? "Score" : "Integrity";
+	l->rowBars = cgs.gametype != GT_HOTPOTATO;	/* no damage there: nothing to show in a bar */
 	/* no race order here: the scores decide */
 	l->standings = ( cgs.gametype == GT_DERBY ? cg_hudShowDerbyList.integer : cg_hudShowOpponentList.integer ) &&
 	               count > 0 && !cg.showScores &&
@@ -1373,11 +1391,15 @@ static void MH_LastCar( mhRaceLayout_t *l, const playerState_t *ps, const centit
 			Com_sprintf( mh.rowValue[row], sizeof( mh.rowValue[0] ), "OUT %d:%02d",
 				mhLcsOut[order[row]] / 60000, mhLcsOut[order[row]] / 1000 % 60 );
 		else if ( out ) Q_strncpyz( mh.rowValue[row], "OUT", sizeof( mh.rowValue[0] ) );
+		else if ( cgs.gametype == GT_HOTPOTATO )
+			Q_strncpyz( mh.rowValue[row], order[row] == CG_HotPotato_Carrier() ? "BOMB" :
+				va( "%d", MH_HotPotatoScore( order[row] ) ), sizeof( mh.rowValue[0] ) );
 		else if ( integrity < 0 ) Q_strncpyz( mh.rowValue[row], "--", sizeof( mh.rowValue[0] ) );
 		else Com_sprintf( mh.rowValue[row], sizeof( mh.rowValue[0] ), "%d%%", integrity );
-		mh.rowFrac[row] = out || integrity < 0 ? 0.0f : WS_Clamp( 0.0f, integrity / 100.0f, 1.0f );
+		mh.rowFrac[row] = out || integrity < 0 || cgs.gametype == GT_HOTPOTATO ? 0.0f : WS_Clamp( 0.0f, integrity / 100.0f, 1.0f );
 		if ( out && cgs.gametype == GT_LCS && mhLcsOut[order[row]] ) mh.rowFrac[row] = -1.0f;	/* the time in its place */
-		mh.rowLow[row] = integrity >= 0 && integrity < 28;	/* the design's 35 of 125 */
+		mh.rowLow[row] = cgs.gametype == GT_HOTPOTATO ? order[row] == CG_HotPotato_Carrier() :
+		                 integrity >= 0 && integrity < 28;	/* the design's 35 of 125 */
 		mh.rowColor[row] = out ? mhMuted : NULL;
 		mh.rowNameColor[row] = out ? outName : NULL;
 		mh.rowMe[row] = order[row] == ps->clientNum;
@@ -1556,6 +1578,7 @@ static const char *MH_KillWeapon( int mod ) {
 	case MOD_BIOHAZARD: return "BIO";
 	case MOD_POISON: return "GAS";
 	case MOD_VEHICLE_COLLISION: case MOD_DERBY_NO_RAM: return "RAM";
+	case MOD_HOTPOTATO: return "BOMB";
 	case MOD_TELEFRAG: return "TELEFRAG";
 	case MOD_SUICIDE: return "SUICIDE";
 	case MOD_WORLD_COLLISION: case MOD_HIGH_FORCES: case MOD_UPSIDEDOWN: case MOD_BO_SHOCKS:
@@ -1576,7 +1599,7 @@ static qboolean MH_EndIsObjective( void ) {
 }
 
 static qboolean MH_EndIsCombat( void ) {
-	return cgs.gametype == GT_DEATHMATCH || cgs.gametype == GT_TEAM || cgs.gametype == GT_DERBY || cgs.gametype == GT_LCS ||
+	return cgs.gametype == GT_DEATHMATCH || cgs.gametype == GT_TEAM || BG_GametypeIsLastStanding( cgs.gametype ) ||
 	       MH_EndIsObjective();
 }
 
@@ -1662,7 +1685,7 @@ void CG_ModernHUD_Obituary( int target, int attacker, int mod ) {
 		CG_CombatKill( &mhCombat, attacker >= 0 && attacker < MAX_CLIENTS ? attacker : -1, target, cg.time );
 	}
 	/* last car standing and derby: one life, so every death is someone out */
-	if ( ( cgs.gametype == GT_LCS || cgs.gametype == GT_DERBY ) && cg.snap ) {
+	if ( ( BG_GametypeIsLastStanding( cgs.gametype ) ) && cg.snap ) {
 		char name[40];
 		int left = MH_LastCarAlive( target );
 		if ( cgs.gametype == GT_LCS ) MH_LcsOut( target );
@@ -1963,6 +1986,7 @@ static void MH_Prepare( void ) {
 	             cgs.gametype == GT_TEAM_RACING ? "Team race" : cgs.gametype == GT_RACING_DM ? "Race combat" :
 	             cgs.gametype == GT_TEAM_RACING_DM ? "Team race combat" :
 	             cgs.gametype == GT_ELIMINATION ? "Elimination" : cgs.gametype == GT_LCS ? "Last car standing" :
+	             cgs.gametype == GT_HOTPOTATO ? "Hot potato" :
 	             cgs.gametype == GT_DERBY ? "Derby" : cgs.gametype == GT_DEATHMATCH ? "Deathmatch" :
 	             cgs.gametype == GT_TEAM ? "Team combat" : cgs.gametype == GT_CTF ? "Capture the flag" :
 	             cgs.gametype == GT_CTF4 ? "Four team CTF" : cgs.gametype == GT_DOMINATION ? "Domination" :
@@ -2134,7 +2158,7 @@ static void MH_Prepare( void ) {
 	}
 
 	if ( cgs.gametype == GT_ELIMINATION ) MH_Elimination( l, at, last, ps, cent );
-	if ( cgs.gametype == GT_LCS || cgs.gametype == GT_DERBY ) MH_LastCar( l, ps, cent );
+	if ( BG_GametypeIsLastStanding( cgs.gametype ) ) MH_LastCar( l, ps, cent );
 	if ( cgs.gametype == GT_DEATHMATCH || cgs.gametype == GT_TEAM ) MH_Deathmatch( l, ps );
 	if ( cgs.gametype == GT_TEAM ) MH_TeamDeathmatch( l, ps );
 	if ( cgs.gametype == GT_CTF || cgs.gametype == GT_CTF4 ) {
@@ -5209,7 +5233,7 @@ static void MH_EndCombat( void ) {
 	mhEndLayout_t *e = &mhEnd.e;
 	const cgCombatLog_t *log = &mhCombat;
 	qboolean objective = MH_EndIsObjective(), teams = cgs.gametype == GT_TEAM || objective;
-	qboolean survival = cgs.gametype == GT_DERBY || cgs.gametype == GT_LCS;
+	qboolean survival = BG_GametypeIsLastStanding( cgs.gametype );
 	int order[MAX_CLIENTS], value[MH_END_SPRINT_PARTS], count = 0, i, k, me, mineAt = -1, matchMs, parts;
 	int partEnd[MH_END_SPRINT_PARTS + 1], teamOrder[4], teamCount = 0, myTeam = -1, top = 0, prevPlace = 0, best, who, times;
 	int stillIn = 0;	/* derby, LCS: more than one at the end: the time ran out */
@@ -5258,7 +5282,8 @@ static void MH_EndCombat( void ) {
 	COM_StripExtension( mapName, mapName, sizeof( mapName ) );
 	Q_strupr( mapName );
 	e->title = cgs.gametype == GT_TEAM ? "TEAM DEATHMATCH RESULT" : cgs.gametype == GT_DERBY ? "DERBY RESULT" :
-	           cgs.gametype == GT_LCS ? "LAST CAR STANDING RESULT" : MH_IsCTF() ? "CAPTURE THE FLAG RESULT" :
+	           cgs.gametype == GT_LCS ? "LAST CAR STANDING RESULT" : cgs.gametype == GT_HOTPOTATO ? "HOT POTATO RESULT" :
+	           MH_IsCTF() ? "CAPTURE THE FLAG RESULT" :
 	           cgs.gametype == GT_DOMINATION ? "DOMINATION RESULT" : cgs.gametype == GT_KOTH ? "KING OF THE HILL RESULT" :
 	           cgs.gametype == GT_AUTOBALL ? "AUTOBALL RESULT" : "DEATHMATCH RESULT";
 	Q_strncpyz( mhEnd.sub, mapName, sizeof( mhEnd.sub ) );
@@ -6665,7 +6690,7 @@ static void MH_TabCombat( const char *map ) {
 	mhTabLayout_t *t = &mhTab.t;
 	int list[MAX_CLIENTS], count = 0, i, rows, client;
 	int posCol, nameCol, scoreCol, dealtCol, takenCol, pingCol;
-	qboolean lastCar = cgs.gametype == GT_LCS || cgs.gametype == GT_DERBY;
+	qboolean lastCar = BG_GametypeIsLastStanding( cgs.gametype );
 	char text[16], clock[16];
 
 	for ( i = 0; i < cg.numScores; i++ ) {
@@ -6699,7 +6724,8 @@ static void MH_TabCombat( const char *map ) {
 	}
 	t->rowCount = rows;
 
-	t->mode = cgs.gametype == GT_LCS ? "LAST CAR STANDING" : cgs.gametype == GT_DERBY ? "DERBY" : "DEATHMATCH";
+	t->mode = cgs.gametype == GT_LCS ? "LAST CAR STANDING" : cgs.gametype == GT_DERBY ? "DERBY" :
+	          cgs.gametype == GT_HOTPOTATO ? "HOT POTATO" : "DEATHMATCH";
 	if ( cgs.fraglimit > 0 && !lastCar )
 		Com_sprintf( mhTab.sub, sizeof( mhTab.sub ), "%s \xb7 FRAGLIMIT %d \xb7 %d DRIVER%s", map, cgs.fraglimit, count, count == 1 ? "" : "S" );
 	else if ( lastCar )
@@ -6851,6 +6877,7 @@ static void MH_TabPrepare( void ) {
 	case GT_DEATHMATCH:
 	case GT_LCS:
 	case GT_DERBY:
+	case GT_HOTPOTATO:
 		MH_TabCombat( map );
 		break;
 	case GT_TEAM:
