@@ -53,9 +53,12 @@ static const char *CG_HotPotato_Name( int client ) {
 
 void CG_ParseHotPotatoStatus( void ) {
 	int carrier = -1, fuseEnd = 0, round = 0, length = 0, me, old;
+	const char *status = CG_ConfigString( CS_HOTPOTATO );
 
-	if ( sscanf( CG_ConfigString( CS_HOTPOTATO ), "%i %i %i %i", &carrier, &fuseEnd, &round, &length ) < 1 )
-		carrier = -1;
+	/* the QVM's sscanf (bg_lib.c) does not count its fields: test the
+	 * string, not the result */
+	if ( status && status[0] )
+		sscanf( status, "%i %i %i %i", &carrier, &fuseEnd, &round, &length );
 	if ( carrier < -1 || carrier >= MAX_CLIENTS )
 		carrier = -1;
 	old = potato.carrier;

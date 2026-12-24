@@ -92,3 +92,12 @@ def test_assets_and_config():
     cgame = read('engine', 'code', 'cgame', 'cg_main.c')
     for path in ('models/hotpotato/bomb.md3', 'sound/feedback/potato_tick.wav', 'sound/feedback/potato_alarm.wav'):
         assert path in cgame
+
+
+def test_status_parse_does_not_trust_sscanf_count():
+    """The QVM's sscanf returns 0 whatever it read (bg_lib.c): a test on its
+    result hid the bomb, the fuse and the toasts in the QVM build."""
+    src = read('engine', 'code', 'cgame', 'cg_hotpotato.c')
+    i = src.index('void CG_ParseHotPotatoStatus( void ) {')
+    body = src[i:src.index('\n}\n', i)]
+    assert not re.search(r'sscanf\([^;]*\)\s*[<>=!]', body)

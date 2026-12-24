@@ -3111,8 +3111,12 @@ static qboolean Bot_HotPotatoThink( bot_state_t *bs ) {
 	gentity_t *carrier;
 	float dist, side;
 
-	if ( gametype != GT_HOTPOTATO || !level.startRaceTime || level.startRaceTime > level.time )
+	if ( gametype != GT_HOTPOTATO )
 		return qfalse;
+	/* before the start the cars stand; Seek_LTG must not go looking for a
+	 * fight either (the battle nodes send a bot straight back here) */
+	if ( !level.startRaceTime || level.startRaceTime > level.time )
+		return qtrue;
 	if ( level.potatoCarrier == bs->client ) {
 		Bot_DerbyRoamDrive( bs );
 		return qtrue;
@@ -3473,8 +3477,7 @@ AIEnter_Battle_Fight
 void AIEnter_Battle_Fight(bot_state_t *bs, char *s) {
 	const char *lcsReason = NULL;
 // Q3Rally Code Start
-   if ( gametype == GT_RACING || gametype == GT_SPRINT || gametype == GT_TEAM_RACING ||
-	     ( gametype == GT_HOTPOTATO && !g_hotPotatoWeapons.integer ) )
+   if ( gametype == GT_RACING || gametype == GT_SPRINT || gametype == GT_TEAM_RACING )
 		return;
 	if ( gametype == GT_LCS &&
 		( !BotWantsToChase(bs) || Bot_LcsShouldAvoidBattleEntry( bs, &lcsReason ) ) ) {
@@ -3536,6 +3539,11 @@ int AINode_Battle_Fight(bot_state_t *bs) {
 	//respawn if dead
 	if (BotIsDead(bs)) {
 		AIEnter_Respawn(bs, "battle fight: bot dead");
+		return qfalse;
+	}
+	// Hot Potato: no fights; Seek_LTG hunts or flees (Bot_HotPotatoThink)
+	if ( gametype == GT_HOTPOTATO ) {
+		AIEnter_Seek_LTG( bs, "hot potato: no fights" );
 		return qfalse;
 	}
 	//if there is another better enemy
@@ -3713,8 +3721,7 @@ AIEnter_Battle_Chase
 void AIEnter_Battle_Chase(bot_state_t *bs, char *s) {
 	const char *lcsReason = NULL;
 // Q3Rally Code Start
-   if ( gametype == GT_RACING || gametype == GT_SPRINT || gametype == GT_TEAM_RACING ||
-	     ( gametype == GT_HOTPOTATO && !g_hotPotatoWeapons.integer ) )
+   if ( gametype == GT_RACING || gametype == GT_SPRINT || gametype == GT_TEAM_RACING )
 		return;
 	if ( gametype == GT_LCS && Bot_LcsShouldAvoidBattleEntry( bs, &lcsReason ) ) {
 		AIEnter_Seek_LTG( bs, lcsReason ? (char *)lcsReason : "lcs_avoid_contact" );
@@ -3755,6 +3762,11 @@ int AINode_Battle_Chase(bot_state_t *bs)
 	//respawn if dead
 	if (BotIsDead(bs)) {
 		AIEnter_Respawn(bs, "battle chase: bot dead");
+		return qfalse;
+	}
+	// Hot Potato: no fights; Seek_LTG hunts or flees (Bot_HotPotatoThink)
+	if ( gametype == GT_HOTPOTATO ) {
+		AIEnter_Seek_LTG( bs, "hot potato: no fights" );
 		return qfalse;
 	}
 	//if no enemy
@@ -3879,8 +3891,7 @@ AIEnter_Battle_Retreat
 void AIEnter_Battle_Retreat(bot_state_t *bs, char *s) {
 	const char *lcsReason = NULL;
 // STONELANCE
-   if ( gametype == GT_RACING || gametype == GT_SPRINT || gametype == GT_TEAM_RACING ||
-	     ( gametype == GT_HOTPOTATO && !g_hotPotatoWeapons.integer ) )
+   if ( gametype == GT_RACING || gametype == GT_SPRINT || gametype == GT_TEAM_RACING )
 		return;
    if ( gametype == GT_LCS && Bot_LcsShouldAvoidBattleEntry( bs, &lcsReason ) ) {
 		AIEnter_Seek_LTG( bs, lcsReason ? (char *)lcsReason : "lcs_avoid_contact" );
@@ -3921,6 +3932,11 @@ int AINode_Battle_Retreat(bot_state_t *bs) {
 	//respawn if dead
 	if (BotIsDead(bs)) {
 		AIEnter_Respawn(bs, "battle retreat: bot dead");
+		return qfalse;
+	}
+	// Hot Potato: no fights; Seek_LTG hunts or flees (Bot_HotPotatoThink)
+	if ( gametype == GT_HOTPOTATO ) {
+		AIEnter_Seek_LTG( bs, "hot potato: no fights" );
 		return qfalse;
 	}
 	//if no enemy
@@ -4095,8 +4111,7 @@ AIEnter_Battle_NBG
 */
 void AIEnter_Battle_NBG(bot_state_t *bs, char *s) {
 // STONELANCE
-   if ( gametype == GT_RACING || gametype == GT_SPRINT || gametype == GT_TEAM_RACING ||
-	     ( gametype == GT_HOTPOTATO && !g_hotPotatoWeapons.integer ) )
+   if ( gametype == GT_RACING || gametype == GT_SPRINT || gametype == GT_TEAM_RACING )
 		return;
 // END
 
@@ -4133,6 +4148,11 @@ int AINode_Battle_NBG(bot_state_t *bs) {
 	//respawn if dead
 	if (BotIsDead(bs)) {
 		AIEnter_Respawn(bs, "battle nbg: bot dead");
+		return qfalse;
+	}
+	// Hot Potato: no fights; Seek_LTG hunts or flees (Bot_HotPotatoThink)
+	if ( gametype == GT_HOTPOTATO ) {
+		AIEnter_Seek_LTG( bs, "hot potato: no fights" );
 		return qfalse;
 	}
 	//if no enemy
