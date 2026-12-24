@@ -2490,6 +2490,7 @@ void CG_ModernHUD_DrawVote( const char *label, const char *subject, int voteTime
 #define MH_VOTE_TABLE		2
 void CG_ModernHUD_DrawPodiumVote( int frame );
 void CG_ModernHUD_DrawFPS( int fps );
+void CG_ModernHUD_DrawFuse( const char *label, const char *text, int msecLeft, float share, qboolean mine );
 void CG_Minimap_SetupView( const playerState_t *ps );
 qboolean CG_PodiumVoteKey( int n );
 void CG_ModernHUD_Obituary( int target, int attacker, int mod );

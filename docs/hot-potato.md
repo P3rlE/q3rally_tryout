@@ -22,6 +22,8 @@ Game type 10 (`GT_HOTPOTATO`), entity and arena name `hotpotato`.
   triggers, crushers, a car stuck on its roof).
 - No weapons: only NOS pickups stay on the map. `g_hotPotatoWeapons 1` brings
   the weapons back.
+- No fuel use: the tank stays full whatever `g_useFuel` says, since an
+  eight-car round would run dry (`BG_GametypeUsesFuel`).
 - On the Autoball arenas the ball is left out.
 
 ## Settings

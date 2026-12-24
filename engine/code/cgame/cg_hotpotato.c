@@ -199,44 +199,26 @@ static void CG_HotPotato_DrawBrackets( const vec4_t color ) {
 			UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, 0.7f, color );
 }
 
-/* the fuse at the top of the screen */
+/* the fuse: a panel of the modern HUD under the mirror (CG_ModernHUD_DrawFuse),
+ * the brackets round the carrier for the others */
 void CG_HotPotato_Draw2D( void ) {
-	static const vec4_t back = { 0.05f, 0.05f, 0.06f, 0.78f };
-	vec4_t color, bar;
-	int left = CG_HotPotato_FuseMsec(), seconds;
+	vec4_t color;
+	int left = CG_HotPotato_FuseMsec();
 	qboolean mine;
-	float w = 200.0f, x = 320.0f - 100.0f, y = 58.0f, share, flash;
+	float share;
 
 	if ( !left || !cg.snap || cg.showScores || cg.snap->ps.pm_type == PM_INTERMISSION || CG_IntroCam_IsActive() )
 		return;
 	mine = potato.carrier == cg.snap->ps.clientNum;
-	seconds = ( left + 999 ) / 1000;
 	share = potato.length > 0 ? (float)left / (float)potato.length : 1.0f;
 	if ( share > 1.0f ) share = 1.0f;
 
-	CG_SetScreenPlacement( PLACE_CENTER, PLACE_TOP );
-	POTATO_SET4( color, 1.0f, 0.25f, 0.15f, 1.0f );
-	if ( !mine )
+	if ( !mine ) {
+		CG_SetScreenPlacement( PLACE_CENTER, PLACE_TOP );
+		POTATO_SET4( color, 1.0f, 0.25f, 0.15f, 1.0f );
 		CG_HotPotato_DrawBrackets( color );
-
-	/* the carrier's flash when it arrives, then a slow throb; red under five */
-	flash = cg.time - potato.gotTime < 600 ? 1.0f - ( cg.time - potato.gotTime ) / 600.0f : 0.0f;
-	CG_FillRect( x, y, w, mine ? 44.0f : 30.0f, back );
-	if ( mine )
-		POTATO_SET4( bar, 1.0f, 0.2f + 0.3f * flash, 0.1f, 0.9f );
-	else if ( left <= POTATO_TICK_FAST )
-		POTATO_SET4( bar, 1.0f, 0.3f, 0.15f, 0.9f );
-	else
-		POTATO_SET4( bar, 1.0f, 0.55f, 0.1f, 0.9f );
-	/* the fuse burning down */
-	CG_FillRect( x, y + ( mine ? 40.0f : 26.0f ), w * share, 4.0f, bar );
-	if ( mine ) {
-		CG_DrawIngameString( 320, (int)y + 4, "YOU HAVE THE BOMB", UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, 1.0f, bar );
-		CG_DrawIngameString( 320, (int)y + 20, va( "%d", seconds ), UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, 1.0f,
-			colorWhite );
-	} else {
-		CG_DrawIngameString( 320, (int)y + 7, va( "%s \xb7 %d", CG_HotPotato_Name( potato.carrier ), seconds ),
-			UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, 0.9f, colorWhite );
+		CG_PopScreenPlacement();
 	}
-	CG_PopScreenPlacement();
+	CG_ModernHUD_DrawFuse( mine ? "HOT POTATO" : "BOMB",
+		mine ? "YOU HAVE THE BOMB" : va( "%s has it", CG_HotPotato_Name( potato.carrier ) ), left, share, mine );
 }

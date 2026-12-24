@@ -3154,6 +3154,37 @@ void CG_ModernHUD_DrawVote( const char *label, const char *subject, int voteTime
 	MH_Str( &v.noT, voted ? mhMuted : mhLabel, 1.0f );
 }
 
+/* Hot Potato's fuse (cg_hotpotato.c): under the scorebug, the mirror and the
+ * toast like the vote panel, so it never sits on the mirror; red for the
+ * carrier and in the last five seconds */
+void CG_ModernHUD_DrawFuse( const char *label, const char *text, int msecLeft, float share, qboolean mine ) {
+	static const vec4_t red = { 1.0f, 0.24f, 0.14f, 1.0f };
+	mhFuseLayout_t f;
+	mhRaceLayout_t *l;
+	char time[16];
+	qboolean hot = mine || msecLeft <= 5000;
+
+	if ( !cg.snap || CG_IntroCam_IsActive() ) return;
+	MH_Prepare();
+	l = &mh.l;
+	memset( &f, 0, sizeof( f ) );
+	f.viewWidth = l->viewWidth;
+	if ( l->scorebug ) f.top = l->bugBox.y + l->bugBox.h + 12.0f;
+	if ( l->mirror ) f.top = l->mirrorBox.y + l->mirrorBox.h + 12.0f;
+	if ( l->toast ) f.top = l->toastBox.y + l->toastBox.h + 12.0f;
+	Com_sprintf( time, sizeof( time ), "%d S", ( msecLeft + 999 ) / 1000 );
+	f.label = label;
+	f.time = time;
+	f.text = text;
+	MH_FuseLayout( &f );
+
+	MH_Panel( &f.box, qtrue, 1.0f );
+	MH_Str( &f.labelT, hot ? red : mhAccent, 1.0f );
+	MH_Str( &f.timeT, hot ? red : mhValue, 1.0f );
+	MH_Str( &f.textT, mine ? red : mhWhite, 1.0f );
+	MH_Bar( &f.bar, share, hot ? red : mhAccent, mhTrack, 1.0f );
+}
+
 /* the frame rate, as a dark chip in the top margin */
 void CG_ModernHUD_DrawFPS( int fps ) {
 	mhFPSLayout_t f;

@@ -2196,8 +2196,7 @@ void ClientThink_real( gentity_t *ent ) {
         pm.car_friction_scale = car_friction_scale.value;
         pm.car_impact_transfer = g_carImpactTransfer.value;
         pm.car_impact_elasticity = g_carImpactElasticity.value;
-        pm.useFuel = ( g_useFuel.integer && g_gametype.integer != GT_AUTOBALL &&
-                g_gametype.integer != GT_DRAG ) ? qtrue : qfalse;
+        pm.useFuel = ( g_useFuel.integer && BG_GametypeUsesFuel( g_gametype.integer ) ) ? qtrue : qfalse;
 // END
 
         VectorCopy( client->ps.origin, client->oldOrigin );

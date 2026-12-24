@@ -2407,6 +2407,13 @@ qboolean BG_GametypeIsLastStanding( int gametype ) {
 	return ( gametype == GT_DERBY || gametype == GT_LCS || gametype == GT_HOTPOTATO ) ? qtrue : qfalse;
 }
 
+/* Whether g_useFuel applies: Autoball and drag races never burn fuel, and
+   neither does Hot Potato, a fun mode where an eight-car round would run dry.
+   Shared by game and cgame so the prediction burns the same. */
+qboolean BG_GametypeUsesFuel( int gametype ) {
+	return ( gametype == GT_AUTOBALL || gametype == GT_DRAG || gametype == GT_HOTPOTATO ) ? qfalse : qtrue;
+}
+
 /* Pure time races: no weapons, no elimination, only times count. */
 qboolean BG_GametypeIsTimedRace( int gametype ) {
 	switch ( gametype ) {
