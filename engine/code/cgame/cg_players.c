@@ -5191,13 +5191,14 @@ void CG_ResetPlayerEntity( centity_t *cent ) {
 CG_DrawShowroomCar
 
 A driver's car alone in a window of the screen (pixels), turning slowly:
-body with its paint, the four wheels on their tags, the plate. The end
-screen's podium.
+body with its paint, the four wheels on their tags (the 3D tyre and rim
+like on the track, CG_AddCarWheel), the plate. The end screen's podium.
 ===============
 */
-static void CG_ShowroomWheel( refEntity_t *body, const cgShowroomCar_t *ci, char *tag, float roll ) {
-	refEntity_t wheel;
+static void CG_ShowroomWheel( refEntity_t *body, const cgShowroomCar_t *ci, char *tag, float roll, int caliper ) {
+	refEntity_t wheel, parts[RALLY_WHEEL_PARTS];
 	vec3_t angles;
+	int i, n;
 	if ( !ci->wheel || !CG_TagExists( body->hModel, tag ) ) return;
 	memset( &wheel, 0, sizeof( wheel ) );
 	wheel.hModel = ci->wheel;
@@ -5207,7 +5208,17 @@ static void CG_ShowroomWheel( refEntity_t *body, const cgShowroomCar_t *ci, char
 	CG_PositionRotatedEntityOnTag( &wheel, body, body->hModel, tag );
 	VectorCopy( body->lightingOrigin, wheel.lightingOrigin );
 	wheel.renderfx = body->renderfx;
-	trap_R_AddRefEntityToScene( &wheel );
+	n = ci->wheel3d.base ? Rally_WheelEntities( &ci->wheel3d, &wheel, ci->wheelMins, ci->wheelMaxs, roll, 0.0f,
+		body->axis[0], caliper, parts ) : 0;
+	if ( !n ) {
+		trap_R_AddRefEntityToScene( &wheel );
+		return;
+	}
+	for ( i = 0; i < n; i++ ) {
+		parts[i].renderfx = body->renderfx;
+		VectorCopy( body->lightingOrigin, parts[i].lightingOrigin );
+		trap_R_AddRefEntityToScene( &parts[i] );
+	}
 }
 
 void CG_DrawShowroomModel( float x, float y, float w, float h, const cgShowroomCar_t *ci, float yaw ) {
@@ -5264,10 +5275,10 @@ void CG_DrawShowroomModel( float x, float y, float w, float h, const cgShowroomC
 
 	trap_R_ClearScene();
 	trap_R_AddRefEntityToScene( &body );
-	CG_ShowroomWheel( &body, ci, "tag_wheelfl", 0.0f );
-	CG_ShowroomWheel( &body, ci, "tag_wheelfr", 0.0f );
-	CG_ShowroomWheel( &body, ci, "tag_wheelrl", 0.0f );
-	CG_ShowroomWheel( &body, ci, "tag_wheelrr", 0.0f );
+	CG_ShowroomWheel( &body, ci, "tag_wheelfl", 0.0f, RALLY_CALIPER_FRONT );
+	CG_ShowroomWheel( &body, ci, "tag_wheelfr", 0.0f, RALLY_CALIPER_FRONT );
+	CG_ShowroomWheel( &body, ci, "tag_wheelrl", 0.0f, RALLY_CALIPER_REAR );
+	CG_ShowroomWheel( &body, ci, "tag_wheelrr", 0.0f, RALLY_CALIPER_REAR );
 	if ( ci->plate && CG_TagExists( ci->body, "tag_plate" ) ) {
 		memset( &plate, 0, sizeof( plate ) );
 		plate.hModel = ci->plate;
@@ -5299,6 +5310,9 @@ qboolean CG_ShowroomCarOf( int clientNum, cgShowroomCar_t *car ) {
 	car->bodySkin = ci->bodySkin;
 	car->wheel = ci->wheelModel;
 	car->wheelSkin = ci->wheelSkin;
+	car->wheel3d = ci->wheel3d;
+	VectorCopy( ci->wheelMins, car->wheelMins );
+	VectorCopy( ci->wheelMaxs, car->wheelMaxs );
 	car->plate = ci->plateModel;
 	car->plateShader = ci->plateShader;
 	return qtrue;
@@ -5332,6 +5346,9 @@ qboolean CG_ShowroomCarLoad( const char *name, const char *model, int slot, cgSh
 	car->bodySkin = ci.bodySkin;
 	car->wheel = ci.wheelModel;
 	car->wheelSkin = ci.wheelSkin;
+	car->wheel3d = ci.wheel3d;
+	VectorCopy( ci.wheelMins, car->wheelMins );
+	VectorCopy( ci.wheelMaxs, car->wheelMaxs );
 	car->plate = ci.plateModel;
 	car->plateShader = ci.plateShader;
 	return qtrue;
