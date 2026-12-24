@@ -1106,6 +1106,7 @@ typedef enum {
 // game, cgame and ui.
 qboolean        BG_GametypeIsRace( int gametype );
 qboolean        BG_GametypeIsLastStanding( int gametype );	// derby, LCS, Hot Potato: out is out
+qboolean        BG_GametypeUsesFuel( int gametype );	// not in Autoball, drag, Hot Potato
 qboolean        BG_GametypeIsTimedRace( int gametype );
 qboolean        BG_GametypeIsNonDMRace( int gametype, qboolean eliminationWeapons );
 qboolean        BG_GametypeHasRaceFinish( int gametype );

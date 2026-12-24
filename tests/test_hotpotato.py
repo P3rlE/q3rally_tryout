@@ -101,3 +101,14 @@ def test_status_parse_does_not_trust_sscanf_count():
     i = src.index('void CG_ParseHotPotatoStatus( void ) {')
     body = src[i:src.index('\n}\n', i)]
     assert not re.search(r'sscanf\([^;]*\)\s*[<>=!]', body)
+
+
+def test_no_fuel():
+    """Hot Potato never burns fuel; game and cgame ask the same helper."""
+    bg = read('engine', 'code', 'game', 'bg_misc.c')
+    i = bg.index('qboolean BG_GametypeUsesFuel( int gametype ) {')
+    body = bg[i:bg.index('\n}\n', i)]
+    for gt in ('GT_HOTPOTATO', 'GT_AUTOBALL', 'GT_DRAG'):
+        assert gt in body
+    assert 'BG_GametypeUsesFuel( g_gametype.integer )' in read('engine', 'code', 'game', 'g_active.c')
+    assert 'BG_GametypeUsesFuel( cgs.gametype )' in read('engine', 'code', 'cgame', 'cg_predict.c')
