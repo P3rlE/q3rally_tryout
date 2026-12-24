@@ -120,7 +120,7 @@ static startserver_t s_startserver;
 
 static void StartServer_MenuEvent( void *ptr, int event );
 static void StartServer_Update( void );
-static const char *gametype_items[18];
+static const char *gametype_items[19];
 
 static int StartServer_CvarIntOrDefault( const char *name, int defaultValue ) {
 	char value[32];
@@ -426,6 +426,7 @@ static const char *gametype_items[] = {
     "Ghost Race",
     "Demolition Derby",
     "Last Car Standing",
+    "Hot Potato",
     "Elimination",
 	"Deathmatch",
 	"Team Deathmatch",
@@ -444,32 +445,32 @@ static const char *gametype_items[] = {
 // gametype_remap maps display-list index -> raw GT_ value (used when starting server)
 // gametype_remap2 maps raw GT_ value -> gametype_items display index
 // Team gametypes start at GT_TEAM=16; indices 10-15 are unused gaps filled with 0.
-static int gametype_remap[] = {GT_RACING, GT_RACING_DM, GT_SPRINT, GT_GHOST, GT_DERBY, GT_LCS, GT_ELIMINATION, GT_DEATHMATCH, GT_TEAM, GT_TEAM_RACING, GT_TEAM_RACING_DM, GT_CTF, GT_CTF4, GT_DOMINATION, GT_KOTH, GT_AUTOBALL, GT_DRAG};
+static int gametype_remap[] = {GT_RACING, GT_RACING_DM, GT_SPRINT, GT_GHOST, GT_DERBY, GT_LCS, GT_HOTPOTATO, GT_ELIMINATION, GT_DEATHMATCH, GT_TEAM, GT_TEAM_RACING, GT_TEAM_RACING_DM, GT_CTF, GT_CTF4, GT_DOMINATION, GT_KOTH, GT_AUTOBALL, GT_DRAG};
 static int gametype_remap2[] = {
 	0,  // GT_RACING          = 0
 	1,  // GT_RACING_DM       = 1
-	2,  // GT_SINGLE_PLAYER   = 2  (reused as Sprint display)
+	2,  // GT_SINGLE_PLAYER   =  2  (reused as Sprint display)
 	4,  // GT_DERBY           = 3
 	5,  // GT_LCS             = 4
-	6,  // GT_ELIMINATION     = 5
-	7,  // GT_DEATHMATCH      = 6
+	7,  // GT_ELIMINATION     = 5
+	8,  // GT_DEATHMATCH      = 6
 	2,  // GT_SPRINT          = 7
 	3,  // GT_GHOST           = 8
-	16, // GT_DRAG            = 9
-	0,  // 10 (unused)
+	17, // GT_DRAG            = 9
+	6,  // GT_HOTPOTATO       = 10
 	0,  // 11 (unused)
 	0,  // 12 (unused)
 	0,  // 13 (unused)
 	0,  // 14 (unused)
 	0,  // 15 (unused)
-	8,  // GT_TEAM            = 16
-	9,  // GT_TEAM_RACING     = 17
-	10, // GT_TEAM_RACING_DM  = 18
-	11, // GT_CTF             = 19
-	12, // GT_CTF4            = 20
-	13, // GT_DOMINATION      = 21
-	14, // GT_KOTH            = 22
-	15, // GT_AUTOBALL        = 23
+	9,  // GT_TEAM            = 16
+	10, // GT_TEAM_RACING     = 17
+	11, // GT_TEAM_RACING_DM  = 18
+	12, // GT_CTF             = 19
+	13, // GT_CTF4            = 20
+	14, // GT_DOMINATION      = 21
+	15, // GT_KOTH            = 22
+	16, // GT_AUTOBALL        = 23
 };
 
 
@@ -704,6 +705,7 @@ static const struct {
         { "drag", GT_DRAG },
         { "q3r_derby", GT_DERBY },
         { "q3r_lcs", GT_LCS },
+        { "q3r_hotpotato", GT_HOTPOTATO },
         { "q3r_elimination", GT_ELIMINATION },
         { "q3r_dm", GT_DEATHMATCH },
         { "q3r_single", GT_SINGLE_PLAYER },
@@ -1658,6 +1660,12 @@ default:
 		trap_Cvar_SetValue( "g_derbyMinPlayers",   atoi( s_serveroptions.minPlayers.field.buffer ) );
 		break;
 
+	case GT_HOTPOTATO:
+		trap_Cvar_SetValue( "ui_hotpotato_timelimit", timelimit );
+		trap_Cvar_SetValue( "ui_hotpotato_minplayers", atoi( s_serveroptions.minPlayers.field.buffer ) );
+		trap_Cvar_SetValue( "g_derbyMinPlayers",   atoi( s_serveroptions.minPlayers.field.buffer ) );
+		break;
+
 	case GT_DEATHMATCH:
 		trap_Cvar_SetValue( "ui_dm_fraglimit", fraglimit );
 		trap_Cvar_SetValue( "ui_dm_timelimit", timelimit );
@@ -2223,6 +2231,15 @@ static void ServerOptions_SetMenuItems( void ) {
 		Com_sprintf( s_serveroptions.timelimit.field.buffer, 4, "%i", (int)Com_Clamp( 0, 999, trap_Cvar_VariableValue( "ui_lcs_timelimit" ) ) );
 		{
 			int mp = (int)trap_Cvar_VariableValue( "ui_lcs_minplayers" );
+			if ( mp < 2 ) mp = 2;
+			Com_sprintf( s_serveroptions.minPlayers.field.buffer, 3, "%i", (int)Com_Clamp( 2, 99, mp ) );
+		}
+		break;
+
+	case GT_HOTPOTATO:
+		Com_sprintf( s_serveroptions.timelimit.field.buffer, 4, "%i", (int)Com_Clamp( 0, 999, trap_Cvar_VariableValue( "ui_hotpotato_timelimit" ) ) );
+		{
+			int mp = (int)trap_Cvar_VariableValue( "ui_hotpotato_minplayers" );
 			if ( mp < 2 ) mp = 2;
 			Com_sprintf( s_serveroptions.minPlayers.field.buffer, 3, "%i", (int)Com_Clamp( 2, 99, mp ) );
 		}
@@ -2902,7 +2919,7 @@ static void ServerOptions_MenuInit( qboolean multiplayer ) {
 
 		limitFieldAdded = qtrue;
 	}
-	else if( s_serveroptions.gametype != GT_DERBY && s_serveroptions.gametype != GT_LCS && s_serveroptions.gametype != GT_SPRINT && s_serveroptions.gametype != GT_DRAG &&
+	else if( s_serveroptions.gametype != GT_DERBY && s_serveroptions.gametype != GT_LCS && s_serveroptions.gametype != GT_HOTPOTATO && s_serveroptions.gametype != GT_SPRINT && s_serveroptions.gametype != GT_DRAG &&
 			s_serveroptions.gametype != GT_GHOST ) {
 
 		s_serveroptions.fraglimit.generic.type		= MTYPE_FIELD;
@@ -3054,7 +3071,7 @@ static void ServerOptions_MenuInit( qboolean multiplayer ) {
         }
 
 
-	if ( s_serveroptions.gametype == GT_DERBY || s_serveroptions.gametype == GT_LCS ) {
+	if ( s_serveroptions.gametype == GT_DERBY || s_serveroptions.gametype == GT_LCS || s_serveroptions.gametype == GT_HOTPOTATO ) {
 		y += BIGCHAR_HEIGHT+2;
 		s_serveroptions.minPlayers.generic.type			= MTYPE_FIELD;
 		s_serveroptions.minPlayers.generic.name			= "Min Players:";
@@ -3271,7 +3288,7 @@ if (s_serveroptions.gametype == GT_DOMINATION) {
 		s_serveroptions.gametype == GT_AUTOBALL ) {
 		Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.flaglimit );
 	}
-	else if( s_serveroptions.gametype != GT_DERBY && s_serveroptions.gametype != GT_LCS && s_serveroptions.gametype != GT_SPRINT && s_serveroptions.gametype != GT_DRAG &&
+	else if( s_serveroptions.gametype != GT_DERBY && s_serveroptions.gametype != GT_LCS && s_serveroptions.gametype != GT_HOTPOTATO && s_serveroptions.gametype != GT_SPRINT && s_serveroptions.gametype != GT_DRAG &&
 			!ServerOptions_IsGhostSprintMap( s_serveroptions.gametype ) ) {
 		Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.fraglimit );
 	}
@@ -3309,7 +3326,7 @@ if (s_serveroptions.gametype == GT_DOMINATION) {
 		Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.eliminationWeapons );
 	}
 
-	if( s_serveroptions.gametype == GT_DERBY || s_serveroptions.gametype == GT_LCS ) {
+	if( s_serveroptions.gametype == GT_DERBY || s_serveroptions.gametype == GT_LCS || s_serveroptions.gametype == GT_HOTPOTATO ) {
 		Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.minPlayers );
 	}
 

@@ -401,7 +401,8 @@ char	*modNames[] = {
 	"MOD_GRAPPLE",
 	"MOD_BREAKABLE_SPLASH",
 	"MOD_DERBY_NO_RAM",
-	"MOD_AUTOBALL_DEMOLITION"
+	"MOD_AUTOBALL_DEMOLITION",
+	"MOD_HOTPOTATO"
         };
 
 #ifdef MISSIONPACK
@@ -563,8 +564,7 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 	self->client->ps.pm_type = PM_DEAD;
 
 // STONELANCE
-        if ((g_gametype.integer == GT_DERBY
-                        || g_gametype.integer == GT_LCS
+        if ((BG_GametypeIsLastStanding( g_gametype.integer )
                         || ( g_gametype.integer == GT_ELIMINATION && !g_eliminationWeapons.integer ))
                         && level.startRaceTime){
                 self->client->finishRaceTime = level.time;
@@ -982,6 +982,10 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 
 	// Autoball: cars only die from a demolition or the map (lava, hurt triggers)
 	if ( G_Autoball_BlockDamage( targ, mod ) ) {
+		return;
+	}
+	// Hot Potato: only the bomb and the map
+	if ( G_HotPotato_BlockDamage( targ, mod ) ) {
 		return;
 	}
 

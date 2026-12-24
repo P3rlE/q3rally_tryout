@@ -4,6 +4,16 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- New game mode: Hot Potato. One car carries a bomb and gets rid of it only
+  by ramming another car; the fuse keeps burning across a pass. Whoever holds
+  it when it goes off is out, the others score, and the next bomb goes to a
+  random survivor. The last car wins. Fuse: 5 seconds per car still in, never
+  under 20. No weapons (g_hotPotatoWeapons 1 brings them back) and no damage
+  but from the bomb. On the deathmatch maps, the Derby and LCS arenas and the
+  Autoball arenas; bots hunt with the bomb and flee from it. Own HUD (fuse,
+  "YOU HAVE THE BOMB", toasts, brackets round the carrier), a bomb over the
+  carrier's car, ticking and an alarm. Server config q3r_hotpotato.cfg, in
+  the combat rotation; not reported to the ladder yet. Rules: docs/hot-potato.md.
 - Garage and Paintshop: more to unlock with the profile rank, shown like the
   secret cars (dimmed, with the rank in the status line). Matte rims at
   Street Newbie, metallic paint at Weekend Racer, caliper colours at Track

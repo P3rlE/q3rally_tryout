@@ -3001,7 +3001,7 @@ car-aware driving below has to be applied.
 ==================
 */
 static qboolean Bot_IsCarBrawlMode( void ) {
-	return ( gametype == GT_DERBY || gametype == GT_LCS ) ? qtrue : qfalse;
+	return ( BG_GametypeIsLastStanding( gametype ) ) ? qtrue : qfalse;
 }
 
 /*
@@ -3095,6 +3095,46 @@ static void Bot_DerbyRoamDrive( bot_state_t *bs ) {
 		BotRoamGoal( bs, target );
 	}
 	Bot_DerbyDriveToward( bs, target );
+}
+
+/*
+==================
+Bot_HotPotatoThink
+
+Hot Potato: the carrier hunts the nearest car, the others keep away from the
+carrier (fleeing at an angle, so they don't all drive into the same wall) and
+roam while it is far off or no bomb is out.
+==================
+*/
+static qboolean Bot_HotPotatoThink( bot_state_t *bs ) {
+	vec3_t target, away;
+	gentity_t *carrier;
+	float dist, side;
+
+	if ( gametype != GT_HOTPOTATO || !level.startRaceTime || level.startRaceTime > level.time )
+		return qfalse;
+	if ( level.potatoCarrier == bs->client ) {
+		Bot_DerbyRoamDrive( bs );
+		return qtrue;
+	}
+	carrier = level.potatoCarrier >= 0 ? &g_entities[level.potatoCarrier] : NULL;
+	if ( carrier && carrier->inuse && carrier->client ) {
+		VectorSubtract( bs->cur_ps.origin, carrier->client->ps.origin, away );
+		away[2] = 0.0f;
+		dist = VectorNormalize( away );
+		if ( dist < 1400.0f ) {
+			/* off to one side of straight away; each bot has its own side */
+			side = ( bs->client & 1 ) ? 0.7f : -0.7f;
+			target[0] = bs->cur_ps.origin[0] + ( away[0] - side * away[1] ) * 700.0f;
+			target[1] = bs->cur_ps.origin[1] + ( away[1] + side * away[0] ) * 700.0f;
+			target[2] = bs->cur_ps.origin[2];
+			Bot_DerbyDriveToward( bs, target );
+			return qtrue;
+		}
+	}
+	BotRoamGoal( bs, target );
+	Bot_DerbyDriveToward( bs, target );
+	return qtrue;
 }
 // END
 
@@ -3198,6 +3238,10 @@ int AINode_Seek_LTG(bot_state_t *bs)
 // Q3Rally Code Start
 	// Autoball: direct ball driving instead of items and enemies
 	if ( gametype == GT_AUTOBALL && BotAutoball_Think( bs ) ) {
+		return qtrue;
+	}
+	// Hot Potato: hunt with the bomb, flee from it
+	if ( Bot_HotPotatoThink( bs ) ) {
 		return qtrue;
 	}
 // END
@@ -3429,7 +3473,8 @@ AIEnter_Battle_Fight
 void AIEnter_Battle_Fight(bot_state_t *bs, char *s) {
 	const char *lcsReason = NULL;
 // Q3Rally Code Start
-   if ( gametype == GT_RACING || gametype == GT_SPRINT || gametype == GT_TEAM_RACING )
+   if ( gametype == GT_RACING || gametype == GT_SPRINT || gametype == GT_TEAM_RACING ||
+	     ( gametype == GT_HOTPOTATO && !g_hotPotatoWeapons.integer ) )
 		return;
 	if ( gametype == GT_LCS &&
 		( !BotWantsToChase(bs) || Bot_LcsShouldAvoidBattleEntry( bs, &lcsReason ) ) ) {
@@ -3668,7 +3713,8 @@ AIEnter_Battle_Chase
 void AIEnter_Battle_Chase(bot_state_t *bs, char *s) {
 	const char *lcsReason = NULL;
 // Q3Rally Code Start
-   if ( gametype == GT_RACING || gametype == GT_SPRINT || gametype == GT_TEAM_RACING )
+   if ( gametype == GT_RACING || gametype == GT_SPRINT || gametype == GT_TEAM_RACING ||
+	     ( gametype == GT_HOTPOTATO && !g_hotPotatoWeapons.integer ) )
 		return;
 	if ( gametype == GT_LCS && Bot_LcsShouldAvoidBattleEntry( bs, &lcsReason ) ) {
 		AIEnter_Seek_LTG( bs, lcsReason ? (char *)lcsReason : "lcs_avoid_contact" );
@@ -3833,7 +3879,8 @@ AIEnter_Battle_Retreat
 void AIEnter_Battle_Retreat(bot_state_t *bs, char *s) {
 	const char *lcsReason = NULL;
 // STONELANCE
-   if ( gametype == GT_RACING || gametype == GT_SPRINT || gametype == GT_TEAM_RACING )
+   if ( gametype == GT_RACING || gametype == GT_SPRINT || gametype == GT_TEAM_RACING ||
+	     ( gametype == GT_HOTPOTATO && !g_hotPotatoWeapons.integer ) )
 		return;
    if ( gametype == GT_LCS && Bot_LcsShouldAvoidBattleEntry( bs, &lcsReason ) ) {
 		AIEnter_Seek_LTG( bs, lcsReason ? (char *)lcsReason : "lcs_avoid_contact" );
@@ -4048,7 +4095,8 @@ AIEnter_Battle_NBG
 */
 void AIEnter_Battle_NBG(bot_state_t *bs, char *s) {
 // STONELANCE
-   if ( gametype == GT_RACING || gametype == GT_SPRINT || gametype == GT_TEAM_RACING )
+   if ( gametype == GT_RACING || gametype == GT_SPRINT || gametype == GT_TEAM_RACING ||
+	     ( gametype == GT_HOTPOTATO && !g_hotPotatoWeapons.integer ) )
 		return;
 // END
 

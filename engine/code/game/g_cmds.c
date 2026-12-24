@@ -94,7 +94,7 @@ void DeathmatchScoreboardMessage( gentity_t *ent ) {
 		cl = &level.clients[level.sortedClients[i]];
 
 // STONELANCE
-                if ( isRallyRace() || g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS ) {
+                if ( isRallyRace() || BG_GametypeIsLastStanding( g_gametype.integer ) ) {
                         time = level.startRaceTime;
                 } else {
 			time = cl->pers.enterTime;
@@ -167,7 +167,7 @@ void DeathmatchScoreboardMessage( gentity_t *ent ) {
 	/* Send Derby integrity separately so the long-standing `scores` row format
 	   remains compatible with older clients and servers. Last Car Standing
 	   lists everyone's integrity too. */
-	if ( g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS ) {
+	if ( BG_GametypeIsLastStanding( g_gametype.integer ) ) {
 		string[0] = '\0';
 		stringlength = 0;
 		for ( j = 0; j < i; j++ ) {
@@ -736,7 +736,7 @@ void SetTeam( gentity_t *ent, const char *s ) {
 		specState = SPECTATOR_FREE;
 		specWilling = qfalse;
 	}
-	else if ((isRallyRace() || g_gametype.integer == GT_DERBY || g_gametype.integer == GT_LCS) && level.startRaceTime){
+	else if ((isRallyRace() || BG_GametypeIsLastStanding( g_gametype.integer )) && level.startRaceTime){
 		trap_SendServerCommand( clientNum, "cp \"Cannot change teams\nduring a race.\n\"");
 		return; // dont allow any change except to spectator during a race.
 	}
