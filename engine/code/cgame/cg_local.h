@@ -2125,6 +2125,8 @@ void CG_Player( centity_t *cent );
 /* the handles the showroom draws a car with (CG_ShowroomCarOf) */
 typedef struct {
 	qhandle_t	body, bodySkin, wheel, wheelSkin, plate, plateShader;
+	rallyWheel_t	wheel3d;		/* the 3D tyre and rim; base 0: the old flat wheel */
+	vec3_t		wheelMins, wheelMaxs;	/* the car's wheel.md3: the 3D wheel's size */
 } cgShowroomCar_t;
 qboolean CG_ShowroomCarOf( int clientNum, cgShowroomCar_t *car );
 qboolean CG_ShowroomCarLoad( const char *name, const char *model, int slot, cgShowroomCar_t *car );
