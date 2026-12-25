@@ -1188,6 +1188,8 @@ static void CG_RegisterGraphics( void ) {
 		cgs.media.potatoGlowShader = trap_R_RegisterShader( "gfx/misc/koth_glow" );
 		cgs.media.potatoTickSound = trap_S_RegisterSound( "sound/feedback/potato_tick.wav", qfalse );
 		cgs.media.potatoAlarmSound = trap_S_RegisterSound( "sound/feedback/potato_alarm.wav", qfalse );
+		cgs.media.potatoShieldModel = trap_R_RegisterModel( "models/hotpotato/shield.md3" );
+		cgs.media.potatoShieldShell = trap_R_RegisterShader( "hotpotato/shieldshell" );
 	}
 	cgs.media.medalKothCapture            = trap_R_RegisterShaderNoMip( "medal_koth_capture" );
 	cgs.media.medalKothDefend             = trap_R_RegisterShaderNoMip( "medal_koth_defend" );

@@ -2904,6 +2904,17 @@ void MH_FuseLayout( mhFuseLayout_t *f ) {
 	f->bar.w = w;
 	f->bar.h = 3.0f;
 	y += f->bar.h;
+	if ( f->shieldTime ) {
+		y += 8.0f;
+		MH_Set( &f->shieldLabelT, &label, f->shieldLabel );
+		MH_Set( &f->shieldTimeT, &mono, f->shieldTime );
+		y += MH_BaselineRow( &f->shieldLabelT, &f->shieldTimeT, x, y, w ) + 4.0f;
+		f->shieldBar.x = x;
+		f->shieldBar.y = y;
+		f->shieldBar.w = w;
+		f->shieldBar.h = 3.0f;
+		y += f->shieldBar.h;
+	}
 	f->box.h = y + MH_PAD_Y + 1.0f - f->box.y;
 }
 

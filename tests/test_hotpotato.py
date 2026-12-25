@@ -24,19 +24,32 @@ def fuse(tmp_path_factory):
 #include <stdlib.h>
 typedef struct { int integer; } vmCvar_t;
 vmCvar_t g_hotPotatoFusePerCar, g_hotPotatoMinFuse;
+vmCvar_t g_hotPotatoRandomFuse, g_hotPotatoRandomFuseMin, g_hotPotatoRandomFuseMax;
 ''' + body + r'''
 int main( int argc, char **argv ) {
+	int i, n = argc > 7 ? atoi( argv[7] ) : 1;
 	g_hotPotatoFusePerCar.integer = atoi( argv[1] );
 	g_hotPotatoMinFuse.integer = atoi( argv[2] );
-	printf( "%d\n", G_HotPotato_FuseSeconds( atoi( argv[3] ) ) );
+	if ( argc > 6 ) {
+		g_hotPotatoRandomFuse.integer = atoi( argv[4] );
+		g_hotPotatoRandomFuseMin.integer = atoi( argv[5] );
+		g_hotPotatoRandomFuseMax.integer = atoi( argv[6] );
+	}
+	for ( i = 0; i < n; i++ )
+		printf( "%d\n", G_HotPotato_FuseSeconds( atoi( argv[3] ) ) );
 	return 0;
 }
 '''
     d = tmp_path_factory.mktemp('potato')
     (d / 'f.c').write_text(prog)
     subprocess.run(['gcc', '-Wall', '-Werror', '-o', str(d / 'f'), str(d / 'f.c')], check=True)
-    return lambda per, minimum, alive: int(subprocess.run([str(d / 'f'), str(per), str(minimum), str(alive)],
-                                                          capture_output=True, text=True).stdout)
+    def run(per, minimum, alive, rnd=None, n=1):
+        args = [str(d / 'f'), str(per), str(minimum), str(alive)]
+        if rnd:
+            args += [str(v) for v in rnd] + [str(n)]
+        out = [int(v) for v in subprocess.run(args, capture_output=True, text=True).stdout.split()]
+        return out[0] if n == 1 else out
+    return run
 
 
 def test_fuse(fuse):
@@ -44,6 +57,17 @@ def test_fuse(fuse):
     assert [fuse(5, 20, n) for n in (8, 7, 6, 5, 4, 3, 2)] == [40, 35, 30, 25, 20, 20, 20]
     # broken settings fall back to the defaults
     assert fuse(0, 0, 8) == 40
+
+
+def test_random_fuse(fuse):
+    """The mutator: 15 to 25 seconds whatever the number of cars, broken
+    bounds clamped (at least 5 s, max not under min)."""
+    got = fuse(5, 20, 8, (1, 15, 25), 400)
+    assert min(got) >= 15 and max(got) <= 25 and len(set(got)) > 5
+    assert set(fuse(5, 20, 2, (1, 15, 25), 200)) <= set(range(15, 26))
+    assert set(fuse(5, 20, 8, (1, 1, 3), 50)) == {5}
+    assert set(fuse(5, 20, 8, (1, 30, 10), 50)) == {30}
+    assert fuse(5, 20, 8, (0, 15, 25)) == 40
 
 
 def test_gametype_value():
@@ -112,3 +136,46 @@ def test_no_fuel():
         assert gt in body
     assert 'BG_GametypeUsesFuel( g_gametype.integer )' in read('engine', 'code', 'game', 'g_active.c')
     assert 'BG_GametypeUsesFuel( cgs.gametype )' in read('engine', 'code', 'cgame', 'cg_predict.c')
+
+
+def test_bomb_shield_rules():
+    """The shield: never to the carrier, blocks passes and new bombs, spawns on
+    deathmatch spawn points, never in the last duel."""
+    g = read('engine', 'code', 'game', 'g_hotpotato.c')
+    touch = g[g.index('static void G_HotPotato_ShieldTouch'):g.index('/* the pickup on a deathmatch spawn point')]
+    assert 'n == level.potatoCarrier' in touch
+    contact = g[g.index('void G_HotPotato_VehicleContact'):g.index('/* cars take damage only')]
+    assert 'G_HotPotato_Shielded( taker )' in contact
+    frame = g[g.index('void G_HotPotato_Frame'):g.index('void G_HotPotato_VehicleContact')]
+    assert '!G_HotPotato_Shielded( list[i] )' in frame
+    assert 'info_player_deathmatch' in g
+    plan = g[g.index('static void G_HotPotato_PlanShields'):g.index('static void G_HotPotato_ShieldTouch')]
+    assert 'slots = alive - 2' in plan and 'HOTPOTATO_MAX_SHIELDS' in plan
+    assert 'alive <= 2' in g
+    # the cvars and their defaults
+    m = read('engine', 'code', 'game', 'g_main.c')
+    for cvar, default in (('g_hotPotatoShields', '2'), ('g_hotPotatoShieldTime', '20'),
+                          ('g_hotPotatoRandomFuse', '0'), ('g_hotPotatoRandomFuseMin', '15'),
+                          ('g_hotPotatoRandomFuseMax', '25')):
+        assert re.search(r'"%s", "%s"' % (cvar, default), m), cvar
+        assert cvar in read('baseq3r', 'server_example.cfg')
+    # bots: the carrier ignores shielded cars
+    assert 'G_HotPotato_Shielded( i )' in read('engine', 'code', 'game', 'ai_dmnet.c')
+
+
+def test_bomb_shield_client():
+    """cgame reads the shield pairs (all 13 fields), draws the shell and the
+    pickup; the start server menu has both options; the assets are there."""
+    c = read('engine', 'code', 'cgame', 'cg_hotpotato.c')
+    scan = c[c.index('sscanf( status'):]
+    assert scan[:scan.index(';')].count('%i') == 13
+    assert 'CG_HotPotato_ShieldShell( ent, state )' in read('engine', 'code', 'cgame', 'cg_players.c')
+    ui = read('engine', 'code', 'q3_ui', 'ui_rally_startserver.c')
+    assert '"Random Fuse:"' in ui and '"Bomb Shields:"' in ui and '"g_hotPotatoShields"' in ui
+    for f in ('shield.md3', 'shield_shell.tga', 'shield_sign.tga'):
+        assert os.path.isfile(os.path.join(ROOT, 'baseq3r', 'models', 'hotpotato', f)), f
+    with open(os.path.join(ROOT, 'baseq3r', 'models', 'hotpotato', 'shield.md3'), 'rb') as fh:
+        assert fh.read(4) == b'IDP3'
+    sh = read('baseq3r', 'scripts', 'q3r_hotpotato.shader')
+    for name in ('models/hotpotato/shield_bubble', 'models/hotpotato/shield_sign', 'hotpotato/shieldshell'):
+        assert re.search(r'^%s\s*$' % re.escape(name), sh, re.M), name

@@ -1517,6 +1517,9 @@ models/hotpotato/bomb.md3,16484,Eigene generierte Dateien (Modelle),Modelle,eige
 models/hotpotato/bomb_body.tga,49170,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/hotpotato,
 models/hotpotato/bomb_cap.tga,49170,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/hotpotato,
 models/hotpotato/bomb_fuse.tga,49170,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/hotpotato,
+models/hotpotato/shield.md3,38580,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/hotpotato,
+models/hotpotato/shield_shell.tga,12306,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/hotpotato,
+models/hotpotato/shield_sign.tga,49170,Eigene generierte Dateien (Modelle),Modelle,eigen (generiert),tools/hotpotato,
 models/items/envmapfuelcan.jpg,12738,Modelle items,Modelle,unbekannt,,F
 models/items/fuelcan-glow.jpg,30993,Modelle items,Modelle,unbekannt,,F
 models/items/fuelcan.md3,24876,Modelle items,Modelle,unbekannt,,F
@@ -4474,7 +4477,7 @@ q3r_dom.cfg,1288,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 q3r_drag.cfg,1255,"Skripte, Shader, Konfiguration",Text/Code,eigen (laut Projekt),,
 q3r_elimination.cfg,1944,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 q3r_ghost.cfg,2215,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-q3r_hotpotato.cfg,1989,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/servercfg,
+q3r_hotpotato.cfg,2282,"Skripte, Shader, Konfiguration",Text/Code,eigen (generiert),tools/servercfg,
 q3r_koth.cfg,1305,"Skripte, Shader, Konfiguration",Text/Code,eigen (laut Projekt),,
 q3r_lcs.cfg,1108,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 q3r_racing.cfg,1681,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
@@ -4549,7 +4552,7 @@ scripts/q3r_floodlight.shader,9640,Karte q3r_floodlight,Karten,eigen (generiert)
 scripts/q3r_funland.arena,279,Karte q3r_funland,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_funland.shader,18515,Karte q3r_funland,Karten,eigen (generiert),tools/maptools,F
 scripts/q3r_fx.shader,872,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-scripts/q3r_hotpotato.shader,846,"Skripte, Shader, Konfiguration",Text/Code,eigen,,
+scripts/q3r_hotpotato.shader,1727,"Skripte, Shader, Konfiguration",Text/Code,eigen,,
 scripts/q3r_koth.shader,1635,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/q3r_lanterns.shader,3108,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/q3r_lavafalls.arena,377,Karte q3r_lavafalls,Karten,unbekannt,,F
@@ -4600,8 +4603,8 @@ scripts/test.arena,142,Karte test,Karten,unbekannt,,F
 scripts/weapons.shader,28189,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 scripts/wrecks.shader,260,Autowracks,Autos,eigen,,
 server_ctf_rotation.cfg,1756,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-server_example.cfg,14047,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
-server_mixed_combat_rotation.cfg,6737,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+server_example.cfg,14507,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
+server_mixed_combat_rotation.cfg,7030,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 server_racing_modes_rotation.cfg,8587,"Skripte, Shader, Konfiguration",Text/Code,unbekannt,,F
 sound/aliens/people.ogg,137638,"Sounds Effekte (aliens, metal, plastic, breakable)",Sounds,unbekannt,,F
 sound/aliens/saucer2.ogg,18538,"Sounds Effekte (aliens, metal, plastic, breakable)",Sounds,unbekannt,,F

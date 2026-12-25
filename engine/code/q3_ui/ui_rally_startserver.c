@@ -1338,6 +1338,8 @@ typedef struct {
 	menulist_s			dragTourney;
 	menulist_s			autoballBallSize;
 	menulist_s			autoballBallGravity;
+	menuradiobutton_s	hotPotatoRandomFuse;
+	menulist_s			hotPotatoShields;
 	menuradiobutton_s	friendlyfire;
 	menufield_s			hostname;
     menulist_s          dominationSpawnStyle;
@@ -1447,6 +1449,8 @@ static const float autoball_size_values[] = { 1.0f, 0.7f, 1.4f, 2.0f };
 static const char *autoball_gravity_list[] = { "Normal", "Light", "Moon", "Heavy", 0 };
 static const float autoball_gravity_values[] = { 1.0f, 0.6f, 0.35f, 1.5f };
 #define AUTOBALL_UI_CHOICES 4
+// Hot Potato mutators: the bomb shields a match (g_hotPotatoShields)
+static const char *hotpotato_shields_list[] = { "Off", "1", "2", "3", "4", 0 };
 
 // for dominationSpawnStyle
 static const char *dtfspawn_list[] = {
@@ -1664,6 +1668,11 @@ default:
 		trap_Cvar_SetValue( "ui_hotpotato_timelimit", timelimit );
 		trap_Cvar_SetValue( "ui_hotpotato_minplayers", atoi( s_serveroptions.minPlayers.field.buffer ) );
 		trap_Cvar_SetValue( "g_derbyMinPlayers",   atoi( s_serveroptions.minPlayers.field.buffer ) );
+		/* mutators: a random fuse of 15 to 25 seconds; the bomb shields a match */
+		trap_Cvar_SetValue( "ui_hotpotato_randomfuse", s_serveroptions.hotPotatoRandomFuse.curvalue );
+		trap_Cvar_SetValue( "ui_hotpotato_shields", s_serveroptions.hotPotatoShields.curvalue );
+		trap_Cvar_SetValue( "g_hotPotatoRandomFuse", s_serveroptions.hotPotatoRandomFuse.curvalue );
+		trap_Cvar_SetValue( "g_hotPotatoShields", Com_Clamp( 0, 4, s_serveroptions.hotPotatoShields.curvalue ) );
 		break;
 
 	case GT_DEATHMATCH:
@@ -2243,6 +2252,8 @@ static void ServerOptions_SetMenuItems( void ) {
 			if ( mp < 2 ) mp = 2;
 			Com_sprintf( s_serveroptions.minPlayers.field.buffer, 3, "%i", (int)Com_Clamp( 2, 99, mp ) );
 		}
+		s_serveroptions.hotPotatoRandomFuse.curvalue = (int)Com_Clamp( 0, 1, trap_Cvar_VariableValue( "ui_hotpotato_randomfuse" ) );
+		s_serveroptions.hotPotatoShields.curvalue = (int)Com_Clamp( 0, 4, StartServer_CvarIntOrDefault( "ui_hotpotato_shields", 2 ) );
 		break;
 
 	case GT_DEATHMATCH:
@@ -3031,6 +3042,23 @@ static void ServerOptions_MenuInit( qboolean multiplayer ) {
 		y += BIGCHAR_HEIGHT+2;
 	}
 
+	if ( s_serveroptions.gametype == GT_HOTPOTATO ) {
+		s_serveroptions.hotPotatoRandomFuse.generic.type  = MTYPE_RADIOBUTTON;
+		s_serveroptions.hotPotatoRandomFuse.generic.flags = QMF_PULSEIFFOCUS|QMF_SMALLFONT;
+		s_serveroptions.hotPotatoRandomFuse.generic.x     = OPTIONS_X;
+		s_serveroptions.hotPotatoRandomFuse.generic.y     = y;
+		s_serveroptions.hotPotatoRandomFuse.generic.name  = "Random Fuse:";
+		y += BIGCHAR_HEIGHT+2;
+
+		s_serveroptions.hotPotatoShields.generic.type     = MTYPE_SPINCONTROL;
+		s_serveroptions.hotPotatoShields.generic.flags    = QMF_PULSEIFFOCUS|QMF_SMALLFONT;
+		s_serveroptions.hotPotatoShields.generic.x        = OPTIONS_X;
+		s_serveroptions.hotPotatoShields.generic.y        = y;
+		s_serveroptions.hotPotatoShields.generic.name     = "Bomb Shields:";
+		s_serveroptions.hotPotatoShields.itemnames        = hotpotato_shields_list;
+		y += BIGCHAR_HEIGHT+2;
+	}
+
 	s_serveroptions.timelimit.generic.type       = MTYPE_FIELD;
 	s_serveroptions.timelimit.generic.name       = "Time Limit:";
 	s_serveroptions.timelimit.generic.flags      = QMF_NUMBERSONLY|QMF_PULSEIFFOCUS|QMF_SMALLFONT;
@@ -3310,6 +3338,11 @@ if (s_serveroptions.gametype == GT_DOMINATION) {
 		Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.autoballBalls );
 		Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.autoballBallSize );
 		Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.autoballBallGravity );
+	}
+
+	if( s_serveroptions.gametype == GT_HOTPOTATO ) {
+		Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.hotPotatoRandomFuse );
+		Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.hotPotatoShields );
 	}
 
 	if ( s_serveroptions.gametype != GT_DRAG ) {

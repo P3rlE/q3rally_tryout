@@ -1,13 +1,17 @@
 /*
 ===========================================================================
 Hot Potato (GT_HOTPOTATO), the client side: g_hotpotato.c sends
-CS_HOTPOTATO "carrier fuseEnd round fuseLength".
+CS_HOTPOTATO "carrier fuseEnd round fuseLength shieldOut" and four "client
+shieldEnd" pairs of the bomb shield.
 
 - a toast for every new bomb and every pass;
 - the fuse at the top of the screen, big and red for the carrier;
 - brackets round the carrier for the others, a bomb with a burning fuse and
   a red pulse over its car for everyone;
-- a tick each second, faster in the last five; an alarm when you get it.
+- a tick each second, faster in the last five; an alarm when you get it;
+- the bomb shield: a toast when one appears and when someone takes it, a
+  cyan shell round a shielded car (blinking in its last three seconds), a
+  glow on the pickup, a shield row in the fuse panel.
 ===========================================================================
 */
 
@@ -17,6 +21,7 @@ CS_HOTPOTATO "carrier fuseEnd round fuseLength".
 #define POTATO_SCALE		1.4f	/* the model is 18 units across */
 #define POTATO_HEIGHT		46.0f	/* over the car's origin: clear of roofs and spoilers */
 #define POTATO_SET4( v, a, b, c, d )	( (v)[0] = (a), (v)[1] = (b), (v)[2] = (c), (v)[3] = (d) )
+#define POTATO_SHIELDS		4		/* the pairs in CS_HOTPOTATO */
 
 static struct {
 	int		carrier;		/* -1: no bomb out */
@@ -25,7 +30,9 @@ static struct {
 	int		length;			/* msec the bomb had when handed out */
 	int		gotTime;		/* cg.time the carrier changed, for the flash */
 	int		nextTick;		/* cg.time of the next tick */
-} potato = { -1, 0, 0, 0, 0, 0 };
+	int		shieldOut;		/* a shield pickup waits on the map */
+	int		shieldClient[POTATO_SHIELDS], shieldEnd[POTATO_SHIELDS], shieldLength[POTATO_SHIELDS];
+} potato = { -1, 0, 0, 0, 0, 0, 0, { -1, -1, -1, -1 } };
 
 int CG_HotPotato_Carrier( void ) {
 	return cgs.gametype == GT_HOTPOTATO ? potato.carrier : -1;
@@ -51,16 +58,77 @@ static const char *CG_HotPotato_Name( int client ) {
 	return name[which];
 }
 
+/* the shield's time left for a client, 0 none */
+int CG_HotPotato_ShieldMsec( int clientNum ) {
+	int i;
+
+	if ( cgs.gametype != GT_HOTPOTATO || clientNum < 0 )
+		return 0;
+	for ( i = 0; i < POTATO_SHIELDS; i++ )
+		if ( potato.shieldClient[i] == clientNum && potato.shieldEnd[i] > cg.time )
+			return potato.shieldEnd[i] - cg.time;
+	return 0;
+}
+
+static int CG_HotPotato_ShieldLength( int clientNum ) {
+	int i;
+
+	for ( i = 0; i < POTATO_SHIELDS; i++ )
+		if ( potato.shieldClient[i] == clientNum )
+			return potato.shieldLength[i];
+	return 0;
+}
+
+/* the shields of the new status against the old: toasts for the new ones */
+static void CG_HotPotato_ParseShields( int shieldOut, const int *client, const int *end ) {
+	int i, j, me = cg.snap ? cg.snap->ps.clientNum : -1, length[POTATO_SHIELDS];
+	qboolean known;
+
+	for ( i = 0; i < POTATO_SHIELDS; i++ ) {
+		length[i] = 0;
+		if ( client[i] < 0 || client[i] >= MAX_CLIENTS )
+			continue;
+		known = qfalse;
+		for ( j = 0; j < POTATO_SHIELDS; j++ )
+			if ( potato.shieldClient[j] == client[i] && potato.shieldEnd[j] == end[i] ) {
+				known = qtrue;
+				length[i] = potato.shieldLength[j];
+			}
+		if ( known )
+			continue;
+		length[i] = end[i] - cg.time;
+		if ( client[i] == me )
+			CG_QueueMessageToast( va( "Bomb shield!\nThe bomb can't reach you \xb7 %d s", ( end[i] - cg.time + 500 ) / 1000 ) );
+		else
+			CG_QueueMessageToast( va( "%s took the shield\nSafe from the bomb \xb7 %d s", CG_HotPotato_Name( client[i] ),
+				( end[i] - cg.time + 500 ) / 1000 ) );
+	}
+	if ( shieldOut && !potato.shieldOut )
+		CG_QueueMessageToast( "Bomb shield on the map\nGrab it before the others" );
+	potato.shieldOut = shieldOut;
+	for ( i = 0; i < POTATO_SHIELDS; i++ ) {
+		potato.shieldClient[i] = client[i];
+		potato.shieldEnd[i] = end[i];
+		potato.shieldLength[i] = length[i];
+	}
+}
+
 void CG_ParseHotPotatoStatus( void ) {
-	int carrier = -1, fuseEnd = 0, round = 0, length = 0, me, old;
+	int carrier = -1, fuseEnd = 0, round = 0, length = 0, me, old, shieldOut = 0, i;
+	int client[POTATO_SHIELDS] = { -1, -1, -1, -1 }, end[POTATO_SHIELDS] = { 0, 0, 0, 0 };
 	const char *status = CG_ConfigString( CS_HOTPOTATO );
 
 	/* the QVM's sscanf (bg_lib.c) does not count its fields: test the
 	 * string, not the result */
 	if ( status && status[0] )
-		sscanf( status, "%i %i %i %i", &carrier, &fuseEnd, &round, &length );
+		sscanf( status, "%i %i %i %i %i %i %i %i %i %i %i %i %i", &carrier, &fuseEnd, &round, &length, &shieldOut,
+			&client[0], &end[0], &client[1], &end[1], &client[2], &end[2], &client[3], &end[3] );
 	if ( carrier < -1 || carrier >= MAX_CLIENTS )
 		carrier = -1;
+	for ( i = 0; i < POTATO_SHIELDS; i++ )
+		if ( client[i] < 0 || client[i] >= MAX_CLIENTS || end[i] <= 0 )
+			client[i] = -1;
+	CG_HotPotato_ParseShields( shieldOut, client, end );
 	old = potato.carrier;
 	potato.fuseEnd = fuseEnd;
 	potato.round = round;
@@ -102,6 +170,8 @@ void CG_HotPotato_Frame( void ) {
 		trap_S_StartLocalSound( cgs.media.potatoTickSound, CHAN_LOCAL_SOUND );
 }
 
+static void CG_HotPotato_ShieldPickupGlow( void );
+
 /* the bomb over the carrier's car: black, with a burning fuse, and a red
  * glow that pulses faster as the fuse runs down */
 void CG_HotPotato_AddSceneEffects( void ) {
@@ -111,6 +181,7 @@ void CG_HotPotato_AddSceneEffects( void ) {
 	int left = CG_HotPotato_FuseMsec();
 	float pulse, rate;
 
+	CG_HotPotato_ShieldPickupGlow();
 	if ( !left || potato.carrier < 0 )
 		return;
 	/* the car you drive or follow is not in the snapshot's entities */
@@ -161,6 +232,50 @@ void CG_HotPotato_AddSceneEffects( void ) {
 	trap_R_AddLightToScene( bomb.origin, 120.0f + 100.0f * pulse, 1.0f, 0.15f, 0.05f );
 }
 
+/* the bomb shield's shell round a car (CG_AddRefEntityWithPowerups), blinking
+ * in its last three seconds */
+void CG_HotPotato_ShieldShell( refEntity_t *ent, const entityState_t *state ) {
+	int left;
+
+	if ( cgs.gametype != GT_HOTPOTATO || !state || state->eType != ET_PLAYER )
+		return;
+	left = CG_HotPotato_ShieldMsec( state->number );
+	if ( !left || ( left < 3000 && ( ( cg.time / 150 ) & 1 ) ) )
+		return;
+	ent->customShader = cgs.media.potatoShieldShell;
+	trap_R_AddRefEntityToScene( ent );
+}
+
+/* a glow and light on the shield pickup (it draws itself: an ET_GENERAL with
+ * its model, turned and bobbed by the server's trajectories) */
+static void CG_HotPotato_ShieldPickupGlow( void ) {
+	refEntity_t glow;
+	centity_t *cent;
+	float pulse;
+	int i;
+
+	if ( !potato.shieldOut || !cg.snap )
+		return;
+	for ( i = 0; i < cg.snap->numEntities; i++ ) {
+		cent = &cg_entities[cg.snap->entities[i].number];
+		if ( cent->currentState.eType != ET_GENERAL || !cent->currentState.modelindex ||
+			cgs.gameModels[cent->currentState.modelindex] != cgs.media.potatoShieldModel )
+			continue;
+		pulse = 0.5f + 0.5f * sin( cg.time * 0.004f );
+		memset( &glow, 0, sizeof( glow ) );
+		glow.reType = RT_SPRITE;
+		glow.customShader = cgs.media.potatoGlowShader;
+		VectorCopy( cent->lerpOrigin, glow.origin );
+		glow.radius = 26.0f + 8.0f * pulse;
+		glow.shaderRGBA[0] = 40;
+		glow.shaderRGBA[1] = 200;
+		glow.shaderRGBA[2] = 190;
+		glow.shaderRGBA[3] = 255;
+		trap_R_AddRefEntityToScene( &glow );
+		trap_R_AddLightToScene( cent->lerpOrigin, 140.0f + 60.0f * pulse, 0.15f, 0.9f, 0.8f );
+	}
+}
+
 /* corner brackets round the carrier's car, with its distance */
 static void CG_HotPotato_DrawBrackets( const vec4_t color ) {
 	centity_t *cent = &cg_entities[potato.carrier];
@@ -203,12 +318,22 @@ static void CG_HotPotato_DrawBrackets( const vec4_t color ) {
  * the brackets round the carrier for the others */
 void CG_HotPotato_Draw2D( void ) {
 	vec4_t color;
-	int left = CG_HotPotato_FuseMsec();
+	int left = CG_HotPotato_FuseMsec(), shield, shieldLength;
 	qboolean mine;
-	float share;
+	float share, shieldShare;
 
-	if ( !left || !cg.snap || cg.showScores || cg.snap->ps.pm_type == PM_INTERMISSION || CG_IntroCam_IsActive() )
+	if ( !cg.snap || cg.showScores || cg.snap->ps.pm_type == PM_INTERMISSION || CG_IntroCam_IsActive() )
 		return;
+	shield = CG_HotPotato_ShieldMsec( cg.snap->ps.clientNum );
+	shieldLength = CG_HotPotato_ShieldLength( cg.snap->ps.clientNum );
+	shieldShare = shieldLength > 0 ? (float)shield / (float)shieldLength : 1.0f;
+	if ( shieldShare > 1.0f ) shieldShare = 1.0f;
+	if ( !left ) {
+		/* between bombs a shield still counts down */
+		if ( shield )
+			CG_ModernHUD_DrawFuse( "BOMB SHIELD", "Safe from the bomb", shield, shieldShare, qfalse, -1, 0.0f );
+		return;
+	}
 	mine = potato.carrier == cg.snap->ps.clientNum;
 	share = potato.length > 0 ? (float)left / (float)potato.length : 1.0f;
 	if ( share > 1.0f ) share = 1.0f;
@@ -220,5 +345,6 @@ void CG_HotPotato_Draw2D( void ) {
 		CG_PopScreenPlacement();
 	}
 	CG_ModernHUD_DrawFuse( mine ? "HOT POTATO" : "BOMB",
-		mine ? "YOU HAVE THE BOMB" : va( "%s has it", CG_HotPotato_Name( potato.carrier ) ), left, share, mine );
+		mine ? "YOU HAVE THE BOMB" : va( "%s has it", CG_HotPotato_Name( potato.carrier ) ), left, share, mine,
+		shield, shieldShare );
 }

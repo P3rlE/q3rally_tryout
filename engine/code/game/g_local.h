@@ -816,6 +816,11 @@ typedef struct {
 	int			potatoRound;		// bombs handed out so far
 	int			potatoLastGiver;	// who passed it last, -1 none
 	int			potatoPassTime;		// when
+	int			potatoShieldEnd[MAX_CLIENTS];	// level time a car's bomb shield runs out, 0 none
+	int			potatoShieldBombs[4];	// the bombs during which a shield pickup appears (G_HotPotato_PlanShields)
+	int			potatoShieldsPlanned, potatoShieldsSpawned;
+	int			potatoShieldSpawnTime;	// level time the next pickup appears, 0 none due
+	struct gentity_s	*potatoShieldItem;	// the pickup on the map, NULL none
 	qboolean	trackIsReversable;
 	int			eliminationRound;
 	int			eliminationPlayersRemaining;
@@ -1300,6 +1305,7 @@ qboolean G_Autoball_BlockDamage( gentity_t *targ, int mod );
 void G_HotPotato_Init( void );
 void G_HotPotato_Frame( void );
 int G_HotPotato_FuseSeconds( int alive );
+qboolean G_HotPotato_Shielded( int clientNum );	// the bomb shield protects this car
 void G_HotPotato_VehicleContact( gentity_t *self, const vehicleCollisionContact_t *contact );
 qboolean G_HotPotato_BlockDamage( gentity_t *targ, int mod );
 qboolean G_HotPotato_ItemDisabled( gitem_t *item );
@@ -1556,6 +1562,11 @@ extern  vmCvar_t        g_autoballWeapons;
 extern  vmCvar_t        g_hotPotatoWeapons;
 extern  vmCvar_t        g_hotPotatoFusePerCar;
 extern  vmCvar_t        g_hotPotatoMinFuse;
+extern  vmCvar_t        g_hotPotatoRandomFuse;
+extern  vmCvar_t        g_hotPotatoRandomFuseMin;
+extern  vmCvar_t        g_hotPotatoRandomFuseMax;
+extern  vmCvar_t        g_hotPotatoShields;
+extern  vmCvar_t        g_hotPotatoShieldTime;
 extern  vmCvar_t        g_autoballDemoSpeed;
 extern  vmCvar_t        g_autoballGoalPush;
 extern  vmCvar_t        g_autoballBalls;

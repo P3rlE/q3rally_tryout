@@ -9,6 +9,12 @@
       its tip at about (5, 0, 13.5), where cgame puts the spark). Radius 9,
       the origin at the centre of the ball.
   models/hotpotato/bomb_body.tga, bomb_cap.tga, bomb_fuse.tga
+  models/hotpotato/shield.md3   the bomb shield pickup (g_hotpotato.c spawns it,
+      the server spins and bobs it): a glassy bubble (shield_bubble) round a
+      small bomb crossed out by a red no-sign (shield_sign). Radius 22, the
+      origin at the centre.
+  models/hotpotato/shield_sign.tga, shield_shell.tga (the cyan sheen of the
+      bubble and of the shell round a protected car)
   sound/feedback/potato_tick.wav  the fuse ticking
   sound/feedback/potato_alarm.wav you have the bomb
 
@@ -28,6 +34,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import make_koth_models as k  # noqa: E402
 
 BODY, CAP, FUSE = "models/hotpotato/bomb_body", "models/hotpotato/bomb_cap", "models/hotpotato/bomb_fuse"
+BUBBLE, SIGN = "models/hotpotato/shield_bubble", "models/hotpotato/shield_sign"
 RATE = 22050
 
 
@@ -40,6 +47,24 @@ def bomb():
     path = [(0.0, 0.0, 10.4), (0.2, 0.0, 11.6), (0.9, 0.0, 12.7), (2.1, 0.0, 13.4), (3.6, 0.0, 13.7),
             (5.0, 0.0, 13.5)]
     k.box_sweep(mesh, FUSE, path, (0, 1, 0), 0.55, 0.55, v_scale=1 / 6)
+    return mesh
+
+
+def shield():
+    mesh = k.Mesh()
+    k.sphere(mesh, BUBBLE, (0, 0, 0), 22.0, segs=20, rings=14)
+    # the small bomb: the big one at 0.8
+    f = 0.8
+    k.sphere(mesh, BODY, (0, 0, 0), 9.0 * f, segs=16, rings=10)
+    k.lathe_pts(mesh, CAP, [(r * f, z * f) for r, z in ((3.6, 7.6), (3.9, 8.4), (3.9, 10.2), (3.4, 10.8), (0.01, 10.9))], 12)
+    path = [(x * f, 0.0, z * f) for x, z in ((0.0, 10.4), (0.2, 11.6), (0.9, 12.7), (2.1, 13.4), (3.6, 13.7), (5.0, 13.5))]
+    k.box_sweep(mesh, FUSE, path, (0, 1, 0), 0.4, 0.4, v_scale=1 / 6)
+    # the no-sign across it, in the x-z plane on both faces of the bomb
+    for y in (-8.2, 8.2):
+        ring = [(14.5 * math.cos(a), y, 14.5 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 33)]
+        k.box_sweep(mesh, SIGN, ring, (0, 1, 0), 0.7, 1.7, v_scale=1 / 12)
+        d = 14.5 / math.sqrt(2)
+        k.box_sweep(mesh, SIGN, [(-d, y, d), (d, y, -d)], (0, 1, 0), 0.7, 1.7, v_scale=1 / 12)
     return mesh
 
 
@@ -66,6 +91,15 @@ def textures(out):
     twist = 0.5 + 0.5 * np.sin((u * 2 + v * 6) * 2 * math.pi)
     rope = np.stack([120 + 50 * twist, 86 + 36 * twist, 46 + 20 * twist], -1) * (1 - 0.6 * np.clip(v * 1.4 - 0.4, 0, 1))[..., None]
     k.write_tga(os.path.join(mdir, "bomb_fuse.tga"), np.clip(rope, 0, 255).astype(np.uint8))
+    # the no-sign: signal red, a little lighter along the middle
+    glow = 1 - np.abs(u - 0.5) * 0.6
+    sign = np.stack([230 * glow, 38 * glow, 30 * glow], -1)
+    k.write_tga(os.path.join(mdir, "shield_sign.tga"), np.clip(sign, 0, 255).astype(np.uint8))
+    # the sheen: cyan streaks for an additive environment map
+    m = k.noise(64, 4, 11)
+    streak = np.clip((m - 0.35) * 2.2, 0, 1) ** 1.5
+    sheen = np.stack([40 * streak, 220 * streak, 200 * streak], -1)
+    k.write_tga(os.path.join(mdir, "shield_shell.tga"), np.clip(sheen, 0, 255).astype(np.uint8))
 
 
 def write_wav(path, samples):
@@ -104,6 +138,8 @@ def main():
     os.makedirs(os.path.join(a.out, "models", "hotpotato"), exist_ok=True)
     info = k.write_md3(os.path.join(a.out, "models", "hotpotato", "bomb.md3"), "models/hotpotato/bomb.md3", bomb())
     print("bomb.md3: %d surfaces, %d verts, %d tris" % info[:3])
+    info = k.write_md3(os.path.join(a.out, "models", "hotpotato", "shield.md3"), "models/hotpotato/shield.md3", shield())
+    print("shield.md3: %d surfaces, %d verts, %d tris" % info[:3])
     textures(a.out)
     sounds(a.out)
 

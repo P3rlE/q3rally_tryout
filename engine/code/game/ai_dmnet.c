@@ -3035,6 +3035,9 @@ static qboolean Bot_NearestOpponentOrigin( bot_state_t *bs, vec3_t out ) {
 		if ( !other->inuse || !other->client || other->health <= 0 ) {
 			continue;
 		}
+		if ( G_HotPotato_Shielded( i ) ) {
+			continue;	/* Hot Potato: the bomb can't reach a shielded car */
+		}
 
 		VectorSubtract( other->client->ps.origin, bs->cur_ps.origin, toOther );
 		distSq = VectorLengthSquared( toOther );
@@ -3208,15 +3211,16 @@ static void Bot_HotPotatoPick( bot_state_t *bs, const vec3_t away, float fear, f
 ==================
 Bot_HotPotatoThink
 
-Hot Potato: the carrier hunts the nearest car; the others flee from it into
-open floor and roam the arena while it is far off or no bomb is out
-(Bot_HotPotatoPick).
+Hot Potato: the carrier hunts the nearest car without a shield; the others
+go for a bomb shield on the map unless the carrier is right on them, flee
+from the carrier into open floor and roam the arena while it is far off, no
+bomb is out or they are shielded (Bot_HotPotatoPick).
 ==================
 */
 static qboolean Bot_HotPotatoThink( bot_state_t *bs ) {
 	vec3_t target, away;
 	gentity_t *carrier;
-	float dist;
+	float dist, pickup;
 	int n = bs->client;
 
 	if ( gametype != GT_HOTPOTATO )
@@ -3233,17 +3237,29 @@ static qboolean Bot_HotPotatoThink( bot_state_t *bs ) {
 		return qtrue;
 	}
 	carrier = level.potatoCarrier >= 0 ? &g_entities[level.potatoCarrier] : NULL;
+	dist = 1.0e9f;
 	if ( carrier && carrier->inuse && carrier->client ) {
 		VectorSubtract( bs->cur_ps.origin, carrier->client->ps.origin, away );
 		away[2] = 0.0f;
 		dist = VectorNormalize( away );
-		if ( dist < 1600.0f ) {
-			/* the nearer the carrier, the more running away counts */
-			Bot_HotPotatoPick( bs, away, dist < 400.0f ? 1.6f : dist < 900.0f ? 1.1f : 0.6f, POTATO_FLEE_HOLD,
-				target );
-			Bot_DerbyDriveToward( bs, target );
+	}
+	if ( G_HotPotato_Shielded( n ) )
+		dist = 1.0e9f;	/* nothing to run from */
+	/* the shield pickup, unless the carrier is right here and the pickup far */
+	if ( level.potatoShieldItem && !G_HotPotato_Shielded( n ) ) {
+		pickup = Distance( bs->cur_ps.origin, level.potatoShieldItem->r.currentOrigin );
+		if ( pickup < 2500.0f && ( dist > 350.0f || pickup < 500.0f ) ) {
+			potatoBot[n].time = 0.0f;
+			Bot_DerbyDriveToward( bs, level.potatoShieldItem->r.currentOrigin );
 			return qtrue;
 		}
+	}
+	if ( dist < 1600.0f ) {
+		/* the nearer the carrier, the more running away counts */
+		Bot_HotPotatoPick( bs, away, dist < 400.0f ? 1.6f : dist < 900.0f ? 1.1f : 0.6f, POTATO_FLEE_HOLD,
+			target );
+		Bot_DerbyDriveToward( bs, target );
+		return qtrue;
 	}
 	Bot_HotPotatoPick( bs, NULL, 0.0f, POTATO_ROAM_HOLD, target );
 	Bot_DerbyDriveToward( bs, target );
