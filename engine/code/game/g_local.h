@@ -606,6 +606,10 @@ struct gclient_s {
 	// watching (a spectator or a driver who is out)
 	qboolean	followBomb;			     // Hot Potato: the camera goes with the bomb
 	int			spectatorMoveSign;	     // last forward/back key, for the next/previous edge
+	qboolean	tvCam;				     // following from the TV cameras, not the chase camera
+	qboolean	director;			     // the director picks whom to follow (G_SpectatorDirector)
+	int			directorSwitch;		     // level time of the director's last cut
+	int			directorCheck;		     // level time of its next look round
 
 	// timers
 	int			respawnTime;		     // can respawn when time > this, force after g_forcerespwan

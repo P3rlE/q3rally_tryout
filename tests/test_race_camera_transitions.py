@@ -38,6 +38,7 @@ void FindIntermissionPoint(void) { VectorSet(level.intermission_origin,100,200,3
 void trap_UnlinkEntity(gentity_t *ent) { assert(ent); unlinks++; }
 gentity_t *G_TempEntity(vec3_t origin,int event) { return &teleportEvent; }
 gentity_t *SelectSpectatorSpawnPoint(vec3_t origin,vec3_t angles) { VectorSet(origin,400,500,600); VectorSet(angles,0,180,0); return &teleportEvent; }
+#define DIRECTOR_HOLD 4000
 static int autoTarget = -1;	/* G_SpectatorAutoTarget: nobody left to follow */
 static int G_SpectatorAutoTarget(gentity_t *ent,int preferred) { return autoTarget; }
 static void G_SpectatorWatch(gentity_t *ent,int target) { ent->client->sess.spectatorClient=target; }
@@ -85,6 +86,7 @@ int main(void) {
         transition(&ent2);
         assert(ent2.raceObserver && client2.sess.spectatorState==SPECTATOR_FOLLOW);
         assert(client2.sess.spectatorClient==3 && !(client2.ps.pm_flags & PMF_OBSERVE));
+        assert(client2.director);	/* and the director takes over */
     }
 }
 '''

@@ -707,6 +707,94 @@ static void G_SpectatorWatch( gentity_t *ent, int target ) {
 
 /*
 =================
+G_SpectatorInterest
+
+The director's measure of how worth watching a car is right now:
+- a crash coming: another car close and closing in;
+- Hot Potato: the bomb carrier, and the cars it is about to reach;
+- a race: a fight for a place (the car just ahead close), the leader a bit;
+- the leader on points a little everywhere else.
+=================
+*/
+static float G_SpectatorInterest( int c ) {
+	gclient_t *cl = &level.clients[c], *o;
+	vec3_t d, dv;
+	float dist, closing, near = 0.0f, score = 0.0f, gap;
+	int i, pos = cl->ps.stats[STAT_POSITION];
+	qboolean race = isRallyRace();
+
+	for ( i = 0; i < level.maxclients; i++ ) {
+		if ( i == c || !G_SpectatorTargetValid( i ) )
+			continue;
+		o = &level.clients[i];
+		VectorSubtract( o->ps.origin, cl->ps.origin, d );
+		dist = VectorNormalize( d );
+		VectorSubtract( cl->ps.velocity, o->ps.velocity, dv );
+		closing = DotProduct( dv, d );			/* > 0: getting closer */
+		if ( dist < 900.0f ) {
+			float f = ( 900.0f - dist ) / 900.0f * ( 1.0f + ( closing > 0.0f ? closing / 600.0f : 0.0f ) );
+			if ( f > near ) near = f;
+		}
+		if ( race && pos > 1 && o->ps.stats[STAT_POSITION] == pos - 1 ) {
+			gap = dist;
+			if ( gap < 500.0f )
+				score += 1.5f * ( 500.0f - gap ) / 500.0f;	/* hunting the car ahead */
+		}
+		if ( g_gametype.integer == GT_HOTPOTATO && i == level.potatoCarrier && dist < 700.0f )
+			score += 0.8f * ( 700.0f - dist ) / 700.0f;	/* the bomb is coming */
+	}
+	score += near;
+	if ( g_gametype.integer == GT_HOTPOTATO && c == level.potatoCarrier )
+		score += 2.0f;
+	if ( race ) {
+		if ( pos == 1 ) score += 0.5f;
+	} else if ( level.numPlayingClients > 0 && cl->ps.persistant[PERS_RANK] == 0 ) {
+		score += 0.4f;
+	}
+	return score;
+}
+
+/*
+=================
+G_SpectatorDirector
+
+The director: once a second it looks round, and cuts to a car clearly more
+worth watching, though never sooner than four seconds after the last cut
+(at once if the car followed is out).
+=================
+*/
+#define DIRECTOR_HOLD		4000
+#define DIRECTOR_MARGIN		0.35f
+
+static void G_SpectatorDirector( gentity_t *ent ) {
+	gclient_t *client = ent->client;
+	int i, best = -1, cur = client->sess.spectatorClient;
+	float s, bestScore = -1.0f, curScore = -1.0f;
+
+	if ( level.time < client->directorCheck && G_SpectatorTargetValid( cur ) )
+		return;
+	client->directorCheck = level.time + 1000;
+	for ( i = 0; i < level.maxclients; i++ ) {
+		if ( i == ent->s.number || !G_SpectatorTargetValid( i ) )
+			continue;
+		s = G_SpectatorInterest( i );
+		if ( i == cur ) curScore = s;
+		if ( s > bestScore ) {
+			bestScore = s;
+			best = i;
+		}
+	}
+	if ( best < 0 || best == cur )
+		return;
+	if ( curScore >= 0.0f && ( level.time - client->directorSwitch < DIRECTOR_HOLD || bestScore < curScore + DIRECTOR_MARGIN ) )
+		return;
+	client->sess.spectatorClient = best;
+	client->followBomb = ( g_gametype.integer == GT_HOTPOTATO && best == level.potatoCarrier ) ? qtrue : qfalse;
+	client->directorSwitch = level.time;
+}
+
+/*
+=================
 G_Spectator_BombPassed
 
 Hot Potato's bomb cam: whoever follows the car that hands the bomb on, or
@@ -806,11 +894,13 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 		if ( sign && sign != client->spectatorMoveSign ) {
 			Cmd_FollowCycle_f( ent, sign );
 			client->followBomb = qfalse;
+			client->director = qfalse;	/* picked by hand */
 		}
 		client->spectatorMoveSign = sign;
 		if ( ( client->buttons & BUTTON_ALT_ATTACK ) && !( client->oldbuttons & BUTTON_ALT_ATTACK ) ) {
 			Cmd_FollowCycle_f( ent, -1 );
 			client->followBomb = qfalse;
+			client->director = qfalse;
 		}
 	} else {
 		client->spectatorMoveSign = 0;
@@ -828,6 +918,7 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 		}
 		Cmd_FollowCycle_f( ent, 1 );
 		client->followBomb = qfalse;
+		client->director = qfalse;
 	}
 
 // STONELANCE
@@ -840,9 +931,14 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 			return;
 		}
 		
-		/* the views in turn: follow -> track cameras -> free -> follow. A
-		 * driver who has finished watches from the cameras, never free
-		 * (his car is still in the world). */
+		/* the views in turn: chase camera -> TV cameras -> the map's track
+		 * cameras -> free -> chase camera. A driver who has finished never
+		 * gets the free camera (his car is still in the world). */
+		if ( client->sess.spectatorState == SPECTATOR_FOLLOW && !client->tvCam ) {
+			client->tvCam = qtrue;		/* still following, from the TV cameras (cg_view.c) */
+			return;
+		}
+		client->tvCam = qfalse;
 		if ( client->sess.spectatorState == SPECTATOR_FREE )
 			newState = SPECTATOR_FOLLOW;
 		else if ( client->sess.spectatorState == SPECTATOR_OBSERVE )
@@ -898,6 +994,12 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 				VectorCopy(origin, ent->client->ps.origin);
 				VectorCopy(angles, ent->client->ps.viewangles);
 			}
+			else if ( !isRaceObserver( ent->s.number ) )
+			{
+				/* no track camera sees him: on to the free camera */
+				StopFollowing( ent );
+				client->ps.pm_flags &= ~PMF_OBSERVE;
+			}
 			else
 				client->sess.spectatorState = SPECTATOR_FOLLOW;
 
@@ -910,6 +1012,23 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 		G_DebugClientRaceSnapshot( ent, "SpectatorThink Use edge" );
 		if ( G_BlockSpectatorButtonsDuringIntro( ent ) ) {
 			return;
+		}
+		/* the use key (enter) hands the camera to the director, or takes it
+		 * back; from the free camera it starts following */
+		client->director = !client->director;
+		if ( client->director ) {
+			client->directorCheck = 0;
+			client->directorSwitch = 0;
+			if ( client->sess.spectatorState == SPECTATOR_FREE || !G_SpectatorTargetValid( client->sess.spectatorClient ) ) {
+				int target = G_SpectatorAutoTarget( ent, -1 );
+				if ( target >= 0 ) {
+					client->sess.spectatorState = SPECTATOR_FOLLOW;
+					client->ps.pm_flags &= ~PMF_OBSERVE;
+					G_SpectatorWatch( ent, target );
+				} else {
+					client->director = qfalse;
+				}
+			}
 		}
 	}
 // END
@@ -2105,6 +2224,9 @@ void ClientThink_real( gentity_t *ent ) {
 				client->sess.spectatorState = SPECTATOR_FOLLOW;
 				client->ps.pm_flags &= ~PMF_OBSERVE;
 				G_SpectatorWatch( ent, target );
+				client->director = qtrue;	/* and the director takes over from there */
+				client->directorSwitch = level.time;
+				client->directorCheck = level.time + DIRECTOR_HOLD;
 			}
 		}
 
@@ -2834,6 +2956,9 @@ void SpectatorClientEndFrame( gentity_t *ent ) {
 	if ( ent->client->sess.spectatorState == SPECTATOR_FOLLOW ) {
 		int		clientNum, flags;
 
+		if ( ent->client->director )
+			G_SpectatorDirector( ent );
+
 		clientNum = ent->client->sess.spectatorClient;
 
 		// team follow1 and team follow2 go to whatever clients are playing
@@ -2881,6 +3006,9 @@ void SpectatorClientEndFrame( gentity_t *ent ) {
 */
 // END
 				ent->client->ps.pm_flags |= PMF_FOLLOW;
+				ent->client->ps.pm_flags &= ~( PMF_TVCAM | PMF_DIRECTOR );
+				if ( ent->client->tvCam ) ent->client->ps.pm_flags |= PMF_TVCAM;
+				if ( ent->client->director ) ent->client->ps.pm_flags |= PMF_DIRECTOR;
 				ent->client->ps.eFlags = flags;
 
 // STONELANCE

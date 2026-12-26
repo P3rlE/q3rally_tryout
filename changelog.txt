@@ -4,6 +4,16 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Watching a match: TV cameras and a director. The view key (space) now
+  goes chase camera -> TV cameras -> the map's track cameras -> free. The TV
+  cameras stand beside the road ahead of the car followed, a little above,
+  turn with it and zoom in as it gets far; the next one goes up further on
+  when it has gone past or out of sight. They are worked out from the map,
+  so every map has them. The director (on for a driver who is out, enter
+  for spectators) cuts to the car most worth watching: the bomb carrier, a
+  crash coming, a fight for a place, the leader; at most every four
+  seconds. Picking a driver by hand hands the camera back to you. The derby
+  hit flash now covers wide screens and stays off in the TV view.
 - Watching a match: a driver who is out now follows someone straight away
   (the car that put him out, in Hot Potato the bomb carrier, in a race the
   best-placed car still running, else the leader) instead of looking at his
