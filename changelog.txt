@@ -15,6 +15,11 @@ Changed:
   keys. No more "Spectator Mode" / "Couldnt find valid observer spot" lines.
   Following the bomb carrier, the fuse panel reads "Jim has it", not "YOU
   HAVE THE BOMB".
+- Derby, Last Car Standing and Hot Potato: a match no longer hangs when a
+  driver who is out follows the last car left. The exit check read the
+  followed car's number from the follower's copy of its state and counted
+  the follower as a second car still in, so no winner came (and in Hot
+  Potato no further bomb).
 - Hot Potato: the bomb shield. Up to twice a match (g_hotPotatoShields, 0-4)
   a pickup appears at a random time on one of the map's deathmatch spawn
   points, away from the cars, so no map needs a new entity. Whoever takes it

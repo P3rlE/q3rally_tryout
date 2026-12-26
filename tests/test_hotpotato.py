@@ -179,3 +179,16 @@ def test_bomb_shield_client():
     sh = read('baseq3r', 'scripts', 'q3r_hotpotato.shader')
     for name in ('models/hotpotato/shield_bubble', 'models/hotpotato/shield_sign', 'hotpotato/shieldshell'):
         assert re.search(r'^%s\s*$' % re.escape(name), sh, re.M), name
+
+
+def test_exit_rules_count_cars_by_slot():
+    """A driver who is out and follows another car carries that car's
+    playerState (number and health included). The exit checks must ask
+    isRaceObserver by slot and skip followers, or the last car never wins
+    (Hot Potato hung on q3r_dm02 with the player following the winner)."""
+    m = read('engine', 'code', 'game', 'g_main.c')
+    body = m[m.index('void CheckExitRules( void ) {'):]
+    body = body[:body.index('\n}\n')]
+    assert 'isRaceObserver( cl->ps.clientNum )' not in body
+    assert body.count('isRaceObserver( i ) || ( cl->ps.pm_flags & PMF_FOLLOW )') == 3
+    assert 'winner->ps.clientNum' not in body
