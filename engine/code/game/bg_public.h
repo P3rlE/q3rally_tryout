@@ -200,6 +200,8 @@ typedef enum {
 #define PMF_BACKWARDS_RUN       16              // coast down to backwards run
 */
 // END
+#define PMF_DIRECTOR            4               // spectating: the director picks whom we follow
+#define PMF_TVCAM               128             // spectating: following from the TV cameras (cg_view.c)
 #define PMF_TIME_LAND           32              // pm_time is time before rejump
 #define PMF_TIME_KNOCKBACK      64              // pm_time is an air-accelerate only time
 #define PMF_TIME_WATERJUMP      256             // pm_time is waterjump

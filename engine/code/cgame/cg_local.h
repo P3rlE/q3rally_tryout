@@ -874,6 +874,7 @@ typedef struct {
 	refdef_t	mmapRefdef;	            // minimap rendering
 	vec3_t		refdefViewAngles;		// will be converted to refdef.viewaxis
     float		fov;					// either range checked cg_fov or forced value
+	float		tvCamFov;				// > 0: the TV camera's zoom this frame (cg_view.c)
 
 	// zoom key
 	qboolean	zoomed;
