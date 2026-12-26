@@ -69,3 +69,42 @@ def test_no_console_lines_for_switches():
 def test_hot_potato_hud_when_following():
     c = read('engine', 'code', 'cgame', 'cg_hotpotato.c')
     assert 'mine = potato.carrier == cg.snap->ps.clientNum && !( cg.snap->ps.pm_flags & PMF_FOLLOW )' in c
+
+
+VIEW = read('engine', 'code', 'cgame', 'cg_view.c')
+
+
+def test_view_cycle_has_tv_cameras():
+    think = ACTIVE[ACTIVE.index('void SpectatorThink'):ACTIVE.index('ClientInactivityTimer')]
+    i = think.index('the views in turn')
+    assert 'client->tvCam = qtrue' in think[i:i + 600]
+    end = ACTIVE[ACTIVE.index('void SpectatorClientEndFrame'):]
+    assert 'if ( ent->client->tvCam ) ent->client->ps.pm_flags |= PMF_TVCAM;' in end
+    bg = re.sub(r'/\*.*?\*/', '', read('engine', 'code', 'game', 'bg_public.h'), flags=re.S)
+    flags = {int(v) for v in re.findall(r'#define PMF_\w+\s+(\d+)', bg)}
+    assert len(flags) == len(re.findall(r'#define PMF_\w+\s+\d+', bg)), 'two pmove flags share a bit'
+
+
+def test_tv_camera_on_the_client():
+    assert 'static qboolean CG_TVCamView( void )' in VIEW
+    assert 'if ( CG_TVCamView() )' in VIEW
+    assert 'if ( cg.tvCamFov > 0.0f )' in VIEW
+    place = VIEW[VIEW.index('static qboolean CG_TVCam_Place'):VIEW.index('static qboolean CG_TVCamView')]
+    assert 'MASK_SOLID' in place and 'down[2] -= 420.0f' in place	# sees the car, ground under it
+
+
+def test_director():
+    d = ACTIVE[ACTIVE.index('static void G_SpectatorDirector'):ACTIVE.index('G_Spectator_BombPassed')]
+    assert 'DIRECTOR_HOLD' in d and 'DIRECTOR_MARGIN' in d and 'G_SpectatorInterest( i )' in d
+    interest = ACTIVE[ACTIVE.index('static float G_SpectatorInterest'):ACTIVE.index('static void G_SpectatorDirector')]
+    assert 'level.potatoCarrier' in interest and 'STAT_POSITION' in interest
+    think = ACTIVE[ACTIVE.index('void SpectatorThink'):ACTIVE.index('ClientInactivityTimer')]
+    assert 'client->director = !client->director' in think		# enter toggles it
+    assert think.count('client->director = qfalse') >= 3		# picking a driver by hand ends it
+    hud = read('engine', 'code', 'cgame', 'cg_hud_modern.c')
+    assert '"AUTO \\xb7 TV CAMERA"' in hud and '%s AUTO' in hud
+
+
+def test_derby_hit_flash():
+    d = read('engine', 'code', 'cgame', 'cg_hud_derby.c')
+    assert 'CG_SetScreenPlacement( PLACE_STRETCH, PLACE_STRETCH )' in d and 'PMF_TVCAM' in d

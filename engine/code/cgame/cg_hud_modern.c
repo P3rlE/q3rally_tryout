@@ -3325,7 +3325,7 @@ void CG_ModernHUD_DrawPodiumVote( int frame ) {
 
 void CG_ModernHUD_DrawSpectator( void ) {
 	mhSpectatorLayout_t sp;
-	char name[40], key[16], key2[16], view[32], drivers[40];
+	char name[40], key[16], key2[16], view[48], drivers[40];
 	int watched, viewKey;
 	if ( !cg.snap || CG_IntroCam_IsActive() || cg.showScores ) return;
 	MH_Prepare();
@@ -3334,7 +3334,12 @@ void CG_ModernHUD_DrawSpectator( void ) {
 	if ( mh.l.tach ) sp.bottom = mh.l.tachBox.y - 10.0f;	/* over the tachometer */
 	if ( cg.snap->ps.pm_flags & PMF_FOLLOW ) {
 		MH_Plain( cgs.clientinfo[cg.snap->ps.clientNum].name, name, sizeof( name ) );
-		sp.label = "FOLLOWING";
+		/* the view (the TV cameras or the chase camera), and whether the
+		 * director picks the driver */
+		if ( cg.snap->ps.pm_flags & PMF_DIRECTOR )
+			sp.label = ( cg.snap->ps.pm_flags & PMF_TVCAM ) ? "AUTO \xb7 TV CAMERA" : "AUTO \xb7 FOLLOWING";
+		else
+			sp.label = ( cg.snap->ps.pm_flags & PMF_TVCAM ) ? "TV CAMERA" : "FOLLOWING";
 		sp.name = name;
 	} else if ( cg.snap->ps.pm_flags & PMF_OBSERVE ) {
 		/* the track cameras: the driver they turn to, if they turn */
@@ -3363,7 +3368,8 @@ void CG_ModernHUD_DrawSpectator( void ) {
 	viewKey = trap_Key_GetKey( "+button14" );
 	if ( viewKey < 0 ) viewKey = trap_Key_GetKey( "+button12" );
 	MH_KeyName( viewKey, key, sizeof( key ) );
-	Com_sprintf( view, sizeof( view ), "%s VIEW", key );
+	MH_KeyName( trap_Key_GetKey( "+button2" ), key2, sizeof( key2 ) );
+	Com_sprintf( view, sizeof( view ), "%s VIEW \xb7 %s AUTO", key, key2 );
 	sp.hint2 = view;
 	MH_SpectatorLayout( &sp );
 	MH_Panel( &sp.box, qtrue, 1.0f );
