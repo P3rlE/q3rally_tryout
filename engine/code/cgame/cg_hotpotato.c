@@ -81,7 +81,7 @@ static int CG_HotPotato_ShieldLength( int clientNum ) {
 
 /* the shields of the new status against the old: toasts for the new ones */
 static void CG_HotPotato_ParseShields( int shieldOut, const int *client, const int *end ) {
-	int i, j, me = cg.snap ? cg.snap->ps.clientNum : -1, length[POTATO_SHIELDS];
+	int i, j, me = cg.snap && !( cg.snap->ps.pm_flags & PMF_FOLLOW ) ? cg.snap->ps.clientNum : -1, length[POTATO_SHIELDS];
 	qboolean known;
 
 	for ( i = 0; i < POTATO_SHIELDS; i++ ) {
@@ -141,7 +141,8 @@ void CG_ParseHotPotatoStatus( void ) {
 	if ( carrier < 0 || !cg.snap )
 		return;
 
-	me = cg.snap->ps.clientNum;
+	/* following someone: his snapshot, not ours, so no "you" */
+	me = ( cg.snap->ps.pm_flags & PMF_FOLLOW ) ? -1 : cg.snap->ps.clientNum;
 	if ( carrier == me ) {
 		CG_QueueMessageToast( old >= 0 ? va( "You have the bomb!\nFrom %s \xb7 ram someone", CG_HotPotato_Name( old ) ) :
 			va( "You have the bomb!\nBomb %d \xb7 ram someone", round ) );
@@ -334,11 +335,12 @@ void CG_HotPotato_Draw2D( void ) {
 			CG_ModernHUD_DrawFuse( "BOMB SHIELD", "Safe from the bomb", shield, shieldShare, qfalse, -1, 0.0f );
 		return;
 	}
-	mine = potato.carrier == cg.snap->ps.clientNum;
+	/* following the carrier: "Jim has it", in red, not "YOU HAVE THE BOMB" */
+	mine = potato.carrier == cg.snap->ps.clientNum && !( cg.snap->ps.pm_flags & PMF_FOLLOW );
 	share = potato.length > 0 ? (float)left / (float)potato.length : 1.0f;
 	if ( share > 1.0f ) share = 1.0f;
 
-	if ( !mine ) {
+	if ( potato.carrier != cg.snap->ps.clientNum ) {	/* not round the car we drive or follow */
 		CG_SetScreenPlacement( PLACE_CENTER, PLACE_TOP );
 		POTATO_SET4( color, 1.0f, 0.25f, 0.15f, 1.0f );
 		CG_HotPotato_DrawBrackets( color );
