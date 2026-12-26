@@ -26,6 +26,33 @@ Game type 10 (`GT_HOTPOTATO`), entity and arena name `hotpotato`.
   eight-car round would run dry (`BG_GametypeUsesFuel`).
 - On the Autoball arenas the ball is left out.
 
+## Bomb shield
+
+Up to `g_hotPotatoShields` times a match (2 by default) a bomb shield appears
+on the map: a glassy bubble with a crossed-out bomb in it. It lands at a
+random moment on one of the map's deathmatch spawn points, preferably one
+well away from every car, so no map needs a new entity.
+
+- The car that takes it can't get the bomb for `g_hotPotatoShieldTime`
+  seconds (20): a ram doesn't pass the bomb to it, and a new bomb never goes
+  to it (unless every car still in has a shield).
+- The carrier can't take it.
+- Which bombs bring a shield is drawn when the match starts, among the bombs
+  that go to three or more cars: the last duel never gets one, and a shield
+  still waiting on the map goes when only two cars are left.
+- It appears between two seconds into a bomb and six seconds before that
+  bomb goes off.
+- A shielded car wears a cyan shell, which blinks in its last three
+  seconds. Its driver sees the time left in the fuse panel (cyan bar).
+- Bots go for a shield when the carrier isn't right on them, and a bot with
+  the bomb hunts the nearest car without one.
+
+## Mutators
+
+- Random fuse (`g_hotPotatoRandomFuse 1`, "Random Fuse" in the start server
+  menu): every bomb gets a fuse of 15 to 25 seconds
+  (`g_hotPotatoRandomFuseMin` / `Max`) instead of the fuse per car.
+
 ## Settings
 
 | Cvar | Default | |
@@ -33,6 +60,11 @@ Game type 10 (`GT_HOTPOTATO`), entity and arena name `hotpotato`.
 | `g_hotPotatoFusePerCar` | 5 | seconds of fuse per car still in |
 | `g_hotPotatoMinFuse` | 20 | the shortest fuse, in seconds |
 | `g_hotPotatoWeapons` | 0 | 1 = weapons on the map (next map) |
+| `g_hotPotatoRandomFuse` | 0 | 1 = a random fuse for every bomb (mutator) |
+| `g_hotPotatoRandomFuseMin` | 15 | its shortest, in seconds |
+| `g_hotPotatoRandomFuseMax` | 25 | its longest, in seconds |
+| `g_hotPotatoShields` | 2 | bomb shields a match, 0 to 4 ("Bomb Shields" in the menu) |
+| `g_hotPotatoShieldTime` | 20 | seconds a shield keeps the bomb away |
 | `g_derbyMinPlayers` | 2 | cars needed to start, as in Derby and LCS |
 | `timelimit` | 10 | as in the other modes |
 
@@ -62,21 +94,26 @@ points are enough.
 
 ## Bots
 
-With the bomb, a bot hunts the nearest car. Without it, a bot flees from the
-carrier at an angle (each bot to its own side, so they don't all end up in the
-same corner), and roams once the carrier is far away.
+With the bomb, a bot hunts the nearest car without a shield. Without it, a bot
+goes for a bomb shield on the map unless the carrier is right on it, flees
+from the carrier into open floor (it weighs open floor ahead, the way back to
+the middle and the way away from the carrier, so it doesn't end up pinned at
+the wall), and roams once the carrier is far away or while it is shielded.
 
 ## Code
 
 - `game/g_hotpotato.c`: bomb, fuse, passing, damage and item rules.
   `CS_HOTPOTATO` (shares the `CS_KOTHSTATUS` slot) holds
-  `"carrier fuseEnd round fuseLength"`.
+  `"carrier fuseEnd round fuseLength shieldOut"` and four `"client
+  shieldEnd"` pairs (client -1: unused).
 - `BG_GametypeIsLastStanding()`: Derby, LCS and Hot Potato share the race
   start, the survival ranking and spectating once out.
-- `cgame/cg_hotpotato.c`: toasts, fuse display, brackets, bomb model, sounds.
+- `cgame/cg_hotpotato.c`: toasts, fuse display, brackets, bomb model, sounds,
+  the shield's shell and the pickup's glow.
 - `game/ai_dmnet.c`, `Bot_HotPotatoThink`: the bots.
 - Assets: `tools/hotpotato/make_hotpotato_assets.py` makes
-  `models/hotpotato/bomb.md3` with its textures and
+  `models/hotpotato/bomb.md3` and the shield pickup `shield.md3` with their
+  textures and
   `sound/feedback/potato_tick.wav` and `potato_alarm.wav`. The shaders are in
   `scripts/q3r_hotpotato.shader`.
 - Profile: `hotPotatoWins`, `hotPotatoCompleted`, `hotPotatoPasses`. Wins

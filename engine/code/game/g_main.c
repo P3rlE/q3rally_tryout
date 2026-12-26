@@ -185,6 +185,11 @@ vmCvar_t        g_autoballWeapons;
 vmCvar_t        g_hotPotatoWeapons;
 vmCvar_t        g_hotPotatoFusePerCar;
 vmCvar_t        g_hotPotatoMinFuse;
+vmCvar_t        g_hotPotatoRandomFuse;
+vmCvar_t        g_hotPotatoRandomFuseMin;
+vmCvar_t        g_hotPotatoRandomFuseMax;
+vmCvar_t        g_hotPotatoShields;
+vmCvar_t        g_hotPotatoShieldTime;
 vmCvar_t        g_autoballDemoSpeed;
 vmCvar_t        g_autoballGoalPush;
 vmCvar_t        g_autoballBalls;
@@ -426,6 +431,12 @@ static cvarTable_t		gameCvarTable[] = {
         { &g_hotPotatoWeapons, "g_hotPotatoWeapons", "0", CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse },
         { &g_hotPotatoFusePerCar, "g_hotPotatoFusePerCar", "5", CVAR_ARCHIVE, 0, qfalse },
         { &g_hotPotatoMinFuse, "g_hotPotatoMinFuse", "20", CVAR_ARCHIVE, 0, qfalse },
+        // Hot Potato mutators (g_hotpotato.c)
+        { &g_hotPotatoRandomFuse, "g_hotPotatoRandomFuse", "0", CVAR_ARCHIVE | CVAR_SERVERINFO, 0, qfalse },
+        { &g_hotPotatoRandomFuseMin, "g_hotPotatoRandomFuseMin", "15", CVAR_ARCHIVE, 0, qfalse },
+        { &g_hotPotatoRandomFuseMax, "g_hotPotatoRandomFuseMax", "25", CVAR_ARCHIVE, 0, qfalse },
+        { &g_hotPotatoShields, "g_hotPotatoShields", "2", CVAR_ARCHIVE | CVAR_SERVERINFO, 0, qfalse },
+        { &g_hotPotatoShieldTime, "g_hotPotatoShieldTime", "20", CVAR_ARCHIVE, 0, qfalse },
         { &g_autoballDemoSpeed, "g_autoballDemoSpeed", "110", CVAR_ARCHIVE, 0, qfalse },
         { &g_autoballGoalPush, "g_autoballGoalPush", "2200", CVAR_ARCHIVE, 0, qfalse },
         // Autoball mutators

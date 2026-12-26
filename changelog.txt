@@ -4,6 +4,15 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Hot Potato: the bomb shield. Up to twice a match (g_hotPotatoShields, 0-4)
+  a pickup appears at a random time on one of the map's deathmatch spawn
+  points, away from the cars, so no map needs a new entity. Whoever takes it
+  can't get the bomb for 20 seconds (g_hotPotatoShieldTime): no pass reaches
+  the car and no new bomb goes to it. The carrier can't take it, and the last
+  duel never gets one. A cyan shell marks a shielded car; its driver sees the
+  time left in the fuse panel. Bots go for it, and a bot with the bomb hunts
+  cars without one. New mutator Random Fuse (g_hotPotatoRandomFuse): every
+  bomb gets 15 to 25 seconds. Both in the start server menu.
 - New game mode: Hot Potato. One car carries a bomb and gets rid of it only
   by ramming another car; the fuse keeps burning across a pass. Whoever holds
   it when it goes off is out, the others score, and the next bomb goes to a

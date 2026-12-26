@@ -3156,13 +3156,18 @@ void CG_ModernHUD_DrawVote( const char *label, const char *subject, int voteTime
 
 /* Hot Potato's fuse (cg_hotpotato.c): under the scorebug, the mirror and the
  * toast like the vote panel, so it never sits on the mirror; red for the
- * carrier and in the last five seconds */
-void CG_ModernHUD_DrawFuse( const char *label, const char *text, int msecLeft, float share, qboolean mine ) {
+ * carrier and in the last five seconds. shieldMsec > 0 adds the bomb
+ * shield's row in cyan; -1 draws the whole panel as the shield's (between
+ * bombs) */
+void CG_ModernHUD_DrawFuse( const char *label, const char *text, int msecLeft, float share, qboolean mine,
+	int shieldMsec, float shieldShare ) {
 	static const vec4_t red = { 1.0f, 0.24f, 0.14f, 1.0f };
+	static const vec4_t cyan = { 0.25f, 0.9f, 0.85f, 1.0f };
 	mhFuseLayout_t f;
 	mhRaceLayout_t *l;
-	char time[16];
-	qboolean hot = mine || msecLeft <= 5000;
+	char time[16], shieldTime[16];
+	qboolean hot = mine || msecLeft <= 5000, shieldOnly = shieldMsec < 0;
+	const float *accent;
 
 	if ( !cg.snap || CG_IntroCam_IsActive() ) return;
 	MH_Prepare();
@@ -3176,13 +3181,24 @@ void CG_ModernHUD_DrawFuse( const char *label, const char *text, int msecLeft, f
 	f.label = label;
 	f.time = time;
 	f.text = text;
+	if ( shieldMsec > 0 ) {
+		Com_sprintf( shieldTime, sizeof( shieldTime ), "%d S", ( shieldMsec + 999 ) / 1000 );
+		f.shieldLabel = "SHIELD";
+		f.shieldTime = shieldTime;
+	}
 	MH_FuseLayout( &f );
 
+	accent = shieldOnly ? cyan : hot ? red : mhAccent;
 	MH_Panel( &f.box, qtrue, 1.0f );
-	MH_Str( &f.labelT, hot ? red : mhAccent, 1.0f );
-	MH_Str( &f.timeT, hot ? red : mhValue, 1.0f );
+	MH_Str( &f.labelT, accent, 1.0f );
+	MH_Str( &f.timeT, shieldOnly || hot ? accent : mhValue, 1.0f );
 	MH_Str( &f.textT, mine ? red : mhWhite, 1.0f );
-	MH_Bar( &f.bar, share, hot ? red : mhAccent, mhTrack, 1.0f );
+	MH_Bar( &f.bar, share, accent, mhTrack, 1.0f );
+	if ( f.shieldTime ) {
+		MH_Str( &f.shieldLabelT, cyan, 1.0f );
+		MH_Str( &f.shieldTimeT, cyan, 1.0f );
+		MH_Bar( &f.shieldBar, shieldShare, cyan, mhTrack, 1.0f );
+	}
 }
 
 /* the frame rate, as a dark chip in the top margin */

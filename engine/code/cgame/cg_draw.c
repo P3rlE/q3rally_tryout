@@ -2318,8 +2318,9 @@ static void CG_DrawAmmoWarning( void ) {
 	if (isRallyNonDMRace() || cgs.gametype == GT_DERBY){
 		return;
 	}
-	/* Autoball is played without weapons by default: nothing to run out of */
-	if ( cgs.gametype == GT_AUTOBALL && !cg.snap->ps.stats[STAT_WEAPONS] ) {
+	/* Autoball and Hot Potato are played without weapons by default: nothing
+	 * to run out of */
+	if ( ( cgs.gametype == GT_AUTOBALL || cgs.gametype == GT_HOTPOTATO ) && !cg.snap->ps.stats[STAT_WEAPONS] ) {
 		return;
 	}
 // Q3Rally Code END
