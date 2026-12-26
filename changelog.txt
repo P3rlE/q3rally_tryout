@@ -4,6 +4,17 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Watching a match: a driver who is out now follows someone straight away
+  (the car that put him out, in Hot Potato the bomb carrier, in a race the
+  best-placed car still running, else the leader) instead of looking at his
+  own wreck from the ground, and the camera moves on by itself when the car
+  followed drops out or finishes (spectators no longer fall back to the free
+  camera). Hot Potato's bomb cam goes with every pass. Keys while watching a
+  driver: forward/back (W S, the arrows) or fire/alt fire for the next and
+  the previous one, space (or keypad 0) for the view; the panel shows the
+  keys. No more "Spectator Mode" / "Couldnt find valid observer spot" lines.
+  Following the bomb carrier, the fuse panel reads "Jim has it", not "YOU
+  HAVE THE BOMB".
 - Hot Potato: the bomb shield. Up to twice a match (g_hotPotatoShields, 0-4)
   a pickup appears at a random time on one of the map's deathmatch spawn
   points, away from the cars, so no map needs a new entity. Whoever takes it

@@ -603,6 +603,10 @@ struct gclient_s {
 	int			lasthurt_client;	     // last client that damaged this client
 	int			lasthurt_mod;		     // type of damage the client did
 
+	// watching (a spectator or a driver who is out)
+	qboolean	followBomb;			     // Hot Potato: the camera goes with the bomb
+	int			spectatorMoveSign;	     // last forward/back key, for the next/previous edge
+
 	// timers
 	int			respawnTime;		     // can respawn when time > this, force after g_forcerespwan
 	int			ghostSpawnTime;		     // level.time when bot last spawned, for DMNet forward-init phase
@@ -1305,7 +1309,8 @@ qboolean G_Autoball_BlockDamage( gentity_t *targ, int mod );
 void G_HotPotato_Init( void );
 void G_HotPotato_Frame( void );
 int G_HotPotato_FuseSeconds( int alive );
-qboolean G_HotPotato_Shielded( int clientNum );	// the bomb shield protects this car
+qboolean G_HotPotato_Shielded( int clientNum );
+void G_Spectator_BombPassed( int giver, int taker );	// g_active.c: the bomb cam follows the pass	// the bomb shield protects this car
 void G_HotPotato_VehicleContact( gentity_t *self, const vehicleCollisionContact_t *contact );
 qboolean G_HotPotato_BlockDamage( gentity_t *targ, int mod );
 qboolean G_HotPotato_ItemDisabled( gitem_t *item );

@@ -273,6 +273,7 @@ static void G_HotPotato_Give( int clientNum, int from ) {
 	level.potatoLastGiver = from;
 	level.potatoPassTime = level.time;
 	G_HotPotato_SendState();
+	G_Spectator_BombPassed( from, clientNum );	/* the bomb cam goes along */
 }
 
 /* G_InitGame, and whenever a match starts again */

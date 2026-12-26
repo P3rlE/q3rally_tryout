@@ -3325,8 +3325,8 @@ void CG_ModernHUD_DrawPodiumVote( int frame ) {
 
 void CG_ModernHUD_DrawSpectator( void ) {
 	mhSpectatorLayout_t sp;
-	char name[40], key[16], view[32];
-	int watched;
+	char name[40], key[16], key2[16], view[32], drivers[40];
+	int watched, viewKey;
 	if ( !cg.snap || CG_IntroCam_IsActive() || cg.showScores ) return;
 	MH_Prepare();
 	memset( &sp, 0, sizeof( sp ) );
@@ -3349,8 +3349,20 @@ void CG_ModernHUD_DrawSpectator( void ) {
 		sp.label = "SPECTATOR";
 		sp.name = "Free camera";
 	}
-	sp.hint1 = "FIRE NEXT";
-	MH_KeyName( trap_Key_GetKey( "+button12" ), key, sizeof( key ) );
+	/* the keys (g_active.c SpectatorThink): forward/back (or fire and alt
+	 * fire) the next and the previous driver; the handbrake (or keypad 0)
+	 * the view. The free camera flies on them, fire picks a driver. */
+	if ( cg.snap->ps.pm_flags & ( PMF_FOLLOW | PMF_OBSERVE ) ) {
+		MH_KeyName( trap_Key_GetKey( "+forward" ), key, sizeof( key ) );
+		MH_KeyName( trap_Key_GetKey( "+back" ), key2, sizeof( key2 ) );
+		Com_sprintf( drivers, sizeof( drivers ), "%s %s DRIVER", key, key2 );
+		sp.hint1 = drivers;
+	} else {
+		sp.hint1 = "FIRE FOLLOW";
+	}
+	viewKey = trap_Key_GetKey( "+button14" );
+	if ( viewKey < 0 ) viewKey = trap_Key_GetKey( "+button12" );
+	MH_KeyName( viewKey, key, sizeof( key ) );
 	Com_sprintf( view, sizeof( view ), "%s VIEW", key );
 	sp.hint2 = view;
 	MH_SpectatorLayout( &sp );

@@ -660,6 +660,78 @@ static qboolean G_SpectatorTargetValid( int clientNum ) {
 	return !isRaceObserver( clientNum );
 }
 
+/*
+=================
+G_SpectatorAutoTarget
+
+Whom a spectator or a driver who is out watches when nobody is picked or
+the one watched drops out: `preferred` if it can be watched (the car that
+put a driver out); in Hot Potato the bomb carrier; in a race the
+best-placed car still running; otherwise the leader on points, the
+nearest of equals. -1: nobody left to watch.
+=================
+*/
+static int G_SpectatorAutoTarget( gentity_t *ent, int preferred ) {
+	int self = ent - g_entities, i, best = -1, key, bestKey = 0;
+	float d, bestDist = 0.0f;
+	qboolean race = isRallyRace();
+
+	if ( preferred != self && G_SpectatorTargetValid( preferred ) )
+		return preferred;
+	if ( g_gametype.integer == GT_HOTPOTATO && level.potatoCarrier != self && G_SpectatorTargetValid( level.potatoCarrier ) )
+		return level.potatoCarrier;
+	for ( i = 0; i < level.maxclients; i++ ) {
+		if ( i == self || !G_SpectatorTargetValid( i ) )
+			continue;
+		if ( race ) {
+			key = level.clients[i].ps.stats[STAT_POSITION];
+			if ( key <= 0 ) key = 1000;	/* no place yet */
+		} else {
+			key = -level.clients[i].ps.persistant[PERS_SCORE];
+		}
+		d = Distance( ent->client->ps.origin, level.clients[i].ps.origin );
+		if ( best < 0 || key < bestKey || ( key == bestKey && d < bestDist ) ) {
+			best = i;
+			bestKey = key;
+			bestDist = d;
+		}
+	}
+	return best;
+}
+
+/* the watching client goes over to a driver, following him */
+static void G_SpectatorWatch( gentity_t *ent, int target ) {
+	ent->client->sess.spectatorClient = target;
+	ent->client->followBomb = ( g_gametype.integer == GT_HOTPOTATO && target == level.potatoCarrier ) ? qtrue : qfalse;
+}
+
+/*
+=================
+G_Spectator_BombPassed
+
+Hot Potato's bomb cam: whoever follows the car that hands the bomb on, or
+went with the bomb before, follows the new carrier (giver -1: a new bomb).
+=================
+*/
+void G_Spectator_BombPassed( int giver, int taker ) {
+	gclient_t *cl;
+	int i;
+
+	if ( !G_SpectatorTargetValid( taker ) )
+		return;
+	for ( i = 0; i < level.maxclients; i++ ) {
+		cl = &level.clients[i];
+		if ( i == taker || cl->pers.connected != CON_CONNECTED || cl->sess.spectatorState != SPECTATOR_FOLLOW )
+			continue;
+		if ( cl->sess.sessionTeam != TEAM_SPECTATOR && !isRaceObserver( i ) )
+			continue;
+		if ( ( giver >= 0 && cl->sess.spectatorClient == giver ) || cl->followBomb ) {
+			cl->sess.spectatorClient = taker;
+			cl->followBomb = qtrue;
+		}
+	}
+}
+
 void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 	pmove_t	pm;
 	gclient_t	*client;
@@ -725,6 +797,25 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 	client->oldbuttons = client->buttons;
 	client->buttons = ucmd->buttons;
 
+	/* watching a driver: forward/back (W S, the arrows) and the alt fire
+	 * button (right mouse) go to the next and the previous one, as fire
+	 * does to the next; in the free camera they fly */
+	if ( client->sess.spectatorState != SPECTATOR_FREE && level.raceState != RACE_STATE_INTRO_CAM ) {
+		int sign = ucmd->forwardmove > 0 ? 1 : ucmd->forwardmove < 0 ? -1 : 0;
+
+		if ( sign && sign != client->spectatorMoveSign ) {
+			Cmd_FollowCycle_f( ent, sign );
+			client->followBomb = qfalse;
+		}
+		client->spectatorMoveSign = sign;
+		if ( ( client->buttons & BUTTON_ALT_ATTACK ) && !( client->oldbuttons & BUTTON_ALT_ATTACK ) ) {
+			Cmd_FollowCycle_f( ent, -1 );
+			client->followBomb = qfalse;
+		}
+	} else {
+		client->spectatorMoveSign = 0;
+	}
+
 	// attack button cycles through spectators
 // STONELANCE
 //	if ( ( client->buttons & BUTTON_ATTACK ) && ! ( client->oldbuttons & BUTTON_ATTACK ) ) {
@@ -736,10 +827,14 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 			return;
 		}
 		Cmd_FollowCycle_f( ent, 1 );
+		client->followBomb = qfalse;
 	}
 
 // STONELANCE
-	if ( ( client->buttons & BUTTON_REARATTACK ) && ! ( client->oldbuttons & BUTTON_REARATTACK ) ) {
+	/* the view: the rear attack button (keypad 0) or the handbrake (space,
+	 * which every keyboard has) */
+	if ( ( ( client->buttons & BUTTON_REARATTACK ) && !( client->oldbuttons & BUTTON_REARATTACK ) ) ||
+	     ( ( client->buttons & BUTTON_HANDBRAKE ) && !( client->oldbuttons & BUTTON_HANDBRAKE ) ) ) {
 		G_DebugClientRaceSnapshot( ent, "SpectatorThink RearAttack edge (before)" );
 		if ( G_BlockSpectatorButtonsDuringIntro( ent ) ) {
 			return;
@@ -767,18 +862,15 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 					break;
 				}
 			}
-			trap_SendServerCommand( ent - g_entities, "print \"Spectator Mode: Follow\n\"" );
 			client->sess.spectatorState = SPECTATOR_FOLLOW;
 			break;
 
 		case SPECTATOR_FREE:
-			trap_SendServerCommand( ent - g_entities, "print \"Spectator Mode: Free\n\"" );
 			StopFollowing( ent );
 			client->ps.pm_flags &= ~PMF_OBSERVE;
 			break;
 
 		case SPECTATOR_OBSERVE:
-			trap_SendServerCommand( ent - g_entities, "print \"Spectator Mode: Observe\n\"" );
 
 			StopFollowing( ent );
 
@@ -2004,6 +2096,18 @@ void ClientThink_real( gentity_t *ent ) {
         trap_UnlinkEntity(ent);
 		ent->raceObserver = qtrue;
 
+		/* out: follow someone straight away instead of looking at the own
+		 * wreck (G_SpectatorAutoTarget: the car that did it, the bomb, the
+		 * leader) */
+		{
+			int target = G_SpectatorAutoTarget( ent, client->lasthurt_client );
+			if ( target >= 0 ) {
+				client->sess.spectatorState = SPECTATOR_FOLLOW;
+				client->ps.pm_flags &= ~PMF_OBSERVE;
+				G_SpectatorWatch( ent, target );
+			}
+		}
+
 		if( ent->frontBounds )
       trap_UnlinkEntity( ent->frontBounds );
     if( ent->rearBounds )
@@ -2797,6 +2901,16 @@ void SpectatorClientEndFrame( gentity_t *ent ) {
 				}
 // END
 
+				return;
+			}
+		}
+
+		/* the one followed is out or gone: over to the next one worth
+		 * watching, rather than the free camera or a frozen view */
+		if ( ent->client->sess.spectatorClient >= 0 ) {
+			int next = G_SpectatorAutoTarget( ent, -1 );
+			if ( next >= 0 ) {
+				G_SpectatorWatch( ent, next );
 				return;
 			}
 		}
