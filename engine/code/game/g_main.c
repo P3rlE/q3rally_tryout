@@ -3300,9 +3300,12 @@ void CheckExitRules( void ) {
 
 				if ( noRamSeconds <= 10 &&
 					noRamSeconds != cl->derbyNoRamWarningSecond ) {
-					trap_SendServerCommand( i, va(
-						"cp \"NO RAM! HIT AN OPPONENT - %d\"",
-						noRamSeconds ) );
+					{
+						char *cmd = va( "cp \"NO RAM! HIT AN OPPONENT - %d\"", noRamSeconds );
+
+						trap_SendServerCommand( i, cmd );
+						G_SendToFollowers( i, cmd );	/* and who watches him */
+					}
 					cl->derbyNoRamWarningSecond = noRamSeconds;
 				}
 			} else {

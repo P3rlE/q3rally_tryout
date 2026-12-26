@@ -141,3 +141,22 @@ def test_follower_keeps_his_own_score_and_place():
     assert 'cl->ps.persistant[' not in board
     assert 'G_ClientOwnPosition( cl ),' in board
     assert 'G_FollowRestoreOwn( client );' in read('engine', 'code', 'game', 'g_client.c')
+
+
+def test_followers_get_the_derby_messages():
+    """Who watches a Derby driver sees his hit toasts and his NO RAM
+    warning, also for a bot (a bot's hits are only worked out when someone
+    watches it)."""
+    a = read('engine', 'code', 'game', 'g_active.c')
+    assert 'int G_SendToFollowers( int clientNum, const char *cmd ) {' in a
+    assert 'qboolean G_HasFollowers( int clientNum ) {' in a
+    flush = a[a.index('static void G_DerbyFlushHit( gentity_t *ent ) {'):]
+    flush = flush[:flush.index('\n}\n')]
+    assert "if ( !( ent->r.svFlags & SVF_BOT ) )" in flush
+    assert 'G_SendToFollowers( ent - g_entities, cmd );' in flush
+    note = a[a.index('static void G_DerbyNoteHit('):]
+    note = note[:note.index('\n}\n')]
+    assert '( attacker->r.svFlags & SVF_BOT ) && !G_HasFollowers( attacker->s.number )' in note
+    m = read('engine', 'code', 'game', 'g_main.c')
+    noram = m[m.index('"cp \\"NO RAM! HIT AN OPPONENT - %d\\""'):]
+    assert 'G_SendToFollowers( i, cmd );' in noram[:300]
