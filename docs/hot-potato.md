@@ -69,8 +69,10 @@ well away from every car, so no map needs a new entity.
 | `timelimit` | 10 | as in the other modes |
 
 Server config: `q3r_hotpotato.cfg`; Hot Potato is also in
-`server_mixed_combat_rotation.cfg`. Matches are not reported to the ladder
-yet, because the Ladder service does not know the mode.
+`server_mixed_combat_rotation.cfg`. Matches are reported to the Ladder
+(service 1.0.19 or newer). The Ladder keeps a Hot Potato survival board
+(blasts survived) and a career card with wins, completed rounds and bomb
+passes.
 
 ## Maps
 
@@ -118,3 +120,7 @@ the wall), and roams once the carrier is far away or while it is shielded.
   `scripts/q3r_hotpotato.shader`.
 - Profile: `hotPotatoWins`, `hotPotatoCompleted`, `hotPotatoPasses`. Wins
   count for the Survivor achievement.
+- Ladder: each player in the match report carries `hotPotatoPasses` (the
+  bombs that car rammed on, `gclient_t.potatoPasses`) and `survivalMs`; the
+  profile snapshot carries the three career fields. The service files the
+  mode as survival (`ladder_service/php_webservice/index.php`).

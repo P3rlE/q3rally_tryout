@@ -1605,6 +1605,7 @@ void ClientSpawn(gentity_t *ent) {
 
 	index = ent - g_entities;
 	client = ent->client;
+	G_FollowRestoreOwn( client );	/* keep our own score, not the followed car's */
 
 	if ( !level.startRaceTime ) {
 		G_ResetClientLapData( client );

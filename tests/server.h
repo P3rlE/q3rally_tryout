@@ -81,6 +81,7 @@ static inline qboolean Profile_GetRankForScore( const profile_stats_t *stats, co
 #define GT_DEATHMATCH 6
 #define GT_SPRINT 7
 #define GT_DRAG 9
+#define GT_HOTPOTATO 10
 #define DRAG_MIN_REACTION_MS 100 /* mirrors game/bg_public.h */
 #define GT_TEAM 16
 #define GT_TEAM_RACING 17
@@ -161,6 +162,7 @@ typedef struct ladderProfileSnapshot_s {
         int             dominationWins, dominationCompleted, dominationZoneHoldMs;
         int             kothWins, kothCompleted, kothZoneHoldMs;
         int             autoballWins, autoballCompleted, autoballGoals;
+        int             hotPotatoWins, hotPotatoCompleted, hotPotatoPasses;
 } ladderProfileSnapshot_t;
 
 typedef struct ladderPlayerPayload_s {
@@ -208,6 +210,7 @@ typedef struct ladderPlayerPayload_s {
         int                     autoballSaves;
         int                     autoballShots;
         int                     autoballDemos;
+        int                     hotPotatoPasses;
         int                     zoneActiveSigil;
         int                     survivalMs;
         int                     eliminationRound;

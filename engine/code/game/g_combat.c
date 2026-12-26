@@ -617,7 +617,10 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
                 G_Profile_RecordKill( attacker->client, self->client );
 
                 if ( attacker == self || OnSameTeam (self, attacker ) ) {
-                        AddScore( attacker, self->r.currentOrigin, -1 );
+                        /* Hot Potato: the bomb is no suicide, the score is
+                         * the blasts a car survived */
+                        if ( meansOfDeath != MOD_HOTPOTATO )
+                                AddScore( attacker, self->r.currentOrigin, -1 );
 		} else {
 			/* Autoball: a demolition is worth 10, crashes and the like nothing extra */
 			AddScore( attacker, self->r.currentOrigin,
