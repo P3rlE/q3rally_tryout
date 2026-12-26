@@ -530,6 +530,9 @@ qboolean G_Profile_GetLadderSnapshot( ladderProfileSnapshot_t *outSnapshot,
     outSnapshot->autoballWins = s_profileState.stats.autoballWins;
     outSnapshot->autoballCompleted = s_profileState.stats.autoballCompleted;
     outSnapshot->autoballGoals = s_profileState.stats.autoballGoals;
+    outSnapshot->hotPotatoWins = s_profileState.stats.hotPotatoWins;
+    outSnapshot->hotPotatoCompleted = s_profileState.stats.hotPotatoCompleted;
+    outSnapshot->hotPotatoPasses = s_profileState.stats.hotPotatoPasses;
 
     for ( i = 0; i < BG_ACHIEVEMENT_CATEGORY_COUNT; ++i ) {
         outSnapshot->achievementTiers[i] = s_profileState.achievementsUnlocked[i];

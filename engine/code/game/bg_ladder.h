@@ -152,6 +152,11 @@ typedef struct ladderProfileSnapshot_s {
         int             autoballWins;
         int             autoballCompleted;
         int             autoballGoals;
+
+        /* ── GT_HOTPOTATO ───────────────────────────────────────────────── */
+        int             hotPotatoWins;
+        int             hotPotatoCompleted;
+        int             hotPotatoPasses;   /* bombs handed on by ramming */
 } ladderProfileSnapshot_t;
 
 typedef struct ladderPlayerPayload_s {
@@ -199,6 +204,7 @@ typedef struct ladderPlayerPayload_s {
         int                     autoballSaves;
         int                     autoballShots;
         int                     autoballDemos;
+        int                     hotPotatoPasses;  /* GT_HOTPOTATO only: bombs rammed on to another car */
         int                     zoneActiveSigil;
         int                     survivalMs;
         int                     eliminationRound;

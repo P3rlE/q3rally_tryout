@@ -1293,6 +1293,11 @@ static qboolean G_LadderPopulatePlayer( ladderMatchPayload_t *payload, int clien
                 player->autoballShots = client->pers.autoballShots;
                 player->autoballDemos = client->pers.autoballDemos;
         }
+        /* Hot Potato: the bombs this car rammed on (g_hotpotato.c); serialized
+         * only for GT_HOTPOTATO. Its score is the blasts it survived. */
+        if ( g_gametype.integer == GT_HOTPOTATO ) {
+                player->hotPotatoPasses = client->potatoPasses;
+        }
 
         /* Attach career profile snapshot for the local client only.
          * Prefer runtime state (g_profile), use file-read fallback only when needed. */
@@ -1428,6 +1433,9 @@ static qboolean G_LadderPopulatePlayer( ladderMatchPayload_t *payload, int clien
                                         snap->autoballWins = G_Profile_ParseIntPublic( statsBuf, "autoballWins", 0 );
                                         snap->autoballCompleted = G_Profile_ParseIntPublic( statsBuf, "autoballCompleted", 0 );
                                         snap->autoballGoals = G_Profile_ParseIntPublic( statsBuf, "autoballGoals", 0 );
+                                        snap->hotPotatoWins = G_Profile_ParseIntPublic( statsBuf, "hotPotatoWins", 0 );
+                                        snap->hotPotatoCompleted = G_Profile_ParseIntPublic( statsBuf, "hotPotatoCompleted", 0 );
+                                        snap->hotPotatoPasses = G_Profile_ParseIntPublic( statsBuf, "hotPotatoPasses", 0 );
 
                                         {
                                                 /* the stats the categories count (BG_AchievementProgress) */
@@ -1452,6 +1460,7 @@ static qboolean G_LadderPopulatePlayer( ladderMatchPayload_t *payload, int clien
                                                 ps.dragWins = snap->dragWins;
                                                 ps.derbyKills = snap->derbyKills;
                                                 ps.lcsWins = snap->lcsWins;
+                                                ps.hotPotatoWins = snap->hotPotatoWins;	/* Survivor counts them too */
                                                 ps.eliminationWins = snap->eliminationWins;
                                                 ps.dominationZoneHoldMs = snap->dominationZoneHoldMs;
                                                 ps.kothZoneHoldMs = snap->kothZoneHoldMs;
@@ -1501,9 +1510,8 @@ static void G_LadderSubmitMatchReport( const char *reason ) {
 	}
 
 	/* Ghost races are solo time trials without opponents; they never
-	   produce a ladder result. Hot Potato waits until the Ladder service
-	   knows the mode. */
-	if ( g_gametype.integer == GT_GHOST || g_gametype.integer == GT_HOTPOTATO ) {
+	   produce a ladder result. */
+	if ( g_gametype.integer == GT_GHOST ) {
 		return;
 	}
 
@@ -3902,6 +3910,12 @@ void G_RunFrame( int levelTime ) {
 	level.framenum++;
 	level.previousTime = level.time;
 	level.time = levelTime;
+
+	/* followers: their own score, kills and place back for this frame
+	 * (SpectatorClientEndFrame copies the followed car's for the snapshot) */
+	for ( i = 0; i < level.maxclients; ++i ) {
+		G_FollowRestoreOwn( &level.clients[i] );
+	}
 	G_RunWeather();
 	G_RallyPhysics_RunFrame();
 	G_ScriptedObjects_RunFrame();
@@ -4025,4 +4039,7 @@ void G_RunFrame( int levelTime ) {
 		}
 		trap_Cvar_Set("g_listEntity", "0");
 	}
+
+	/* last: followers' HUDs get the followed car's score and place */
+	G_FollowShowFollowed();
 }

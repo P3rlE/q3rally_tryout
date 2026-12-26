@@ -192,3 +192,45 @@ def test_exit_rules_count_cars_by_slot():
     assert 'isRaceObserver( cl->ps.clientNum )' not in body
     assert body.count('isRaceObserver( i ) || ( cl->ps.pm_flags & PMF_FOLLOW )') == 3
     assert 'winner->ps.clientNum' not in body
+
+
+def test_ladder_report():
+    """The Ladder gets the Hot Potato career (wins, rounds, bomb passes) in
+    the profile snapshot, the bombs a car rammed on in this match, and the
+    Hot Potato wins for the Last One Standing tier (bg_achievements.c adds
+    lcsWins, eliminationWins and hotPotatoWins)."""
+    h = read('engine', 'code', 'game', 'bg_ladder.h')
+    snap = h[:h.index('} ladderProfileSnapshot_t;')]
+    for field in ('hotPotatoWins', 'hotPotatoCompleted', 'hotPotatoPasses'):
+        assert re.search(r'int\s+' + field + ';', snap)
+    player = h[h.index('} ladderProfileSnapshot_t;'):h.index('} ladderPlayerPayload_t;')]
+    assert 'hotPotatoPasses;' in player
+
+    p = read('engine', 'code', 'game', 'g_profile.c')
+    for field in ('hotPotatoWins', 'hotPotatoCompleted', 'hotPotatoPasses'):
+        assert 'outSnapshot->%s = s_profileState.stats.%s;' % (field, field) in p
+
+    m = read('engine', 'code', 'game', 'g_main.c')
+    assert 'player->hotPotatoPasses = client->potatoPasses;' in m
+    for field in ('hotPotatoWins', 'hotPotatoCompleted', 'hotPotatoPasses'):
+        assert 'snap->%s = G_Profile_ParseIntPublic( statsBuf, "%s", 0 );' % (field, field) in m
+    assert 'ps.hotPotatoWins = snap->hotPotatoWins;' in m
+    assert 'hotPotatoWins' in read('engine', 'code', 'game', 'bg_achievements.c')
+
+    s = read('engine', 'code', 'server', 'sv_ladder.c')
+    for field in ('hotPotatoWins', 'hotPotatoCompleted', 'hotPotatoPasses'):
+        assert re.search(r'SNAP_INT\(\s*"%s",\s*%s\s*\)' % (field, field), s)
+    assert 'payload->gametype == GT_HOTPOTATO ? qtrue : qfalse' in s
+
+
+def test_score_is_blasts_survived():
+    """A follower carries the followed car's health: he is not alive in Hot
+    Potato (he scored for every bomb). The bomb is no suicide either: no point
+    off for the carrier."""
+    h = read('engine', 'code', 'game', 'g_hotpotato.c')
+    alive = h[h.index('static qboolean G_HotPotato_Alive( int clientNum ) {'):]
+    alive = alive[:alive.index('\n}\n')]
+    assert 'cl->sess.spectatorState != SPECTATOR_FOLLOW' in alive
+    assert '!( cl->ps.pm_flags & PMF_FOLLOW )' in alive
+    c = read('engine', 'code', 'game', 'g_combat.c')
+    assert re.search(r'if \( meansOfDeath != MOD_HOTPOTATO \)\s*AddScore\( attacker, self->r.currentOrigin, -1 \);', c)
