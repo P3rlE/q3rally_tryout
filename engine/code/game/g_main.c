@@ -3264,7 +3264,9 @@ void CheckExitRules( void ) {
 			cl = level.clients + i;
 			if ( cl->pers.connected != CON_CONNECTED ) continue;
 			if ( cl->sess.sessionTeam == TEAM_SPECTATOR ) continue;
-			if ( isRaceObserver( cl->ps.clientNum ) ) continue;
+			/* by the slot, not ps.clientNum: a car out that follows another carries
+			   the followed car's playerState, its number and health included */
+			if ( isRaceObserver( i ) || ( cl->ps.pm_flags & PMF_FOLLOW ) ) continue;
 			if ( cl->ps.stats[STAT_HEALTH] <= 0 ) continue;
 
 			noRamLimitMs = g_derbyNoRamTime.integer * 1000;
@@ -3315,7 +3317,7 @@ void CheckExitRules( void ) {
 		// Only declare a winner when more than one player participated.
 		// A lone player who started with no opponents never gets a free win.
 		if (winner && count == 1 && level.derbyStartPlayerCount >= g_derbyMinPlayers.integer) {
-			level.winnerNumber = winner->ps.clientNum;
+			level.winnerNumber = winner - level.clients;
 			level.finishRaceTime = level.time;
 
 			trap_SendServerCommand( -1, va("print \"%s won the demolition derby!\n\"", winner->pers.netname ));
@@ -3336,7 +3338,9 @@ void CheckExitRules( void ) {
 			cl = level.clients + i;
 			if ( cl->pers.connected != CON_CONNECTED ) continue;
 			if ( cl->sess.sessionTeam == TEAM_SPECTATOR ) continue;
-			if ( isRaceObserver( cl->ps.clientNum ) ) continue;
+			/* by the slot, not ps.clientNum: a car out that follows another carries
+			   the followed car's playerState, its number and health included */
+			if ( isRaceObserver( i ) || ( cl->ps.pm_flags & PMF_FOLLOW ) ) continue;
 			if ( cl->ps.stats[STAT_HEALTH] <= 0 ) continue;
 
 			count++;
@@ -3350,7 +3354,7 @@ void CheckExitRules( void ) {
 		}
 
 		if (winner && count == 1 && level.derbyStartPlayerCount >= g_derbyMinPlayers.integer) {
-			level.winnerNumber = winner->ps.clientNum;
+			level.winnerNumber = winner - level.clients;
 			level.finishRaceTime = level.time;
 
 			trap_SendServerCommand( -1, va("print \"%s won %s!\n\"", winner->pers.netname, mode ));
@@ -3365,7 +3369,9 @@ void CheckExitRules( void ) {
 		cl = level.clients + i;
 		if ( cl->pers.connected != CON_CONNECTED ) continue;
 		if ( cl->sess.sessionTeam == TEAM_SPECTATOR ) continue;
-		if ( isRaceObserver( cl->ps.clientNum ) ) continue;
+		/* by the slot, not ps.clientNum: a car out that follows another carries
+		   the followed car's playerState, its number and health included */
+		if ( isRaceObserver( i ) || ( cl->ps.pm_flags & PMF_FOLLOW ) ) continue;
 //		if ( cl->ps.stats[STAT_HEALTH] <= 0 ) continue;
 
 		count++;
