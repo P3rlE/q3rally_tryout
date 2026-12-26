@@ -530,6 +530,9 @@ qboolean G_Profile_GetLadderSnapshot( ladderProfileSnapshot_t *outSnapshot,
     outSnapshot->autoballWins = s_profileState.stats.autoballWins;
     outSnapshot->autoballCompleted = s_profileState.stats.autoballCompleted;
     outSnapshot->autoballGoals = s_profileState.stats.autoballGoals;
+    outSnapshot->hotPotatoWins = s_profileState.stats.hotPotatoWins;
+    outSnapshot->hotPotatoCompleted = s_profileState.stats.hotPotatoCompleted;
+    outSnapshot->hotPotatoPasses = s_profileState.stats.hotPotatoPasses;
 
     for ( i = 0; i < BG_ACHIEVEMENT_CATEGORY_COUNT; ++i ) {
         outSnapshot->achievementTiers[i] = s_profileState.achievementsUnlocked[i];
@@ -1909,6 +1912,7 @@ void G_Profile_RecordHotPotatoPass( gclient_t *client ) {
     }
     s_profileState.stats.hotPotatoPasses++;
     s_profileState.dirty = qtrue;
+    G_Profile_CheckAchievementProgress( client, BG_ACHIEVEMENT_HOTPOTATO_PASSES );
 }
 
 void G_Profile_RecordKill( gclient_t *attacker, gclient_t *victim ) {

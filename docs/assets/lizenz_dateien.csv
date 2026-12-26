@@ -316,6 +316,7 @@ gfx/paintshop/stickers/ach_excellent.png,25251,Oberfläche gfx,Oberfläche,eigen
 gfx/paintshop/stickers/ach_flags.png,26770,Oberfläche gfx,Oberfläche,eigen (laut Projekt),,
 gfx/paintshop/stickers/ach_fuel.png,26296,Oberfläche gfx,Oberfläche,eigen (laut Projekt),,
 gfx/paintshop/stickers/ach_ghost.png,31469,Oberfläche gfx,Oberfläche,eigen (laut Projekt),,
+gfx/paintshop/stickers/ach_hotpotato.png,34184,Oberfläche gfx,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_sticker.py,
 gfx/paintshop/stickers/ach_impressive.png,27769,Oberfläche gfx,Oberfläche,eigen (laut Projekt),,
 gfx/paintshop/stickers/ach_kills.png,27206,Oberfläche gfx,Oberfläche,eigen (laut Projekt),,
 gfx/paintshop/stickers/ach_nos.png,27208,Oberfläche gfx,Oberfläche,eigen (laut Projekt),,
@@ -1160,6 +1161,16 @@ menu/achievements/medal_ghost_t6.png,15742,Oberfläche menu,Oberfläche,eigen (g
 menu/achievements/medal_ghost_t7.png,11463,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
 menu/achievements/medal_ghost_t8.png,16912,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
 menu/achievements/medal_ghost_unlocked.png,13781,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
+menu/achievements/medal_hotpotato_locked.png,10022,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,
+menu/achievements/medal_hotpotato_t1.png,14987,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,
+menu/achievements/medal_hotpotato_t2.png,15065,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,
+menu/achievements/medal_hotpotato_t3.png,16231,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,
+menu/achievements/medal_hotpotato_t4.png,16318,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,
+menu/achievements/medal_hotpotato_t5.png,16820,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,
+menu/achievements/medal_hotpotato_t6.png,16492,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,
+menu/achievements/medal_hotpotato_t7.png,12258,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,
+menu/achievements/medal_hotpotato_t8.png,17495,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,
+menu/achievements/medal_hotpotato_unlocked.png,14482,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,
 menu/achievements/medal_impressive_locked.png,8504,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
 menu/achievements/medal_impressive_t1.png,12901,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F
 menu/achievements/medal_impressive_t2.png,13041,Oberfläche menu,Oberfläche,eigen (generiert),tools/ui_webstyle/hud_design/build_achievement_medals.py,F

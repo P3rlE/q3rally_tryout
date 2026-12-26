@@ -574,6 +574,15 @@ struct gclient_s {
 	int derbyDamageZoneDamage;
 	int derbyLastRamTime;
 	int potatoPasses;		// Hot Potato: bombs this car handed on
+	/* following copies the followed car's playerState for the snapshot. His
+	 * score, kills and place go in only at the very end of the frame
+	 * (G_FollowShowFollowed), after the exit rules; the follower's own wait
+	 * here until the next frame puts them back (G_FollowRestoreOwn) */
+	qboolean followShow;		// SpectatorClientEndFrame copied followShowClient
+	int followShowClient;
+	qboolean followOwnSaved;
+	int followOwnPersistant[MAX_PERSISTANT];
+	int followOwnPosition;
 	int derbyNoRamWarningSecond;
 	/* the hits this driver dealt, sent to him as "derbyHit" (the HUD's
 	 * notification), at most every DERBY_HIT_SEND_MS: hits on the same car in
@@ -898,6 +907,10 @@ extern void SP_team_CTF_yellowflag( gentity_t *ent );
 void Cmd_Score_f (gentity_t *ent);
 int ClientNumberFromString( gentity_t *to, char *s, qboolean checkNums, qboolean checkNames );
 void StopFollowing( gentity_t *ent );
+void G_FollowRestoreOwn( gclient_t *client );
+void G_FollowShowFollowed( void );
+const int *G_ClientOwnPersistant( const gclient_t *client );
+int G_ClientOwnPosition( const gclient_t *client );
 void BroadcastTeamChange( gclient_t *client, int oldTeam );
 void SetTeam( gentity_t *ent, const char *s );
 void Cmd_FollowCycle_f( gentity_t *ent, int dir );

@@ -2924,12 +2924,70 @@ SpectatorClientEndFrame
 
 ==================
 */
+/*
+==================
+G_FollowRestoreOwn
+
+A follower's playerState carries the followed car's score, kills and place
+for the snapshot. Put his own back before anything reads or changes them:
+at the start of each frame, when he stops following and when he spawns.
+==================
+*/
+void G_FollowRestoreOwn( gclient_t *client ) {
+	if ( !client || !client->followOwnSaved )
+		return;
+	memcpy( client->ps.persistant, client->followOwnPersistant, sizeof( client->ps.persistant ) );
+	client->ps.stats[STAT_POSITION] = client->followOwnPosition;
+	client->followOwnSaved = qfalse;
+}
+
+/*
+==================
+G_FollowShowFollowed
+
+Last thing in a frame: the followed car's score, kills and place into each
+follower's playerState, for his HUD. The follower's own are kept.
+==================
+*/
+void G_FollowShowFollowed( void ) {
+	gclient_t *client, *cl;
+	int i;
+
+	for ( i = 0; i < level.maxclients; i++ ) {
+		client = &level.clients[i];
+		if ( !client->followShow )
+			continue;
+		client->followShow = qfalse;
+		if ( client->pers.connected != CON_CONNECTED ||
+			client->followShowClient < 0 || client->followShowClient >= level.maxclients )
+			continue;
+		cl = &level.clients[client->followShowClient];
+		G_FollowRestoreOwn( client );
+		memcpy( client->followOwnPersistant, client->ps.persistant, sizeof( client->followOwnPersistant ) );
+		client->followOwnPosition = client->ps.stats[STAT_POSITION];
+		client->followOwnSaved = qtrue;
+		memcpy( client->ps.persistant, cl->ps.persistant, sizeof( client->ps.persistant ) );
+		client->ps.stats[STAT_POSITION] = cl->ps.stats[STAT_POSITION];
+	}
+}
+
+/* a client's own score fields, also between frames (the score command) */
+const int *G_ClientOwnPersistant( const gclient_t *client ) {
+	return client->followOwnSaved ? client->followOwnPersistant : client->ps.persistant;
+}
+
+int G_ClientOwnPosition( const gclient_t *client ) {
+	return client->followOwnSaved ? client->followOwnPosition : client->ps.stats[STAT_POSITION];
+}
+
 void SpectatorClientEndFrame( gentity_t *ent ) {
 	gclient_t	*cl;
 // STONELANCE
 	int			i;
 	int			savedDmgDealt;
 	int			savedDmgTaken;
+	int			ownPersistant[MAX_PERSISTANT];
+	int			ownPosition;
 
 //	Com_Printf( "Spectator Mode: %i\n", ent->client->sess.spectatorState );
 // END
@@ -2980,7 +3038,17 @@ void SpectatorClientEndFrame( gentity_t *ent ) {
 
 				savedDmgDealt = ent->client->ps.stats[STAT_DAMAGE_DEALT];
 				savedDmgTaken = ent->client->ps.stats[STAT_DAMAGE_TAKEN];
+				/* his score, kills and place stay ours for the rest of the
+				 * frame (exit rules, Ladder); G_FollowShowFollowed puts the
+				 * followed car's in for the snapshot */
+				G_FollowRestoreOwn( ent->client );
+				memcpy( ownPersistant, ent->client->ps.persistant, sizeof( ownPersistant ) );
+				ownPosition = ent->client->ps.stats[STAT_POSITION];
 				memcpy( &ent->client->ps, &cl->ps, sizeof(playerState_t) );
+				memcpy( ent->client->ps.persistant, ownPersistant, sizeof( ownPersistant ) );
+				ent->client->ps.stats[STAT_POSITION] = ownPosition;
+				ent->client->followShow = qtrue;
+				ent->client->followShowClient = clientNum;
 				ent->client->ps.stats[STAT_DAMAGE_DEALT] = savedDmgDealt;
 				ent->client->ps.stats[STAT_DAMAGE_TAKEN] = savedDmgTaken;
 /*

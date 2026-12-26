@@ -108,3 +108,36 @@ def test_director():
 def test_derby_hit_flash():
     d = read('engine', 'code', 'cgame', 'cg_hud_derby.c')
     assert 'CG_SetScreenPlacement( PLACE_STRETCH, PLACE_STRETCH )' in d and 'PMF_TVCAM' in d
+
+
+def test_follower_keeps_his_own_score_and_place():
+    """Following copies the followed car's playerState for the snapshot. His
+    score, kills and place must not become the follower's: the exit rules,
+    the scoreboard and the Ladder read them (a Hot Potato match reported every
+    car with the winner's score). The copy keeps them and the end of the frame
+    puts the followed car's in for the HUD only."""
+    a = read('engine', 'code', 'game', 'g_active.c')
+    body = a[a.index('void SpectatorClientEndFrame( gentity_t *ent ) {'):]
+    body = body[:body.index('\n}\n')]
+    copy = body.index('memcpy( &ent->client->ps, &cl->ps, sizeof(playerState_t) );')
+    assert body.index('G_FollowRestoreOwn( ent->client );') < copy
+    assert 'memcpy( ent->client->ps.persistant, ownPersistant, sizeof( ownPersistant ) );' in body[copy:]
+    assert 'ent->client->ps.stats[STAT_POSITION] = ownPosition;' in body[copy:]
+    assert 'void G_FollowShowFollowed( void ) {' in a
+
+    m = read('engine', 'code', 'game', 'g_main.c')
+    frame = m[m.index('void G_RunFrame( int levelTime ) {'):]
+    frame = frame[:frame.index('\n}\n')]
+    assert frame.index('G_FollowRestoreOwn( &level.clients[i] );') < frame.index('G_RunWeather();')
+    # after the exit rules, as the very last step
+    assert frame.index('CheckExitRules();') < frame.index('G_FollowShowFollowed();')
+    assert frame.rstrip().endswith('G_FollowShowFollowed();')
+
+    c = read('engine', 'code', 'game', 'g_cmds.c')
+    assert 'G_FollowRestoreOwn( ent->client );' in c[c.index('void StopFollowing( gentity_t *ent ) {'):]
+    board = c[c.index('void DeathmatchScoreboardMessage( gentity_t *ent ) {'):]
+    board = board[:board.index('\n}\n')]
+    assert 'pers = G_ClientOwnPersistant( cl );' in board
+    assert 'cl->ps.persistant[' not in board
+    assert 'G_ClientOwnPosition( cl ),' in board
+    assert 'G_FollowRestoreOwn( client );' in read('engine', 'code', 'game', 'g_client.c')

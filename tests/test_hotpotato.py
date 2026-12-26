@@ -192,3 +192,69 @@ def test_exit_rules_count_cars_by_slot():
     assert 'isRaceObserver( cl->ps.clientNum )' not in body
     assert body.count('isRaceObserver( i ) || ( cl->ps.pm_flags & PMF_FOLLOW )') == 3
     assert 'winner->ps.clientNum' not in body
+
+
+def test_ladder_report():
+    """The Ladder gets the Hot Potato career (wins, rounds, bomb passes) in
+    the profile snapshot, the bombs a car rammed on in this match, and the
+    Hot Potato wins for the Last One Standing tier (bg_achievements.c adds
+    lcsWins, eliminationWins and hotPotatoWins)."""
+    h = read('engine', 'code', 'game', 'bg_ladder.h')
+    snap = h[:h.index('} ladderProfileSnapshot_t;')]
+    for field in ('hotPotatoWins', 'hotPotatoCompleted', 'hotPotatoPasses'):
+        assert re.search(r'int\s+' + field + ';', snap)
+    player = h[h.index('} ladderProfileSnapshot_t;'):h.index('} ladderPlayerPayload_t;')]
+    assert 'hotPotatoPasses;' in player
+
+    p = read('engine', 'code', 'game', 'g_profile.c')
+    for field in ('hotPotatoWins', 'hotPotatoCompleted', 'hotPotatoPasses'):
+        assert 'outSnapshot->%s = s_profileState.stats.%s;' % (field, field) in p
+
+    m = read('engine', 'code', 'game', 'g_main.c')
+    assert 'player->hotPotatoPasses = client->potatoPasses;' in m
+    for field in ('hotPotatoWins', 'hotPotatoCompleted', 'hotPotatoPasses'):
+        assert 'snap->%s = G_Profile_ParseIntPublic( statsBuf, "%s", 0 );' % (field, field) in m
+    assert 'ps.hotPotatoWins = snap->hotPotatoWins;' in m
+    assert 'hotPotatoWins' in read('engine', 'code', 'game', 'bg_achievements.c')
+
+    s = read('engine', 'code', 'server', 'sv_ladder.c')
+    for field in ('hotPotatoWins', 'hotPotatoCompleted', 'hotPotatoPasses'):
+        assert re.search(r'SNAP_INT\(\s*"%s",\s*%s\s*\)' % (field, field), s)
+    assert 'payload->gametype == GT_HOTPOTATO ? qtrue : qfalse' in s
+
+
+def test_score_is_blasts_survived():
+    """A follower carries the followed car's health: he is not alive in Hot
+    Potato (he scored for every bomb). The bomb is no suicide either: no point
+    off for the carrier."""
+    h = read('engine', 'code', 'game', 'g_hotpotato.c')
+    alive = h[h.index('static qboolean G_HotPotato_Alive( int clientNum ) {'):]
+    alive = alive[:alive.index('\n}\n')]
+    assert 'cl->sess.spectatorState != SPECTATOR_FOLLOW' in alive
+    assert '!( cl->ps.pm_flags & PMF_FOLLOW )' in alive
+    c = read('engine', 'code', 'game', 'g_combat.c')
+    assert re.search(r'if \( meansOfDeath != MOD_HOTPOTATO \)\s*AddScore\( attacker, self->r.currentOrigin, -1 \);', c)
+
+
+def test_bomb_passes_achievement():
+    """Bomb Passes: its own category, appended (the Ladder keeps the order),
+    checked on every pass, with medals and a Paintshop sticker."""
+    h = read('engine', 'code', 'game', 'bg_achievements.h')
+    cats = h[h.index('BG_ACHIEVEMENT_DISTANCE = 0'):h.index('BG_ACHIEVEMENT_CATEGORY_COUNT')]
+    assert cats.rstrip().splitlines()[-1].strip().startswith('BG_ACHIEVEMENT_HOTPOTATO_PASSES,')
+    c = read('engine', 'code', 'game', 'bg_achievements.c')
+    assert 'case BG_ACHIEVEMENT_HOTPOTATO_PASSES: return s->hotPotatoPasses;' in c
+    table = c[c.index('bg_hotPotatoPassAchievementTiers[] = {'):]
+    table = table[:table.index('};')]
+    assert [float(x) for x in re.findall(r'\{ ([\d.]+),', table)] == [1, 25, 100, 250, 500, 1000, 2500, 5000]
+    assert '"Bomb Passes", bg_hotPotatoPassAchievementTiers' in c
+    assert 'X( "hotpotato" )' in c
+    assert '#define LADDER_ACHIEVEMENT_CATEGORY_COUNT 23' in read('engine', 'code', 'game', 'bg_ladder.h')
+    p = read('engine', 'code', 'game', 'g_profile.c')
+    rec = p[p.index('void G_Profile_RecordHotPotatoPass( gclient_t *client ) {'):]
+    rec = rec[:rec.index('\n}\n')]
+    assert 'G_Profile_CheckAchievementProgress( client, BG_ACHIEVEMENT_HOTPOTATO_PASSES );' in rec
+    for suffix in ['locked', 'unlocked'] + ['t%d' % i for i in range(1, 9)]:
+        assert os.path.isfile(os.path.join(ROOT, 'baseq3r', 'menu', 'achievements', 'medal_hotpotato_%s.png' % suffix))
+    assert os.path.isfile(os.path.join(ROOT, 'baseq3r', 'gfx', 'paintshop', 'stickers', 'ach_hotpotato.png'))
+    assert '{ "ach_hotpotato", "Bomb Passes", 12, 0.8163f },' in read('engine', 'code', 'qcommon', 'paintshop_stickers.h')

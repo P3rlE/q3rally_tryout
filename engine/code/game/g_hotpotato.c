@@ -53,8 +53,11 @@ static qboolean G_HotPotato_Alive( int clientNum ) {
 		return qfalse;
 	ent = &g_entities[clientNum];
 	cl = &level.clients[clientNum];
+	/* a car that is out and follows another carries that car's health and
+	 * pm_type: ask by slot whether it follows (as CheckExitRules does) */
 	return ( ent->inuse && cl->pers.connected == CON_CONNECTED &&
 		cl->sess.sessionTeam != TEAM_SPECTATOR && !isRaceObserver( clientNum ) &&
+		cl->sess.spectatorState != SPECTATOR_FOLLOW && !( cl->ps.pm_flags & PMF_FOLLOW ) &&
 		cl->ps.stats[STAT_HEALTH] > 0 && cl->ps.pm_type != PM_DEAD ) ? qtrue : qfalse;
 }
 
