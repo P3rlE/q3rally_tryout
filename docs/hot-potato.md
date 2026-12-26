@@ -119,7 +119,11 @@ the wall), and roams once the carrier is far away or while it is shielded.
   `sound/feedback/potato_tick.wav` and `potato_alarm.wav`. The shaders are in
   `scripts/q3r_hotpotato.shader`.
 - Profile: `hotPotatoWins`, `hotPotatoCompleted`, `hotPotatoPasses`. Wins
-  count for the Survivor achievement.
+  count for the Last One Standing achievement; passes have their own,
+  Bomb Passes (category 22): Hot Hands 1, Not It! 25, Quick Release 100,
+  Fuse Dodger 250, Bomb Courier 500, Potato Juggler 1,000, Detonation
+  Dealer 2,500, Master of the Fuse 5,000. Medals
+  `menu/achievements/medal_hotpotato_*`, Paintshop sticker `ach_hotpotato`.
 - Ladder: each player in the match report carries `hotPotatoPasses` (the
   bombs that car rammed on, `gclient_t.potatoPasses`) and `survivalMs`; the
   profile snapshot carries the three career fields. The service files the

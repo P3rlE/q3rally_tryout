@@ -120,6 +120,7 @@ int main( void ) {
         payload.players[0].profile.dragCompleted = 4;
         payload.players[0].profile.dragBestReactionMs = 0;
         payload.players[0].profile.achievementTiers[21] = 8;
+        payload.players[0].profile.achievementTiers[22] = 3;
         json = SV_LadderSerializeMatch( &payload, &length );
         assert( json != NULL );
         assert( strstr( json, "\"dragDuel\":true" ) != NULL );
@@ -130,7 +131,7 @@ int main( void ) {
         assert( strstr( json, "\"trapSpeedKph\":151.2" ) != NULL );
         assert( strstr( json, "\"dragCompleted\":4" ) != NULL );
         assert( strstr( json, "\"dragBestReactionMs\":0" ) != NULL );
-        assert( strstr( json, "\"achievementTiers\":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8]" ) != NULL );
+        assert( strstr( json, "\"achievementTiers\":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,3]" ) != NULL );
         Z_Free( json );
 
         puts( "ok" );

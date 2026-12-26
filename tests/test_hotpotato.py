@@ -234,3 +234,27 @@ def test_score_is_blasts_survived():
     assert '!( cl->ps.pm_flags & PMF_FOLLOW )' in alive
     c = read('engine', 'code', 'game', 'g_combat.c')
     assert re.search(r'if \( meansOfDeath != MOD_HOTPOTATO \)\s*AddScore\( attacker, self->r.currentOrigin, -1 \);', c)
+
+
+def test_bomb_passes_achievement():
+    """Bomb Passes: its own category, appended (the Ladder keeps the order),
+    checked on every pass, with medals and a Paintshop sticker."""
+    h = read('engine', 'code', 'game', 'bg_achievements.h')
+    cats = h[h.index('BG_ACHIEVEMENT_DISTANCE = 0'):h.index('BG_ACHIEVEMENT_CATEGORY_COUNT')]
+    assert cats.rstrip().splitlines()[-1].strip().startswith('BG_ACHIEVEMENT_HOTPOTATO_PASSES,')
+    c = read('engine', 'code', 'game', 'bg_achievements.c')
+    assert 'case BG_ACHIEVEMENT_HOTPOTATO_PASSES: return s->hotPotatoPasses;' in c
+    table = c[c.index('bg_hotPotatoPassAchievementTiers[] = {'):]
+    table = table[:table.index('};')]
+    assert [float(x) for x in re.findall(r'\{ ([\d.]+),', table)] == [1, 25, 100, 250, 500, 1000, 2500, 5000]
+    assert '"Bomb Passes", bg_hotPotatoPassAchievementTiers' in c
+    assert 'X( "hotpotato" )' in c
+    assert '#define LADDER_ACHIEVEMENT_CATEGORY_COUNT 23' in read('engine', 'code', 'game', 'bg_ladder.h')
+    p = read('engine', 'code', 'game', 'g_profile.c')
+    rec = p[p.index('void G_Profile_RecordHotPotatoPass( gclient_t *client ) {'):]
+    rec = rec[:rec.index('\n}\n')]
+    assert 'G_Profile_CheckAchievementProgress( client, BG_ACHIEVEMENT_HOTPOTATO_PASSES );' in rec
+    for suffix in ['locked', 'unlocked'] + ['t%d' % i for i in range(1, 9)]:
+        assert os.path.isfile(os.path.join(ROOT, 'baseq3r', 'menu', 'achievements', 'medal_hotpotato_%s.png' % suffix))
+    assert os.path.isfile(os.path.join(ROOT, 'baseq3r', 'gfx', 'paintshop', 'stickers', 'ach_hotpotato.png'))
+    assert '{ "ach_hotpotato", "Bomb Passes", 12, 0.8163f },' in read('engine', 'code', 'qcommon', 'paintshop_stickers.h')

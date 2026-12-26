@@ -1912,6 +1912,7 @@ void G_Profile_RecordHotPotatoPass( gclient_t *client ) {
     }
     s_profileState.stats.hotPotatoPasses++;
     s_profileState.dirty = qtrue;
+    G_Profile_CheckAchievementProgress( client, BG_ACHIEVEMENT_HOTPOTATO_PASSES );
 }
 
 void G_Profile_RecordKill( gclient_t *attacker, gclient_t *victim ) {

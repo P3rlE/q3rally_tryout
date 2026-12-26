@@ -108,3 +108,17 @@ assert.deepEqual(seen, ['gt_hotpotato', 'gt_lcs', 'gt_lcs']);
     probe = tmp_path / "hotpotato-frontend.cjs"
     probe.write_text(script)
     subprocess.run([node, str(probe)], check=True, timeout=10, capture_output=True, text=True)
+
+
+def test_bomb_passes_unlock_their_own_achievement(php_ladder):
+    run, _ = php_ladder
+    rows = run([
+        hp_match("hp-pass-1", players=[hp_player(0, score=3, passes=1, survival=1000),
+                                       hp_player(1, score=0, passes=0, survival=500)]),
+        hp_match("hp-pass-2", players=[hp_player(0, score=3, passes=24, survival=1000),
+                                       hp_player(1, score=0, passes=0, survival=500)]),
+    ])
+    first, second = (row["profiles"][0]["achievementTiers"] for row in rows)
+    assert first[22] == 1 and second[22] == 2  # 1 pass, then 25
+    bob = rows[1]["profiles"][1]["achievementTiers"]
+    assert len(bob) < 23 or not bob[22]  # nothing passed yet

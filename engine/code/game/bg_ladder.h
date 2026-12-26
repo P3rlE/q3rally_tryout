@@ -8,7 +8,7 @@
  * from bg_achievements.h without pulling in that header in the server build
  * (where bg_achievements.c is not linked). Must stay in sync: g_main.c checks it
  * at compile time. */
-#define LADDER_ACHIEVEMENT_CATEGORY_COUNT 22
+#define LADDER_ACHIEVEMENT_CATEGORY_COUNT 23
 
 #define LADDER_MAX_MATCH_ID             64
 #define LADDER_MAX_MODE                 32

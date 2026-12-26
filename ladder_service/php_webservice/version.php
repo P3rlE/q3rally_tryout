@@ -15,6 +15,7 @@ const LADDER_CHANGELOG = [
             'New mode Hot Potato (GT_HOTPOTATO): survival leaderboard (blasts survived), per-player bomb passes (hotPotatoPasses), career card (wins, completed, bomb passes)',
             'Profile snapshots carry hotPotatoWins, hotPotatoCompleted and hotPotatoPasses',
             'Achievements: Hot Potato wins count for Last One Standing',
+            'Achievements: new category Bomb Passes (index 22, career field hotPotatoPasses; tiers 1, 25, 100, 250, 500, 1000, 2500, 5000)',
             'Survival leaderboard keeps each mode apart (all entries were filed as Last Car Standing)',
         ],
     ],

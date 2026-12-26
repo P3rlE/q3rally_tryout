@@ -4695,7 +4695,8 @@ const ACHIEVEMENT_NAMES = [
   'Distance Driven','Kills','Races Won','Sprint Wins','Flags Captured',
   'Flag Assists','Fuel Consumed','Accuracy','Excellent','Impressive','Perfect',
   'Podiums','Top Speed','Drag Wins','Derby Wrecks','Last One Standing',
-  'Zone Holder','Autoball Goals','Team Wins','Nitro Burned','Driving School','Ghost Beaten'
+  'Zone Holder','Autoball Goals','Team Wins','Nitro Burned','Driving School','Ghost Beaten',
+  'Bomb Passes'
 ];
 const ACHIEVEMENT_MAX_TIERS = 8;
 
@@ -5112,6 +5113,7 @@ const LADDER_CHANGELOG = [
     changes: [
       'New mode Hot Potato (GT_HOTPOTATO): survival leaderboard (blasts survived), per-player bomb passes, career card (wins, completed, bomb passes)',
       'Achievements: Hot Potato wins count for Last One Standing',
+      'Achievements: new category Bomb Passes (23 categories; tiers at 1, 25, 100, 250, 500, 1000, 2500 and 5000 bombs passed on)',
       'Survival leaderboard keeps each mode apart (all entries were filed as Last Car Standing)',
     ],
   },
