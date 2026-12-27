@@ -67,6 +67,11 @@ def test_engine_hooks():
     assert 'Cvar_Get( "cl_videoEncoder", "", CVAR_ARCHIVE | CVAR_PROTECTED )' in exp   # no server or VM sets it
     assert '"ffmpeg/" EXPORT_FFMPEG_EXE' in exp            # the bundled one, under tools/ in the install
     assert '$(B)/client/cl_export.o' in read('engine', 'Makefile')
+    # GL2: the frame comes from the render FBO, resolved first with MSAA (a black video otherwise)
+    tr = read('engine', 'code', 'renderergl2', 'tr_init.c')
+    take = tr[tr.index('const void *RB_TakeVideoFrameCmd'):]
+    assert take.index('FBO_FastBlit( tr.renderFbo, NULL, tr.msaaResolveFbo') < take.index('qglReadPixels(')
+    assert 'GL_BindFramebuffer( GL_READ_FRAMEBUFFER, src->frameBuffer );' in take
 
 
 def test_lengths_and_delete():
