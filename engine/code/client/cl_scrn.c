@@ -344,8 +344,8 @@ void SCR_DrawDemoRecording( void ) {
 	if ( !clc.demorecording ) {
 		return;
 	}
-	if ( clc.spDemoRecording ) {
-		return;
+	if ( clc.spDemoRecording || CL_Replays_Recording() ) {
+		return;		/* a match replay records quietly */
 	}
 
 	pos = FS_FTell( clc.demofile );

@@ -47,3 +47,25 @@ engine errors while previewing also return to the archive after normal VM/memory
 cleanup. The next Play attempt clears the previous error. Demo playback never
 tries to download map packages from a recorded server. Normal EOF displays a
 finished notice; seeking past EOF displays an end-of-recording notice.
+
+## Match replays
+
+Every match is recorded on its own (`client/cl_replays.c`) to
+`demos/replay_<date>_<time>_<map>`, without the REC label. The last
+`cl_matchReplays` of them stay (default 5, 0 turns it off, at most 50); older
+ones are removed when a new one is done. `cl_autoRecordDemo` takes precedence.
+
+- Keeping one: R on the end screen (or the key bound to `savereplay`; the
+  footer then reads REPLAY SAVED), or Keep replay in the archive
+  (`demokeep <file>`). Either drops the `replay_` prefix, so the file is no
+  longer trimmed. `stoprecord` during a match keeps it too and opens the
+  naming menu; `record` ends it and starts the player's own recording.
+- Labels: beside each match replay a `.txt` (an info string) holds the track,
+  mode and place cgame noted from the end screen (`cl_replayInfo`) and the
+  date. The archive lists these recordings newest first with that label and
+  shows the date in the details; renaming a recording renames its label.
+- Engine and cgame: the engine shows cgame every key first (`CG_KEY_EVENT`
+  with the peek flag); cgame takes R only on the end screen while a replay
+  records and no key is bound to `savereplay`.
+
+Regression coverage: `python -m pytest tests/test_match_replays.py`.

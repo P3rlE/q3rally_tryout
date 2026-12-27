@@ -103,6 +103,19 @@ void Demos_Layout( demosLayout_t *l, float width, float height ) {
 	l->play.y = y;
 	l->play.w = WS_ButtonWidth( "Play demo" );
 	l->play.h = WS_BUTTON_HEIGHT;
+	/* Keep, beside it or under it (only with a match replay selected) */
+	memset( &l->keep, 0, sizeof( l->keep ) );
+	if ( l->keepShown ) {
+		l->keep.w = WS_ButtonWidth( DEMOS_KEEP_LABEL );
+		l->keep.h = WS_BUTTON_HEIGHT;
+		l->keep.x = l->play.x + l->play.w + LU( 0.5f * REM );
+		l->keep.y = y;
+		if ( l->keep.x + l->keep.w > l->leftX + l->leftW + 0.01f ) {
+			l->keep.x = l->leftX;
+			y += WS_BUTTON_HEIGHT + LU( 0.5f * REM );
+			l->keep.y = y;
+		}
+	}
 	y += WS_BUTTON_HEIGHT;
 	leftH = y + pad + 1.0f;
 
@@ -159,6 +172,7 @@ void Demos_Layout( demosLayout_t *l, float width, float height ) {
 	l->port.y += l->left.y;
 	l->detailsY += l->left.y;
 	l->play.y += l->left.y;
+	l->keep.y += l->left.y;
 	l->previewY += l->right.y;
 	l->viewport.y += l->right.y;
 	l->placeholderY += l->right.y;

@@ -15,6 +15,11 @@ Changed:
   it (Autoball: its sideline and goal cameras) and frame the car beside the
   end screen's panels on wide screens; a short fade between the runs.
   g_endReplay 0 turns it off (docs/end-replay.md).
+- Match replays: every match is recorded on its own, quietly, and the last
+  five stay (cl_matchReplays, 0 turns it off). R on the end screen (SAVE
+  REPLAY in the key hints) or Keep replay in the demo archive keeps one for
+  good. The archive lists them newest first with track, mode, place and
+  date (docs/demo-player.md).
 - Development builds after v0.9 report themselves as v1.0-DevBuild.
 - Flag Frenzy Speedway (q3r_ctf4_01, a blockout box) becomes Floodlight
   Speedway (q3r_floodlight), stage 1 (playable blockout): 4-team CTF on a
