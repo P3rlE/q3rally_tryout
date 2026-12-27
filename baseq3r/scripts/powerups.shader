@@ -19,7 +19,7 @@ powerups/haste
 {
 	deformVertexes wave 100 sin 3 0 0 0
 	{
-		map textures/effects/hastemap.tga
+		map textures/effects/hastemap.jpg
 		blendfunc GL_ONE GL_ONE
 		tcGen environment
                 tcmod rotate 30
@@ -35,7 +35,7 @@ models/powerups/haste/haste
 			tcGen environment
 	}
 	{
-		map models/powerups/armor/energy_yel3.tga 
+		map models/powerups/armor/energy_yel3.jpg 
 		blendFunc GL_ONE GL_ONE
 		tcMod scroll 7.4 -1.3
 	}
@@ -45,12 +45,12 @@ models/powerups/haste/haste
 models/powerups/haste/hasteshell
 {
 	{
-		map models/powerups/armor/energy_yel3.tga 
+		map models/powerups/armor/energy_yel3.jpg 
 		blendFunc GL_ONE GL_ONE
 		tcMod scroll 7.4 -1.3
 	}
 	{
-		map models/powerups/armor/energy_yel3.tga 
+		map models/powerups/armor/energy_yel3.jpg 
 		blendFunc GL_ONE GL_ONE
 		tcMod scroll 7.4 -1.8
 	}
@@ -72,7 +72,7 @@ icons/shield
 models/powerups/shield/shield
 {
 	{
-		map textures/effects/envmapred.tga
+		map textures/effects/envmapred.jpg
 		tcGen environment
 	}
 }
@@ -95,7 +95,7 @@ powerups/shield
 {
 	deformVertexes wave 100 sin 3 0 0 0
 	{
-		map textures/effects/shieldmap.tga
+		map textures/effects/shieldmap.jpg
 		blendfunc GL_ONE GL_ONE
 		tcGen environment
                 tcmod rotate 30
@@ -120,8 +120,8 @@ icons/regen
 models/powerups/regen/regen
 {
 	{
-		map textures/effects/envmaprail.tga
-                //map textures/sfx/specular.tga
+		map textures/effects/envmaprail.jpg
+                //map textures/sfx/specular.jpg
 		tcGen environment
 	}
 }
@@ -130,7 +130,7 @@ powerups/regen
 {
 	deformVertexes wave 100 sin 3 0 0 0
 	{
-		map textures/effects/regenmap2.tga
+		map textures/effects/regenmap2.jpg
 		blendfunc GL_ONE GL_ONE
 		tcGen environment
                 tcmod rotate 30
@@ -146,7 +146,7 @@ powerups/regen
 models/powerups/gear1
 {
 	{
-		map textures/effects/envmaprail.tga
+		map textures/effects/envmaprail.jpg
 		tcGen environment
 		
 	}
@@ -168,8 +168,8 @@ icons/invis
 models/powerups/invis/invis
 {
 	{
-		map textures/effects/tinfx2c.tga
-                //map textures/sfx/specular.tga
+		map textures/effects/tinfx2c.jpg
+                //map textures/sfx/specular.jpg
 		blendfunc GL_ONE GL_ONE
 		tcGen environment
 	}
@@ -178,8 +178,8 @@ models/powerups/invis/invis
 powerups/invisibility
 {
 	{
-		map textures/effects/invismap.tga
-                //map textures/sfx/specular.tga
+		map textures/effects/invismap.jpg
+                //map textures/sfx/specular.jpg
 		blendfunc GL_ONE GL_ONE
 		tcMod turb 0 0.15 0 0.25
 		tcGen environment
@@ -202,7 +202,7 @@ icons/env
 models/powerups/env/atomic
 {
 	{
-		map textures/effects/envmapgold.tga
+		map textures/effects/envmapgold.jpg
 		blendfunc GL_ONE GL_ZERO
 		tcGen environment
                 rgbGen identity
@@ -228,7 +228,7 @@ models/powerups/quad/quad
 	//	map gfx/colors/darkblue.tga
 	//}
 	{
-		map textures/effects/envmapblue.tga
+		map textures/effects/envmapblue.jpg
 		blendfunc GL_ONE GL_ZERO
 		tcGen environment
                 rgbGen identity
@@ -238,7 +238,7 @@ models/powerups/quad/quad
 models/powerups/quad/quadpurple
 {
 	{
-		map textures/effects/quadpurple.tga
+		map textures/effects/quadpurple.jpg
 		blendfunc GL_ONE GL_ZERO
 		tcGen environment
 		rgbGen identity
@@ -251,7 +251,7 @@ models/powerups/quad/mega2
 {	
 	
 	{
-		map textures/effects/envmapblue.tga
+		map textures/effects/envmapblue.jpg
                 tcGen environment
 		blendfunc GL_ONE GL_ZERO
 		
@@ -270,7 +270,7 @@ powerups/quad
 {
 	deformVertexes wave 100 sin 3 0 0 0
 	{
-		map textures/effects/quadmap2.tga
+		map textures/effects/quadmap2.jpg
 		blendfunc GL_ONE GL_ONE
 		tcGen environment
                 tcmod rotate 30
@@ -283,7 +283,7 @@ powerups/quadWeapon
 {
 	deformVertexes wave 100 sin 0.5 0 0 0
 	{
-		map textures/effects/quadmap2.tga
+		map textures/effects/quadmap2.jpg
 		blendfunc GL_ONE GL_ONE
 		tcGen environment
                 tcmod rotate 30
@@ -300,7 +300,7 @@ models/barrels/turbo
 {	
 	
 	{
-		map textures/effects/envmapgold.tga
+		map textures/effects/envmapgold.jpg
                 tcGen environment
 		blendfunc GL_ONE GL_ZERO
 		
@@ -335,7 +335,7 @@ models/powerups/nos/nos_bottle
 		rgbGen lightingDiffuse
 	}
 	{
-		map textures/sfx/specular.tga
+		map textures/sfx/specular.jpg
 		tcGen environment
 		blendFunc GL_ONE GL_ONE
 		rgbGen const ( 0.35 0.35 0.4 )
@@ -349,7 +349,7 @@ models/powerups/nos/nos_valve
 		rgbGen lightingDiffuse
 	}
 	{
-		map textures/sfx/specular.tga
+		map textures/sfx/specular.jpg
 		tcGen environment
 		blendFunc GL_ONE GL_ONE
 		rgbGen const ( 0.6 0.6 0.6 )
@@ -364,7 +364,7 @@ models/powerups/armor/energy_red1
 {
    
 	{
-		map models/powerups/armor/energy_red1.tga 
+		map models/powerups/armor/energy_red1.jpg 
                 blendFunc GL_ONE GL_ONE
 		tcMod scroll 7.4 1.3
 	}
@@ -379,7 +379,7 @@ models/powerups/armor/energy_yel1
 {
 
 	{
-		map models/powerups/armor/energy_yel3.tga 
+		map models/powerups/armor/energy_yel3.jpg 
 		blendFunc GL_ONE GL_ONE
 		tcMod scroll 7.4 1.3
 	}
@@ -394,7 +394,7 @@ models/powerups/armor/energy_grn1
 {
    deformVertexes wave 100 sin 2 0 0 0
 	{
-		map textures/effects/envmaprail.tga
+		map textures/effects/envmaprail.jpg
 		blendFunc GL_ONE GL_ONE
                 tcGen environment
                 tcmod rotate 30
@@ -411,7 +411,7 @@ models/powerups/armor/energy_grn1
 models/powerups/armor/shard2
 {
         {
-                map textures/effects/tinfx2c.tga
+                map textures/effects/tinfx2c.jpg
                 tcGen environment
                 rgbGen identity
         }
@@ -426,7 +426,7 @@ models/powerups/armor/shard2
 models/powerups/armor/greenshard
 {
         {
-                map textures/effects/envmaprail.tga
+                map textures/effects/envmaprail.jpg
                 tcGen environment
                 rgbGen identity
         }
@@ -440,7 +440,7 @@ models/powerups/armor/greenshard
 models/powerups/armor/yellowshard
 {
         {
-                map textures/effects/envmapmach.tga
+                map textures/effects/envmapmach.jpg
                 tcGen environment
                 rgbGen identity
         }
@@ -456,7 +456,7 @@ models/powerups/armor/energy_ylw1
 {
    deformVertexes wave 100 sin 2 0 0 0
 	{
-		map textures/effects/envmapligh.tga
+		map textures/effects/envmapligh.jpg
 		blendFunc GL_ONE GL_ONE
                 tcGen environment
                 tcmod rotate 30
@@ -469,7 +469,7 @@ models/powerups/armor/energy_ylw1
 models/powerups/armor/redshard
 {
         {
-                map textures/effects/envmaproc.tga
+                map textures/effects/envmaproc.jpg
                 tcGen environment
                 rgbGen identity
         }
@@ -485,7 +485,7 @@ models/powerups/armor/energy_red1_fx
 {
    deformVertexes wave 100 sin 2 0 0 0
         {
-                map textures/effects/regenmap2.tga
+                map textures/effects/regenmap2.jpg
                 blendFunc GL_ONE GL_ONE
                 tcGen environment
                 tcmod rotate 30
@@ -571,7 +571,7 @@ models/powerups/health/red2
 models/powerups/health/red_sphere2
 {
         {
-                map textures/effects/tinfx2b.tga
+                map textures/effects/tinfx2b.jpg
                 tcGen environment
 		blendfunc GL_ONE GL_ONE
 	}
@@ -589,13 +589,13 @@ models/powerups/health/blue_sphere
 models/powerups/health/mega
 {	
 	{
-		map textures/effects/tinfx2b.tga
+		map textures/effects/tinfx2b.jpg
 		tcGen environment
 		blendFunc	add
 		rgbGen lightingdiffuse
 	}
 	{
-		map textures/sfx/proto_zzztblu3.tga
+		map textures/sfx/proto_zzztblu3.jpg
 		rgbGen identity
 		tcMod turb 1 1 0.5 0.3
 		tcGen environment 
@@ -617,7 +617,7 @@ models/powerups/health/mega2
 {	
 	
 	{
-		map textures/effects/envmapblue.tga
+		map textures/effects/envmapblue.jpg
                 tcGen environment
 		blendfunc GL_ONE GL_ZERO
 		
@@ -635,7 +635,7 @@ models/powerups/health/mega2
 models/powerups/health/yellow
 {
 	{
-		map textures/effects/tinfx2b.tga
+		map textures/effects/tinfx2b.jpg
 		tcGen environment
 		blendFunc	add
 		rgbGen lightingdiffuse
@@ -661,13 +661,13 @@ models/powerups/health/yellow_sphere
 models/powerups/health/red
 {	
 	{
-		map textures/effects/tinfx2b.tga
+		map textures/effects/tinfx2b.jpg
 		tcGen environment
 		blendFunc	add
 		rgbGen lightingdiffuse
 	}
 	{
-		map textures/sfx/proto_zzzt.tga
+		map textures/sfx/proto_zzzt.jpg
 		rgbGen identity
 		tcMod turb 1 1 0.5 0.3
 		tcGen environment 
@@ -688,13 +688,13 @@ models/powerups/health/red_sphere
 models/powerups/health/green
 {	
 	{
-		map textures/effects/tinfx2b.tga
+		map textures/effects/tinfx2b.jpg
 		tcGen environment
 		blendFunc	add
 		rgbGen lightingdiffuse
 	}
 	{
-		map textures/sfx/proto_zzztgreen.tga
+		map textures/sfx/proto_zzztgreen.jpg
 		rgbGen identity
 		tcMod turb 1 1 0.5 0.3
 		tcGen environment 
@@ -713,12 +713,12 @@ models/powerups/health/green_sphere
 mediumCross
 {
 	{
-		map textures/effects/envmapligh.tga
+		map textures/effects/envmapligh.jpg
 		tcMod rotate -76
 		tcGen environment 
 	}
 	{
-		map textures/effects/envmapyel.tga
+		map textures/effects/envmapyel.jpg
 		blendfunc add
 		tcMod rotate 54
 		tcGen environment 
@@ -1222,7 +1222,7 @@ Grareflaader
 {
 	cull none
 	{
-		map gfx/misc/flare.tga
+		map gfx/misc/flare.jpg
 		blendFunc GL_ONE GL_ONE
 		rgbGen vertex
 	}
@@ -1359,5 +1359,36 @@ icons/iconf_yell3
 	{
 		map icons/iconf_yell3.tga
 		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+	}
+}
+
+// ------------------------------------------------------------
+// Q3Rally: shells for the Environmental Protection powerup (PW_BATTLESUIT):
+// cgame names them; they had no shader
+// ------------------------------------------------------------
+
+powerups/battleSuit
+{
+	deformVertexes wave 100 sin 1 0 0 0
+	{
+		map textures/effects/envmapgold.jpg
+		blendfunc GL_ONE GL_ONE
+		tcGen environment
+		tcMod turb 0 0.15 0 0.3
+		tcMod rotate 333
+		tcMod scroll 0.3 0.3
+	}
+}
+
+powerups/battleWeapon
+{
+	deformVertexes wave 100 sin 0.5 0 0 0
+	{
+		map textures/effects/envmapgold.jpg
+		blendfunc GL_ONE GL_ONE
+		tcGen environment
+		tcMod turb 0 0.15 0 0.3
+		tcMod rotate 333
+		tcMod scroll 0.3 0.3
 	}
 }
