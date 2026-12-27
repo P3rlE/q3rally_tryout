@@ -90,6 +90,8 @@ while it renders) and every frame goes to ffmpeg (H.264, CRF 20); the sound
 (SDL sound backend) is written to a WAV beside it and added at the end (AAC).
 A line at the top shows the progress (with a known length) and stays out of
 the video: the frame is taken in `SCR_DrawScreenField` before it is drawn.
+With framebuffer objects (renderergl2) the frame is read from the render FBO,
+resolved first when it is multisampled (MSAA).
 Any key cancels, as in every demo; a cancelled export leaves nothing behind.
 `cl_exportHud 0` leaves the HUD out. Afterwards the archive comes back with
 the result (`cl_exportNotice`).
