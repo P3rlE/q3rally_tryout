@@ -47,7 +47,10 @@ static struct {
 	qboolean	keep;			/* savereplay: keep it when it ends */
 	qboolean	triedMap;		/* started (or not) on this map already */
 	char		path[MAX_OSPATH];	/* demos/replay_....dm_NN */
+	/* any recording, the player's own too: its label */
+	char		recPath[MAX_OSPATH];
 	char		date[32];
+	int			startTime;		/* cl.snap.serverTime when it started */
 } rep;
 
 qboolean CL_Replays_Recording( void ) {
@@ -115,13 +118,16 @@ static void CL_Replays_Trim( void ) {
 	FS_FreeFileList( files );
 }
 
-/* the .txt the archive reads: cgame's result and the date */
+/* the .txt the archive reads: cgame's result, the date and the length */
 static void CL_Replays_WriteInfo( const char *demo ) {
 	char path[MAX_OSPATH], info[MAX_INFO_STRING];
 	fileHandle_t f;
+	int length = cl.snap.valid ? ( cl.snap.serverTime - rep.startTime ) / 1000 : 0;
 
 	Cvar_VariableStringBuffer( "cl_replayInfo", info, sizeof( info ) );
 	Info_SetValueForKey( info, "date", rep.date );
+	if ( length > 0 )
+		Info_SetValueForKey( info, "length", va( "%i", length ) );
 	{
 		char map[MAX_QPATH];
 		COM_StripExtension( COM_SkipPath( cl.mapname ), map, sizeof( map ) );
@@ -142,10 +148,28 @@ const char *CL_Replays_LastPath( void ) {
 	return final;
 }
 
-/* CL_StopRecord_f: the replay is done. Returns its path, kept or not. */
+/* CL_RecordDemo: a recording started (a replay or the player's own) */
+void CL_Replays_RecordStarted( const char *path ) {
+	qtime_t now;
+
+	Q_strncpyz( rep.recPath, path, sizeof( rep.recPath ) );
+	rep.startTime = cl.snap.valid ? cl.snap.serverTime : cl.serverTime;
+	Com_RealTime( &now );
+	Com_sprintf( rep.date, sizeof( rep.date ), "%04d-%02d-%02d %02d:%02d", 1900 + now.tm_year, 1 + now.tm_mon,
+	             now.tm_mday, now.tm_hour, now.tm_min );
+	Cvar_Set( "cl_replayInfo", "" );
+}
+
+/* CL_StopRecord_f: a recording is done; its label. A replay: kept or
+ * trimmed, and its path returned (NULL for the player's own). */
 const char *CL_Replays_Stopped( void ) {
-	if ( !rep.active )
+	if ( !rep.active ) {
+		if ( rep.recPath[0] && FS_FileExists( rep.recPath ) )
+			CL_Replays_WriteInfo( rep.recPath );
+		rep.recPath[0] = 0;
 		return NULL;
+	}
+	rep.recPath[0] = 0;
 	rep.active = qfalse;
 	Cvar_Set( "cl_replayRecording", "0" );
 	Q_strncpyz( final, rep.path, sizeof( final ) );
@@ -184,13 +208,10 @@ void CL_Replays_Frame( void ) {
 
 	rep.triedMap = qtrue;
 	Com_RealTime( &now );
-	Com_sprintf( rep.date, sizeof( rep.date ), "%04d-%02d-%02d %02d:%02d", 1900 + now.tm_year, 1 + now.tm_mon,
-	             now.tm_mday, now.tm_hour, now.tm_min );
 	Q_strncpyz( map, COM_SkipPath( cl.mapname ), sizeof( map ) );
 	COM_StripExtension( map, map, sizeof( map ) );
 	Com_sprintf( name, sizeof( name ), REPLAY_PREFIX "%04d%02d%02d_%02d%02d%02d_%s", 1900 + now.tm_year,
 	             1 + now.tm_mon, now.tm_mday, now.tm_hour, now.tm_min, now.tm_sec, map );
-	Cvar_Set( "cl_replayInfo", "" );
 	if ( !CL_RecordDemo( name, qtrue ) )
 		return;
 	Q_strncpyz( rep.path, CL_RecordingDemoPath(), sizeof( rep.path ) );
@@ -238,6 +259,38 @@ static void CL_Replays_Keep_f( void ) {
 		Com_Printf( "%s is no replay to keep.\n", arg );
 }
 
+/* demodelete <file in demos/>: a recording and its label go */
+static void CL_Replays_Delete_f( void ) {
+	char demo[MAX_OSPATH], info[MAX_OSPATH];
+	const char *arg;
+
+	if ( Cmd_Argc() != 2 ) {
+		Com_Printf( "demodelete <file in demos/>\n" );
+		return;
+	}
+	arg = Cmd_Argv( 1 );
+	if ( !arg[0] || strchr( arg, '/' ) || strchr( arg, '\\' ) || strstr( arg, ".." ) || !strstr( arg, "." DEMOEXT ) )
+		return;
+	Com_sprintf( demo, sizeof( demo ), "demos/%s", arg );
+	if ( !FS_FileExists( demo ) ) {
+		Com_Printf( "No recording %s.\n", arg );
+		return;
+	}
+	if ( clc.demorecording && !Q_stricmp( demo, CL_RecordingDemoPath() ) ) {
+		Com_Printf( "%s is being recorded.\n", arg );
+		return;
+	}
+	if ( clc.demoplaying ) {
+		Com_Printf( "Stop the playback first.\n" );
+		return;
+	}
+	CL_Replays_InfoPath( demo, info, sizeof( info ) );
+	FS_HomeRemove( demo );
+	if ( FS_FileExists( info ) )
+		FS_HomeRemove( info );
+	Com_Printf( "Deleted %s\n", arg );
+}
+
 void CL_Replays_Init( void ) {
 	cl_matchReplays = Cvar_Get( "cl_matchReplays", "5", CVAR_ARCHIVE );
 	Cvar_CheckRange( cl_matchReplays, 0, REPLAY_MAX_KEEP, qtrue );
@@ -246,4 +299,5 @@ void CL_Replays_Init( void ) {
 	Cvar_Get( "cl_replayInfo", "", CVAR_TEMP );
 	Cmd_AddCommand( "savereplay", CL_Replays_Save_f );
 	Cmd_AddCommand( "demokeep", CL_Replays_Keep_f );
+	Cmd_AddCommand( "demodelete", CL_Replays_Delete_f );
 }

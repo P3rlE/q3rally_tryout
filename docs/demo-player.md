@@ -69,3 +69,36 @@ ones are removed when a new one is done. `cl_autoRecordDemo` takes precedence.
   records and no key is bound to `savereplay`.
 
 Regression coverage: `python -m pytest tests/test_match_replays.py`.
+
+## Lengths, deleting, the selection
+
+- Every recording made from now on gets the `.txt` beside it, the player's
+  own too, with its `length` in seconds. The archive shows it in the details
+  and after the playback clock (`0:42 / 3:15`). Older recordings show none.
+- **Delete** (or the Delete key) removes the selected recording and its label
+  after a confirmation (`demodelete <file>`; not the one being recorded or
+  played).
+- The selection is kept in `ui_demoSelected`, so the archive no longer jumps
+  to the first recording when a preview loads its map (the UI restarts then).
+
+## Video export
+
+**Export video** makes an MP4 of the selected recording in `videos/` in the
+home folder (`demoexport <file>`). The recording plays full screen at a fixed
+frame rate (`cl_exportFps`, 60; it can run slower or faster than real time
+while it renders) and every frame goes to ffmpeg (H.264, CRF 20); the sound
+(SDL sound backend) is written to a WAV beside it and added at the end (AAC).
+A line at the top shows the progress (with a known length) and stays out of
+the video: the frame is taken in `SCR_DrawScreenField` before it is drawn.
+Any key cancels, as in every demo; a cancelled export leaves nothing behind.
+`cl_exportHud 0` leaves the HUD out. Afterwards the archive comes back with
+the result (`cl_exportNotice`).
+
+ffmpeg: `cl_videoEncoder` (a path; the launcher sets it), else the one in the
+install's `tools/ffmpeg/`, else the system's on the PATH. The archive checks
+once a session (`videoencodercheck`, result in `cl_videoEncoderFound`) and
+offers Export video only with one found. Without libx264 ffmpeg's default MP4
+encoder is used. The child process runs without a console window on Windows
+(`Sys_ProcessOpenWrite`, `Sys_ProcessRun`).
+
+Regression coverage: `python -m pytest tests/test_video_export.py`.

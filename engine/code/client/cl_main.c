@@ -787,6 +787,7 @@ qboolean CL_RecordDemo( const char *requested, qboolean quiet ) {
     demoWriteFailed = qfalse;
     savedDemoPath[0] = 0;
 	Q_strncpyz(recordingDemoPath, name, sizeof(recordingDemoPath));
+	CL_Replays_RecordStarted( name );	/* its label, its length */
 	clc.demorecording = qtrue;
 	if (Cvar_VariableValue("ui_recordSPDemo")) {
 	  clc.spDemoRecording = qtrue;
@@ -954,6 +955,7 @@ void CL_DemoCompleted( void )
 	char buffer[ MAX_STRING_CHARS ];
 
 	CL_BenchmarkCompleted();	// Q3Rally: report a benchmark run (turns timedemo off)
+	CL_Export_DemoCompleted();	// Q3Rally: a video export went through
 
 	if( cl_timedemo && cl_timedemo->integer )
 	{
@@ -3190,7 +3192,10 @@ void CL_Frame ( int msec ) {
 			float fps = MIN(cl_aviFrameRate->value * com_timescale->value, 1000.0f);
 			float frameDuration = MAX(1000.0f / fps, 1.0f) + clc.aviVideoFrameRemainder;
 
-			CL_TakeVideoFrame( );
+			/* an export takes its frame in SCR_DrawScreenField, before the
+			 * progress line is drawn */
+			if ( !CL_Export_Running() )
+				CL_TakeVideoFrame( );
 
 			msec = (int)frameDuration;
 			clc.aviVideoFrameRemainder = frameDuration - msec;
@@ -3198,6 +3203,7 @@ void CL_Frame ( int msec ) {
 	}
 	
 	CL_Replays_Frame();	/* match replays (cl_replays.c) */
+	CL_Export_Frame();	/* a video export (cl_export.c) */
 
 	if( cl_autoRecordDemo->integer ) {
 		if( clc.state == CA_ACTIVE && !clc.demorecording && !clc.demoplaying ) {
@@ -3947,6 +3953,7 @@ void CL_Init( void ) {
 	Cmd_AddCommand ("disconnect", CL_Disconnect_f);
 	Cmd_AddCommand ("record", CL_Record_f);
 	CL_Replays_Init();
+	CL_Export_Init();
 	Cmd_AddCommand ("demo", CL_PlayDemo_f);
 	CL_BenchmarkInit();
     Cvar_Get( "cl_demoPlayer", "0", CVAR_ROM );
