@@ -1610,7 +1610,9 @@ static void G_LadderSubmitMatchReport( const char *reason ) {
                         payload->dragBestOf = G_DragMatchBestOf();
                 }
         } else {
-                if ( level.startRaceTime || level.finishRaceTime || level.numberOfLaps || g_trackReversed.integer ) {
+                /* Hot Potato runs on the race clock as its match clock: no warning */
+                if ( payload->gametype != GT_HOTPOTATO &&
+                     ( level.startRaceTime || level.finishRaceTime || level.numberOfLaps || g_trackReversed.integer ) ) {
                         Com_Printf( "Ladder: warning - race fields set in non-race mode %s; neutralizing payload fields\n",
                                 payload->mode );
                 }
@@ -3344,6 +3346,10 @@ void CheckExitRules( void ) {
 		const char	*mode = g_gametype.integer == GT_HOTPOTATO ? "Hot Potato" : "the last car standing";
 
 		G_HotPotato_Frame();
+		/* a blast in there ranks again (player_die), and CalculateRanks comes
+		 * back through here: the winner may be out already */
+		if ( level.finishRaceTime )
+			return;
 
 		for ( i=0, count = 0 ; i< g_maxclients.integer ; i++ ) {
 			cl = level.clients + i;
