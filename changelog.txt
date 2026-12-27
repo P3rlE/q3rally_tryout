@@ -4,233 +4,6 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
-- Watching a match: TV cameras and a director. The view key (space) now
-  goes chase camera -> TV cameras -> the map's track cameras -> free. The TV
-  cameras stand beside the road ahead of the car followed, a little above,
-  turn with it and zoom in as it gets far; the next one goes up further on
-  when it has gone past or out of sight. They are worked out from the map,
-  so every map has them. The director (on for a driver who is out, enter
-  for spectators) cuts to the car most worth watching: the bomb carrier, a
-  crash coming, a fight for a place, the leader; at most every four
-  seconds. Picking a driver by hand hands the camera back to you. The derby
-  hit flash now covers wide screens and stays off in the TV view.
-- Watching a match: a driver who is out now follows someone straight away
-  (the car that put him out, in Hot Potato the bomb carrier, in a race the
-  best-placed car still running, else the leader) instead of looking at his
-  own wreck from the ground, and the camera moves on by itself when the car
-  followed drops out or finishes (spectators no longer fall back to the free
-  camera). Hot Potato's bomb cam goes with every pass. Keys while watching a
-  driver: forward/back (W S, the arrows) or fire/alt fire for the next and
-  the previous one, space (or keypad 0) for the view; the panel shows the
-  keys. No more "Spectator Mode" / "Couldnt find valid observer spot" lines.
-  Following the bomb carrier, the fuse panel reads "Jim has it", not "YOU
-  HAVE THE BOMB".
-- Derby, Last Car Standing and Hot Potato: a match no longer hangs when a
-  driver who is out follows the last car left. The exit check read the
-  followed car's number from the follower's copy of its state and counted
-  the follower as a second car still in, so no winner came (and in Hot
-  Potato no further bomb).
-- Hot Potato: the bomb shield. Up to twice a match (g_hotPotatoShields, 0-4)
-  a pickup appears at a random time on one of the map's deathmatch spawn
-  points, away from the cars, so no map needs a new entity. Whoever takes it
-  can't get the bomb for 20 seconds (g_hotPotatoShieldTime): no pass reaches
-  the car and no new bomb goes to it. The carrier can't take it, and the last
-  duel never gets one. A cyan shell marks a shielded car; its driver sees the
-  time left in the fuse panel. Bots go for it, and a bot with the bomb hunts
-  cars without one. New mutator Random Fuse (g_hotPotatoRandomFuse): every
-  bomb gets 15 to 25 seconds. Both in the start server menu.
-- New game mode: Hot Potato. One car carries a bomb and gets rid of it only
-  by ramming another car; the fuse keeps burning across a pass. Whoever holds
-  it when it goes off is out, the others score, and the next bomb goes to a
-  random survivor. The last car wins. Fuse: 5 seconds per car still in, never
-  under 20. No weapons (g_hotPotatoWeapons 1 brings them back) and no damage
-  but from the bomb. On the deathmatch maps, the Derby and LCS arenas and the
-  Autoball arenas; bots hunt with the bomb and flee from it. Own HUD (fuse,
-  "YOU HAVE THE BOMB", toasts, brackets round the carrier), a bomb over the
-  carrier's car, ticking and an alarm. Server config q3r_hotpotato.cfg, in
-  the combat rotation; not reported to the ladder yet. Rules: docs/hot-potato.md.
-- Garage and Paintshop: more to unlock with the profile rank, shown like the
-  secret cars (dimmed, with the rank in the status line). Matte rims at
-  Street Newbie, metallic paint at Weekend Racer, caliper colours at Track
-  Learner, brushed rims at Amateur Racer, lip colours at Street Racer, pearl
-  paint at Semi-Pro Driver, wheel sizes other than the car's own at Pro
-  Racer, chrome rims at Elite Driver; the Deep Dish 5, Deep Mesh and Mega
-  Dish rims at Master of Speed, the F421 at Asphalt King and Signature ONE
-  at Q3Rally Icon. A setup made before falls back to the factory setting.
-- Developer unlock: a devunlock.txt signed with the developers' key
-  (tools/devunlock.py) opens every rank lock. The client checks the
-  signature; the code only holds the public key.
-- Cars: levels of detail. Every car body with more than a few thousand
-  triangles gets two simpler versions, which far away cars use (from about
-  850 and 1700 units). Up close and in the garage nothing changes; full
-  servers get faster. r_lodbias 1 or 2 makes all cars use the simpler ones.
-- Wheels: sizes from 17" to 20". The tyre keeps its height, so a bigger rim
-  gets a lower tyre and a bigger brake disc and caliper. Every car has its
-  own size from the factory (classic and off-road cars 17", modern sports
-  cars 19" and 20", the rest 18"); the Paintshop's Tyres tool changes it.
-  Only the look: the driving stays the same.
-- New rim "Signature ONE": Per's own rim from Blender, with branching concave
-  spokes, a ring of rivets and a deep polished lip; rim colour, lip colour and
-  finishes work as on every rim (39 rims).
-- Garage and photo view: the driver's helmet is drawn on the car (it was
-  left out, so open cars like the Roadster showed an empty seat although the
-  garage lets you choose the driver).
-- Cars: the Gremlin gets round wheel arches, and its wheels sit further out
-  (wider track, only the look).
-- Cars: the last seven low-poly cars are remastered. All get smoother
-  bodies. Slingshot and Gravelord (front) get round wheel arches; the
-  arches of Gremlin, Sidepipe, Raptor and MacDaddy keep their own shapes and
-  the Reaper has open wheels. New door mirrors on Gremlin, Slingshot, Gravelord,
-  Sidepipe and Raptor, new exhaust tips on Gremlin, Slingshot, Gravelord and
-  MacDaddy. Their wrecks are made again from the new bodies.
-- Cars: Mini, Viper, Murcielago and Roadster are remastered like the Alpine:
-  smoother bodies and round wheel arches with liners; the Mini and the
-  Roadster get door mirrors, the Mini a single exhaust, Viper and Roadster
-  twin exhaust tips. Their wrecks are made again from the new bodies.
-- Cars: the Alpine is remastered. It has a smoother body, round wheel
-  arches with round liners, door mirrors in the body colour and twin chrome
-  exhaust tips. The model goes from 602 to about 11,400 triangles; skins,
-  liveries and the Paintshop work as before. Made by
-  tools/carbuild/remaster/remaster.py, which more low-poly cars will follow.
-- Renderer: a model surface that its skin does not name keeps the shader
-  given in the model, instead of the default (checkered) shader.
-- Cars: visible damage. As a car loses health it gets scratches, then dents
-  and chipped paint where cars get hit, cracked glass, and from about half
-  health soot at the engine bay and the wheel arches; a dead car is fully
-  beaten up. Other players see it too (their health travels with the engine
-  sound state). cg_carDamageDebug 0..2 (cheat) shows the levels.
-- Cars: when a car explodes, its hood, boot, bumpers and doors fly off in
-  the car's livery, and the burnt-out wreck stays where the car was for a
-  few seconds, glowing and smoking, before it sinks into the ground. Made
-  for all 22 cars by tools/carbuild/damage/make_wrecks.py.
-- Wheels: brake calipers sit behind the hub on the front axle and in front
-  of it on the rear axle (they were on top of the disc).
-- Wheels: the Paintshop's Rims tool picks the finish (gloss, matte, brushed,
-  chrome) and paints the rim, its lip (on rims with a metal lip) and the
-  brake calipers; a new Tyres tool picks road, gravel (with knobs), slick or
-  whitewall tyres. Calipers stay on top of the brake disc while the wheel
-  turns; at speed the spokes blur. All of it goes into the rim string, the
-  garage keeps it when another design is picked, bots get random extras.
-  Rim parts moved to models/rims/parts, blur textures to models/rims/blur.
-- Paintshop: the tool buttons (Body, Stripes, Roof, Number, Stickers, Rims)
-  wrap into even rows when their labels would not fit.
-- 3D wheels, stage 3: 36 rim designs (new: Y 5, Split 6, Ring 10, Fifteen,
-  Wire with knock-off spinner, Bottle Cap, Concave 6, Daisy, Tri, Quad,
-  Cross 4, Sixteen, Classic 8, Flake). Flying wheels show the tyre and the
-  player's rim. The 124 old rim names map to the closest 3D design (old
-  profiles keep working), the old flat rim textures, icons and skins are
-  removed. Bots get a random rim and rim colour and send it to the clients.
-- New rim "Mega Dish": an extreme stepped deep dish with a polished lip,
-  a rivet ring and a six-spoke centre sunk deep into the wheel (37 rims).
-  Its polished lip and the deep lips of Deep Dish 5, Deep Mesh, Mesh, Wire
-  and Classic 8 use a new shader that still shines inside the lip, where
-  plain chrome was almost black.
-- New rim "F421": Per's own ten-spoke rim with a deep polished lip and a
-  ring of rivets, modelled in 3ds Max (38 rims). make_wheels.py can now
-  build rims from OBJ files of a 3D program.
-- 3D wheels, stage 2: 22 rim designs modelled on the best of the old rim
-  pictures (star, twin and Y spokes, deep dish, mesh, aero, teardrop, dial,
-  turbine, steelie and more), each with two LODs and a menu icon. The garage
-  and the player model menu list the 3D rims; the Paintshop has a "Rims" tool
-  for the rim colour (also when only the rims change, a factory paint stays).
-  The default rim is now star5.
-- 3D wheels, stage 1 (prototype): all cars can draw a generated 3D tyre and a
-  3D rim instead of the flat rim picture; the car's wheel.md3 only gives the
-  size. Three rim designs (mesh10, star5, aero5) with a brake disc behind
-  the spokes; the rim cvar takes an optional paint colour ("star5:c0c2c6").
-  Ghost cars use them too. Old rim names fall back to star5 for now.
-
-- Canyon Cruise (q3r_sk1), stage 1 of the rebuild: layered sandstone canyon
-  instead of the wooden walls, same track, checkpoints and both lengths. The
-  collision now follows the visible rock foot. The shortcut ramp, ladder and
-  tunnel are gone (bots could not use them); the low wooden blocks on the road
-  are rough sandstone blocks. The rain sound only plays when it rains (from
-  the weather system); the canyon has a soft wind instead. Rock photos:
-  ambientCG (CC0).
-- Canyon Cruise, stage 2: a river. A waterfall at the east end of the long
-  bottom straight, a deep bed beside the road behind a low rock edge, a ford
-  where the metal deck over the creek was (drive through, stones up and down
-  stream), on along the valley and out through a slot.
-- Canyon Cruise, stage 3: a disused ore railway at mid height: tunnel
-  portals on both sides of section 4, a steel truss bridge across it with its
-  middle fallen in, a gallery with an old ore wagon on the far side.
-- Canyon Cruise, stage 4: a natural sandstone arch over the top straight,
-  three hoodoos on the rim above the roundabout; no
-  more stretched rock textures in tunnels, under overhangs and on stones.
-- Canyon Cruise, stage 5: a mine adit at the end of the railway gallery with
-  a timber headframe and ore bin on the rim above it, a dry gravel wash with
-  cacti in the valley, table mountains on the horizon, and a new bot AAS
-  built from a light stand-in map.
-- Bullet prop physics runs at 1/32 scale internally: its tolerances were
-  tuned for metres and lost contacts in game units. Crate and tyre stacks no
-  longer fall over by themselves, bales no longer creep down slopes, sliding
-  objects no longer sink into the floor, round model hulls stay put, and
-  hull props use only their hull vertices. The Autoball behaves the same.
-- Objects at rest no longer fill every snapshot: idle network traffic with
-  100 props dropped from about 1.9 KB to 0.2 KB per snapshot.
-- A prop placed slightly into the floor no longer spawns below the world.
-- Shots, missiles and spawn checks that start inside a physics prop now
-  notice it (a rocket fired from inside a hay bale explodes there instead of
-  passing through); car movement is deliberately unchanged.
-- Bullet: no solid brush is left out any more (corner pieces like a three-
-  sided slope were missing, props fell through them), and the Bullet world
-  is only built on maps that use it (saves about 0.1 s loading on Riviera).
-- Docs: docs/bullet-physics.md.
-- Stacked objects fall when the one below is destroyed or reset: crates on
-  a broken crate no longer hang in the air (Bullet and legacy solver).
-- New roadside objects: straw bales (square and round), tyres and tyre
-  stacks (black, red/white), water-filled barriers (red, white), chevron
-  curve markers (left, right) and a wooden crate that breaks into boards.
-  New impact sounds for straw, rubber, water barriers, wood and signs.
-  Props placed with an angle no longer spawn tipped over (Bullet), a car
-  pushing an object plays its sound once instead of every few frames, and
-  crate debris leaves no blood on the floor.
-- Roadside objects (rally_scripted_object) brought to life: 23 ready-made
-  objects as rally_prop_* in Radiant (cones, posts, barrels, wooden pole,
-  cactus; the old rally_misc_* names map onto them). Impact and destroy
-  sounds play; cars ramming objects with health damage them; hazard barrels
-  work: the explosive barrel explodes (chain reactions), oil, radiation,
-  poison and fire barrels leak after a hard hit; moved objects go back to
-  their spot and destroyed ones respawn when nobody is near. Template sizes
-  now match the models. Docs: docs/roadside-objects.md.
-- Race intro camera runs smoothly: the planned path is evenly spaced,
-  smoothed with symmetric windows and played back on a spline (the first
-  version jolted every few frames).
-- Race intro camera: the camera path is planned once for the whole route.
-  It follows the road round bends (look point and camera position along the
-  route), comes down under tunnel roofs and in round tight corners early and
-  smoothly instead of jumping, keeps clear of walls and never ends up in
-  rock or looking at a wall from up close. Fixes the camera in the canyon of
-  Valley, at the tunnel mouths of Night City and over the walls of Dirty Fun.
-- Country01: the bot route (BPD) no longer dips into the ground (handle
-  heights only, points and line unchanged).
-- Main menu showroom weather: the car is shaded with the room's light
-  (overcast, rain, storm, night) and turns on its head and tail lights at
-  night, in fog and in storms (pool of light on the floor, beams in fog);
-  clouds as soft layers in the sky above the car that fade out at the
-  sides, lit by lightning; rain in depth (thin far drops, long faint near
-  ones) with ripples and splashes on the turntable and a wet floor at any
-  camera height; sun shafts and motes on clear days and in summer; stars on
-  clear nights; fog banks drifting through the room with a haze over it; a
-  firmer snowflake, no flakes right in front of the lens, and the snow cap
-  stays on the flat top of the car (nothing on the nose and bumpers); its
-  rim slopes onto the paint over six cells and stays opaque, so thick snow
-  no longer looks transparent from the side.
-- Floodlight Speedway stage 3b: a score tower over the crane hall (the
-  Autoball stadium scoreboard), 12 LED advertising boards on the oval's
-  outer wall and billboards over the hall gates with the Paintshop's
-  Q3Rally world brands, PIT painted on the pit lanes and the team names on
-  the base yards.
-- Floodlight Speedway stage 3c: levelshot; the bot routes (BPD) now follow
-  the road height through the banking and the ramps (largest height error
-  44 instead of 147 units), so the race intro camera stays on the track on
-  all three lengths in both directions; the map joins the Racing, Racing
-  DM, Team Racing, Team Racing DM, Elimination and Ghost Race server
-  configs and rotations; arena botsupport "Good" and lap times
-  (0:26 / 0:40 / 0:53). Rain showers about 55 % of the time.
-- Stadium scoreboard (rally_scoreboard): shows the four team scores in
-  4-team CTF and, in the races, the leader's lap (LAP 2/3, FINISH, READY)
-  over the race time. The glyph texture has ten more letters.
 - Development builds after v0.9 report themselves as v1.0-DevBuild.
 - Flag Frenzy Speedway (q3r_ctf4_01, a blockout box) becomes Floodlight
   Speedway (q3r_floodlight), stage 1 (playable blockout): 4-team CTF on a
@@ -293,7 +66,244 @@ Fixed:
   over the limit are now dropped (with a warning once per map), the limit
   is twice as high (131,072), and decals (polygonOffset) are left out of
   the shadow maps.
+- Floodlight Speedway stage 3b: a score tower over the crane hall (the
+  Autoball stadium scoreboard), 12 LED advertising boards on the oval's
+  outer wall and billboards over the hall gates with the Paintshop's
+  Q3Rally world brands, PIT painted on the pit lanes and the team names on
+  the base yards.
+- Floodlight Speedway stage 3c: levelshot; the bot routes (BPD) now follow
+  the road height through the banking and the ramps (largest height error
+  44 instead of 147 units), so the race intro camera stays on the track on
+  all three lengths in both directions; the map joins the Racing, Racing
+  DM, Team Racing, Team Racing DM, Elimination and Ghost Race server
+  configs and rotations; arena botsupport "Good" and lap times
+  (0:26 / 0:40 / 0:53). Rain showers about 55 % of the time.
+- Stadium scoreboard (rally_scoreboard): shows the four team scores in
+  4-team CTF and, in the races, the leader's lap (LAP 2/3, FINISH, READY)
+  over the race time. The glyph texture has ten more letters.
+- Main menu showroom weather: the car is shaded with the room's light
+  (overcast, rain, storm, night) and turns on its head and tail lights at
+  night, in fog and in storms (pool of light on the floor, beams in fog);
+  clouds as soft layers in the sky above the car that fade out at the
+  sides, lit by lightning; rain in depth (thin far drops, long faint near
+  ones) with ripples and splashes on the turntable and a wet floor at any
+  camera height; sun shafts and motes on clear days and in summer; stars on
+  clear nights; fog banks drifting through the room with a haze over it; a
+  firmer snowflake, no flakes right in front of the lens, and the snow cap
+  stays on the flat top of the car (nothing on the nose and bumpers); its
+  rim slopes onto the paint over six cells and stays opaque, so thick snow
+  no longer looks transparent from the side.
+- Race intro camera: the camera path is planned once for the whole route.
+  It follows the road round bends (look point and camera position along the
+  route), comes down under tunnel roofs and in round tight corners early and
+  smoothly instead of jumping, keeps clear of walls and never ends up in
+  rock or looking at a wall from up close. Fixes the camera in the canyon of
+  Valley, at the tunnel mouths of Night City and over the walls of Dirty Fun.
+- Country01: the bot route (BPD) no longer dips into the ground (handle
+  heights only, points and line unchanged).
+- Race intro camera runs smoothly: the planned path is evenly spaced,
+  smoothed with symmetric windows and played back on a spline (the first
+  version jolted every few frames).
+- Roadside objects (rally_scripted_object) brought to life: 23 ready-made
+  objects as rally_prop_* in Radiant (cones, posts, barrels, wooden pole,
+  cactus; the old rally_misc_* names map onto them). Impact and destroy
+  sounds play; cars ramming objects with health damage them; hazard barrels
+  work: the explosive barrel explodes (chain reactions), oil, radiation,
+  poison and fire barrels leak after a hard hit; moved objects go back to
+  their spot and destroyed ones respawn when nobody is near. Template sizes
+  now match the models. Docs: docs/roadside-objects.md.
+- New roadside objects: straw bales (square and round), tyres and tyre
+  stacks (black, red/white), water-filled barriers (red, white), chevron
+  curve markers (left, right) and a wooden crate that breaks into boards.
+  New impact sounds for straw, rubber, water barriers, wood and signs.
+  Props placed with an angle no longer spawn tipped over (Bullet), a car
+  pushing an object plays its sound once instead of every few frames, and
+  crate debris leaves no blood on the floor.
+- Stacked objects fall when the one below is destroyed or reset: crates on
+  a broken crate no longer hang in the air (Bullet and legacy solver).
+- Bullet prop physics runs at 1/32 scale internally: its tolerances were
+  tuned for metres and lost contacts in game units. Crate and tyre stacks no
+  longer fall over by themselves, bales no longer creep down slopes, sliding
+  objects no longer sink into the floor, round model hulls stay put, and
+  hull props use only their hull vertices. The Autoball behaves the same.
+- Objects at rest no longer fill every snapshot: idle network traffic with
+  100 props dropped from about 1.9 KB to 0.2 KB per snapshot.
+- A prop placed slightly into the floor no longer spawns below the world.
+- Bullet: no solid brush is left out any more (corner pieces like a three-
+  sided slope were missing, props fell through them), and the Bullet world
+  is only built on maps that use it (saves about 0.1 s loading on Riviera).
+- Docs: docs/bullet-physics.md.
+- Shots, missiles and spawn checks that start inside a physics prop now
+  notice it (a rocket fired from inside a hay bale explodes there instead of
+  passing through); car movement is deliberately unchanged.
+- Canyon Cruise (q3r_sk1), stage 1 of the rebuild: layered sandstone canyon
+  instead of the wooden walls, same track, checkpoints and both lengths. The
+  collision now follows the visible rock foot. The shortcut ramp, ladder and
+  tunnel are gone (bots could not use them); the low wooden blocks on the road
+  are rough sandstone blocks. The rain sound only plays when it rains (from
+  the weather system); the canyon has a soft wind instead. Rock photos:
+  ambientCG (CC0).
+- Canyon Cruise, stage 2: a river. A waterfall at the east end of the long
+  bottom straight, a deep bed beside the road behind a low rock edge, a ford
+  where the metal deck over the creek was (drive through, stones up and down
+  stream), on along the valley and out through a slot.
+- Canyon Cruise, stage 3: a disused ore railway at mid height: tunnel
+  portals on both sides of section 4, a steel truss bridge across it with its
+  middle fallen in, a gallery with an old ore wagon on the far side.
+- Canyon Cruise, stage 4: a natural sandstone arch over the top straight,
+  three hoodoos on the rim above the roundabout; no
+  more stretched rock textures in tunnels, under overhangs and on stones.
+- Canyon Cruise, stage 5: a mine adit at the end of the railway gallery with
+  a timber headframe and ore bin on the rim above it, a dry gravel wash with
+  cacti in the valley, table mountains on the horizon, and a new bot AAS
+  built from a light stand-in map.
+- 3D wheels, stage 1 (prototype): all cars can draw a generated 3D tyre and a
+  3D rim instead of the flat rim picture; the car's wheel.md3 only gives the
+  size. Three rim designs (mesh10, star5, aero5) with a brake disc behind
+  the spokes; the rim cvar takes an optional paint colour ("star5:c0c2c6").
+  Ghost cars use them too. Old rim names fall back to star5 for now.
+- 3D wheels, stage 2: 22 rim designs modelled on the best of the old rim
+  pictures (star, twin and Y spokes, deep dish, mesh, aero, teardrop, dial,
+  turbine, steelie and more), each with two LODs and a menu icon. The garage
+  and the player model menu list the 3D rims; the Paintshop has a "Rims" tool
+  for the rim colour (also when only the rims change, a factory paint stays).
+  The default rim is now star5.
+- 3D wheels, stage 3: 36 rim designs (new: Y 5, Split 6, Ring 10, Fifteen,
+  Wire with knock-off spinner, Bottle Cap, Concave 6, Daisy, Tri, Quad,
+  Cross 4, Sixteen, Classic 8, Flake). Flying wheels show the tyre and the
+  player's rim. The 124 old rim names map to the closest 3D design (old
+  profiles keep working), the old flat rim textures, icons and skins are
+  removed. Bots get a random rim and rim colour and send it to the clients.
+- Paintshop: the tool buttons (Body, Stripes, Roof, Number, Stickers, Rims)
+  wrap into even rows when their labels would not fit.
+- New rim "Mega Dish": an extreme stepped deep dish with a polished lip,
+  a rivet ring and a six-spoke centre sunk deep into the wheel (37 rims).
+  Its polished lip and the deep lips of Deep Dish 5, Deep Mesh, Mesh, Wire
+  and Classic 8 use a new shader that still shines inside the lip, where
+  plain chrome was almost black.
+- New rim "F421": Per's own ten-spoke rim with a deep polished lip and a
+  ring of rivets, modelled in 3ds Max (38 rims). make_wheels.py can now
+  build rims from OBJ files of a 3D program.
+- Wheels: the Paintshop's Rims tool picks the finish (gloss, matte, brushed,
+  chrome) and paints the rim, its lip (on rims with a metal lip) and the
+  brake calipers; a new Tyres tool picks road, gravel (with knobs), slick or
+  whitewall tyres. Calipers stay on top of the brake disc while the wheel
+  turns; at speed the spokes blur. All of it goes into the rim string, the
+  garage keeps it when another design is picked, bots get random extras.
+  Rim parts moved to models/rims/parts, blur textures to models/rims/blur.
+- Wheels: brake calipers sit behind the hub on the front axle and in front
+  of it on the rear axle (they were on top of the disc).
+- Cars: visible damage. As a car loses health it gets scratches, then dents
+  and chipped paint where cars get hit, cracked glass, and from about half
+  health soot at the engine bay and the wheel arches; a dead car is fully
+  beaten up. Other players see it too (their health travels with the engine
+  sound state). cg_carDamageDebug 0..2 (cheat) shows the levels.
+- Cars: when a car explodes, its hood, boot, bumpers and doors fly off in
+  the car's livery, and the burnt-out wreck stays where the car was for a
+  few seconds, glowing and smoking, before it sinks into the ground. Made
+  for all 22 cars by tools/carbuild/damage/make_wrecks.py.
+- Cars: the Alpine is remastered. It has a smoother body, round wheel
+  arches with round liners, door mirrors in the body colour and twin chrome
+  exhaust tips. The model goes from 602 to about 11,400 triangles; skins,
+  liveries and the Paintshop work as before. Made by
+  tools/carbuild/remaster/remaster.py, which more low-poly cars will follow.
+- Renderer: a model surface that its skin does not name keeps the shader
+  given in the model, instead of the default (checkered) shader.
+- Cars: Mini, Viper, Murcielago and Roadster are remastered like the Alpine:
+  smoother bodies and round wheel arches with liners; the Mini and the
+  Roadster get door mirrors, the Mini a single exhaust, Viper and Roadster
+  twin exhaust tips. Their wrecks are made again from the new bodies.
+- Cars: the last seven low-poly cars are remastered. All get smoother
+  bodies. Slingshot and Gravelord (front) get round wheel arches; the
+  arches of Gremlin, Sidepipe, Raptor and MacDaddy keep their own shapes and
+  the Reaper has open wheels. New door mirrors on Gremlin, Slingshot, Gravelord,
+  Sidepipe and Raptor, new exhaust tips on Gremlin, Slingshot, Gravelord and
+  MacDaddy. Their wrecks are made again from the new bodies.
+- Garage and photo view: the driver's helmet is drawn on the car (it was
+  left out, so open cars like the Roadster showed an empty seat although the
+  garage lets you choose the driver).
+- Cars: the Gremlin's wheels sit further out (wider track, only the look).
+- Cars: the Gremlin gets round wheel arches, and its wheels sit further out
+  (wider track, only the look).
+- New rim "Signature ONE": Per's own rim from Blender, with branching concave
+  spokes, a ring of rivets and a deep polished lip; rim colour, lip colour and
+  finishes work as on every rim (39 rims).
+- Wheels: sizes from 17" to 20". The tyre keeps its height, so a bigger rim
+  gets a lower tyre and a bigger brake disc and caliper. Every car has its
+  own size from the factory (classic and off-road cars 17", modern sports
+  cars 19" and 20", the rest 18"); the Paintshop's Tyres tool changes it.
+  Only the look: the driving stays the same.
+- Cars: levels of detail. Every car body with more than a few thousand
+  triangles gets two simpler versions, which far away cars use (from about
+  850 and 1700 units). Up close and in the garage nothing changes; full
+  servers get faster. r_lodbias 1 or 2 makes all cars use the simpler ones.
+- Garage and Paintshop: more to unlock with the profile rank, shown like the
+  secret cars (dimmed, with the rank in the status line). Matte rims at
+  Street Newbie, metallic paint at Weekend Racer, caliper colours at Track
+  Learner, brushed rims at Amateur Racer, lip colours at Street Racer, pearl
+  paint at Semi-Pro Driver, wheel sizes other than the car's own at Pro
+  Racer, chrome rims at Elite Driver; the Deep Dish 5, Deep Mesh and Mega
+  Dish rims at Master of Speed, the F421 at Asphalt King and Signature ONE
+  at Q3Rally Icon. A setup made before falls back to the factory setting.
+- Developer unlock: a devunlock.txt signed with the developers' key
+  (tools/devunlock.py) opens every rank lock. The client checks the
+  signature; the code only holds the public key.
+- New game mode: Hot Potato. One car carries a bomb and gets rid of it only
+  by ramming another car; the fuse keeps burning across a pass. Whoever holds
+  it when it goes off is out, the others score, and the next bomb goes to a
+  random survivor. The last car wins. Fuse: 5 seconds per car still in, never
+  under 20. No weapons (g_hotPotatoWeapons 1 brings them back) and no damage
+  but from the bomb. On the deathmatch maps, the Derby and LCS arenas and the
+  Autoball arenas; bots hunt with the bomb and flee from it. Own HUD (fuse,
+  "YOU HAVE THE BOMB", toasts, brackets round the carrier), a bomb over the
+  carrier's car, ticking and an alarm. Server config q3r_hotpotato.cfg, in
+  the combat rotation; not reported to the ladder yet. Rules: docs/hot-potato.md.
+- Hot Potato: the bomb shield. Up to twice a match (g_hotPotatoShields, 0-4)
+  a pickup appears at a random time on one of the map's deathmatch spawn
+  points, away from the cars, so no map needs a new entity. Whoever takes it
+  can't get the bomb for 20 seconds (g_hotPotatoShieldTime): no pass reaches
+  the car and no new bomb goes to it. The carrier can't take it, and the last
+  duel never gets one. A cyan shell marks a shielded car; its driver sees the
+  time left in the fuse panel. Bots go for it, and a bot with the bomb hunts
+  cars without one. New mutator Random Fuse (g_hotPotatoRandomFuse): every
+  bomb gets 15 to 25 seconds. Both in the start server menu.
+- Derby, Last Car Standing and Hot Potato: a match no longer hangs when a
+  driver who is out follows the last car left. The exit check read the
+  followed car's number from the follower's copy of its state and counted
+  the follower as a second car still in, so no winner came (and in Hot
+  Potato no further bomb).
+- Watching a match: a driver who is out now follows someone straight away
+  (the car that put him out, in Hot Potato the bomb carrier, in a race the
+  best-placed car still running, else the leader) instead of looking at his
+  own wreck from the ground, and the camera moves on by itself when the car
+  followed drops out or finishes (spectators no longer fall back to the free
+  camera). Hot Potato's bomb cam goes with every pass. Keys while watching a
+  driver: forward/back (W S, the arrows) or fire/alt fire for the next and
+  the previous one, space (or keypad 0) for the view; the panel shows the
+  keys. No more "Spectator Mode" / "Couldnt find valid observer spot" lines.
+  Following the bomb carrier, the fuse panel reads "Jim has it", not "YOU
+  HAVE THE BOMB".
+- Watching a match: TV cameras and a director. The view key (space) now
+  goes chase camera -> TV cameras -> the map's track cameras -> free. The TV
+  cameras stand beside the road ahead of the car followed, a little above,
+  turn with it and zoom in as it gets far; the next one goes up further on
+  when it has gone past or out of sight. They are worked out from the map,
+  so every map has them. The director (on for a driver who is out, enter
+  for spectators) cuts to the car most worth watching: the bomb carrier, a
+  crash coming, a fight for a place, the leader; at most every four
+  seconds. Picking a driver by hand hands the camera back to you. The derby
+  hit flash now covers wide screens and stays off in the TV view.
 
+v0.9.1
+
+- The main-menu showroom follows the seasons and decorates for Christmas,
+  Halloween and Easter. Snow accumulates on the outside of the car.
+- Configuration > Showroom weather controls seasonal effects and holiday
+  decorations. Live weather is opt-in and uses the city or postal code
+  you provide. The showroom falls back to seasonal effects if weather
+  data is unavailable.
+- Live conditions include drifting clouds, fog, rain, snow and thunderstorms
+  with occasional lightning and quiet, delayed thunder.
 
 v0.9 - 2026-12-12
 
@@ -1096,6 +1106,14 @@ Fixed:
   (2048 x 2048) is loaded then, and the 48 MB memory zone has no 16 MB in
   one piece left once a large map's bot navigation is in it. The renderer
   now takes its big blocks (from 512 KB) from the system's memory.
+
+v0.8.5 - 2026-12-01
+
+- Register for the Ladder in-game and submit offline results and ghosts as
+  soon as registration succeeds. Player registration uses no email address.
+  Dedicated server registration still requires manual approval.
+- Fix a crash when the 32-bit Windows dedicated server loads Bullet track
+  collision geometry.
 
 v0.8.4 - 2026-11-03
 

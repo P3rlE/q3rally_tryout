@@ -22,6 +22,7 @@ extern "C" {
 
 #include "sv_rally_physics.h"
 #include "../thirdparty/bullet3-3.25/src/btBulletDynamicsCommon.h"
+#include "../thirdparty/bullet3-3.25/src/LinearMath/btAlignedObjectArray.h"
 #include "../thirdparty/bullet3-3.25/src/LinearMath/btConvexHullComputer.h"
 
 #include <algorithm>
@@ -153,7 +154,7 @@ static float PlaneDistance( const cplane_t *plane, const btVector3 &point ) {
 		plane->normal[2] * point.z() - plane->dist;
 }
 
-static qboolean BrushHullPoints( const cbrush_t *brush, std::vector<btVector3> &points,
+static qboolean BrushHullPoints( const cbrush_t *brush, btAlignedObjectArray<btVector3> &points,
 	btVector3 &center, float inset ) {
 	int i, j, k, l;
 	/* Brush side planes in a BSP always face outwards. (This used to be
@@ -208,7 +209,7 @@ static qboolean BrushHullPoints( const cbrush_t *brush, std::vector<btVector3> &
 				}
 				if ( !valid )
 					continue;
-				for ( size_t p = 0; p < points.size(); p++ ) {
+				for ( int p = 0; p < points.size(); p++ ) {
 					if ( ( points[p] - point ).length2() < 0.01f ) {
 						valid = qfalse;
 						break;
@@ -248,7 +249,7 @@ static void AddBrushWorld( void ) {
 	rallyWorld->brushes = new btCompoundShape( true, cm.numBrushes );
 	for ( i = 0; i < cm.numBrushes; i++ ) {
 		const cbrush_t *brush = &cm.brushes[i];
-		std::vector<btVector3> points;
+		btAlignedObjectArray<btVector3> points;
 		btVector3 center;
 		btConvexHullShape *shape;
 		btTransform childTransform;
@@ -329,7 +330,7 @@ static void AddPatchWorld( void ) {
 		for ( f = 0; f < patch->pc->numFacets; f++ ) {
 			facet_t *facet = &patch->pc->facets[f];
 			patchPlane_t *surfacePlane;
-			std::vector<btVector3> facetPoints;
+			btAlignedObjectArray<btVector3> facetPoints;
 			int b;
 
 			if ( facet->surfacePlane < 0 || facet->surfacePlane >= patch->pc->numPlanes )
@@ -388,7 +389,7 @@ static void AddPatchWorld( void ) {
 			}
 
 			if ( facetPoints.size() >= 3 ) {
-				size_t p;
+				int p;
 				for ( p = 1; p + 1 < facetPoints.size(); p++ ) {
 					rallyWorld->patchMesh->addTriangle( facetPoints[0] * RALLY_PHYSICS_INV_SCALE,
 						facetPoints[p] * RALLY_PHYSICS_INV_SCALE,
@@ -452,11 +453,12 @@ static btCollisionShape *CreateBodyShape( const rallyPhysicsBodyDesc_t *desc,
 			/* hull vertices only, shrunk by the margin (Bullet adds it back
 			 * outside): the surface stays where the model is, and GJK walks a
 			 * few dozen points instead of every MD3 vertex */
-			std::vector<btVector3> centred( numVertices );
+			btAlignedObjectArray<btVector3> centred;	/* aligned: Windows x86 */
 			btConvexHullComputer computer;
 			btVector3 size = maxPoint - minPoint;
 			float margin = std::min( RALLY_PHYSICS_MARGIN,
 				0.2f * std::min( size.x(), std::min( size.y(), size.z() ) ) );
+			centred.resize( numVertices );
 			for ( i = 0; i < numVertices; i++ )
 				centred[i] = VectorToBullet( vertices[i] ) - localOffset;
 			hull = new btConvexHullShape();

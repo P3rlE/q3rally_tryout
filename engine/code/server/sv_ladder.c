@@ -2696,6 +2696,7 @@ static void SV_LadderBuildRegisterUrl( char *out, size_t outSize, const char *en
         Q_strcat( out, outSize, endpoint );
 }
 
+#ifdef USE_CURL
 static qboolean SV_LadderValidRegistrationId( const char *id ) {
         int i;
 
@@ -2764,6 +2765,7 @@ static qboolean SV_LadderSecureRegistrationUrl( const char *url ) {
         }
         return *port == '/' ? qtrue : qfalse;
 }
+#endif
 
 /* ── Simple percent-encoding for form values ─────────────────────────────── */
 

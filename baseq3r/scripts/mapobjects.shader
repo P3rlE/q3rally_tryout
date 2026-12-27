@@ -425,17 +425,6 @@ models/mapobjects/videocamera/videocamerasupport
         }
 }
 
-models/mapobjects/skel/skel
-{
-    cull disable
-    surfaceparm alphashadow
-	{
-		map models/mapobjects/skel/skel.tga
-		alphaFunc GE128
-		rgbGen exactVertex
-	}
-}
-
 // Q3Rally: the Sidepipe map model's rims (q3r_ctf_01, q3r_ctf_04, q3r_floodlight,
 // q3r_lavafalls). The compiled maps name the old path; its texture went with
 // the flat rims and now sits beside the model

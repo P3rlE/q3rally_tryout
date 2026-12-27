@@ -1942,7 +1942,6 @@ Q3OBJ = \
 	$(B)/client/cl_input.o \
   $(B)/client/cl_keys.o \
   $(B)/client/cl_main.o \
-  $(B)/client/cl_devunlock.o \
   $(B)/client/cl_net_chan.o \
   $(B)/client/cl_parse.o \
   $(B)/client/cl_scrn.o \
@@ -1953,6 +1952,7 @@ Q3OBJ = \
   $(B)/client/cl_showroom_weather.o \
   $(B)/client/cl_downloads.o \
   $(B)/client/cl_paintshop.o \
+  $(B)/client/cl_devunlock.o \
   $(B)/client/cl_paintshop_decals.o \
   $(B)/client/cl_paintshop_gallery.o \
   $(B)/client/json_shared.o \

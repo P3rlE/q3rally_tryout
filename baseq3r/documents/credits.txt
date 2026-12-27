@@ -38,6 +38,15 @@ Bernstein, Bernard van Gastel, Wesley Janssen, Tanja Lange, Peter Schwabe and
 Sjaak Smetsers (public domain).
 
 
+Live showroom weather
+---------------------
+
+Weather conditions come from Open-Meteo (https://open-meteo.com/).
+Location search uses GeoNames data through Open-Meteo
+(https://www.geonames.org/). The menu rounds the returned coordinates and
+translates weather codes into local visual effects.
+Attribution licence: https://creativecommons.org/licenses/by/4.0/
+
 Maps, music and map objects
 ---------------------------
 

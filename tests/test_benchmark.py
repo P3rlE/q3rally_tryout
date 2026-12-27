@@ -5,6 +5,7 @@ the shipped recording, the demo stepping and the settings page.
 """
 import re
 import pathlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -109,11 +110,10 @@ def test_benchmark_page_is_on_the_graphics_settings():
     assert "*page = CONFIG_PAGE_BENCHMARK" in setup
     assert "UI_WebBenchmarkDescription()" in setup
     config = (ROOT / "engine/code/q3_ui/ui_rally_config.c").read_text()
-    # the benchmark page must be a valid page (later pages may follow it)
     header = (ROOT / "engine/code/q3_ui/ui_local.h").read_text()
-    pages = {m.group(1): int(m.group(2)) for m in re.finditer(r"#define (CONFIG_PAGE_\w+)\s+(\d+)", header)}
-    last = re.search(r"#define CONFIG_LAST_PAGE\s+(CONFIG_PAGE_\w+)", config).group(1)
-    assert pages["CONFIG_PAGE_BENCHMARK"] <= pages[last]
+    pages = dict(re.findall(r"^#define\s+(CONFIG_PAGE_\w+)\s+(\d+)", header, re.M))
+    last_page = re.search(r"^#define\s+CONFIG_LAST_PAGE\s+(CONFIG_PAGE_\w+)", config, re.M).group(1)
+    assert int(pages["CONFIG_PAGE_BENCHMARK"]) <= int(pages[last_page])
     page = (ROOT / "engine/code/q3_ui/ui_rally_benchmark.c").read_text()
     # the presets run with VSync off and the settings come back afterwards
     assert 'trap_Cvar_Set( "r_swapInterval", "0" );' in page
