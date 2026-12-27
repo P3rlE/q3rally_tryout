@@ -195,7 +195,7 @@ models/weaphits/electric
                 tcMod rotate 360
 	}	
         {
-		clampmap models/weaphits/electric.tga
+		clampmap models/weaphits/electric.jpg
 		blendFunc GL_ONE GL_ONE
                 rgbgen wave triangle 1 1.4 0 9.5
                 tcMod rotate -202
@@ -314,7 +314,7 @@ textures/sfx/xflame2
 models/weapons2/gauntlet/blade
 {
 //	{
-//		map textures/sfx/specular.tga
+//		map textures/sfx/specular.jpg
 //		blendFunc GL_ONE GL_ZERO
 //		tcGen environment
 //		rgbGeb identity
@@ -733,7 +733,7 @@ models/weapons2/plasma/skin
 		rgbGen identity
 	}
 	{
-		map textures/effects/tinfx2d.tga
+		map textures/effects/tinfx2d.jpg
 		blendfunc add
 		rgbGen identity
 		tcMod scroll 1 0
@@ -1118,15 +1118,14 @@ rocketThrustf
 
 rocketThrust
 {
-	{
-	// do nothing.
-	}
+	// draws nothing: the rocket has no flame (no stage, no "stage with no image")
+	surfaceparm nodraw
 }
 rocketFlare
 {
 	deformVertexes autosprite
 	{
-		map textures/oafx/rocketflare.tga
+		map textures/oafx/rocketflare.jpg
 		blendfunc add
 		
 	}
@@ -1231,14 +1230,14 @@ models/rearfire/flametrail03
 {
 //	deformVertexes autoSprite	
         {
-		clampmap models/mapobjects/barrel/barrel2fx.tga
+		clampmap models/mapobjects/barrel/barrel2fx.jpg
 		blendFunc GL_ONE GL_ONE
                 rgbGen const ( 1 0.75 0 )
                 // rgbgen wave triangle 1 1.4 0 9.5
                 tcMod rotate 200
 	}	
         {
-		clampmap models/mapobjects/barrel/barrel2fx.tga
+		clampmap models/mapobjects/barrel/barrel2fx.jpg
 		blendFunc GL_ONE GL_ONE
                 rgbGen const ( 1 0.75 0 )
                 // rgbgen wave triangle 1 1 0 8.7
