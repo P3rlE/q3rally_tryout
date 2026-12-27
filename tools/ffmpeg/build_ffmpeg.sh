@@ -106,7 +106,8 @@ cd "$WORK/build-x264-$TARGET"
 "$WORK/x264/configure" --prefix="$PREFIX" --enable-static --disable-cli --enable-pic \
 	--disable-opencl --disable-lavf --disable-swscale --disable-ffms --disable-gpac --disable-lsmash \
 	--bit-depth=8 --chroma-format=420 $X264_HOST \
-	--extra-cflags="$CFLAGS_EXTRA" --extra-ldflags="$LDFLAGS_EXTRA" > configure.log
+	--extra-cflags="$CFLAGS_EXTRA" --extra-ldflags="$LDFLAGS_EXTRA" > configure.log ||
+	{ cat configure.log >&2; tail -40 config.log >&2 || true; exit 1; }
 make -j"$JOBS" > make.log
 make install-lib-static > install.log
 
