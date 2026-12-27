@@ -82,6 +82,10 @@ Changed:
 
 Fixed:
 
+- Demo archive: a faint, shifted copy of the scene in the middle of the
+  preview (on maps with haze). The haze, motion blur, ambient occlusion and
+  wet ground reflections read the whole screen's depth for the smaller
+  preview view; they now read only the view's part of it.
 - Renderer (OpenGL2): "R_AddEntitySurfaces: Bad reType" on big maps with
   lamp shadows (Floodlight Speedway on Ultra). When a frame needed more than
   MAX_DRAWSURFS draw surfaces, the list wrapped around, and the shadow views

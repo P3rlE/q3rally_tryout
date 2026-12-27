@@ -13,6 +13,12 @@ not start a new race/server. Map assets still need to load. The engine restores
 the browser after UI VM recreation during map loading. The preview viewport uses
 the same 640x480 coordinate transform as the menu.
 
+The preview is a view smaller than the screen. The screen space passes of the
+OpenGL2 renderer (haze, motion blur, ambient occlusion, wet ground reflections)
+read only the view's part of the screen sized depth and colour buffers
+(`RB_ViewRect`, `u_ViewRect`) and work out their view rays in the view's own
+space, so the preview looks like the game and the exported video.
+
 Engine commands: `demopreview <file>` and `demopreviewstop`. Engine-owned
 `cl_demoPlayer` tells cgame and UI when preview playback is active.
 Both the engine and updated ui/cgame QVMs must be installed together.
