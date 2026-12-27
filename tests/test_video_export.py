@@ -1,5 +1,6 @@
 """Video export (client/cl_export.c), recording lengths, deleting, the archive's selection."""
 import os
+import re
 import subprocess
 
 import pytest
@@ -90,3 +91,38 @@ def test_selection_outlives_the_ui():
     assert 'trap_Cvar_VariableStringBuffer( "ui_demoSelected", chosen, sizeof( chosen ) );' in init
     assert init.index('Demos_SelectName( chosen );') > init.index('s_demos.list.curvalue = 0;')
     assert 'trap_Cvar_Set( "ui_demoSelected", s_demos.demolist[s_demos.list.curvalue] );' in ui
+
+
+def test_bundled_ffmpeg_is_found_in_the_install_and_the_app_bundle():
+    src = read('engine', 'code', 'client', 'cl_export.c')
+    find = function(src, 'static qboolean CL_Export_FindEncoder( void ) {')
+    # cl_videoEncoder first, then tools/ffmpeg beside baseq3r (fs_basepath, on
+    # macOS also the app bundle: fs_apppath), then the PATH
+    order = [find.index('cl_videoEncoder'), find.index('"fs_basepath"'), find.index('"fs_apppath"'), find.index('"ffmpeg"')]
+    assert order == sorted(order)
+    assert 'FS_BuildOSPath( root, "tools", "ffmpeg/" EXPORT_FFMPEG_EXE )' in src
+
+
+def test_ffmpeg_build_script_has_what_the_export_uses():
+    script = read('tools', 'ffmpeg', 'build_ffmpeg.sh')
+    for commit in re.findall(r'^(?:FFMPEG|X264)_COMMIT=(\w+)$', script, re.M):
+        assert re.fullmatch(r'[0-9a-f]{40}', commit)
+    assert len(re.findall(r'^(?:FFMPEG|X264)_COMMIT=', script, re.M)) == 2
+    # "-" reads from the pipe through the fd protocol in current FFmpeg
+    assert '--enable-protocol=file,pipe,fd' in script
+    for part in ('--enable-demuxer=rawvideo,wav,mov', '--enable-encoder=libx264,mpeg4,aac', '--enable-muxer=mp4',
+                 'vflip,scale', '--enable-gpl --enable-libx264', '--disable-everything', '--disable-network'):
+        assert part in script
+    # what make_release.py requires from the build
+    import make_release
+    for name in make_release.FFMPEG_DOCUMENTS:
+        assert name in script
+    assert 'ffmpeg-source.tar.gz' in script
+
+
+def test_release_workflow_packages_and_publishes_ffmpeg():
+    workflow = read('.github', 'workflows', 'release-packages.yml')
+    assert 'tools/ffmpeg/build_ffmpeg.sh ${{ matrix.target }} output/ffmpeg/tools-ffmpeg' in workflow
+    assert '--ffmpeg ${{ matrix.target }}=output/ffmpeg/tools-ffmpeg' in workflow
+    assert 'output/ffmpeg/ffmpeg-source.tar.gz' in workflow
+    assert "hashFiles('tools/ffmpeg/build_ffmpeg.sh')" in workflow

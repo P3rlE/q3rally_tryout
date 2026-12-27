@@ -31,8 +31,9 @@ drawn, so it stays out of the video. The sound goes to a WAV beside it and
 is put in at the end (AAC). Any key cancels, as in every demo; a cancelled
 export leaves nothing behind. cl_exportHud 0 leaves the HUD out.
 
-ffmpeg: cl_videoEncoder (the launcher sets it), else the one that comes
-with the game (tools/ffmpeg/ in the install), else the system's (PATH).
+ffmpeg: cl_videoEncoder, else the one that comes with the game
+(tools/ffmpeg/ in every package, built by tools/ffmpeg/build_ffmpeg.sh), else
+the system's (PATH).
 "videoencodercheck" puts the one found in cl_videoEncoderFound for the demo
 archive, which offers the export only then. cl_exportNotice: the result.
 ===========================================================================
@@ -133,18 +134,27 @@ static qboolean CL_Export_TryEncoder( const char *program, qboolean *x264 ) {
 	return qtrue;
 }
 
-static qboolean CL_Export_FindEncoder( void ) {
+/* the ffmpeg of the install: tools/ffmpeg/ beside baseq3r (in the app
+   bundle on macOS, fs_apppath, when the game was not started by the launcher) */
+static qboolean CL_Export_TryBundled( const char *root ) {
 	char bundled[MAX_OSPATH];
 
+	if ( !root[0] )
+		return qfalse;
+	Q_strncpyz( bundled, FS_BuildOSPath( root, "tools", "ffmpeg/" EXPORT_FFMPEG_EXE ), sizeof( bundled ) );
+	if ( !CL_Export_TryEncoder( bundled, &ex.x264 ) )
+		return qfalse;
+	Q_strncpyz( ex.encoder, bundled, sizeof( ex.encoder ) );
+	return qtrue;
+}
+
+static qboolean CL_Export_FindEncoder( void ) {
 	ex.encoder[0] = 0;
 	if ( cl_videoEncoder->string[0] && CL_Export_TryEncoder( cl_videoEncoder->string, &ex.x264 ) ) {
 		Q_strncpyz( ex.encoder, cl_videoEncoder->string, sizeof( ex.encoder ) );
-	} else {
-		Q_strncpyz( bundled, FS_BuildOSPath( Cvar_VariableString( "fs_basepath" ), "tools", "ffmpeg/" EXPORT_FFMPEG_EXE ),
-		            sizeof( bundled ) );
-		if ( CL_Export_TryEncoder( bundled, &ex.x264 ) )
-			Q_strncpyz( ex.encoder, bundled, sizeof( ex.encoder ) );
-		else if ( CL_Export_TryEncoder( "ffmpeg", &ex.x264 ) )
+	} else if ( !CL_Export_TryBundled( Cvar_VariableString( "fs_basepath" ) ) &&
+	            !CL_Export_TryBundled( Cvar_VariableString( "fs_apppath" ) ) ) {
+		if ( CL_Export_TryEncoder( "ffmpeg", &ex.x264 ) )
 			Q_strncpyz( ex.encoder, "ffmpeg", sizeof( ex.encoder ) );
 	}
 	Cvar_Set( "cl_videoEncoderFound", ex.encoder );

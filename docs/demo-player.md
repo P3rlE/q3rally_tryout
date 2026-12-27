@@ -102,11 +102,28 @@ Any key cancels, as in every demo; a cancelled export leaves nothing behind.
 `cl_exportHud 0` leaves the HUD out. Afterwards the archive comes back with
 the result (`cl_exportNotice`).
 
-ffmpeg: `cl_videoEncoder` (a path; the launcher sets it), else the one in the
-install's `tools/ffmpeg/`, else the system's on the PATH. The archive checks
+ffmpeg: `cl_videoEncoder` (a path), else the one in the install's
+`tools/ffmpeg/` (beside `baseq3r`; on macOS in the app bundle, `fs_apppath`),
+else the system's on the PATH. Every package comes with it (see below). The archive checks
 once a session (`videoencodercheck`, result in `cl_videoEncoderFound`) and
 offers Export video only with one found. Without libx264 ffmpeg's default MP4
 encoder is used. The child process runs without a console window on Windows
 (`Sys_ProcessOpenWrite`, `Sys_ProcessRun`).
+
+### The bundled ffmpeg
+
+`tools/ffmpeg/build_ffmpeg.sh TARGET OUTPUT [WORK]` builds it from pinned
+FFmpeg and x264 commits (GitHub mirrors): only what the export uses (the
+`rawvideo`, `wav` and `mov` demuxers, `libx264`, `mpeg4` and `aac`, the MP4
+muxer, the `vflip` and `scale` filters, the `file`, `pipe` and `fd` protocols),
+static, with `--enable-gpl` for x264. About 8-9 MB (3.5 MB in the ZIP). OUTPUT
+gets `ffmpeg(.exe)`, `README.txt` and the licences; `ffmpeg-source.tar.gz`
+(both sources and the script, the GPL's corresponding source) is written next
+to it. The **Release packages** workflow builds it per target (cached by the
+script's hash), `make_release.py --ffmpeg TARGET=DIR` puts it into
+`tools/ffmpeg/` of the package (required unless `--no-ffmpeg`), and
+`tools/validate_game_package.py` runs the installed one through the engine's
+two commands. Windows builds need MSYS2 (`nasm`, `pkgconf`); `CROSS=x86_64-w64-mingw32`
+cross-compiles from Linux.
 
 Regression coverage: `python -m pytest tests/test_video_export.py`.
