@@ -52,6 +52,10 @@ windows-x86_64|windows-x86)
 		X264_HOST="--host=$CROSS --cross-prefix=$CROSS-"
 		FF_TARGET="--enable-cross-compile --cross-prefix=$CROSS- --target-os=mingw32"
 		[ "$TARGET" = windows-x86 ] && FF_TARGET="$FF_TARGET --arch=x86_32" || FF_TARGET="$FF_TARGET --arch=x86_64"
+	elif [ "$TARGET" = windows-x86 ]; then
+		# MSYS2 MINGW32 on a 64-bit Windows: uname says x86_64, the compiler is i686
+		X264_HOST="--host=i686-w64-mingw32"
+		FF_TARGET="--arch=x86_32 --target-os=mingw32"
 	fi
 	# no MinGW runtime DLLs next to it
 	LDFLAGS_EXTRA="-static -static-libgcc"
