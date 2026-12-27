@@ -123,7 +123,7 @@ to it. The **Release packages** workflow builds it per target (cached by the
 script's hash), `make_release.py --ffmpeg TARGET=DIR` puts it into
 `tools/ffmpeg/` of the package (required unless `--no-ffmpeg`), and
 `tools/validate_game_package.py` runs the installed one through the engine's
-two commands. Windows builds need MSYS2 (`nasm`, `pkgconf`); `CROSS=x86_64-w64-mingw32`
+two commands. Windows builds need MSYS2 (its `nasm` and `pkgconf` packages); `CROSS=x86_64-w64-mingw32`
 cross-compiles from Linux.
 
 Regression coverage: `python -m pytest tests/test_video_export.py`.

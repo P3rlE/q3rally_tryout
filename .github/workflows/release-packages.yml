@@ -66,7 +66,7 @@ jobs:
           msystem: ${{ matrix.msystem }}
           suppress-deprecation-warnings: ${{ matrix.msystem == 'MINGW32' && 'msystem-mingw32' || 'msystem-mingw64' }}
           update: true
-          install: base-devel git make zip ${{ matrix.prefix }}-gcc ${{ matrix.prefix }}-binutils ${{ matrix.prefix }}-cmake ${{ matrix.prefix }}-ninja ${{ matrix.prefix }}-nasm ${{ matrix.prefix }}-pkgconf
+          install: base-devel git make zip ${{ matrix.prefix }}-gcc ${{ matrix.prefix }}-binutils ${{ matrix.prefix }}-cmake ${{ matrix.prefix }}-ninja nasm pkgconf
       - if: runner.os == 'Linux'
         name: Install native Linux build dependencies
         run: |
