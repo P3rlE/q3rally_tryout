@@ -765,6 +765,7 @@ worth watching, though never sooner than four seconds after the last cut
 */
 #define DIRECTOR_HOLD		4000
 #define DIRECTOR_MARGIN		0.35f
+#define DIRECTOR_OUT_HOLD	3500	/* a car that was just blown up or crossed the line: watched a while longer */
 
 static void G_SpectatorDirector( gentity_t *ent ) {
 	gclient_t *client = ent->client;
@@ -772,6 +773,12 @@ static void G_SpectatorDirector( gentity_t *ent ) {
 	float s, bestScore = -1.0f, curScore = -1.0f;
 
 	if ( level.time < client->directorCheck && G_SpectatorTargetValid( cur ) )
+		return;
+	/* the car followed has just gone out (the bomb, a wreck, the finish): stay
+	 * on it for the explosion, its wreck stays in the world until it becomes an
+	 * observer (RACE_OBSERVER_DELAY) */
+	if ( G_SpectatorTargetValid( cur ) && level.clients[cur].finishRaceTime &&
+	     level.time - level.clients[cur].finishRaceTime < DIRECTOR_OUT_HOLD )
 		return;
 	client->directorCheck = level.time + 1000;
 	for ( i = 0; i < level.maxclients; i++ ) {
