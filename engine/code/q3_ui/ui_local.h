@@ -502,6 +502,7 @@ extern void     UI_Profile_ActivateProfile( const char *name );
 // ui_ingame.c
 //
 extern void InGame_Cache( void );
+qboolean InGame_IsRace( void );	/* the server plays a race (else a match): the menus' words */
 extern void UI_InGameMenu(void);
 
 //
@@ -716,7 +717,8 @@ typedef enum {
 	SHOWROOM_NO_HOLIDAY,
 	SHOWROOM_CHRISTMAS,
 	SHOWROOM_HALLOWEEN,
-	SHOWROOM_EASTER
+	SHOWROOM_EASTER,
+	SHOWROOM_ANNIVERSARY	/* Q3Rally's 25th birthday: 2 March 2027 and the 30 days after it */
 } showroomHoliday_t;
 
 typedef struct {

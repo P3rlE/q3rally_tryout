@@ -8,6 +8,28 @@ Changed:
   pointer in the accent colour, like Chrome's dark menulist; the chosen one
   keeps its grey row while the pointer is elsewhere. A closed select gets a
   lighter edge under the pointer.
+- Main menu: a countdown to Q3Rally v1.0 on the game's 25th birthday
+  (2 March 2027; the first release came out on 2 March 2002), in the
+  header under the version: days, hours, minutes and seconds to midnight
+  of the day, local time. On the day and for 30 days after it: "Happy
+  birthday." ui_countdown 0 hides it.
+- Showroom: on the birthday (2 March 2027) and for the 30 days after it
+  the platform is dressed for the party: "25" foil balloons over a stack of
+  chequered and orange gifts, a two-tier cake with orange drips and lit
+  number candles, a bunch of balloons in the team colours with two
+  chequered flags, confetti on the floor. Christmas, Halloween and Easter
+  come first; ui_showroomHoliday birthday shows it at any time, off or
+  ui_countdown 0 leaves it out. Models from
+  tools/carbuild/build_showroom_holidays.py.
+- Autoball full time: the deciding goal is celebrated in full (also when
+  it reaches the capture limit), then the winners celebrate for
+  g_autoballEndDelay seconds (default 6) before the end screen: the final
+  whistle and the crowd, fireworks in their colour over their cars and
+  "RED WINS!" with the final score. The cars keep driving.
+- End screen: a team podium shows its drivers' cars in turn, the driver on
+  show in the team's colour under it.
+- Menus: "Start match", "Restart match", "Resume match" and "Leave match" in
+  the modes that are no race (deathmatch, Autoball, Hot Potato, derby ...).
 - End-screen replay: the moment that decided the match plays again behind
   the end screen, in a loop: the winner crossing the line in a race, the
   last car blown up in Derby, Last Car Standing and Hot Potato (with the
@@ -88,6 +110,12 @@ Changed:
 
 Fixed:
 
+- Headlights of other cars: the server's cars never carried the flag, and
+  it was not among the entity flags it sends either, so only your own car
+  showed its lights (not other cars, the TV cameras or the end-screen
+  replay). The award sprites over the cars are a number in three bits
+  now, which made room for the flag and fixed the assist sprite (an
+  assist showed the telefrag sprite).
 - Demo archive: a faint, shifted copy of the scene in the middle of the
   preview (on maps with haze). The haze, motion blur, ambient occlusion and
   wet ground reflections read the whole screen's depth for the smaller
