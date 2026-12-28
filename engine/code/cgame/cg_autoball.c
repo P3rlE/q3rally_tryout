@@ -569,6 +569,117 @@ static void CG_Autoball_StartGoalLights( const vec3_t origin, int team, const ve
 	}
 }
 
+/*
+===========================================================================
+Full time: from the final whistle (CS_INTERMISSION) to the end screen the
+server waits g_autoballEndDelay seconds while the cars keep driving. The
+winners celebrate: fireworks in their colour burst over their cars (over
+the field for a draw), each with a flash, a bang and confetti.
+===========================================================================
+*/
+
+#define AB_FIREWORK_GAP			450		/* ms between bursts, plus up to as much again */
+#define AB_FIREWORK_HEIGHT		170.0f	/* above the car, plus up to half as much again */
+#define AB_FIREWORK_SPREAD		260.0f	/* around it, so a chase camera sees them too */
+
+static int ab_fullTimeNext;
+
+/* 0 not full time, else TEAM_RED / TEAM_BLUE for the winners, TEAM_FREE a draw */
+int CG_Autoball_FullTimeWinner( void ) {
+	if ( cgs.gametype != GT_AUTOBALL || !cg.snap || !cg.intermissionStarted ||
+		cg.snap->ps.pm_type == PM_INTERMISSION || cg.warmup )
+		return 0;
+	if ( cgs.scores1 == cgs.scores2 )
+		return TEAM_FREE;
+	return cgs.scores1 > cgs.scores2 ? TEAM_RED : TEAM_BLUE;
+}
+
+/* where a burst goes: over a random car of the winners, else the field */
+static qboolean CG_Autoball_FireworkSpot( int team, vec3_t out ) {
+	vec3_t spots[MAX_CLIENTS + 1];
+	int i, count = 0;
+
+	for ( i = 0; i < cg.snap->numEntities && count < MAX_CLIENTS; i++ ) {
+		const entityState_t *es = &cg.snap->entities[i];
+		if ( es->eType != ET_PLAYER || es->clientNum < 0 || es->clientNum >= MAX_CLIENTS ||
+			( es->eFlags & ( EF_NODRAW | EF_DEAD ) ) )
+			continue;
+		if ( team != TEAM_FREE && cgs.clientinfo[es->clientNum].team != team )
+			continue;
+		VectorCopy( cg_entities[es->number].lerpOrigin, spots[count] );
+		count++;
+	}
+	/* our own car is not in the snapshot's entities */
+	if ( cg.snap->ps.persistant[PERS_TEAM] != TEAM_SPECTATOR &&
+		( team == TEAM_FREE || cg.snap->ps.persistant[PERS_TEAM] == team ) &&
+		!( cg.snap->ps.pm_flags & PMF_FOLLOW ) && cg.snap->ps.stats[STAT_HEALTH] > 0 ) {
+		VectorCopy( cg.predictedPlayerState.origin, spots[count] );
+		count++;
+	}
+	if ( count ) {
+		VectorCopy( spots[rand() % count], out );
+		return qtrue;
+	}
+	if ( cgs.autoballHaveGoals ) {
+		VectorAdd( cgs.autoballGoal[0], cgs.autoballGoal[1], out );
+		VectorScale( out, 0.5f, out );
+		out[0] += crandom() * 600.0f;
+		out[1] += crandom() * 600.0f;
+		return qtrue;
+	}
+	return qfalse;
+}
+
+static void CG_Autoball_Firework( int team ) {
+	vec3_t pos, up;
+	vec4_t col;
+	localEntity_t *ex;
+	trace_t tr;
+	vec3_t top;
+
+	if ( !CG_Autoball_FireworkSpot( team, pos ) )
+		return;
+	/* up, but under the sky or a roof */
+	VectorCopy( pos, top );
+	top[2] += AB_FIREWORK_HEIGHT * ( 1.0f + 0.5f * random() );
+	top[0] += crandom() * AB_FIREWORK_SPREAD;
+	top[1] += crandom() * AB_FIREWORK_SPREAD;
+	CG_Trace( &tr, pos, NULL, NULL, top, ENTITYNUM_NONE, MASK_SOLID );
+	VectorCopy( tr.endpos, pos );
+	if ( tr.fraction < 1.0f )
+		pos[2] -= 24.0f;
+
+	if ( team == TEAM_FREE )
+		team = ( rand() & 1 ) ? TEAM_RED : TEAM_BLUE;
+	CG_Autoball_TeamColor( team, 1.0f, col );
+	VectorSet( up, 0, 0, 1 );
+	ex = CG_MakeExplosion( pos, up, cgs.media.dishFlashModel, cgs.media.rocketExplosionShader, 500, qtrue );
+	ex->radius = 60.0f + random() * 40.0f;
+	ex->light = 500;
+	VectorCopy( col, ex->lightColor );
+	CG_Particles( pos, 70, 420, 1500, 6, PT_GRAVITY,
+		(byte)( col[0] * 255 ), (byte)( col[1] * 255 ), (byte)( col[2] * 255 ) );
+	CG_Particles( pos, 25, 320, 1100, 4, PT_GRAVITY, 255, 236, 170 );
+	trap_S_StartSound( pos, ENTITYNUM_WORLD, CHAN_AUTO, cgs.media.sfx_rockexp );
+}
+
+static void CG_Autoball_FullTimeEffects( void ) {
+	int winner = CG_Autoball_FullTimeWinner();
+
+	if ( !winner ) {
+		ab_fullTimeNext = 0;
+		return;
+	}
+	if ( !ab_fullTimeNext || ab_fullTimeNext - cg.time > 2 * AB_FIREWORK_GAP ) {
+		ab_fullTimeNext = cg.time + 300;	/* a moment after the whistle */
+		return;
+	}
+	if ( cg.time < ab_fullTimeNext )
+		return;
+	CG_Autoball_Firework( winner );
+	ab_fullTimeNext = cg.time + AB_FIREWORK_GAP + (int)( random() * AB_FIREWORK_GAP );
+}
+
 /* strobing team-coloured lights at the goal, called every frame */
 void CG_Autoball_AddSceneEffects( void ) {
 	int elapsed;
@@ -577,6 +688,7 @@ void CG_Autoball_AddSceneEffects( void ) {
 	qboolean flip;
 
 	CG_Autoball_DrawScoreboards();
+	CG_Autoball_FullTimeEffects();
 
 	if ( !ab_goalLightStart )
 		return;
@@ -1160,6 +1272,8 @@ static int CG_Autoball_TVGoalShot( const vec3_t ballPos, const vec3_t ballVel, q
 	float dist, speed;
 	int i;
 
+	if ( live && CG_Autoball_FullTimeWinner() )
+		return -1;	/* full time: the field and the winners' fireworks */
 	if ( live && cgs.autoballState == AUTOBALL_STATE_GOAL )
 		return cgs.autoballGoalTeam == TEAM_RED ? 1 : 0;	/* the goal that was hit */
 	VectorCopy( ballVel, vel );

@@ -110,6 +110,7 @@ static void Rules_Build( void ) {
 	l->playersScroll = s_rules.playersScroll;
 	l->pageScroll = s_rules.pageScroll;
 	l->hosting = UI_WebOfflineNumber( 14, 0 ) != 0;
+	l->startLabel = l->hosting ? "Start server" : UI_WebOfflineNumber( 17, 0 ) ? "Start race" : "Start match";
 	s_rules.dedicated = UI_WebOfflineNumber( 15, 0 ) != 0;
 	allowsBots = UI_WebOfflineNumber( 12, 0 ) != 0;
 	mode = UI_WebOfflineNumber( 1, 0 );
@@ -421,7 +422,7 @@ static void Rules_Draw( void ) {
 	WS_Transform( &l->titleStyle, l->title, text, sizeof( text ) );
 	WS_DrawLines( &l->titleStyle, l->leftX, l->titleY, text, &l->titleLines, wsWhite );
 	WS_DrawText( &body, l->leftX, l->modeY, l->modeName, strlen( l->modeName ), wsWhite );
-	Library_DrawButton( &l->start, l->hosting ? "Start server" : "Start race", qfalse, UI_WebOfflineNumber( 0, 0 ) <= 0 );
+	Library_DrawButton( &l->start, l->startLabel, qfalse, UI_WebOfflineNumber( 0, 0 ) <= 0 );
 
 	/* the rules */
 	WS_DrawSection( &l->left, qfalse );

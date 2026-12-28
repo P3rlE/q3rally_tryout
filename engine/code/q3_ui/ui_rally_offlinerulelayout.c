@@ -235,7 +235,7 @@ void Rules_Layout( rulesLayout_t *l, float width, float height ) {
 		if ( WS_TextWidth( &body, l->modeName, strlen( l->modeName ) ) > divW ) divW = WS_TextWidth( &body, l->modeName, strlen( l->modeName ) );
 	}
 	if ( divW > inner ) divW = inner;
-	l->start.w = WS_ButtonWidth( l->hosting ? "Start server" : "Start race" );
+	l->start.w = WS_ButtonWidth( l->startLabel ? l->startLabel : "Start race" );
 	l->start.h = WS_BUTTON_HEIGHT;
 	WS_Wrap( &l->titleStyle, shown, divW + 0.01f, &l->titleLines );
 	l->summaryLabelY = top + 1.0f + ( h->desktop ? REM : pad );
