@@ -656,6 +656,7 @@ static showroomHoliday_t MainMenu_ShowroomHoliday( const qtime_t *now ) {
         if ( !Q_stricmp( mode, "christmas" ) ) return SHOWROOM_CHRISTMAS;
         if ( !Q_stricmp( mode, "halloween" ) ) return SHOWROOM_HALLOWEEN;
         if ( !Q_stricmp( mode, "easter" ) ) return SHOWROOM_EASTER;
+        if ( !Q_stricmp( mode, "birthday" ) ) return SHOWROOM_ANNIVERSARY;
 
         if ( now->tm_mon == 11 && day >= 24 && day <= 26 ) return SHOWROOM_CHRISTMAS;
         if ( now->tm_mon == 9 && day == 31 ) return SHOWROOM_HALLOWEEN;
@@ -664,6 +665,11 @@ static showroomHoliday_t MainMenu_ShowroomHoliday( const qtime_t *now ) {
                 int marchDay = day + ( now->tm_mon == 3 ? 31 : 0 );
                 if ( marchDay >= easter - 2 && marchDay <= easter + 1 ) return SHOWROOM_EASTER;
         }
+        /* the birthday party: balloons and a cake while the countdown runs and
+         * in the weeks after the day (the other holidays come first) */
+        if ( trap_Cvar_VariableValue( "ui_countdown" ) &&
+             UI_Countdown( now->tm_year + 1900, now->tm_mon + 1, day, now->tm_hour, now->tm_min, now->tm_sec, NULL ) != COUNTDOWN_NONE )
+                return SHOWROOM_ANNIVERSARY;
         return SHOWROOM_NO_HOLIDAY;
 }
 

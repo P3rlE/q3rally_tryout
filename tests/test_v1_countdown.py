@@ -70,3 +70,22 @@ def test_main_menu_draws_it():
     header = open(os.path.join(UI, 'ui_rally_countdown.h'), encoding='latin-1').read()
     for line in ('#define Q3R_BIRTHDAY_YEAR\t\t2027', '#define Q3R_BIRTHDAY_MONTH\t\t3', '#define Q3R_BIRTHDAY_DAY\t\t2'):
         assert line in header
+
+
+def test_showroom_birthday_decoration():
+    menu = open(os.path.join(UI, 'ui_menu.c'), encoding='latin-1').read()
+    pick = menu[menu.index('static showroomHoliday_t MainMenu_ShowroomHoliday('):]
+    pick = pick[:pick.index('\n}\n')]
+    assert '"birthday" ) ) return SHOWROOM_ANNIVERSARY;' in pick
+    # the other holidays come first, then the countdown's own dates
+    assert pick.index('return SHOWROOM_EASTER;\n        }') < pick.index('UI_Countdown(')
+    assert 'trap_Cvar_VariableValue( "ui_countdown" )' in pick
+    players = open(os.path.join(UI, 'ui_players.c'), encoding='latin-1').read()
+    assert 'case SHOWROOM_ANNIVERSARY:' in players
+    models = os.path.join(ROOT, 'baseq3r', 'models', 'showroom')
+    for name in ('birthday_25', 'birthday_gifts', 'birthday_cake', 'birthday_balloons'):
+        assert '"models/showroom/%s.md3"' % name in players, name
+        assert os.path.getsize(os.path.join(models, name + '.md3')) > 1000, name
+    assert os.path.exists(os.path.join(models, 'confetti.png'))
+    shaders = open(os.path.join(ROOT, 'baseq3r', 'scripts', 'q3r_showroom_holidays.shader')).read()
+    assert 'models/showroom/confetti\n{' in shaders

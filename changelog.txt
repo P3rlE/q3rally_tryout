@@ -9,6 +9,14 @@ Changed:
   header under the version: days, hours, minutes and seconds to midnight
   of the day, local time. On the day and for 30 days after it: "Happy
   birthday." ui_countdown 0 hides it.
+- Showroom: while the countdown runs and in the 30 days after the birthday
+  the platform is dressed for the party: "25" foil balloons over a stack of
+  chequered and orange gifts, a two-tier cake with orange drips and lit
+  number candles, a bunch of balloons in the team colours with two
+  chequered flags, confetti on the floor. Christmas, Halloween and Easter
+  come first; ui_showroomHoliday birthday shows it at any time, off or
+  ui_countdown 0 leaves it out. Models from
+  tools/carbuild/build_showroom_holidays.py.
 - End-screen replay: the moment that decided the match plays again behind
   the end screen, in a loop: the winner crossing the line in a race, the
   last car blown up in Derby, Last Car Standing and Hot Potato (with the
