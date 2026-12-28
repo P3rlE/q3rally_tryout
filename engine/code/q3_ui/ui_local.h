@@ -717,7 +717,7 @@ typedef enum {
 	SHOWROOM_CHRISTMAS,
 	SHOWROOM_HALLOWEEN,
 	SHOWROOM_EASTER,
-	SHOWROOM_ANNIVERSARY	/* Q3Rally's 25th birthday: the countdown and the party after it */
+	SHOWROOM_ANNIVERSARY	/* Q3Rally's 25th birthday: 2 March 2027 and the 30 days after it */
 } showroomHoliday_t;
 
 typedef struct {

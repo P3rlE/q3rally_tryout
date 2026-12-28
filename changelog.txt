@@ -9,7 +9,7 @@ Changed:
   header under the version: days, hours, minutes and seconds to midnight
   of the day, local time. On the day and for 30 days after it: "Happy
   birthday." ui_countdown 0 hides it.
-- Showroom: while the countdown runs and in the 30 days after the birthday
+- Showroom: on the birthday (2 March 2027) and for the 30 days after it
   the platform is dressed for the party: "25" foil balloons over a stack of
   chequered and orange gifts, a two-tier cake with orange drips and lit
   number candles, a bunch of balloons in the team colours with two

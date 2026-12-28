@@ -80,6 +80,8 @@ def test_showroom_birthday_decoration():
     # the other holidays come first, then the countdown's own dates
     assert pick.index('return SHOWROOM_EASTER;\n        }') < pick.index('UI_Countdown(')
     assert 'trap_Cvar_VariableValue( "ui_countdown" )' in pick
+    # not during the countdown: only from the day itself
+    assert ') == COUNTDOWN_BIRTHDAY )' in pick and '!= COUNTDOWN_NONE' not in pick
     players = open(os.path.join(UI, 'ui_players.c'), encoding='latin-1').read()
     assert 'case SHOWROOM_ANNIVERSARY:' in players
     models = os.path.join(ROOT, 'baseq3r', 'models', 'showroom')

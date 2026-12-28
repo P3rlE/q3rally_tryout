@@ -665,10 +665,10 @@ static showroomHoliday_t MainMenu_ShowroomHoliday( const qtime_t *now ) {
                 int marchDay = day + ( now->tm_mon == 3 ? 31 : 0 );
                 if ( marchDay >= easter - 2 && marchDay <= easter + 1 ) return SHOWROOM_EASTER;
         }
-        /* the birthday party: balloons and a cake while the countdown runs and
-         * in the weeks after the day (the other holidays come first) */
+        /* the birthday party: balloons and a cake from the day itself and for
+         * the party weeks after it (the other holidays come first) */
         if ( trap_Cvar_VariableValue( "ui_countdown" ) &&
-             UI_Countdown( now->tm_year + 1900, now->tm_mon + 1, day, now->tm_hour, now->tm_min, now->tm_sec, NULL ) != COUNTDOWN_NONE )
+             UI_Countdown( now->tm_year + 1900, now->tm_mon + 1, day, now->tm_hour, now->tm_min, now->tm_sec, NULL ) == COUNTDOWN_BIRTHDAY )
                 return SHOWROOM_ANNIVERSARY;
         return SHOWROOM_NO_HOLIDAY;
 }
