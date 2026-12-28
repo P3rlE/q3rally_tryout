@@ -4,6 +4,11 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Main menu: a countdown to Q3Rally v1.0 on the game's 25th birthday
+  (2 March 2027; the first release came out on 2 March 2002), in the
+  header under the version: days, hours, minutes and seconds to midnight
+  of the day, local time. On the day and for 30 days after it: "Happy
+  birthday." ui_countdown 0 hides it.
 - End-screen replay: the moment that decided the match plays again behind
   the end screen, in a loop: the winner crossing the line in a race, the
   last car blown up in Derby, Last Car Standing and Hot Potato (with the
