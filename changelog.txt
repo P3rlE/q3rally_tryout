@@ -4,6 +4,10 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Menus: the open option lists of the selects show the option under the
+  pointer in the accent colour, like Chrome's dark menulist; the chosen one
+  keeps its grey row while the pointer is elsewhere. A closed select gets a
+  lighter edge under the pointer.
 - End-screen replay: the moment that decided the match plays again behind
   the end screen, in a loop: the winner crossing the line in a race, the
   last car blown up in Derby, Last Car Standing and Hot Potato (with the
