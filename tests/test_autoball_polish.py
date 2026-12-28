@@ -107,6 +107,8 @@ def test_full_time_fireworks_and_result():
     # the goal camera lets go at full time
     shot = function(ball, 'static int CG_Autoball_TVGoalShot(')
     assert shot.index('CG_Autoball_FullTimeWinner()') < shot.index('AUTOBALL_STATE_GOAL')
+    # and looks at the winners' cars
+    assert 'CG_Autoball_TeamCars( CG_Autoball_FullTimeWinner(), spots )' in function(ball, 'static void CG_Autoball_TVShoot(')
     hud = read('cgame', 'cg_hud_modern.c')
     messages = function(hud, 'void CG_ModernHUD_DrawMessages( void ) {')
     assert messages.index('MH_AutoballFullTime()') < messages.index('MH_AutoballGoal()')

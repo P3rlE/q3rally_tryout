@@ -594,9 +594,8 @@ int CG_Autoball_FullTimeWinner( void ) {
 	return cgs.scores1 > cgs.scores2 ? TEAM_RED : TEAM_BLUE;
 }
 
-/* where a burst goes: over a random car of the winners, else the field */
-static qboolean CG_Autoball_FireworkSpot( int team, vec3_t out ) {
-	vec3_t spots[MAX_CLIENTS + 1];
+/* the cars of a team (TEAM_FREE: all) where they are now; their number */
+static int CG_Autoball_TeamCars( int team, vec3_t spots[MAX_CLIENTS + 1] ) {
 	int i, count = 0;
 
 	for ( i = 0; i < cg.snap->numEntities && count < MAX_CLIENTS; i++ ) {
@@ -616,6 +615,14 @@ static qboolean CG_Autoball_FireworkSpot( int team, vec3_t out ) {
 		VectorCopy( cg.predictedPlayerState.origin, spots[count] );
 		count++;
 	}
+	return count;
+}
+
+/* where a burst goes: over a random car of the winners, else the field */
+static qboolean CG_Autoball_FireworkSpot( int team, vec3_t out ) {
+	vec3_t spots[MAX_CLIENTS + 1];
+	int count = CG_Autoball_TeamCars( team, spots );
+
 	if ( count ) {
 		VectorCopy( spots[rand() % count], out );
 		return qtrue;
@@ -639,12 +646,13 @@ static void CG_Autoball_Firework( int team ) {
 
 	if ( !CG_Autoball_FireworkSpot( team, pos ) )
 		return;
-	/* up, but under the sky or a roof */
+	/* up, but under the sky or a roof (the world only: not the car itself) */
+	pos[2] += 48.0f;
 	VectorCopy( pos, top );
 	top[2] += AB_FIREWORK_HEIGHT * ( 1.0f + 0.5f * random() );
 	top[0] += crandom() * AB_FIREWORK_SPREAD;
 	top[1] += crandom() * AB_FIREWORK_SPREAD;
-	CG_Trace( &tr, pos, NULL, NULL, top, ENTITYNUM_NONE, MASK_SOLID );
+	trap_CM_BoxTrace( &tr, pos, top, NULL, NULL, 0, MASK_SOLID );
 	VectorCopy( tr.endpos, pos );
 	if ( tr.fraction < 1.0f )
 		pos[2] -= 24.0f;
@@ -654,12 +662,13 @@ static void CG_Autoball_Firework( int team ) {
 	CG_Autoball_TeamColor( team, 1.0f, col );
 	VectorSet( up, 0, 0, 1 );
 	ex = CG_MakeExplosion( pos, up, cgs.media.dishFlashModel, cgs.media.rocketExplosionShader, 500, qtrue );
-	ex->radius = 60.0f + random() * 40.0f;
-	ex->light = 500;
+	/* big enough for the TV camera across the field */
+	ex->radius = 150.0f + random() * 90.0f;
+	ex->light = 700;
 	VectorCopy( col, ex->lightColor );
-	CG_Particles( pos, 70, 420, 1500, 6, PT_GRAVITY,
+	CG_Particles( pos, 80, 520, 1700, 10, PT_GRAVITY,
 		(byte)( col[0] * 255 ), (byte)( col[1] * 255 ), (byte)( col[2] * 255 ) );
-	CG_Particles( pos, 25, 320, 1100, 4, PT_GRAVITY, 255, 236, 170 );
+	CG_Particles( pos, 30, 400, 1300, 7, PT_GRAVITY, 255, 236, 170 );
 	trap_S_StartSound( pos, ENTITYNUM_WORLD, CHAN_AUTO, cgs.media.sfx_rockexp );
 }
 
@@ -1299,6 +1308,18 @@ static void CG_Autoball_TVShoot( centity_t *ball, qboolean live, qboolean restar
 	qboolean cut = qfalse;
 
 	VectorCopy( ball->lerpOrigin, ballPos );
+	if ( live && CG_Autoball_FullTimeWinner() ) {
+		/* full time: the winners and their fireworks, not the ball */
+		vec3_t spots[MAX_CLIENTS + 1];
+		int i, count = CG_Autoball_TeamCars( CG_Autoball_FullTimeWinner(), spots );
+		if ( count ) {
+			VectorClear( ballPos );
+			for ( i = 0; i < count; i++ )
+				VectorAdd( ballPos, spots[i], ballPos );
+			VectorScale( ballPos, 1.0f / count, ballPos );
+			ballPos[2] += AB_FIREWORK_HEIGHT * 0.5f;
+		}
+	}
 	if ( restart )
 		ab_tvLastTime = 0;
 
