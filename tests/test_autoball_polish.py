@@ -132,6 +132,12 @@ def test_menus_say_match_outside_races():
         assert f'"{word} MATCH"' in ingame
     assert '"Start match"' in read('q3_ui', 'ui_rally_offlinerules.c')
     assert '"START MATCH"' in read('q3_ui', 'ui_rally_startserver.c')
+    # and the headings: "YOUR NEXT MATCH.", "YOUR MATCH", "MATCH RULES"
+    rules = read('q3_ui', 'ui_rally_offlinerules.c')
+    for words in ('"MATCH."', '"YOUR MATCH"', '"MATCH RULES"'):
+        assert words in rules
+    assert '"MATCH."' in read('q3_ui', 'ui_rally_offline.c')
+    assert 'l->match ? "YOUR MATCH" : "YOUR RACE"' in read('q3_ui', 'ui_rally_offlinerulelayout.c')
     layout = read('q3_ui', 'ui_rally_offlinerulelayout.c')
     assert 'l->startLabel' in layout and 'Start server' not in layout
     config = read('q3_ui', 'ui_rally_configlayout.c')

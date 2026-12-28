@@ -230,8 +230,9 @@ void Rules_Layout( rulesLayout_t *l, float width, float height ) {
 	divW = titleW;
 	{
 		wsTextStyle_t label;
+		const char *your = l->match ? "YOUR MATCH" : "YOUR RACE";
 		WS_LabelStyle( &label );
-		if ( WS_StyledWidth( &label, "YOUR RACE" ) > divW ) divW = WS_StyledWidth( &label, "YOUR RACE" );
+		if ( WS_StyledWidth( &label, your ) > divW ) divW = WS_StyledWidth( &label, your );
 		if ( WS_TextWidth( &body, l->modeName, strlen( l->modeName ) ) > divW ) divW = WS_TextWidth( &body, l->modeName, strlen( l->modeName ) );
 	}
 	if ( divW > inner ) divW = inner;
