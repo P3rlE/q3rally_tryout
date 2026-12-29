@@ -606,6 +606,11 @@ void SV_SendClientSnapshot( client_t *client ) {
 	if ( client->gentity && client->gentity->r.svFlags & SVF_BOT ) {
 		return;
 	}
+	// a bot client has no network channel to send on (no queue either):
+	// never send to one, whatever the game module did to its flags
+	if ( client->netchan.remoteAddress.type == NA_BOT ) {
+		return;
+	}
 
 	MSG_Init (&msg, msg_buf, sizeof(msg_buf));
 	msg.allowoverflow = qtrue;

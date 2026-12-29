@@ -953,7 +953,9 @@ void StopFollowing( gentity_t *ent ) {
 	/* following copied the driver's playerState, his team with it: our own
 	 * again, or cgame draws his HUD over the track cameras */
 	ent->client->ps.persistant[PERS_TEAM] = ent->client->sess.sessionTeam;
-	ent->r.svFlags &= ~SVF_BOT;
+	/* (id's code cleared SVF_BOT here; nothing sets it while following, so a
+	 * bot that spectated - eliminated, then the intermission - became a
+	 * "human" for the rest of the level: pinged, snapshots at shutdown) */
 	ent->client->ps.clientNum = ent - g_entities;
 
 	SetClientViewAngle( ent, ent->client->ps.viewangles );
