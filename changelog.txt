@@ -4,6 +4,15 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Racing bots no longer stop on the track to chat, and a bot that sees a
+  rival in a race without weapons goes back to racing instead of running
+  through its AI nodes 50 times a frame ("switched more than 50 AI nodes",
+  Lavafalls).
+- Patch collision skips a bevel that lies in the facet's own plane without
+  the "CM_AddFacetBevels... invalid bevel" message (Downtown 204 times,
+  Valley 66, Lavafalls 20; the collision is the same as before).
+- Downtown: the breakables carry one debris type in the .bsp too (entities
+  rewritten with q3map2 -onlyents, the .aas has the new checksum).
 - Menus: the open option lists of the selects show the option under the
   pointer in the accent colour, like Chrome's dark menulist; the chosen one
   keeps its grey row while the pointer is elsewhere. A closed select gets a

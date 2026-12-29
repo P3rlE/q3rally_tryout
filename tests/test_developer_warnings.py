@@ -145,17 +145,61 @@ def test_no_fatal_for_a_map_without_aas():
     assert 'bots cannot find their way on this map' in aas
 
 
-def test_downtown_breakables_name_one_debris_type():
-    """In the .map: the .bsp stays as it is until the next compile, because its
-    .aas carries the .bsp checksum (an edited entity lump made it "out of date")."""
-    text = open(os.path.join(BASE, 'maps', 'q3r_downtown.map'), encoding='latin-1').read()
+def _breakable_blocks(text):
     # an entity's keys sit before its first brush: "classname" ... up to the next "{"
     blocks = re.findall(r'"classname" "func_breakable"[^{}]*', text)
     assert len(blocks) == text.count('"func_breakable"')
-    for block in blocks:
-        flags = re.search(r'"spawnflags" "(\d+)"', block)
-        debris = int(flags.group(1)) & 255 if flags else 0
-        assert debris & (debris - 1) == 0, block
+    return blocks
+
+
+def test_downtown_breakables_name_one_debris_type():
+    """In the .map and in the .bsp (entities rewritten with q3map2 -onlyents; the
+    .aas got the new .bsp checksum, the geometry is the same)."""
+    text = open(os.path.join(BASE, 'maps', 'q3r_downtown.map'), encoding='latin-1').read()
+    data = open(os.path.join(BASE, 'maps', 'q3r_downtown.bsp'), 'rb').read()
+    offset, length = struct.unpack_from('<ii', data, 8)
+    for source in (text, data[offset:offset + length].decode('latin-1')):
+        blocks = _breakable_blocks(source)
+        assert blocks
+        for block in blocks:
+            flags = re.search(r'"spawnflags" "(\d+)"', block)
+            debris = int(flags.group(1)) & 255 if flags else 0
+            assert debris & (debris - 1) == 0, block
+
+
+def test_downtown_aas_matches_its_bsp():
+    import sys
+    sys.path.insert(0, os.path.join(ROOT, 'tools', 'maptools'))
+    import make_aas_proxy
+    aas = open(os.path.join(BASE, 'maps', 'q3r_downtown.aas'), 'rb').read()
+    ident, version = struct.unpack_from('<4si', aas, 0)
+    stored = aas[8:12]
+    if version == 5:
+        stored = bytes(v ^ ((i * 119) & 0xff) for i, v in enumerate(stored))
+    assert ident == b'EAAS'
+    assert struct.unpack('<i', stored)[0] == make_aas_proxy.bsp_checksum(
+        os.path.join(BASE, 'maps', 'q3r_downtown.bsp'))
+
+
+def test_patch_bevel_in_the_facet_plane_is_skipped():
+    """"CM_AddFacetBevels... invalid bevel" (Downtown 204, Valley 66, Lavafalls 20):
+    every one was the facet's own plane, missed by CM_PlaneEqual's tolerances."""
+    patch = read('engine', 'code', 'qcommon', 'cm_patch.c')
+    body = patch[patch.index('void CM_AddFacetBevels('):]
+    skip = body.index('if ( dmin > -0.1 )')
+    edge = body.index('// try the six possible slanted axials from this edge')
+    assert edge < body.index('if (d < dmin)') < skip < body.index('Com_DPrintf("WARNING: CM_AddFacetBevels... invalid bevel', edge)
+
+
+def test_race_bots_do_not_loop_through_ai_nodes():
+    """"switched more than 50 AI nodes" on Lavafalls: a racing bot standing after a
+    chat found an enemy, AIEnter_Battle_Fight refused (no battle in the race) and
+    the stand node ran 50 times in one frame."""
+    net = read('engine', 'code', 'game', 'ai_dmnet.c')
+    fight = net[net.index('void AIEnter_Battle_Fight('):]
+    fight = fight[:fight.index('BotRecordNodeSwitch(')]
+    assert 'AIEnter_MoveToNextCheckpoint( bs, s );' in fight
+    assert 'if (!isRallyRace() && BotChat_Random(bs)) {' in net
 
 
 def test_no_top_down_tga():

@@ -827,7 +827,7 @@ void CM_AddFacetBevels( facet_t *facet ) {
 
 	int i, j, k, l;
 	int axis, dir, flipped;
-	float plane[4], d, newplane[4];
+	float plane[4], d, dmin, newplane[4];
 	winding_t *w, *w2;
 	vec3_t mins, maxs, vec, vec2;
 
@@ -919,13 +919,21 @@ void CM_AddFacetBevels( facet_t *facet ) {
 
 				// if all the points of the facet winding are
 				// behind this plane, it is a proper edge bevel
+				dmin = 0;
 				for ( l = 0 ; l < w->numpoints ; l++ )
 				{
 					d = DotProduct (w->p[l], plane) - plane[3];
 					if (d > 0.1)
 						break;	// point in front
+					if (d < dmin)
+						dmin = d;
 				}
 				if ( l < w->numpoints )
+					continue;
+				// all the points on the plane: it is the surface plane (or its
+				// back) and only missed CM_PlaneEqual's tight tolerances; as a
+				// bevel it would cut the whole facet away ("invalid bevel")
+				if ( dmin > -0.1 )
 					continue;
 
 				//if it's the surface plane
