@@ -9,6 +9,8 @@ body_rr2,models/players/project25/rally27_main.tga
 glass,models/players/project25/glass.tga
 chrome,models/players/project25/chrome.tga
 parts,models/players/project25/parts.tga
+under,models/players/project25/parts.tga
+interior,models/players/project25/parts.tga
 hlights,models/players/project25/parts.tga
 rlights,models/players/project25/parts.tga
 tag_weapon,

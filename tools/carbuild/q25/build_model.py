@@ -97,11 +97,13 @@ def main(out):
                 b = surf('rlights', 'parts')
                 uvs = [pal_uv('taillamp')] * 3
             else:
-                b = surf('parts', 'parts')
+                # the underbody and the cabin on surfaces of their own (the wreck
+                # cutter never makes panels of them), all on the palette
+                b = surf(m if m in ('under', 'interior') else 'parts', 'parts')
                 uvs = [pal_uv(m)] * 3
             # md3 order: Builder.tri flips; geometry faces are counter-clockwise from outside
             b.tri([b.vert(pts[k], ns[k], uvs[k]) for k in range(3)])
-    groups = ['body_fl', 'body_fr', 'body_rl', 'body_rr', 'glass', 'chrome', 'parts', 'hlights', 'rlights']
+    groups = ['body_fl', 'body_fr', 'body_rl', 'body_rr', 'glass', 'chrome', 'parts', 'under', 'interior', 'hlights', 'rlights']
     order = sorted(surfs, key=lambda n: (groups.index(n.rstrip('0123456789')), n))
 
     # ---- tags
@@ -128,7 +130,7 @@ def main(out):
     with open(os.path.join(out, 'red.skin'), 'w', newline='\n') as f:
         for n in order:
             g = n.rstrip('0123456789')
-            t = 'red_main' if g.startswith('body_') else ('parts' if g in ('parts', 'hlights', 'rlights') else g)
+            t = 'red_main' if g.startswith('body_') else ('parts' if g in ('parts', 'under', 'interior', 'hlights', 'rlights') else g)
             f.write('%s,%s%s.tga\n' % (n, P, t))
         for n, o, a in tags:
             f.write('%s,\n' % n)

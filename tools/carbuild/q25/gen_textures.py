@@ -70,7 +70,7 @@ p.paint_all(OUT)
 for n in list(paint.PLAIN) + list(paint.RALLY):
     gaps(os.path.join(OUT, n + '_main.tga'))
 paint.shared_parts(OUT, ('glass', 'chrome'))
-TEX = {'glass': 'glass', 'chrome': 'chrome', 'parts': 'parts', 'hlights': 'parts', 'rlights': 'parts'}
+TEX = {'glass': 'glass', 'chrome': 'chrome', 'parts': 'parts', 'under': 'parts', 'interior': 'parts', 'hlights': 'parts', 'rlights': 'parts'}
 names = [s.name for s in md3.load(os.path.join(OUT, 'body.md3')).surfs]
 paint.write_skins(OUT, 'models/players/%s/' % CAR, [],
                   [n for n in names if n.startswith('body_')],

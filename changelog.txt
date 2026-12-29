@@ -4,6 +4,15 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- New car: Project 25, the birthday car for Q3Rally's 25th anniversary,
+  built from scratch (no outside model): a mid-engine coupe with a wedge
+  nose, a bonnet scoop, slim twin-projector headlamps, four round tail
+  lights on a light bar and four centre tailpipes. Ten paints (red, blue,
+  green, yellow, Rally 01/07/13/27/44/88), Paintshop stripes, roof panel
+  and numbers, 20" wheels, LODs, damage, flying panels and a wreck. The
+  generator is tools/carbuild/q25 (it can also add a GT3 RS style wing,
+  kept for the coming body kits).
+
 - Bots that spectated (eliminated in Elimination, Hot Potato and the like)
   lost their bot flag at the intermission; the server then treated them as
   players and crashed when it was quit after such a match. They stay bots,
