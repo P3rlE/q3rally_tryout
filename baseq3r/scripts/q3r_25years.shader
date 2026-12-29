@@ -1,0 +1,1207 @@
+// 25 Years Circuit - the birthday circuit for Q3Rally's 25th, at sunset.
+// Written by tools/maptools/make_25years.py. Compile with -custinfoparms.
+
+textures/q3r_25years/sky
+{
+	qer_editorimage env/q3r_riviera/sunset_ft.tga
+	surfaceparm noimpact
+	surfaceparm nolightmap
+	surfaceparm sky
+	q3map_globaltexture
+	q3map_sun 1 0.64 0.40 170 250 10
+	q3map_skylight 80 4
+	q3gl2_sun 1 0.64 0.40 120 250 10 0.6
+	skyparms env/q3r_riviera/sunset - -
+	q3r_haze 0.62 0.48 0.44 9000	// Q3Rally: warm evening haze
+}
+
+textures/q3r_25years/water
+{
+	qer_editorimage textures/q3r_liquids/water.tga
+	qer_trans 0.35
+	surfaceparm nonsolid
+	surfaceparm trans
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	q3map_globaltexture
+	cull disable
+	q3r_water textures/q3r_liquids/water_normal.tga 320 0.02 0.018
+	q3r_waterColor 0.05 0.14 0.18 0.75
+	q3r_waterFresnel 0.10 4
+	q3r_waterSpecular 1.0
+	{
+		map textures/q3r_liquids/water.tga
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		rgbGen const ( 0.12 0.26 0.32 )
+		alphaGen const 0.82
+		tcMod scale 0.25 0.25
+		tcMod scroll 0.006 0.009
+	}
+	{
+		map textures/q3r_liquids/water.tga
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		rgbGen const ( 0.95 0.62 0.42 )
+		alphaGen const 0.14
+		tcMod scale 0.33 0.33
+		tcMod scroll -0.005 0.007
+	}
+}
+
+textures/q3r_25years/metal
+{
+	qer_editorimage textures/base_trim/tin.jpg
+	surfaceparm SURF_METAL
+	{
+		map textures/base_trim/tin.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/rail
+{
+	qer_editorimage textures/q3r_metals/plate01.tga
+	surfaceparm SURF_METAL
+	{
+		map textures/q3r_metals/plate01.tga
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/railpost
+{
+	qer_editorimage textures/base_trim/tin.jpg
+	surfaceparm SURF_METAL
+	{
+		map textures/base_trim/tin.jpg
+		rgbGen const ( 0.60 0.60 0.62 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/concrete
+{
+	qer_editorimage textures/q3r_road/concrete2.jpg
+	q3map_lightmapSampleSize 24
+	{
+		map textures/q3r_road/concrete2.jpg
+		rgbGen const ( 0.88 0.86 0.82 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/damface
+{
+	qer_editorimage textures/q3r_road/concrete2.jpg
+	q3map_lightmapSampleSize 32
+	{
+		map textures/q3r_road/concrete2.jpg
+		rgbGen const ( 0.80 0.78 0.74 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/parapet
+{
+	qer_editorimage textures/q3r_road/concrete2.jpg
+	surfaceparm trans
+	{
+		map textures/q3r_road/concrete2.jpg
+		rgbGen const ( 0.95 0.93 0.88 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/deck
+{
+	qer_editorimage textures/q3r_road/asph02.jpg
+	q3map_nonplanar
+	q3map_lightmapMergable
+	q3map_lightmapSampleOffset 4
+	q3map_shadeAngle 30
+	surfaceparm SURF_ASPHALT
+	{
+		map textures/q3r_road/asph02.jpg
+		tcGen vector ( 0.0039063 0 0 ) ( 0 0.0039063 0 )
+		rgbGen const ( 0.60 0.60 0.62 )
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/tunnelwall
+{
+	qer_editorimage textures/q3r_building/concrete02.jpg
+	q3map_lightmapSampleSize 24
+	{
+		map textures/q3r_building/concrete02.jpg
+		rgbGen const ( 0.85 0.82 0.78 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/portal
+{
+	qer_editorimage textures/q3r_dirt_grass/rock03.tga
+	{
+		map textures/q3r_dirt_grass/rock03.tga
+		rgbGen const ( 0.90 0.84 0.74 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/rockmass
+{
+	qer_editorimage textures/q3r_dirt_grass/rock03.tga
+	q3map_shadeAngle 70
+	q3map_lightmapSampleSize 32
+	{
+		map textures/q3r_dirt_grass/rock03.tga
+		tcGen vector ( 0.0034722 0 0 ) ( 0 0.0034722 0 )
+		rgbGen const ( 0.92 0.88 0.80 )
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/tunnellamp
+{
+	qer_editorimage textures/q3r_signage/white.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	surfaceparm nonsolid
+	q3map_surfacelight 400
+	q3map_lightRGB 1.0 0.85 0.6
+	{
+		map textures/q3r_signage/white.jpg
+		rgbGen const ( 1.0 0.85 0.6 )
+	}
+}
+
+textures/q3r_25years/bldga
+{
+	qer_editorimage textures/q3r_building/stuccowin01.jpg
+	{
+		map textures/q3r_building/stuccowin01.jpg
+		rgbGen const ( 0.92 0.88 0.80 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/bldgb
+{
+	qer_editorimage textures/q3r_building/stuccowin03.jpg
+	{
+		map textures/q3r_building/stuccowin03.jpg
+		rgbGen const ( 0.85 0.80 0.72 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/bldgc
+{
+	qer_editorimage textures/q3r_building/stuccowin04.jpg
+	{
+		map textures/q3r_building/stuccowin04.jpg
+		rgbGen const ( 0.80 0.82 0.86 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/bldgd
+{
+	qer_editorimage textures/q3r_building/stuccowin01.jpg
+	{
+		map textures/q3r_building/stuccowin01.jpg
+		rgbGen const ( 0.78 0.70 0.62 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/roofflat
+{
+	qer_editorimage textures/q3r_road/concrete2.jpg
+	{
+		map textures/q3r_road/concrete2.jpg
+		rgbGen const ( 0.55 0.55 0.56 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/checker
+{
+	qer_editorimage textures/q3r_25years/checker.jpg
+	{
+		map textures/q3r_25years/checker.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/banner_sf
+{
+	qer_editorimage textures/q3r_25years/banner_sf.jpg
+	{
+		map textures/q3r_25years/banner_sf.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/boundary
+{
+	qer_editorimage textures/base_floor/concrete.jpg
+	qer_trans 0.15
+	// invisible but SOLID; trans lets light through
+	surfaceparm nodraw
+	surfaceparm nolightmap
+	surfaceparm trans
+	surfaceparm nomarks
+	surfaceparm noimpact
+	surfaceparm detail
+}
+
+// ground: t_* parents on the brush sides (collision, friction); q3map2 draws
+// ter_<layer> / ter_<a>to<b> from maps/q3r_25years_index.pcx. Layers: 0 grass, 1 gravel, 2 asphalt, 3 rock, 4 cliff, 5 sand, 6 forest
+
+textures/q3r_25years/t_grass
+{
+	qer_editorimage textures/q3r_dirt_grass/grass07.tga
+	q3map_indexed
+	q3map_shadeAngle 120
+	q3map_nonplanar
+	surfaceparm SURF_GRASS
+}
+
+textures/q3r_25years/t_gravel
+{
+	qer_editorimage textures/q3r_dirt_grass/stones01.tga
+	q3map_indexed
+	q3map_shadeAngle 120
+	q3map_nonplanar
+	surfaceparm SURF_GRAVEL
+}
+
+textures/q3r_25years/t_asphalt
+{
+	qer_editorimage textures/q3r_road/asph02.jpg
+	q3map_indexed
+	q3map_shadeAngle 120
+	q3map_nonplanar
+	surfaceparm SURF_ASPHALT
+}
+
+textures/q3r_25years/t_rock
+{
+	qer_editorimage textures/q3r_dirt_grass/rock03.tga
+	q3map_indexed
+	q3map_shadeAngle 120
+	q3map_nonplanar
+}
+
+textures/q3r_25years/t_sand
+{
+	qer_editorimage textures/dip_valley/sand.jpg
+	q3map_indexed
+	q3map_shadeAngle 120
+	q3map_nonplanar
+	surfaceparm SURF_SAND
+}
+
+textures/q3r_25years/ter_0
+{
+	qer_editorimage textures/q3r_dirt_grass/grass07.tga
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_dirt_grass/grass07.tga
+		tcGen vector ( 0.0031250 0 0 ) ( 0 0.0031250 0 )
+		rgbGen identity
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_1
+{
+	qer_editorimage textures/q3r_dirt_grass/stones01.tga
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_dirt_grass/stones01.tga
+		tcGen vector ( 0.0062500 0 0 ) ( 0 0.0062500 0 )
+		rgbGen identity
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_2
+{
+	qer_editorimage textures/q3r_road/asph02.jpg
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_road/asph02.jpg
+		tcGen vector ( 0.0039062 0 0 ) ( 0 0.0039062 0 )
+		rgbGen const ( 0.60 0.60 0.62 )
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_3
+{
+	qer_editorimage textures/q3r_dirt_grass/rock03.tga
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_dirt_grass/rock03.tga
+		tcGen vector ( 0.0034722 0 0 ) ( 0 0.0034722 0 )
+		rgbGen const ( 0.92 0.88 0.80 )
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_4
+{
+	qer_editorimage textures/q3r_dirt_grass/redrock03.tga
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_dirt_grass/redrock03.tga
+		tcGen vector ( 0.0018490 0.0018490 0 ) ( 0 0 0.0026042 )
+		rgbGen const ( 0.95 0.78 0.62 )
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_5
+{
+	qer_editorimage textures/dip_valley/sand.jpg
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/dip_valley/sand.jpg
+		tcGen vector ( 0.0039062 0 0 ) ( 0 0.0039062 0 )
+		rgbGen identity
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_6
+{
+	qer_editorimage textures/q3r_dirt_grass/grass07.tga
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_dirt_grass/grass07.tga
+		tcGen vector ( 0.0039062 0 0 ) ( 0 0.0039062 0 )
+		rgbGen const ( 0.62 0.66 0.46 )
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_0to1
+{
+	qer_editorimage textures/q3r_dirt_grass/grass07.tga
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_dirt_grass/grass07.tga
+		tcGen vector ( 0.0031250 0 0 ) ( 0 0.0031250 0 )
+		rgbGen identity
+	}
+	{
+		map textures/q3r_dirt_grass/stones01.tga
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		alphaGen vertex
+		tcGen vector ( 0.0062500 0 0 ) ( 0 0.0062500 0 )
+		rgbGen identity
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_0to2
+{
+	qer_editorimage textures/q3r_dirt_grass/grass07.tga
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_dirt_grass/grass07.tga
+		tcGen vector ( 0.0031250 0 0 ) ( 0 0.0031250 0 )
+		rgbGen identity
+	}
+	{
+		map textures/q3r_road/asph02.jpg
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		alphaGen vertex
+		tcGen vector ( 0.0039062 0 0 ) ( 0 0.0039062 0 )
+		rgbGen const ( 0.60 0.60 0.62 )
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_0to3
+{
+	qer_editorimage textures/q3r_dirt_grass/grass07.tga
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_dirt_grass/grass07.tga
+		tcGen vector ( 0.0031250 0 0 ) ( 0 0.0031250 0 )
+		rgbGen identity
+	}
+	{
+		map textures/q3r_dirt_grass/rock03.tga
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		alphaGen vertex
+		tcGen vector ( 0.0034722 0 0 ) ( 0 0.0034722 0 )
+		rgbGen const ( 0.92 0.88 0.80 )
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_0to4
+{
+	qer_editorimage textures/q3r_dirt_grass/grass07.tga
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_dirt_grass/grass07.tga
+		tcGen vector ( 0.0031250 0 0 ) ( 0 0.0031250 0 )
+		rgbGen identity
+	}
+	{
+		map textures/q3r_dirt_grass/redrock03.tga
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		alphaGen vertex
+		tcGen vector ( 0.0018490 0.0018490 0 ) ( 0 0 0.0026042 )
+		rgbGen const ( 0.95 0.78 0.62 )
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_0to5
+{
+	qer_editorimage textures/q3r_dirt_grass/grass07.tga
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_dirt_grass/grass07.tga
+		tcGen vector ( 0.0031250 0 0 ) ( 0 0.0031250 0 )
+		rgbGen identity
+	}
+	{
+		map textures/dip_valley/sand.jpg
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		alphaGen vertex
+		tcGen vector ( 0.0039062 0 0 ) ( 0 0.0039062 0 )
+		rgbGen identity
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_0to6
+{
+	qer_editorimage textures/q3r_dirt_grass/grass07.tga
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_dirt_grass/grass07.tga
+		tcGen vector ( 0.0031250 0 0 ) ( 0 0.0031250 0 )
+		rgbGen identity
+	}
+	{
+		map textures/q3r_dirt_grass/grass07.tga
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		alphaGen vertex
+		tcGen vector ( 0.0039062 0 0 ) ( 0 0.0039062 0 )
+		rgbGen const ( 0.62 0.66 0.46 )
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_1to2
+{
+	qer_editorimage textures/q3r_dirt_grass/stones01.tga
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_dirt_grass/stones01.tga
+		tcGen vector ( 0.0062500 0 0 ) ( 0 0.0062500 0 )
+		rgbGen identity
+	}
+	{
+		map textures/q3r_road/asph02.jpg
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		alphaGen vertex
+		tcGen vector ( 0.0039062 0 0 ) ( 0 0.0039062 0 )
+		rgbGen const ( 0.60 0.60 0.62 )
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_1to3
+{
+	qer_editorimage textures/q3r_dirt_grass/stones01.tga
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_dirt_grass/stones01.tga
+		tcGen vector ( 0.0062500 0 0 ) ( 0 0.0062500 0 )
+		rgbGen identity
+	}
+	{
+		map textures/q3r_dirt_grass/rock03.tga
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		alphaGen vertex
+		tcGen vector ( 0.0034722 0 0 ) ( 0 0.0034722 0 )
+		rgbGen const ( 0.92 0.88 0.80 )
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_1to4
+{
+	qer_editorimage textures/q3r_dirt_grass/stones01.tga
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_dirt_grass/stones01.tga
+		tcGen vector ( 0.0062500 0 0 ) ( 0 0.0062500 0 )
+		rgbGen identity
+	}
+	{
+		map textures/q3r_dirt_grass/redrock03.tga
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		alphaGen vertex
+		tcGen vector ( 0.0018490 0.0018490 0 ) ( 0 0 0.0026042 )
+		rgbGen const ( 0.95 0.78 0.62 )
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_1to5
+{
+	qer_editorimage textures/q3r_dirt_grass/stones01.tga
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_dirt_grass/stones01.tga
+		tcGen vector ( 0.0062500 0 0 ) ( 0 0.0062500 0 )
+		rgbGen identity
+	}
+	{
+		map textures/dip_valley/sand.jpg
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		alphaGen vertex
+		tcGen vector ( 0.0039062 0 0 ) ( 0 0.0039062 0 )
+		rgbGen identity
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_1to6
+{
+	qer_editorimage textures/q3r_dirt_grass/stones01.tga
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_dirt_grass/stones01.tga
+		tcGen vector ( 0.0062500 0 0 ) ( 0 0.0062500 0 )
+		rgbGen identity
+	}
+	{
+		map textures/q3r_dirt_grass/grass07.tga
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		alphaGen vertex
+		tcGen vector ( 0.0039062 0 0 ) ( 0 0.0039062 0 )
+		rgbGen const ( 0.62 0.66 0.46 )
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_2to3
+{
+	qer_editorimage textures/q3r_road/asph02.jpg
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_road/asph02.jpg
+		tcGen vector ( 0.0039062 0 0 ) ( 0 0.0039062 0 )
+		rgbGen const ( 0.60 0.60 0.62 )
+	}
+	{
+		map textures/q3r_dirt_grass/rock03.tga
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		alphaGen vertex
+		tcGen vector ( 0.0034722 0 0 ) ( 0 0.0034722 0 )
+		rgbGen const ( 0.92 0.88 0.80 )
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_2to4
+{
+	qer_editorimage textures/q3r_road/asph02.jpg
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_road/asph02.jpg
+		tcGen vector ( 0.0039062 0 0 ) ( 0 0.0039062 0 )
+		rgbGen const ( 0.60 0.60 0.62 )
+	}
+	{
+		map textures/q3r_dirt_grass/redrock03.tga
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		alphaGen vertex
+		tcGen vector ( 0.0018490 0.0018490 0 ) ( 0 0 0.0026042 )
+		rgbGen const ( 0.95 0.78 0.62 )
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_2to5
+{
+	qer_editorimage textures/q3r_road/asph02.jpg
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_road/asph02.jpg
+		tcGen vector ( 0.0039062 0 0 ) ( 0 0.0039062 0 )
+		rgbGen const ( 0.60 0.60 0.62 )
+	}
+	{
+		map textures/dip_valley/sand.jpg
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		alphaGen vertex
+		tcGen vector ( 0.0039062 0 0 ) ( 0 0.0039062 0 )
+		rgbGen identity
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_2to6
+{
+	qer_editorimage textures/q3r_road/asph02.jpg
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_road/asph02.jpg
+		tcGen vector ( 0.0039062 0 0 ) ( 0 0.0039062 0 )
+		rgbGen const ( 0.60 0.60 0.62 )
+	}
+	{
+		map textures/q3r_dirt_grass/grass07.tga
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		alphaGen vertex
+		tcGen vector ( 0.0039062 0 0 ) ( 0 0.0039062 0 )
+		rgbGen const ( 0.62 0.66 0.46 )
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_3to4
+{
+	qer_editorimage textures/q3r_dirt_grass/rock03.tga
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_dirt_grass/rock03.tga
+		tcGen vector ( 0.0034722 0 0 ) ( 0 0.0034722 0 )
+		rgbGen const ( 0.92 0.88 0.80 )
+	}
+	{
+		map textures/q3r_dirt_grass/redrock03.tga
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		alphaGen vertex
+		tcGen vector ( 0.0018490 0.0018490 0 ) ( 0 0 0.0026042 )
+		rgbGen const ( 0.95 0.78 0.62 )
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_3to5
+{
+	qer_editorimage textures/q3r_dirt_grass/rock03.tga
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_dirt_grass/rock03.tga
+		tcGen vector ( 0.0034722 0 0 ) ( 0 0.0034722 0 )
+		rgbGen const ( 0.92 0.88 0.80 )
+	}
+	{
+		map textures/dip_valley/sand.jpg
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		alphaGen vertex
+		tcGen vector ( 0.0039062 0 0 ) ( 0 0.0039062 0 )
+		rgbGen identity
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_3to6
+{
+	qer_editorimage textures/q3r_dirt_grass/rock03.tga
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_dirt_grass/rock03.tga
+		tcGen vector ( 0.0034722 0 0 ) ( 0 0.0034722 0 )
+		rgbGen const ( 0.92 0.88 0.80 )
+	}
+	{
+		map textures/q3r_dirt_grass/grass07.tga
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		alphaGen vertex
+		tcGen vector ( 0.0039062 0 0 ) ( 0 0.0039062 0 )
+		rgbGen const ( 0.62 0.66 0.46 )
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_4to5
+{
+	qer_editorimage textures/q3r_dirt_grass/redrock03.tga
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_dirt_grass/redrock03.tga
+		tcGen vector ( 0.0018490 0.0018490 0 ) ( 0 0 0.0026042 )
+		rgbGen const ( 0.95 0.78 0.62 )
+	}
+	{
+		map textures/dip_valley/sand.jpg
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		alphaGen vertex
+		tcGen vector ( 0.0039062 0 0 ) ( 0 0.0039062 0 )
+		rgbGen identity
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_4to6
+{
+	qer_editorimage textures/q3r_dirt_grass/redrock03.tga
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/q3r_dirt_grass/redrock03.tga
+		tcGen vector ( 0.0018490 0.0018490 0 ) ( 0 0 0.0026042 )
+		rgbGen const ( 0.95 0.78 0.62 )
+	}
+	{
+		map textures/q3r_dirt_grass/grass07.tga
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		alphaGen vertex
+		tcGen vector ( 0.0039062 0 0 ) ( 0 0.0039062 0 )
+		rgbGen const ( 0.62 0.66 0.46 )
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/ter_5to6
+{
+	qer_editorimage textures/dip_valley/sand.jpg
+	q3map_shadeAngle 120
+	q3map_lightmapSampleSize 24
+	q3map_nonplanar
+	{
+		map textures/dip_valley/sand.jpg
+		tcGen vector ( 0.0039062 0 0 ) ( 0 0.0039062 0 )
+		rgbGen identity
+	}
+	{
+		map textures/q3r_dirt_grass/grass07.tga
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		alphaGen vertex
+		tcGen vector ( 0.0039062 0 0 ) ( 0 0.0039062 0 )
+		rgbGen const ( 0.62 0.66 0.46 )
+	}
+	{
+		map textures/q3r_25years/macro.jpg
+		blendFunc GL_DST_COLOR GL_SRC_COLOR
+		tcGen vector ( 0.00023 0 0 ) ( 0 0.00023 0 )
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}

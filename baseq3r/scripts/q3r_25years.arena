@@ -1,0 +1,14 @@
+{
+	map "q3r_25years"
+	longname "25 Years Circuit"
+	author "Q3Rally Team"
+	type "q3r_racing q3r_team_racing"
+	bots "Paul Josh Alexandra Samuel Chloe Zack Emma"
+	starts "8"
+	laps "3"
+	checkpoints "42"
+	observerspots "6"
+	weapons "None"
+	powerups "None"
+	botsupport "Ok"
+}

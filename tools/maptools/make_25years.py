@@ -1,0 +1,1230 @@
+#!/usr/bin/env python3
+"""Generate q3r_25years (25 Years Circuit): the birthday circuit for Q3Rally's 25th.
+
+A round of about 5 km at sunset through five landscapes, counter clockwise
+seen from above:
+
+  1. the start/finish straight on the north shore of a lake (festival ground,
+     fireworks over the lake at the finish),
+  2. the forest: fast bends climbing north,
+  3. the canyon: sandstone, bends along the mesa,
+  4. a tunnel through the ridge and the crest of a dam (the reservoir on the
+     right, the valley below on the left),
+  5. down into the city, whose streets draw a "25" as on a digital display
+     (right angled corners), then over a bridge across the river,
+  6. the riverside avenue back to the start.
+
+The ground is one height field (as in Riviera Run), cut and filled to the
+road; ground layers are blended per vertex with a q3map2 index map; collision
+is closed triangular detail brushes on a 64/128/256/512 grid, fine only near
+the road. The centre line is a closed loop (LoopCourse below): sample 0 is the
+start/finish line.
+
+Stage 1: the drivable shell (ground, road, tunnel, dam, city blocks, bridge,
+water, walls, start/finish, checkpoints, start grid, bot route). Forest,
+canyon dressing, facades, the festival ground and the fireworks follow.
+
+Writes the .map, index map, shader script, arena, bot route, intro camera
+route, an overview image and docs/maps/25years/validation.json.
+Run with Python 3 + Pillow + numpy.
+"""
+from __future__ import annotations
+
+import json
+import math
+import random
+from functools import partial
+from itertools import combinations
+from pathlib import Path
+
+from q3r_mapgen import (Course, HeightField, MapBuilder, Race, ShaderKit, fitted, keyed, num, plane, runs,
+                        smooth)
+from q3r_mapgen import strip as course_strip
+
+ROOT = Path(__file__).resolve().parents[2]
+NAME = "q3r_25years"
+TITLE = "25 Years Circuit"
+TEX = "q3r_25years/"
+DETAIL = 134217728
+STEP = 64
+FLOOR = -256
+SAMPLE = 32
+SHOULDER = 36           # verge beside the asphalt
+CUT, FILL = 1.0, 0.9     # side slopes of the cuttings and embankments
+U = 24.0                # units per metre of the plan
+ORIGIN = (700.0, 600.0)  # plan metres at the map origin
+LAKE_Z = 150            # the lake at the finish
+RES_Z = 1080            # the reservoir behind the dam
+CITY_Z = 380            # the city streets
+
+
+def P(xm, ym):
+    """Plan metres to map units."""
+    return ((xm - ORIGIN[0]) * U, (ym - ORIGIN[1]) * U)
+
+
+def rounded(pts, r, n=7):
+    """A polyline with its corners rounded by radius r (plan metres): the
+    control points of the city streets (90 degree corners)."""
+    out = [pts[0]]
+    for a, b, c in zip(pts, pts[1:], pts[2:]):
+        ua = (a[0] - b[0], a[1] - b[1])
+        la = math.hypot(*ua)
+        uc = (c[0] - b[0], c[1] - b[1])
+        lc = math.hypot(*uc)
+        p0 = (b[0] + ua[0] / la * r, b[1] + ua[1] / la * r)
+        p1 = (b[0] + uc[0] / lc * r, b[1] + uc[1] / lc * r)
+        # points along the straight before the bend keep the spline straight
+        out.append((p0[0] + (a[0] - b[0]) / la * r, p0[1] + (a[1] - b[1]) / la * r))
+        for k in range(n):
+            t = k / (n - 1)
+            out.append(((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * b[0] + t * t * p1[0],
+                        (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * b[1] + t * t * p1[1]))
+        out.append((p1[0] + (c[0] - b[0]) / lc * r, p1[1] + (c[1] - b[1]) / lc * r))
+    out.append(pts[-1])
+    # even spacing along the straights: Catmull-Rom overshoots (and loops) where a
+    # long segment follows the short ones of a bend
+    even = [out[0]]
+    for a, b in zip(out, out[1:]):
+        k = max(1, int(math.dist(a, b) // 15))
+        for j in range(1, k + 1):
+            even.append((a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k))
+    return even
+
+
+# the round in plan metres with the road height (units), from the start line on
+OPEN = [  # start straight, forest, canyon, tunnel, dam, descent
+    (620, 120, 330), (720, 120, 330), (820, 120, 332), (920, 120, 340), (1020, 126, 352),
+    (1110, 160, 380), (1160, 260, 430), (1250, 330, 500), (1235, 450, 560), (1300, 540, 620),
+    (1360, 620, 680), (1330, 720, 740),
+    (1270, 815, 800), (1150, 840, 880), (1080, 950, 960), (960, 1000, 1040), (880, 935, 1090),
+    (780, 965, 1130), (700, 1025, 1165),
+    (610, 1010, 1180), (500, 965, 1180),
+    (420, 945, 1172), (290, 940, 1160), (165, 942, 1150),
+    (70, 905, 1080), (5, 815, 930), (-20, 700, 700), (-15, 600, 480), (10, 540, 400)]
+CITY = [(40, 520), (220, 520), (220, 390), (80, 390), (80, 260), (440, 260), (440, 390), (300, 390), (300, 520),
+        (440, 520)]
+EXIT = [(500, 520, CITY_Z), (545, 518, CITY_Z), (585, 480, 375), (600, 400, 365), (592, 300, 350),
+        (595, 210, 340), (605, 150, 332)]
+CITY_CORNER_R = 18
+
+CTRL = [(*P(x, y), z) for x, y, z in OPEN]
+CTRL += [(*P(x, y), CITY_Z) for x, y in rounded(CITY, CITY_CORNER_R)]
+CTRL += [(*P(x, y), z) for x, y, z in EXIT]
+
+HALF_WIDTH_M = 11.0     # metres: 22 m of asphalt, a wide racing road
+CITY_HW = 9.5
+
+LAYERS = ("grass", "gravel", "asphalt", "rock", "sandstone", "sand", "forest")
+L_GRASS, L_GRAVEL, L_ASPHALT, L_ROCK, L_SANDSTONE, L_SAND, L_FOREST = range(7)
+FRICTION = {L_GRASS: "grass", L_GRAVEL: "gravel", L_ASPHALT: "asphalt", L_ROCK: "rock", L_SANDSTONE: "rock",
+            L_SAND: "sand", L_FOREST: "grass"}
+
+
+class LoopCourse(Course):
+    """A Course whose centre line closes on itself: the spline runs through the
+    control points and back to the first, the samples wrap round, the heights
+    are joined round the loop, and nothing has an end."""
+
+    def build_path(self):
+        CTRL, SAMPLE = self.ctrl, self.sample
+        pts2 = [(p[0], p[1]) for p in CTRL]
+        m = len(pts2)
+        dense, marks = [], []
+        for i in range(m):
+            p0, p1, p2, p3 = pts2[(i - 1) % m], pts2[i], pts2[(i + 1) % m], pts2[(i + 2) % m]
+            marks.append(len(dense))
+            n = max(4, int(math.dist(p1, p2) / 8))
+            for k in range(n):
+                t = k / n
+                dense.append(tuple(0.5 * ((2 * p1[j]) + (-p0[j] + p2[j]) * t
+                                          + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t
+                                          + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t ** 3)
+                                   for j in range(2)))
+        dense.append(pts2[0])
+        acc_d = [0.0]
+        for a, b in zip(dense, dense[1:]):
+            acc_d.append(acc_d[-1] + math.dist(a, b))
+        total = acc_d[-1]
+        n = int(total // SAMPLE)
+        self.sample = SAMPLE = total / n            # whole samples round the loop
+        self.ctrl_s.extend(acc_d[mk] for mk in marks)
+        PATH = self.path
+        k = 0
+        for i in range(n):
+            s = i * SAMPLE
+            while acc_d[k + 1] < s:
+                k += 1
+            t = (s - acc_d[k]) / max(1e-9, acc_d[k + 1] - acc_d[k])
+            a, b = dense[k], dense[k + 1]
+            PATH.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+        for i in range(n):
+            self.s.append(i * SAMPLE)
+            q0, q1 = PATH[(i - 1) % n], PATH[(i + 1) % n]
+            d = math.dist(q0, q1)
+            t = ((q1[0] - q0[0]) / d, (q1[1] - q0[1]) / d)
+            self.tan.append(t)
+            self.nor.append((-t[1], t[0]))
+        heading = [math.atan2(t[1], t[0]) for t in self.tan]
+        raw = []
+        for i in range(n):
+            a, b = heading[(i - 1) % n], heading[(i + 1) % n]
+            db = (b - a + math.pi) % (2 * math.pi) - math.pi
+            raw.append(db / (2 * SAMPLE))
+        w = 8
+        for i in range(n):
+            part = [raw[(i + d) % n] for d in range(-w, w + 1)]
+            self.kappa.append(sum(part) / len(part))
+
+    def length(self):
+        return len(self.path) * self.sample
+
+    def wrap_s(self, s):
+        return s % self.length()
+
+    def road_z(self, s):
+        n = len(self.path)
+        u = (s / self.sample) % n
+        i = int(u)
+        t = u - i
+        return self.ztab[i] * (1 - t) + self.ztab[(i + 1) % n] * t
+
+    def idx(self, i):
+        return i % len(self.path)
+
+    def at(self, s):
+        return self.idx(int(round(s / self.sample)))
+
+    def local(self, i, x, y):
+        PATH, TAN, NOR, S, SAMPLE = self.path, self.tan, self.nor, self.s, self.sample
+        px, py = PATH[i]
+        dx, dy = x - px, y - py
+        along = dx * TAN[i][0] + dy * TAN[i][1]
+        lat = dx * NOR[i][0] + dy * NOR[i][1]
+        return S[i] + max(-SAMPLE / 2, min(SAMPLE / 2, along)), lat
+
+    def leg_nearest(self, x, y, radius):
+        PATH, n = self.path, len(self.path)
+        cand = sorted(i for i in self.nearby(x, y, radius)
+                      if abs(x - PATH[i][0]) <= radius and abs(y - PATH[i][1]) <= radius)
+        groups, prev = [], -10
+        for i in cand:
+            if i - prev > 2:
+                groups.append([])
+            groups[-1].append(i)
+            prev = i
+        if len(groups) > 1 and groups[0][0] <= 2 and groups[-1][-1] >= n - 3:
+            groups[0] = groups.pop() + groups[0]              # the seam: one leg
+        return [min(g, key=lambda i: (x - PATH[i][0]) ** 2 + (y - PATH[i][1]) ** 2) for g in groups]
+
+    def speed_profile(self):
+        PATH, KAPPA, ZTAB, SAMPLE = self.path, self.kappa, self.ztab, self.sample
+        vmax, alat, acc, brake = 640.0, 900.0, 160.0, 450.0
+        n = len(PATH)
+        lim = [min(vmax, math.sqrt(alat / max(1e-6, abs(KAPPA[i])))) for i in range(n)]
+        v = lim[:]
+        for _ in range(2):                               # twice round: the loop has no standing start
+            for i in range(n):
+                g = (ZTAB[i] - ZTAB[i - 1]) / SAMPLE
+                v[i] = min(lim[i], math.sqrt(max(0.0, v[i - 1] ** 2 + 2 * (acc - 800 * g) * SAMPLE)))
+            for i in range(n - 1, -1, -1):
+                v[i] = min(v[i], math.sqrt(v[(i + 1) % n] ** 2 + 2 * brake * SAMPLE))
+        return v
+
+
+def cdist(i, j):
+    """Samples between i and j the short way round the loop."""
+    n = len(PATH)
+    d = abs(i - j) % n
+    return min(d, n - d)
+
+
+BOUNDS = {}
+COURSE = LoopCourse(CTRL, SAMPLE)
+MAP = MapBuilder(floor=FLOOR, detail=DETAIL)
+TERRAIN = HeightField(STEP, BOUNDS)
+PATH, S, TAN, NOR, KAPPA, ZTAB = COURSE.path, COURSE.s, COURSE.tan, COURSE.nor, COURSE.kappa, COURSE.ztab
+CTRL_S = COURSE.ctrl_s
+GRID, MAT, LEAVES, LEAFOF, TRIS = TERRAIN.grid, TERRAIN.mat, TERRAIN.leaves, TERRAIN.leafof, TERRAIN.tris
+BRUSHES, GROUPS, ENTITIES, SOLIDS, TRIGGERS = MAP.brushes, MAP.groups, MAP.entities, MAP.solids, MAP.triggers
+(build_path, length, road_z, idx, at, sample_at, heading_deg, road_point, local, speed_profile,
+ hash_path, nearby, leg_nearest, nearest) = (
+    COURSE.build_path, COURSE.length, COURSE.road_z, COURSE.idx, COURSE.at, COURSE.sample_at, COURSE.heading_deg,
+    COURSE.road_point, COURSE.local, COURSE.speed_profile, COURSE.hash_path, COURSE.nearby, COURSE.leg_nearest,
+    COURSE.nearest)
+face, brush, prism, convex, obox, hexa, box, entity = (MAP.face, MAP.brush, MAP.prism, MAP.convex, MAP.obox,
+                                                      MAP.hexa, MAP.box, MAP.entity)
+cell_height, ground = TERRAIN.cell_height, TERRAIN.ground
+SECTIONS = {}
+TUNNEL, DAM, BRIDGE, CITY_S = set(), set(), set(), set()
+DROPSIDE = {}
+COVERED = {-1: set(), 1: set()}
+PLACED = {}
+
+
+def strip(i0, i1, *a, **k):
+    """course_strip for runs that do not cross the seam."""
+    assert 0 <= i0 <= i1 < len(PATH), (i0, i1)
+    return course_strip(COURSE, MAP, i0, i1, *a, **k)
+
+
+# ---------------------------------------------------------------- course
+
+def half_width(s):
+    i = COURSE.at(s)
+    if i in CITY_S:
+        return CITY_HW * U
+    # blend into the city width over 20 samples either side
+    d = min((cdist(i, j) for j in (SECTIONS["city"][0], SECTIONS["city"][1])), default=99)
+    f = smooth(0, 20, d)
+    return (CITY_HW + (HALF_WIDTH_M - CITY_HW) * f) * U
+
+
+COURSE.half_width = half_width
+
+
+def build_profile():
+    """Road height per sample: the control point heights joined linearly over
+    the arc length round the loop, then smoothed over +-640 units."""
+    n = len(PATH)
+    zs = [p[2] for p in CTRL]
+    m = len(CTRL)
+    L = length()
+    marks = CTRL_S + [L]
+    lin = []
+    for i in range(n):
+        s = S[i]
+        k = 0
+        while k < m - 1 and marks[k + 1] < s:
+            k += 1
+        s0, s1 = marks[k], marks[k + 1]
+        t = min(1.0, max(0.0, (s - s0) / max(1.0, s1 - s0)))
+        lin.append(zs[k] + (zs[(k + 1) % m] - zs[k]) * t)
+    w = 20
+    for i in range(n):
+        part = [lin[(i + d) % n] for d in range(-w, w + 1)]
+        ZTAB.append(sum(part) / len(part))
+    # the city is flat (its own height everywhere, the smoothing must not lift it)
+    for i in CITY_S:
+        ZTAB[i] = CITY_Z
+
+
+def bank(i):
+    if i in CITY_S or i in DAM or i in TUNNEL:
+        return 0.0
+    return max(-0.06, min(0.06, -110 * KAPPA[i]))
+
+
+COURSE.bank = bank
+
+
+def sections():
+    def near(xm, ym):
+        return sample_at(*P(xm, ym))
+    n = len(PATH)
+    SECTIONS.update(start=(0, near(1020, 126)), forest=(near(1020, 126), near(1330, 720)),
+                    canyon=(near(1330, 720), near(700, 1025)), tunnel=(near(640, 1018), near(520, 972)),
+                    dam=(near(415, 945), near(170, 942)), descent=(near(165, 942), near(40, 520)),
+                    city=(near(40, 520), near(440, 520)), bridge=(near(497, 520), near(560, 512)),
+                    avenue=(near(560, 512), n - 1))
+    t0, t1 = SECTIONS["tunnel"]
+    TUNNEL.update(range(t0 - 6, t1 + 7))
+    d0, d1 = SECTIONS["dam"]
+    DAM.update(range(d0 - 2, d1 + 3))
+    b0, b1 = SECTIONS["bridge"]
+    BRIDGE.update(range(b0 - 2, b1 + 3))
+    c0, c1 = SECTIONS["city"]
+    CITY_S.update(range(c0, c1 + 1))
+
+
+# ---------------------------------------------------------------- landscape
+
+def seg_dist(x, y, poly):
+    """Distance to a polyline and the fraction along it there."""
+    best, at_ = 1e18, 0.0
+    acc, total = 0.0, sum(math.dist(a, b) for a, b in zip(poly, poly[1:]))
+    for (ax, ay), (bx, by) in zip(poly, poly[1:]):
+        dx, dy = bx - ax, by - ay
+        L2 = dx * dx + dy * dy
+        t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / L2))
+        d = math.hypot(x - ax - dx * t, y - ay - dy * t)
+        if d < best:
+            best, at_ = d, (acc + math.sqrt(L2) * t) / total
+        acc += math.sqrt(L2)
+    return best, at_
+
+
+# the river: from the foot of the dam down to the lake, under the city exit
+RIVER_M = [(300, 905), (330, 830), (420, 740), (500, 640), (515, 560), (520, 470), (530, 330), (540, 200),
+           (545, 90), (550, -40)]
+RIVER = [P(x, y) for x, y in RIVER_M]
+RIVER_Z = (500, 175)                 # water level at the dam and at the lake
+RESERVOIR = [P(x, y) for x, y in ((120, 952), (470, 952), (560, 1060), (520, 1180), (300, 1230), (60, 1150),
+                                  (40, 1040))]
+
+
+def inside(x, y, poly):
+    c = False
+    for (ax, ay), (bx, by) in zip(poly, poly[1:] + poly[:1]):
+        if (ay > y) != (by > y) and x < ax + (bx - ax) * (y - ay) / (by - ay):
+            c = not c
+    return c
+
+
+def poly_dist(x, y, poly):
+    d = seg_dist(x, y, poly + poly[:1])[0]
+    return -d if inside(x, y, poly) else d
+
+
+def river_level(f):
+    return RIVER_Z[0] + (RIVER_Z[1] - RIVER_Z[0]) * f ** 0.8
+
+
+def land_height(x, y):
+    """The land without the road, in map units."""
+    xm, ym = x / U + ORIGIN[0], y / U + ORIGIN[1]
+    h = 520 + 380 * smooth(250, 950, ym)                           # rising to the north
+    h += 160 * math.sin(xm / 95 + 0.7) * math.cos(ym / 120) + 60 * math.cos(xm / 37) * math.sin(ym / 41)
+    # the ridge with the tunnel and the hills round the reservoir and the dam
+    h += 900 * math.exp(-((xm - 570) / 90) ** 2 - ((ym - 1010) / 110) ** 2)
+    h += 500 * math.exp(-((ym - 960) / 120) ** 2) * (1 - smooth(1100, 1300, xm))
+    # the canyon country: a high mesa
+    h += 650 * smooth(700, 820, xm) * smooth(760, 880, ym)
+    # the forest hills
+    h += 200 * smooth(1000, 1150, xm) * (1 - smooth(700, 850, ym))
+    # mountains round the edge of the map
+    edge = min(xm + 120, 1520 - xm, ym + 160, 1300 - ym)
+    h += 1400 * (1 - smooth(0, 260, edge))
+    # the lake shore and the city plain
+    h = h + (LAKE_Z - 120 - h) * (1 - smooth(-20, 110, ym))
+    cd = max(-60 - xm, xm - 470, 220 - ym, ym - 580)
+    h = h + (CITY_Z - 40 - h) * (1 - smooth(0, 160, cd))
+    return h
+
+
+def macro(x, y):
+    h = land_height(x, y)
+    # the reservoir basin
+    pd = poly_dist(x, y, RESERVOIR)
+    if pd < 900:
+        bed = RES_Z - 260
+        h = min(h, bed + (max(h, RES_Z + 140) - bed) * smooth(-600, 700, pd))
+        if pd < 0:
+            h = min(h, bed + (RES_Z - 60 - bed) * smooth(-600, 0, pd))
+    # the river valley: from the dam down to the lake
+    d, f = seg_dist(x, y, RIVER)
+    if d < 3000:
+        lvl = river_level(f)
+        bedz = lvl - 70
+        width = 380 + 900 * (1 - smooth(0.0, 0.3, f))      # a wide valley below the dam
+        h = min(h, bedz + (h - bedz) * smooth(width * 0.2, width + 1600, d) ** 0.8)
+    return h
+
+
+def road_bounds(i, x, y):
+    s, dsig = local(i, x, y)
+    d = abs(dsig)
+    hw = half_width(s)
+    h = road_z(s)
+    if i in BRIDGE or i in DAM:
+        e = max(0.0, d - hw - SHOULDER - 34)
+        ends = BRIDGE if i in BRIDGE else DAM
+        r = min(cdist(i, min(ends)), cdist(i, max(ends)))
+        if r <= 1:
+            ze = h + bank(i) * max(-hw - SHOULDER, min(hw + SHOULDER, dsig))
+            return ze - e * FILL, ze + e * 2.6, d - hw
+        if r < 5:
+            zd = h - 10
+            return zd - e * FILL, zd + e * 2.6, d - hw
+        return -1e9, h - 140 + e * 2.6, d - hw
+    ze = h + bank(i) * max(-hw - SHOULDER, min(hw + SHOULDER, dsig))
+    if d <= hw + SHOULDER:
+        return ze, ze, d - hw
+    e = d - hw - SHOULDER
+    cut = 2.6 if i in TUNNEL else (2.0 if canyon(i) else CUT)
+    fill = 0.5 if i in CITY_S else FILL
+    return ze - e * fill, ze + e * cut, d - hw
+
+
+def canyon(i):
+    c0, c1 = SECTIONS["canyon"]
+    return c0 <= i <= c1
+
+
+def base(x, y, legs):
+    m = macro(x, y)
+    legs = [i for i in legs if i not in BRIDGE and i not in DAM]
+    if not legs:
+        return m
+    acc = wsum = 0.0
+    pull = 0.0
+    for i in legs:
+        s, dsig = local(i, x, y)
+        e = max(0.0, abs(dsig) - half_width(s))
+        w = math.exp(-(e / 380) ** 2) + 1e-9
+        acc += w * road_z(s)
+        wsum += w
+        reach = 1200 if i in CITY_S else (260 if canyon(i) else 520)
+        pull = max(pull, math.exp(-(e / reach) ** 2))
+    return m + (acc / wsum - m) * pull
+
+
+def height(x, y):
+    legs = leg_nearest(x, y, 1500)
+    z = base(x, y, legs)
+    lo, hi = -1e9, 1e9
+    for lo_i, hi_i, _ in sorted((road_bounds(i, x, y) for i in legs), key=lambda c: c[2]):
+        nl, nh = max(lo, lo_i), min(hi, hi_i)
+        if nl <= nh:
+            lo, hi = nl, nh
+    return min(max(z, lo), hi)
+
+
+def region(x, y):
+    xm, ym = x / U + ORIGIN[0], y / U + ORIGIN[1]
+    if xm > 690 and ym > 760:
+        return "canyon"
+    if xm > 980 and ym < 780:
+        return "forest"
+    if -70 < xm < 480 and 200 < ym < 600:
+        return "city"
+    return "land"
+
+
+# ---------------------------------------------------------------- terrain mesh
+
+def build_terrain():
+    xs = [p[0] for p in PATH]
+    ys = [p[1] for p in PATH]
+    x0 = math.floor((min(xs) - 3000) / 512) * 512
+    x1 = math.ceil((max(xs) + 3000) / 512) * 512
+    y0 = math.floor((min(ys) - 3600) / 512) * 512
+    y1 = math.ceil((max(ys) + 3600) / 512) * 512
+    BOUNDS.update(x0=x0, x1=x1, y0=y0, y1=y1)
+    edge = {}
+    for y in range(y0, y1 + 1, STEP):
+        for x in range(x0, x1 + 1, STEP):
+            GRID[x, y] = height(x, y)
+            d, i = nearest(x, y, 2400)
+            edge[x, y] = d - half_width(S[i]) if d < 1e8 else 1e9
+    raw = dict(GRID)
+
+    def split(cx, cy, size):
+        pts = [(cx + a * STEP, cy + b * STEP) for a in range(size // STEP + 1) for b in range(size // STEP + 1)]
+        near = min(edge[p] for p in pts)
+        limit = {512: 2000, 256: 650, 128: 160}.get(size)
+        if size == STEP or near > limit:
+            LEAVES.append((cx, cy, size))
+            return
+        h = size // 2
+        for qy in (cy, cy + h):
+            for qx in (cx, cx + h):
+                split(qx, qy, h)
+    for cy in range(y0, y1, 512):
+        for cx in range(x0, x1, 512):
+            split(cx, cy, 512)
+    for (lx, ly, size) in sorted(LEAVES, key=lambda c: -c[2]):
+        for (ax, ay), (bx, by) in (((lx, ly), (lx + size, ly)), ((lx + size, ly), (lx + size, ly + size)),
+                                   ((lx, ly + size), (lx + size, ly + size)), ((lx, ly), (lx, ly + size))):
+            n = size // STEP
+            for k in range(1, n):
+                GRID[ax + (bx - ax) * k // n, ay + (by - ay) * k // n] = \
+                    GRID[ax, ay] + (GRID[bx, by] - GRID[ax, ay]) * k / n
+    for k in GRID:
+        GRID[k] = round(GRID[k] * 8) / 8
+    for (x, y), z in raw.items():
+        gx = (raw.get((x + STEP, y), z) - raw.get((x - STEP, y), z)) / (2 * STEP)
+        gy = (raw.get((x, y + STEP), z) - raw.get((x, y - STEP), z)) / (2 * STEP)
+        slope = math.hypot(gx, gy)
+        e = edge[x, y]
+        reg = region(x, y)
+        if e < -8:
+            m = L_ASPHALT
+        elif e < SHOULDER + 8:
+            m = L_GRAVEL
+        elif reg == "canyon":
+            m = L_SANDSTONE if slope > 0.55 else L_SAND
+        elif slope > 1.0:
+            m = L_ROCK
+        elif reg == "city":
+            m = L_GRAVEL
+        elif z < LAKE_Z + 40:
+            m = L_SAND
+        elif reg == "forest" or (reg == "land" and z > 750):
+            m = L_FOREST
+        else:
+            m = L_GRASS
+        MAT[x, y] = m
+    order = ("rock", "grass", "sand", "gravel", "asphalt")
+    for (lx, ly, size) in LEAVES:
+        a, b = (lx, ly, GRID[lx, ly]), (lx + size, ly, GRID[lx + size, ly])
+        c, d = (lx + size, ly + size, GRID[lx + size, ly + size]), (lx, ly + size, GRID[lx, ly + size])
+        hc = height(lx + size / 2, ly + size / 2) if size == STEP else raw[lx + size // 2, ly + size // 2]
+        ac, bd = abs((a[2] + c[2]) / 2 - hc), abs((b[2] + d[2]) / 2 - hc)
+        diag = "ac" if ac <= bd else "bd"
+        for fx in range(lx, lx + size, STEP):
+            for fy in range(ly, ly + size, STEP):
+                LEAFOF[fx, fy] = (lx, ly, size, diag)
+        tris = ((a, b, c), (a, c, d)) if diag == "ac" else ((a, b, d), (b, c, d))
+        for tri in tris:
+            TRIS.append(tri)
+            classes = [FRICTION[MAT[p[0], p[1]]] for p in tri]
+            major = max(set(classes), key=lambda k: (classes.count(k), -order.index(k)))
+            if classes.count("asphalt") >= 2:
+                major = "asphalt"
+            prism(tri, TEX + "t_" + major, group=major)
+
+
+# ---------------------------------------------------------------- walls
+
+def find_dropside():
+    """Per sample: the side where the ground falls away. Guard rails go there."""
+    for i in range(len(PATH)):
+        if i in CITY_S or i in TUNNEL or i in DAM or i in BRIDGE:
+            continue
+        hw = half_width(S[i])
+        drops = {}
+        for side in (-1, 1):
+            x, y, z = road_point(i, side * (hw + SHOULDER + 260))
+            drops[side] = z - ground(x, y)
+        side = max(drops, key=drops.get)
+        if drops[side] > 110:
+            DROPSIDE[i] = side
+
+
+def guard_rails():
+    for side in (-1, 1):
+        for a, b in runs(i for i in sorted(DROPSIDE) if DROPSIDE[i] == side):
+            if b - a < 4:
+                continue
+
+            def edge(off, side=side):
+                return lambda j: side * (half_width(S[j]) + SHOULDER + off)
+            strip(a, b, edge(-6), edge(0), 26, 44, TEX + "rail", step=4)
+            for k in range(a, b, 4):
+                x, y, z = road_point(k, side * (half_width(S[k]) + SHOULDER - 2))
+                obox(x, y, TAN[k], 4, 4, ground(x, y) - 30, z + 40, TEX + "railpost")
+            strip(a, b, edge(0), edge(24), -20, 420, TEX + "boundary", step=4, solid=False)
+            COVERED[side].update(range(a, b + 1))
+
+
+GAP = 120       # verge between the shoulder and the invisible wall
+
+
+def corridor():
+    """Invisible walls on every side of the road that has none yet; where
+    another part of the course is close the wall moves in between the two.
+    In the city the wall stands at the house fronts."""
+    n = len(PATH)
+    done = 0
+    for side in (-1, 1):
+        placed = {}
+        for i in range(n):
+            if i in COVERED[side]:
+                continue
+            hw = half_width(S[i])
+            gap = 60 if i in CITY_S else GAP
+            while gap >= 10:
+                lat = side * (hw + SHOULDER + gap)
+                x, y, _ = road_point(i, lat)
+                d, j = nearest(x, y, abs(lat) + 600)
+                ok = cdist(j, i) <= 10 and d >= abs(lat) - 30
+                if ok:
+                    for k in leg_nearest(x, y, 900):
+                        if cdist(k, i) > 10:
+                            s, dsig = local(k, x, y)
+                            if abs(dsig) - half_width(s) - SHOULDER < 30:
+                                ok = False
+                                break
+                if ok:
+                    placed[i] = hw + SHOULDER + gap
+                    break
+                gap -= 10
+        PLACED[side] = placed
+        for a, b in runs(placed):
+            a0, b0 = max(0, a - 1), min(n - 1, b + 1)
+            for k in range(a0, b0, 2):
+                e = min(k + 2, b0)
+                lat = side * min(placed.get(k, placed.get(k + 1, 0)), placed.get(e, placed.get(e - 1, 1e9)))
+                strip(k, e, *sorted((lat, lat + side * 24)), -420, 520, TEX + "boundary", step=2, solid=False)
+                done += 1
+            for k, e in ((a0, a0 + 1), (b0 - 1, b0)):
+                j = a if k == a0 else b
+                hw = half_width(S[j])
+                strip(k, e, *sorted((side * (hw + SHOULDER - 4), side * (placed[j] + 24))), -420, 520,
+                      TEX + "boundary", step=1, solid=False)
+        # across the seam (the start/finish line): join the last and the first piece
+        if (n - 1) in placed and 0 in placed:
+            x0_, y0_, z0_ = road_point(n - 1, side * placed[n - 1])
+            x1_, y1_, z1_ = road_point(0, side * placed[0])
+            t = TAN[0]
+            obox((x0_ + x1_) / 2, (y0_ + y1_) / 2, t, SAMPLE + 40, 24, min(z0_, z1_) - 420,
+                 max(z0_, z1_) + 520, TEX + "boundary", solid=False)
+    BOUNDS["corridor_blocks"] = done
+
+
+# ---------------------------------------------------------------- course objects
+
+ROUTE_TOL = 64
+ROUTE_SPAN = 110
+HANDLE_MAX = 900
+
+RACE = Race(COURSE, MAP, NAME, ROOT, 0, 0, route_tol=ROUTE_TOL, route_span=ROUTE_SPAN, handle_max=HANDLE_MAX,
+            bounds=BOUNDS)
+CHECKPOINTS, ROUTE = RACE.checkpoints, RACE.route
+
+
+def trigger(classname, i, keys=None, target=None):
+    """Thin trigger across the road (Race.trigger with the loop's distances and
+    extra keys)."""
+    C = COURSE
+    (px, py), t, n = PATH[i], TAN[i], NOR[i]
+    hw = half_width(S[i])
+    z = road_z(S[i])
+    reach = hw + 200
+    for j in C.nearby(px, py, 1400):
+        if cdist(j, i) * SAMPLE > 1500:
+            dlat = (PATH[j][0] - px) * n[0] + (PATH[j][1] - py) * n[1]
+            dalong = (PATH[j][0] - px) * t[0] + (PATH[j][1] - py) * t[1]
+            if abs(dalong) < half_width(S[j]) + 80:
+                reach = min(reach, abs(dlat) - half_width(S[j]) - 40)
+    reach = max(reach, hw + 40)
+    kv = {"classname": classname}
+    kv.update(keys or {})
+    if target:
+        kv["target"] = target
+    tex = "common/checkpoint" if classname == "rally_checkpoint" else "common/startfinish"
+    planes = [((t[0], t[1], 0), (px + t[0] * 24, py + t[1] * 24, z), tex),
+              ((-t[0], -t[1], 0), (px - t[0] * 24, py - t[1] * 24, z), tex),
+              ((n[0], n[1], 0), (px + n[0] * reach, py + n[1] * reach, z), tex),
+              ((-n[0], -n[1], 0), (px - n[0] * reach, py - n[1] * reach, z), tex),
+              ((0, 0, 1), (px, py, z + 400), tex),
+              ((0, 0, -1), (px, py, z - 100), tex)]
+    body = "\n".join(face(plane(nn, p), m, detail=False) for nn, p, m in planes)
+    TRIGGERS.append("{\n" + "\n".join(f'"{k}" "{v}"' for k, v in kv.items()) + "\n{\n" + body + "\n}\n}")
+    if target:
+        x, y, zz = road_point(i)
+        entity("info_notnull", x, y, zz + 40, targetname=target, angle=f"{heading_deg(i):.0f}")
+    return reach
+
+
+def course():
+    """Start/finish line at sample 0, the checkpoints round the loop (where the
+    bot route needs them: before every bend), the start grid."""
+    n = len(PATH)
+    BOUNDS.update(i_start=0, i_finish=0)
+    trigger("rally_startfinish", 0, {"laps": "3"}, target="sf")
+    for k, (i, h) in enumerate(RACE.plan_checkpoints(0, n - 1), 1):
+        reach = trigger("rally_checkpoint", i, {"number": str(k), "spawnflags": "4"}, target=f"cp{k}")
+        CHECKPOINTS.append({"number": k, "sample": i, "fraction": round(i / n, 3), "half_reach": round(reach),
+                            "handle": round(h)})
+    for row in range(4):
+        for col, lat in enumerate((130, -130)):
+            num_ = row * 2 + col + 1
+            j = idx(-int((200 + row * 220 + col * 110) / SAMPLE))
+            x, y, z = road_point(j, lat)
+            entity("info_player_start", x, y, z + 48, angle=f"{heading_deg(j):.0f}", number=num_)
+    j = idx(-int(1300 / SAMPLE))
+    x, y, z = road_point(j)
+    entity("info_player_deathmatch", x, y, z + 48, angle=f"{heading_deg(j):.0f}")
+    # chequered line on the asphalt
+    hw = half_width(S[0])
+    strip(0, 1, -hw, hw, 0.5, 1.5, {"default": "common/nodraw", 4: TEX + "checker"}, step=1, solid=False)
+
+
+def gantry(i, banner):
+    (px, py), t, n = PATH[i], TAN[i], NOR[i]
+    hw = half_width(S[i])
+    z = road_z(S[i])
+    for side in (-1, 1):
+        cx, cy = px + n[0] * side * (hw + SHOULDER + 60), py + n[1] * side * (hw + SHOULDER + 60)
+        obox(cx, cy, t, 24, 24, ground(cx, cy) - 40, z + 520, TEX + "metal")
+    half, z0, z1 = hw + SHOULDER + 84, z + 420, z + 520
+    faces = []
+    for f in (t, (-t[0], -t[1])):
+        right = (-f[1], f[0])
+        c = (px + f[0] * 14, py + f[1] * 14)
+        left = (c[0] - right[0] * half, c[1] - right[1] * half, 0.0)
+        xo, yo, ss, ts = fitted((f[0], f[1], 0.0), left, z1, 2 * half, z1 - z0, 512, 64)
+        pts = " ".join("( %s )" % " ".join(num(v) for v in q) for q in plane((f[0], f[1], 0), (c[0], c[1], z0)))
+        faces.append(f"{pts} {TEX + banner} {num(xo)} {num(yo)} 0 {num(ss)} {num(ts)} {DETAIL} 0 0")
+    for nn, p in (((n[0], n[1], 0), (px + n[0] * half, py + n[1] * half, z0)),
+                  ((-n[0], -n[1], 0), (px - n[0] * half, py - n[1] * half, z0)),
+                  ((0, 0, 1), (px, py, z1)), ((0, 0, -1), (px, py, z0))):
+        faces.append(face(plane(nn, p), TEX + "metal"))
+    brush(faces)
+
+
+def tunnel():
+    """Tunnel through the ridge: walls, vault, the rock over it, portals, lights."""
+    t0, t1 = SECTIONS["tunnel"]
+    hw = max(half_width(S[k]) for k in range(t0, t1 + 1))
+    w = hw + SHOULDER
+    for side in (-1, 1):
+        strip(t0, t1, *sorted((side * (w + 6), side * (w + 46))), -30, 300, TEX + "tunnelwall", step=4)
+        strip(t0, t1, *sorted((side * (w - 70), side * (w + 46))), 300, 380, TEX + "tunnelwall", step=4)
+    strip(t0, t1, -w - 46, w + 46, 380, 430, TEX + "tunnelwall", step=4)
+    strip(t0, t1, -w - 600, w + 600, 430, 600, TEX + "rockmass", step=4, scale=1.0)
+    strip(t0 + 8, t1 - 8, -w - 360, w + 360, 600, 760, TEX + "rockmass", step=4, scale=1.0)
+    for i, d in ((t0, -1), (t1, 1)):
+        a, b = (i - 3, i) if d < 0 else (i, i + 3)
+        strip(a, b, -w - 600, -w - 6, -30, 600, TEX + "portal", step=3)
+        strip(a, b, w + 6, w + 600, -30, 600, TEX + "portal", step=3)
+        strip(a, b, -w - 6, w + 6, 380, 600, TEX + "portal", step=3)
+    for side in (-1, 1):
+        COVERED[side].update(range(t0 - 3, t1 + 4))
+    for k in range(t0 + 6, t1 - 2, 10):
+        x, y, z = road_point(k)
+        entity("light", x, y, z + 340, light="320", _color="1 0.82 0.55")
+        strip(k, k + 1, -50, 50, 372, 380, TEX + "tunnellamp", step=1, solid=False)
+
+
+def deck(a0, a1, w, top):
+    """A road deck from sample a0 to a1 (bridge, dam crest): the first and last
+    piece lie on the road surface and show it through (no drawn top)."""
+    plain = {"default": TEX + "concrete", 4: TEX + "deck", 0: "common/caulk", 1: "common/caulk"}
+    strip(a0, a0 + 1, -w, w, -60, 0, {**plain, 4: "common/caulk"}, step=1)
+    strip(a0 + 1, a1 - 1, -w, w, -60, 0, plain, step=2)
+    strip(a1 - 1, a1, -w, w, -60, 0, {**plain, 4: "common/caulk"}, step=1)
+    for side in (-1, 1):
+        strip(a0, a1, *sorted((side * w, side * (w + 30))), -20, 60, TEX + top, step=2)
+        strip(a0, a1, *sorted((side * (w + 4), side * (w + 30))), 60, 460, TEX + "boundary", step=4, solid=False)
+        COVERED[side].update(range(a0, a1 + 1))
+
+
+def dam():
+    """The dam: the road on its crest, the reservoir on one side right up to
+    it, the downstream face sloping down to the valley floor on the other."""
+    d0, d1 = SECTIONS["dam"]
+    a0, a1 = d0 - 2, d1 + 2
+    hw = max(half_width(S[k]) for k in range(a0, a1 + 1))
+    w = hw + SHOULDER
+    deck(a0, a1, w, "parapet")
+    # which side the reservoir lies on (it is north of the crest)
+    mid = (a0 + a1) // 2
+    res_side = 1 if NOR[mid][1] > 0 else -1
+    for k in range(a0 + 1, a1 - 1, 2):
+        b = min(k + 2, a1 - 1)
+        corners = []
+        for j in (k, b):
+            (px, py), n = PATH[j], NOR[j]
+            zt = road_z(S[j]) - 60
+            zg = min(ground(px + n[0] * side * (w + 200), py + n[1] * side * (w + 200))
+                     for side in (-1, 1)) - 120
+            down = -res_side
+            lat_in = res_side * (w + 30)                      # the reservoir face: upright
+            lat_top = down * (w + 30)
+            lat_foot = down * (w + 30 + 0.55 * (zt - zg))     # the downstream face slopes out
+            for lat, z in ((lat_in, zg), (lat_foot, zg), (lat_top, zt), (lat_in, zt)):
+                corners.append((px + n[0] * lat, py + n[1] * lat, z))
+        if res_side < 0:        # keep the corner order of the strips (lateral low to high)
+            corners = [corners[i] for i in (1, 0, 3, 2, 5, 4, 7, 6)]
+        hexa(corners, {"default": TEX + "damface"}, scale=1.0)
+    # lamps on the crest
+    for k in range(a0 + 4, a1 - 2, 12):
+        for side in (-1, 1):
+            x, y, z = road_point(k, side * (w + 15))
+            obox(x, y, TAN[k], 8, 8, z + 60, z + 360, TEX + "metal")
+            entity("light", x, y, z + 340, light="260", _color="1 0.86 0.62")
+    BOUNDS["dam"] = {"from": round(road_z(S[a0])), "samples": a1 - a0}
+
+
+def bridge():
+    """The bridge over the river at the city exit: deck, parapets, two piers."""
+    b0, b1 = SECTIONS["bridge"]
+    a0, a1 = b0 - 2, b1 + 2
+    hw = max(half_width(S[k]) for k in range(a0, a1 + 1))
+    w = hw + SHOULDER
+    deck(a0, a1, w, "parapet")
+    for p in (a0 + (a1 - a0) // 3, a0 + 2 * (a1 - a0) // 3):
+        x, y, z = road_point(p)
+        g = ground(x, y) - 40
+        obox(x, y, TAN[p], 40, w + 20, min(g, z - 200), z - 60, TEX + "concrete")
+
+
+# ---------------------------------------------------------------- the city
+
+def city_blocks():
+    """The houses of the city: a row along every straight street on both sides,
+    their fronts at the wall, then blocks behind them that fill the lots, and
+    corner houses on the outside of the bends. Axis aligned (the streets of
+    the 25 are)."""
+    rnd = random.Random(25)
+    hw = CITY_HW * U
+    front = hw + SHOULDER + 70
+    # occupancy: a fine grid over the city; a cell is built unless the street is near
+    xm0, xm1, ym0, ym1 = -60, 470, 205, 590
+    cell = 10.0                          # metres
+    cells = {}
+    for gx in range(int((xm1 - xm0) / cell)):
+        for gy in range(int((ym1 - ym0) / cell)):
+            cx, cy = xm0 + (gx + 0.5) * cell, ym0 + (gy + 0.5) * cell
+            x, y = P(cx, cy)
+            d, i = nearest(x, y, 3000)
+            # the river and its banks stay open
+            if seg_dist(x, y, RIVER)[0] < 900:
+                continue
+            if d > front + cell * U * 0.75:
+                cells[gx, gy] = True
+    # merge the cells into houses: greedy rectangles of up to 3 x 4 cells
+    used = set()
+    count = 0
+    mats = ("bldga", "bldgb", "bldgc", "bldgd")
+    for gy in range(int((ym1 - ym0) / cell)):
+        for gx in range(int((xm1 - xm0) / cell)):
+            if (gx, gy) in used or (gx, gy) not in cells:
+                continue
+            w = 1
+            while w < rnd.choice((2, 3, 3, 4)) and (gx + w, gy) in cells and (gx + w, gy) not in used:
+                w += 1
+            h = 1
+            while h < rnd.choice((2, 3, 4)) and all((gx + a, gy + h) in cells and (gx + a, gy + h) not in used
+                                                     for a in range(w)):
+                h += 1
+            for a in range(w):
+                for b in range(h):
+                    used.add((gx + a, gy + b))
+            lo = P(xm0 + gx * cell, ym0 + gy * cell)
+            hi = P(xm0 + (gx + w) * cell, ym0 + (gy + h) * cell)
+            storeys = rnd.choice((4, 5, 6, 6, 7, 8, 10, 12, 14))
+            top = CITY_Z + storeys * 3.2 * U
+            box((lo[0] + 4, lo[1] + 4, CITY_Z - 80), (hi[0] - 4, hi[1] - 4, top), TEX + rnd.choice(mats),
+                faces={"top": TEX + "roofflat"})
+            count += 1
+    BOUNDS["city_houses"] = count
+    # street lamps along the city streets
+    for k in sorted(CITY_S)[::20]:
+        for side in (-1, 1):
+            x, y, z = road_point(k, side * (hw + SHOULDER + 30))
+            obox(x, y, TAN[k], 8, 8, z, z + 300, TEX + "metal")
+            entity("light", x, y, z + 290, light="240", _color="1 0.78 0.5")
+
+
+# ---------------------------------------------------------------- water
+
+def water():
+    """The lake at the finish, the reservoir, the river between them."""
+    x0, x1, y0, y1 = BOUNDS["x0"], BOUNDS["x1"], BOUNDS["y0"], BOUNDS["y1"]
+    lake_n = P(0, 90)[1]
+    box((x0, y0, LAKE_Z - 40), (x1, lake_n, LAKE_Z), "common/nodrawnonsolid", collision=False,
+        faces={"top": TEX + "water"})
+    rx = [p[0] for p in RESERVOIR]
+    ry = [p[1] for p in RESERVOIR]
+    dam_n = P(0, 948)[1]
+    box((min(rx) - 600, dam_n, RES_Z - 40), (max(rx) + 600, max(ry) + 600, RES_Z), "common/nodrawnonsolid",
+        collision=False, faces={"top": TEX + "water"})
+    # the river: flat pieces stepping down along its course
+    acc = [0.0]
+    for a, b in zip(RIVER, RIVER[1:]):
+        acc.append(acc[-1] + math.dist(a, b))
+    total = acc[-1]
+    for (ax, ay), (bx, by), sa in zip(RIVER, RIVER[1:], acc):
+        seg = math.dist((ax, ay), (bx, by))
+        n = max(1, int(seg / 700))
+        for k in range(n):
+            t0, t1 = k / n, (k + 1) / n
+            cx = ax + (bx - ax) * (t0 + t1) / 2
+            cy = ay + (by - ay) * (t0 + t1) / 2
+            f = (sa + seg * (t0 + t1) / 2) / total
+            z = river_level(f)
+            if z <= LAKE_Z + 4 and cy < lake_n:
+                continue
+            t = ((bx - ax) / seg, (by - ay) / seg)
+            obox(cx, cy, t, seg / n / 2 + 60, 520, z - 40, z, "common/nodrawnonsolid",
+                 top=TEX + "water", side="common/nodrawnonsolid", solid=False)
+
+
+# ---------------------------------------------------------------- frame
+
+def shell():
+    x0, x1, y0, y1 = BOUNDS["x0"], BOUNDS["x1"], BOUNDS["y0"], BOUNDS["y1"]
+    top = max(GRID.values()) + 2400
+    m = 64
+    sky = TEX + "sky"
+    for lo, hi, mat in (((x0 - m, y0 - m, FLOOR - 64), (x1 + m, y1 + m, FLOOR), "common/caulk"),
+                        ((x0 - m, y0 - m, FLOOR), (x0, y1 + m, top), sky),
+                        ((x1, y0 - m, FLOOR), (x1 + m, y1 + m, top), sky),
+                        ((x0, y0 - m, FLOOR), (x1, y0, top), sky),
+                        ((x0, y1, FLOOR), (x1, y1 + m, top), sky),
+                        ((x0 - m, y0 - m, top), (x1 + m, y1 + m, top + m), sky)):
+        (ax, ay, az), (bx, by, bz) = lo, hi
+        brush([face(plane(nrm, pt), mat, detail=False) for nrm, pt in
+               (((0, 0, -1), (ax, ay, az)), ((0, 0, 1), (bx, by, bz)), ((-1, 0, 0), (ax, ay, az)),
+                ((1, 0, 0), (bx, by, bz)), ((0, -1, 0), (ax, ay, az)), ((0, 1, 0), (bx, by, bz)))])
+    xs = [p[0] for p in PATH]
+    ys = [p[1] for p in PATH]
+    brush([face(plane(nrm, pt), "common/lightgrid") for nrm, pt in
+           (((0, 0, -1), (min(xs) - 800, min(ys) - 800, 0)), ((0, 0, 1), (max(xs) + 800, max(ys) + 800, 2200)),
+            ((-1, 0, 0), (min(xs) - 800, 0, 0)), ((1, 0, 0), (max(xs) + 800, 0, 0)),
+            ((0, -1, 0), (0, min(ys) - 800, 0)), ((0, 1, 0), (0, max(ys) + 800, 0)))])
+
+
+def misc_entities():
+    n = len(PATH)
+    for f, lat, up in ((0.02, 900, 400), (0.14, -900, 500), (0.30, 900, 450), (0.43, -1000, 400),
+                       (0.62, 1200, 900), (0.85, -900, 400)):
+        i = idx(int(f * n))
+        x, y, z = road_point(i, lat)
+        ang = math.degrees(math.atan2(PATH[i][1] - y, PATH[i][0] - x))
+        entity("info_observer_spot", x, y, max(z, ground(x, y)) + up, angles=f"15 {ang:.0f} 0", spawnflags="1")
+    x, y = P(720, 40)
+    entity("info_player_intermission", x, y, 900, angles="16 100 0")
+
+
+# ---------------------------------------------------------------- shaders, textures
+
+LAYER_TEX = (("grass", "textures/q3r_dirt_grass/grass07.tga", 320),
+             ("gravel", "textures/q3r_dirt_grass/stones01.tga", 160),
+             ("asphalt", "textures/q3r_road/asph02.jpg", 256),
+             ("rock", "textures/q3r_dirt_grass/rock03.tga", 288),
+             ("cliff", "textures/q3r_dirt_grass/redrock03.tga", 384),
+             ("sand", "textures/dip_valley/sand.jpg", 256),
+             ("forest", "textures/q3r_dirt_grass/grass07.tga", 256))
+PARENTS = (("grass", "surfaceparm SURF_GRASS", 0), ("gravel", "surfaceparm SURF_GRAVEL", 1),
+           ("asphalt", "surfaceparm SURF_ASPHALT", 2), ("rock", None, 3), ("sand", "surfaceparm SURF_SAND", 5))
+TINT = {"asphalt": "\t\trgbGen const ( 0.60 0.60 0.62 )", "rock": "\t\trgbGen const ( 0.92 0.88 0.80 )",
+        "cliff": "\t\trgbGen const ( 0.95 0.78 0.62 )", "forest": "\t\trgbGen const ( 0.62 0.66 0.46 )"}
+SHADERS = ShaderKit(TEX, LAYER_TEX, TINT)
+lit, glow, tail, tinted, stage = SHADERS.lit, SHADERS.glow, SHADERS.tail, SHADERS.tinted, SHADERS.stage
+
+
+def write_shader():
+    T = f"textures/{TEX}"
+    out = [f"// {TITLE} - the birthday circuit for Q3Rally's 25th, at sunset.",
+           "// Written by tools/maptools/make_25years.py. Compile with -custinfoparms.", ""]
+    out += [f"{T}sky", "{", "\tqer_editorimage env/q3r_riviera/sunset_ft.tga", "\tsurfaceparm noimpact",
+            "\tsurfaceparm nolightmap", "\tsurfaceparm sky", "\tq3map_globaltexture",
+            "\tq3map_sun 1 0.64 0.40 170 250 10", "\tq3map_skylight 80 4",
+            "\tq3gl2_sun 1 0.64 0.40 120 250 10 0.6", "\tskyparms env/q3r_riviera/sunset - -",
+            "\tq3r_haze 0.62 0.48 0.44 9000\t// Q3Rally: warm evening haze", "}", ""]
+    out += [f"{T}water", "{", "\tqer_editorimage textures/q3r_liquids/water.tga", "\tqer_trans 0.35",
+            "\tsurfaceparm nonsolid", "\tsurfaceparm trans", "\tsurfaceparm nomarks", "\tsurfaceparm nolightmap",
+            "\tq3map_globaltexture", "\tcull disable",
+            "\tq3r_water textures/q3r_liquids/water_normal.tga 320 0.02 0.018", "\tq3r_waterColor 0.05 0.14 0.18 0.75",
+            "\tq3r_waterFresnel 0.10 4", "\tq3r_waterSpecular 1.0",
+            "\t{", "\t\tmap textures/q3r_liquids/water.tga", "\t\tblendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA",
+            "\t\trgbGen const ( 0.12 0.26 0.32 )", "\t\talphaGen const 0.82", "\t\ttcMod scale 0.25 0.25",
+            "\t\ttcMod scroll 0.006 0.009", "\t}", "\t{", "\t\tmap textures/q3r_liquids/water.tga",
+            "\t\tblendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA", "\t\trgbGen const ( 0.95 0.62 0.42 )",
+            "\t\talphaGen const 0.14", "\t\ttcMod scale 0.33 0.33", "\t\ttcMod scroll -0.005 0.007", "\t}", "}", ""]
+    out += lit("metal", "textures/base_trim/tin.jpg", ("\tsurfaceparm SURF_METAL",))
+    out += lit("rail", "textures/q3r_metals/plate01.tga", ("\tsurfaceparm SURF_METAL",))
+    out += tinted("railpost", "textures/base_trim/tin.jpg", (0.6, 0.6, 0.62), ("\tsurfaceparm SURF_METAL",))
+    out += tinted("concrete", "textures/q3r_road/concrete2.jpg", (0.88, 0.86, 0.82), ("\tq3map_lightmapSampleSize 24",))
+    out += tinted("damface", "textures/q3r_road/concrete2.jpg", (0.80, 0.78, 0.74), ("\tq3map_lightmapSampleSize 32",))
+    out += tinted("parapet", "textures/q3r_road/concrete2.jpg", (0.95, 0.93, 0.88), ("\tsurfaceparm trans",))
+    out += [f"{T}deck", "{", "\tqer_editorimage textures/q3r_road/asph02.jpg", "\tq3map_nonplanar",
+            "\tq3map_lightmapMergable", "\tq3map_lightmapSampleOffset 4",
+            "\tq3map_shadeAngle 30", "\tsurfaceparm SURF_ASPHALT", "\t{", "\t\tmap textures/q3r_road/asph02.jpg",
+            "\t\ttcGen vector ( 0.0039063 0 0 ) ( 0 0.0039063 0 )", TINT["asphalt"], "\t}"] + tail() + ["}", ""]
+    out += tinted("tunnelwall", "textures/q3r_building/concrete02.jpg", (0.85, 0.82, 0.78),
+                  ("\tq3map_lightmapSampleSize 24",))
+    out += tinted("portal", "textures/q3r_dirt_grass/rock03.tga", (0.9, 0.84, 0.74))
+    out += [f"{T}rockmass", "{", "\tqer_editorimage textures/q3r_dirt_grass/rock03.tga", "\tq3map_shadeAngle 70",
+            "\tq3map_lightmapSampleSize 32", "\t{", "\t\tmap textures/q3r_dirt_grass/rock03.tga",
+            "\t\ttcGen vector ( 0.0034722 0 0 ) ( 0 0.0034722 0 )", TINT["rock"], "\t}"] + tail() + ["}", ""]
+    out += glow("tunnellamp", (1.0, 0.85, 0.6), 400)
+    # stage 1 city: plain blocks with windows; the facades come in stage 2
+    for k, (img, rgb) in enumerate((("stuccowin01", (0.92, 0.88, 0.80)), ("stuccowin03", (0.85, 0.80, 0.72)),
+                                    ("stuccowin04", (0.80, 0.82, 0.86)), ("stuccowin01", (0.78, 0.70, 0.62)))):
+        out += tinted("bldg" + "abcd"[k], f"textures/q3r_building/{img}.jpg", rgb)
+    out += tinted("roofflat", "textures/q3r_road/concrete2.jpg", (0.55, 0.55, 0.56))
+    out += lit("checker", f"{T}checker.jpg")
+    out += lit("banner_sf", f"{T}banner_sf.jpg")
+    out += [f"{T}boundary", "{", "\tqer_editorimage textures/base_floor/concrete.jpg", "\tqer_trans 0.15",
+            "\t// invisible but SOLID; trans lets light through",
+            "\tsurfaceparm nodraw", "\tsurfaceparm nolightmap", "\tsurfaceparm trans", "\tsurfaceparm nomarks",
+            "\tsurfaceparm noimpact", "\tsurfaceparm detail", "}", ""]
+    out += ["// ground: t_* parents on the brush sides (collision, friction); q3map2 draws",
+            f"// ter_<layer> / ter_<a>to<b> from maps/{NAME}_index.pcx. Layers: " +
+            ", ".join(f"{i} {n}" for i, (n, _, _) in enumerate(LAYER_TEX)), ""]
+    for name, parm, layer in PARENTS:
+        out += [f"{T}t_{name}", "{", f"\tqer_editorimage {LAYER_TEX[layer][1]}", "\tq3map_indexed",
+                "\tq3map_shadeAngle 120", "\tq3map_nonplanar"] + ([f"\t{parm}"] if parm else []) + ["}", ""]
+    for i in range(len(LAYER_TEX)):
+        out += [f"{T}ter_{i}", "{", f"\tqer_editorimage {LAYER_TEX[i][1]}", "\tq3map_shadeAngle 120",
+                "\tq3map_lightmapSampleSize 24",
+                "\tq3map_nonplanar"] + stage(i, False) + tail() + ["}", ""]
+    for i, j in combinations(range(len(LAYER_TEX)), 2):
+        out += [f"{T}ter_{i}to{j}", "{", f"\tqer_editorimage {LAYER_TEX[i][1]}", "\tq3map_shadeAngle 120",
+                "\tq3map_lightmapSampleSize 24",
+                "\tq3map_nonplanar"] + stage(i, False) + stage(j, True) + tail() + ["}", ""]
+    (ROOT / "baseq3r" / "scripts" / f"{NAME}.shader").write_text("\n".join(out), encoding="utf-8")
+
+
+def write_textures():
+    """The macro texture the ShaderKit stages use, the chequered line and the
+    start/finish banner."""
+    from PIL import Image, ImageDraw, ImageFont
+    out = ROOT / "baseq3r" / "textures" / "q3r_25years"
+    out.mkdir(parents=True, exist_ok=True)
+    src = ROOT / "baseq3r" / "textures" / "q3r_riviera" / "macro.jpg"
+    Image.open(src).save(out / "macro.jpg", quality=92)
+    im = Image.new("RGB", (256, 256), (245, 245, 240))
+    d = ImageDraw.Draw(im)
+    for a in range(8):
+        for b in range(8):
+            if (a + b) % 2:
+                d.rectangle([a * 32, b * 32, a * 32 + 31, b * 32 + 31], fill=(20, 20, 22))
+    im.save(out / "checker.jpg", quality=92)
+    im = Image.new("RGB", (512, 64), (18, 18, 22))
+    d = ImageDraw.Draw(im)
+    for k in range(0, 512, 16):
+        for r in (0, 1):
+            if (k // 16 + r) % 2 == 0:
+                d.rectangle([k, r * 6, k + 15, r * 6 + 5], fill=(240, 240, 235))
+                d.rectangle([k, 52 + r * 6, k + 15, 52 + r * 6 + 5], fill=(240, 240, 235))
+    try:
+        f = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-BlackItalic.otf", 34)
+    except OSError:
+        f = ImageFont.load_default()
+    d.text((256, 33), "25 YEARS OF Q3RALLY  ·  2002 – 2027", font=f, fill=(255, 112, 32), anchor="mm")
+    im.save(out / "banner_sf.jpg", quality=92)
+
+
+# ---------------------------------------------------------------- checks and output
+
+def validate():
+    n = len(PATH)
+    grades = [abs(ZTAB[(i + 1) % n] - ZTAB[i]) / SAMPLE for i in range(n)]
+    assert max(grades) < 0.2, max(grades)
+    worst = max(abs(ground(*PATH[i]) - road_z(S[i])) for i in range(0, n, 3) if i not in BRIDGE and i not in DAM)
+    close = 1e9
+    for i in range(0, n, 3):
+        for j in nearby(*PATH[i], 1600):
+            if cdist(j, i) * SAMPLE > 3000:
+                close = min(close, math.dist(PATH[i], PATH[j]) - half_width(S[i]) - half_width(S[j]))
+    assert close > 450, ("legs too close", close)
+    starts = [e for e in ENTITIES if e["classname"] in ("info_player_start", "info_player_deathmatch")]
+    for e in starts:
+        x, y, z = map(float, e["origin"].split())
+        assert z - 26 > max(ground(x + dx, y + dy) for dx in (-50, 50) for dy in (-50, 50)), e
+    v = speed_profile()
+    t = sum(SAMPLE / max(30.0, (v[i] + v[(i + 1) % n]) / 2) for i in range(n))
+    return {"map": NAME, "lap_length": round(length()), "lap_length_m": round(length() / U),
+            "estimated_lap_s": round(t, 1), "max_grade_pct": round(100 * max(grades), 1),
+            "min_turn_radius": round(1 / max(abs(k) for k in KAPPA)),
+            "road_mesh_error": round(worst, 2), "closest_legs_gap": round(close),
+            "sections": {k: [round(S[a]), round(S[b])] for k, (a, b) in SECTIONS.items()},
+            "terrain_triangles": len(TRIS),
+            "leaves": {s: sum(1 for leaf in LEAVES if leaf[2] == s) for s in (64, 128, 256, 512)},
+            "brushes": len(BRUSHES) + sum(len(g) for g in GROUPS.values()), "checkpoints": CHECKPOINTS,
+            "city_houses": BOUNDS.get("city_houses"), "dam": BOUNDS.get("dam")}
+
+
+def overview(report):
+    from PIL import Image, ImageDraw
+    x0, x1, y0, y1 = BOUNDS["x0"], BOUNDS["x1"], BOUNDS["y0"], BOUNDS["y1"]
+    scale = max(x1 - x0, y1 - y0) / 1600
+    w, h = int((x1 - x0) / scale), int((y1 - y0) / scale)
+    im = Image.new("RGB", (w, h))
+    pix = im.load()
+    colors = {L_GRASS: (120, 140, 70), L_GRAVEL: (150, 148, 140), L_ASPHALT: (50, 52, 58),
+              L_ROCK: (170, 160, 150), L_SANDSTONE: (190, 110, 70), L_SAND: (215, 180, 130),
+              L_FOREST: (60, 95, 50)}
+    zmax = max(GRID.values())
+    lake_n = P(0, 90)[1]
+    dam_n = P(0, 948)[1]
+    for v in range(h):
+        y = y1 - v * scale
+        gy = y0 + round((y - y0) / STEP) * STEP
+        for u in range(w):
+            x = x0 + u * scale
+            gx = x0 + round((x - x0) / STEP) * STEP
+            z = GRID.get((gx, gy), 0)
+            if (z < LAKE_Z and y < lake_n) or (z < RES_Z and y > dam_n and inside(x, y, RESERVOIR)):
+                pix[u, v] = (50, 100, 140)
+                continue
+            zx = GRID.get((gx + STEP, gy), z)
+            shade = 0.6 + 0.4 * z / zmax - (zx - z) / STEP * 0.2
+            c = colors[MAT.get((gx, gy), L_GRASS)]
+            pix[u, v] = tuple(max(0, min(255, int(k * shade))) for k in c)
+    d = ImageDraw.Draw(im)
+    for lo, hi in SOLIDS:
+        pass
+    for e in ENTITIES:
+        x, y, _ = map(float, e["origin"].split())
+        u, vv = (x - x0) / scale, (y1 - y) / scale
+        if e["classname"] == "info_notnull":
+            d.ellipse((u - 6, vv - 6, u + 6, vv + 6), outline=(255, 255, 255), width=2)
+    out = ROOT / "docs" / "maps" / "25years"
+    out.mkdir(parents=True, exist_ok=True)
+    im.save(out / "25years_layout.png")
+    (out / "validation.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+
+def write_map():
+    fields = {"classname": "worldspawn", "message": TITLE, "_ambient": "20", "_minlight": "14",
+              "gridsize": "128 128 256", "_blocksize": "1024 1024 4096"}
+    text = [f"// Generated by tools/maptools/make_25years.py. Q3 brush format.",
+            f"// The terrain func_groups use maps/{NAME}_index.pcx at compile time.", "{"]
+    text += [f'"{k}" "{v}"' for k, v in fields.items()]
+    text += BRUSHES
+    text.append("}")
+    x0, x1, y0, y1 = BOUNDS["x0"], BOUNDS["x1"], BOUNDS["y0"], BOUNDS["y1"]
+    for group in ("grass", "gravel", "asphalt", "rock", "sand"):
+        if group not in GROUPS:
+            continue
+        keys = {"classname": "func_group", "_terrain": f"25 years ground, {group} friction",
+                "_indexmap": f"maps/{NAME}_index.pcx", "_layers": str(len(LAYER_TEX)),
+                "_shader": TEX + "ter", "min": f"{x0} {y0} {FLOOR}", "max": f"{x1} {y1} 4096"}
+        text.append("{\n" + "\n".join(f'"{k}" "{v}"' for k, v in keys.items()))
+        text += GROUPS[group]
+        text.append("}")
+    text += TRIGGERS
+    for ent in ENTITIES:
+        text.append("{\n" + "\n".join(f'"{k}" "{v}"' for k, v in ent.items()) + "\n}")
+    target = ROOT / "baseq3r" / "maps" / f"{NAME}.map"
+    target.write_text("\n".join(text) + "\n", encoding="ascii")
+    arena = ROOT / "baseq3r" / "scripts" / f"{NAME}.arena"
+    arena.write_text(
+        '{\n'
+        f'\tmap "{NAME}"\n'
+        f'\tlongname "{TITLE}"\n'
+        '\tauthor "Q3Rally Team"\n'
+        '\ttype "q3r_racing q3r_team_racing"\n'
+        '\tbots "Paul Josh Alexandra Samuel Chloe Zack Emma"\n'
+        '\tstarts "8"\n'
+        '\tlaps "3"\n'
+        f'\tcheckpoints "{len(CHECKPOINTS)}"\n'
+        '\tobserverspots "6"\n'
+        '\tweapons "None"\n'
+        '\tpowerups "None"\n'
+        '\tbotsupport "Ok"\n'
+        '}\n', encoding="ascii")
+    return target
+
+
+def main():
+    build_path()
+    hash_path()
+    sections()
+    build_profile()
+    build_terrain()
+    find_dropside()
+    course()
+    gantry(idx(-6), "banner_sf")
+    guard_rails()
+    tunnel()
+    dam()
+    bridge()
+    city_blocks()
+    corridor()
+    water()
+    misc_entities()
+    shell()
+    report = validate()
+    write_textures()
+    write_shader()
+    TERRAIN.index_map(ROOT / "baseq3r" / "maps" / f"{NAME}_index.pcx")
+    target = write_map()
+    RACE.write_bpd()
+    RACE.write_route()
+    overview(report)
+    print(json.dumps({k: v for k, v in report.items() if k != "checkpoints"}, indent=2))
+    print("checkpoints", len(CHECKPOINTS))
+    print("Wrote", target)
+
+
+if __name__ == "__main__":
+    main()

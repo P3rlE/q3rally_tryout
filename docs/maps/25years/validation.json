@@ -1,0 +1,357 @@
+{
+  "map": "q3r_25years",
+  "lap_length": 120651,
+  "lap_length_m": 5027,
+  "estimated_lap_s": 188.7,
+  "max_grade_pct": 12.9,
+  "min_turn_radius": 397,
+  "road_mesh_error": 2.22,
+  "closest_legs_gap": 1462,
+  "sections": {
+    "start": [
+      0,
+      9601
+    ],
+    "forest": [
+      9601,
+      28034
+    ],
+    "canyon": [
+      28034,
+      47588
+    ],
+    "tunnel": [
+      49060,
+      52165
+    ],
+    "dam": [
+      54757,
+      60645
+    ],
+    "descent": [
+      60773,
+      73638
+    ],
+    "city": [
+      73638,
+      107881
+    ],
+    "bridge": [
+      109226,
+      110794
+    ],
+    "avenue": [
+      110794,
+      120619
+    ]
+  },
+  "terrain_triangles": 88888,
+  "leaves": {
+    "64": 29252,
+    "128": 8111,
+    "256": 4772,
+    "512": 2309
+  },
+  "brushes": 93511,
+  "checkpoints": [
+    {
+      "number": 1,
+      "sample": 110,
+      "fraction": 0.029,
+      "half_reach": 464,
+      "handle": 527
+    },
+    {
+      "number": 2,
+      "sample": 220,
+      "fraction": 0.058,
+      "half_reach": 464,
+      "handle": 528
+    },
+    {
+      "number": 3,
+      "sample": 328,
+      "fraction": 0.087,
+      "half_reach": 464,
+      "handle": 900
+    },
+    {
+      "number": 4,
+      "sample": 406,
+      "fraction": 0.108,
+      "half_reach": 464,
+      "handle": 851
+    },
+    {
+      "number": 5,
+      "sample": 486,
+      "fraction": 0.129,
+      "half_reach": 464,
+      "handle": 893
+    },
+    {
+      "number": 6,
+      "sample": 564,
+      "fraction": 0.15,
+      "half_reach": 464,
+      "handle": 900
+    },
+    {
+      "number": 7,
+      "sample": 652,
+      "fraction": 0.173,
+      "half_reach": 464,
+      "handle": 900
+    },
+    {
+      "number": 8,
+      "sample": 762,
+      "fraction": 0.202,
+      "half_reach": 464,
+      "handle": 527
+    },
+    {
+      "number": 9,
+      "sample": 828,
+      "fraction": 0.22,
+      "half_reach": 464,
+      "handle": 900
+    },
+    {
+      "number": 10,
+      "sample": 938,
+      "fraction": 0.249,
+      "half_reach": 464,
+      "handle": 527
+    },
+    {
+      "number": 11,
+      "sample": 1002,
+      "fraction": 0.266,
+      "half_reach": 464,
+      "handle": 900
+    },
+    {
+      "number": 12,
+      "sample": 1080,
+      "fraction": 0.286,
+      "half_reach": 464,
+      "handle": 900
+    },
+    {
+      "number": 13,
+      "sample": 1168,
+      "fraction": 0.31,
+      "half_reach": 464,
+      "handle": 900
+    },
+    {
+      "number": 14,
+      "sample": 1272,
+      "fraction": 0.337,
+      "half_reach": 464,
+      "handle": 900
+    },
+    {
+      "number": 15,
+      "sample": 1348,
+      "fraction": 0.358,
+      "half_reach": 464,
+      "handle": 900
+    },
+    {
+      "number": 16,
+      "sample": 1452,
+      "fraction": 0.385,
+      "half_reach": 464,
+      "handle": 900
+    },
+    {
+      "number": 17,
+      "sample": 1528,
+      "fraction": 0.405,
+      "half_reach": 464,
+      "handle": 900
+    },
+    {
+      "number": 18,
+      "sample": 1638,
+      "fraction": 0.434,
+      "half_reach": 464,
+      "handle": 527
+    },
+    {
+      "number": 19,
+      "sample": 1734,
+      "fraction": 0.46,
+      "half_reach": 464,
+      "handle": 900
+    },
+    {
+      "number": 20,
+      "sample": 1844,
+      "fraction": 0.489,
+      "half_reach": 464,
+      "handle": 528
+    },
+    {
+      "number": 21,
+      "sample": 1938,
+      "fraction": 0.514,
+      "half_reach": 464,
+      "handle": 895
+    },
+    {
+      "number": 22,
+      "sample": 2036,
+      "fraction": 0.54,
+      "half_reach": 464,
+      "handle": 900
+    },
+    {
+      "number": 23,
+      "sample": 2146,
+      "fraction": 0.569,
+      "half_reach": 464,
+      "handle": 900
+    },
+    {
+      "number": 24,
+      "sample": 2256,
+      "fraction": 0.598,
+      "half_reach": 464,
+      "handle": 766
+    },
+    {
+      "number": 25,
+      "sample": 2318,
+      "fraction": 0.615,
+      "half_reach": 428,
+      "handle": 900
+    },
+    {
+      "number": 26,
+      "sample": 2428,
+      "fraction": 0.644,
+      "half_reach": 428,
+      "handle": 528
+    },
+    {
+      "number": 27,
+      "sample": 2516,
+      "fraction": 0.667,
+      "half_reach": 428,
+      "handle": 406
+    },
+    {
+      "number": 28,
+      "sample": 2568,
+      "fraction": 0.681,
+      "half_reach": 428,
+      "handle": 885
+    },
+    {
+      "number": 29,
+      "sample": 2642,
+      "fraction": 0.701,
+      "half_reach": 428,
+      "handle": 900
+    },
+    {
+      "number": 30,
+      "sample": 2726,
+      "fraction": 0.723,
+      "half_reach": 428,
+      "handle": 560
+    },
+    {
+      "number": 31,
+      "sample": 2836,
+      "fraction": 0.752,
+      "half_reach": 428,
+      "handle": 528
+    },
+    {
+      "number": 32,
+      "sample": 2946,
+      "fraction": 0.781,
+      "half_reach": 428,
+      "handle": 528
+    },
+    {
+      "number": 33,
+      "sample": 3000,
+      "fraction": 0.796,
+      "half_reach": 428,
+      "handle": 851
+    },
+    {
+      "number": 34,
+      "sample": 3088,
+      "fraction": 0.819,
+      "half_reach": 428,
+      "handle": 766
+    },
+    {
+      "number": 35,
+      "sample": 3180,
+      "fraction": 0.844,
+      "half_reach": 428,
+      "handle": 430
+    },
+    {
+      "number": 36,
+      "sample": 3260,
+      "fraction": 0.865,
+      "half_reach": 428,
+      "handle": 383
+    },
+    {
+      "number": 37,
+      "sample": 3318,
+      "fraction": 0.88,
+      "half_reach": 428,
+      "handle": 900
+    },
+    {
+      "number": 38,
+      "sample": 3428,
+      "fraction": 0.909,
+      "half_reach": 464,
+      "handle": 528
+    },
+    {
+      "number": 39,
+      "sample": 3500,
+      "fraction": 0.928,
+      "half_reach": 464,
+      "handle": 900
+    },
+    {
+      "number": 40,
+      "sample": 3608,
+      "fraction": 0.957,
+      "half_reach": 464,
+      "handle": 900
+    },
+    {
+      "number": 41,
+      "sample": 3718,
+      "fraction": 0.986,
+      "half_reach": 464,
+      "handle": 527
+    },
+    {
+      "number": 42,
+      "sample": 3762,
+      "fraction": 0.998,
+      "half_reach": 464,
+      "handle": 209
+    }
+  ],
+  "city_houses": 228,
+  "dam": {
+    "from": 1172,
+    "samples": 188
+  }
+}
