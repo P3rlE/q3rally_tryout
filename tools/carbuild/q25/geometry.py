@@ -30,14 +30,20 @@ def stations():
     u = np.linspace(0, 1, NX)
     cos = 0.5 - 0.5 * np.cos(np.pi * u)              # denser at the nose and the tail
     t = 0.55 * u + 0.45 * cos
-    return D.X_REAR + (D.X_NOSE - D.X_REAR) * t
+    xs = list(D.X_REAR + (D.X_NOSE - D.X_REAR) * t)
+    for ax in (D.AXLE_F, D.AXLE_R):
+        xs += list(ax + D.ARCH_R * np.cos(np.linspace(0, np.pi, 28)))
+        xs += [ax + D.ARCH_R + 0.25, ax - D.ARCH_R - 0.25]
+    xs = np.unique(np.round(np.array(xs), 4))
+    keep = np.r_[True, np.diff(xs) > 0.05]
+    return xs[keep]
 
 
 def shell_grid():
     """The left half of the shell as a grid, and a mask of the points that the
     wheel openings moved (the wheel wells are the cells next to them)."""
     xs = stations()
-    G = np.zeros((NX, NS, 3))
+    G = np.zeros((len(xs), NS, 3))
     for i, x in enumerate(xs):
         sec = D.section(x, NS - 6)
         for j, (y, z) in enumerate(sec):
@@ -139,21 +145,42 @@ def decal(caster, shape_pts, origin_fn, direction, lift=0.06, res=(14, 6), max_r
     d = np.array(direction, float)
     d /= np.linalg.norm(d)
     P = np.zeros((nu + 1, nv + 1, 3))
+    O = np.zeros((nu + 1, nv + 1, 3))
+    Tt = np.zeros((nu + 1, nv + 1))
     miss = np.zeros((nu + 1, nv + 1), bool)
     for i in range(nu + 1):
         for j in range(nv + 1):
             o = np.array(shape_pts(i / nu, j / nv), float)
             t = caster.hit(o, d)[0]
             miss[i, j] = np.isnan(t) or t > max_reach
+            O[i, j], Tt[i, j] = o, (0.0 if miss[i, j] else t)
             P[i, j] = o + d * ((0.0 if miss[i, j] else t) - lift)
+    # lift along the surface normal (from the grid itself), not the ray: on a
+    # slanted panel a lift along the ray leaves the decal in the paint
+    H = O + d * Tt[..., None]
+    du = np.gradient(H, axis=0)
+    dv = np.gradient(H, axis=1)
+    nrm = np.cross(du, dv)
+    nrm /= np.maximum(np.linalg.norm(nrm, axis=-1), 1e-9)[..., None]
+    nrm *= np.where((nrm @ d) > 0, -1.0, 1.0)[..., None]
+    P = H + nrm * (lift + 0.02)
     out = []
     for i in range(nu):
         for j in range(nv):
             if miss[i, j] or miss[i + 1, j] or miss[i, j + 1] or miss[i + 1, j + 1]:
                 continue
+            tt = Tt[i:i + 2, j:j + 2]
+            size = max(np.linalg.norm(O[i + 1, j + 1] - O[i, j]), np.linalg.norm(O[i + 1, j] - O[i, j + 1]))
+            if tt.max() - tt.min() > 2.5 * size + 0.3:
+                continue
             p, q, r, s = P[i, j], P[i, j + 1], P[i + 1, j], P[i + 1, j + 1]
             out += [(p, r, s), (p, s, q)]
-    return np.array(out).reshape(-1, 3, 3)
+    out = np.array(out).reshape(-1, 3, 3)
+    if len(out):                                   # face back along the ray, towards the viewer
+        n = np.cross(out[:, 1] - out[:, 0], out[:, 2] - out[:, 0])
+        flip = n @ d > 0
+        out[flip] = out[flip][:, [0, 2, 1]]
+    return out
 
 
 # ---------------------------------------------------------------- primitives
@@ -289,11 +316,14 @@ def build():
     T = orient(T, body_axis)
     mats = classify_shell(T)
     mats[cell_scoop & (mats == 'paint')] = 'grille'
-    mats[cell_well] = 'under'
+    # the cells next to a moved point are the opening itself: left out (the tubs close it)
+    mats[cell_well] = 'drop'
     caps = [orient(end_cap(G, 0, -1), lambda c: c + np.array((5.0, 0, 0))),
             orient(end_cap(G, -1, 1), lambda c: c - np.array((5.0, 0, 0)))]
     shell = np.concatenate([T] + caps)
     mats = np.concatenate([mats, ['paint'] * len(caps[0]), ['paint'] * len(caps[1])])
+    keep = mats != 'drop'
+    shell, mats = shell[keep], mats[keep]
     # mirror to the right side
     parts = [(shell, mats)]
     full = np.concatenate([shell, mirror_y(shell)])
@@ -383,25 +413,40 @@ def build():
         return (x, 20.4 + (v - 0.5) * 2 * w, 30.0)
     add(decal(caster, naca, None, (0, 0, -1), 0.05, (8, 2), max_reach=30.0), 'grille')
     # ---- glass and its seals, laid over the shell
+    # the side glass is shot at the canopy from out and above (along its slope),
+    # not sideways: sideways rays graze the top of the canopy
+    tilt = np.array((0.0, math.cos(math.radians(38)), math.sin(math.radians(38))))
+    secs = {}
+
     def side_window(grow):
         def f(u, v):
             x = D.DLO_REAR - grow + (D.DLO_FRONT - D.DLO_REAR + 2 * grow) * u
             xx = min(max(x, D.DLO_REAR), D.DLO_FRONT)
-            z0, z1 = D.DLO_LOW(xx) - grow, D.DLO_TOP(xx) + grow
-            return (x, 40.0, z0 + (z1 - z0) * v)
+            key = round(x, 3)
+            if key not in secs:
+                sec = D.section(x, NS - 6)
+                # the roof stays paint: glass only where the canopy is wider than the roof panel
+                ok = [z for y, z in sec[6:] if y >= D.ROOF_W(xx) + 1.6]
+                secs[key] = (sec, max(ok) if ok else D.DLO_TOP(xx))
+            sec_, zlim = secs[key]
+            z0 = D.DLO_LOW(xx) - grow
+            z1 = max(min(D.DLO_TOP(xx), zlim) + grow, z0 + 0.3)
+            z = z0 + (z1 - z0) * v
+            y = D.width_at(sec_[6:], z) or D.width_at(sec_, z)
+            return tuple(np.array((x, y, z)) + tilt * 12.0)
         return f
-    add(decal(caster, side_window(0.45), None, (0, -1, 0), 0.03, (40, 6), max_reach=26.0), 'trim')
-    add(decal(caster, side_window(0.0), None, (0, -1, 0), 0.06, (40, 6), max_reach=26.0), 'glass')
+    add(decal(caster, side_window(0.45), None, -tilt, 0.03, (56, 10), max_reach=20.0), 'trim')
+    add(decal(caster, side_window(0.0), None, -tilt, 0.06, (56, 10), max_reach=20.0), 'glass')
 
     def screen(grow):
         def f(u, v):
             x = 9.2 - grow + (D.GH_FRONT - 0.9 - 9.2 + 2 * grow) * u
             xx = min(max(x, 9.2), D.GH_FRONT - 0.9)
-            half = D.ROOF_W(9.2) - 0.8 + (D.GH_BASE_W(xx) - 1.2 - D.ROOF_W(9.2) + 0.8) * (xx - 9.2) / (D.GH_FRONT - 10.1) + grow
+            half = D.ROOF_W(9.2) - 1.3 + (D.GH_BASE_W(xx) - 2.9 - D.ROOF_W(9.2) + 1.3) * (xx - 9.2) / (D.GH_FRONT - 10.1) + grow
             return (x, -half + 2 * half * v, 30.0)
         return f
-    add(decal(caster, screen(0.5), None, (0, 0, -1), 0.03, (12, 24), max_reach=31.0), 'trim', mirror=False)
-    add(decal(caster, screen(0.0), None, (0, 0, -1), 0.06, (12, 24), max_reach=31.0), 'glass', mirror=False)
+    add(decal(caster, screen(0.5), None, (0, 0, -1), 0.03, (18, 36), max_reach=31.0), 'trim', mirror=False)
+    add(decal(caster, screen(0.0), None, (0, 0, -1), 0.06, (18, 36), max_reach=31.0), 'glass', mirror=False)
 
     def rear_glass(grow):
         def f(u, v):
@@ -410,26 +455,26 @@ def build():
             half = D.ROOF_W(xx) - 1.0 + grow
             return (x, -half + 2 * half * v, 30.0)
         return f
-    add(decal(caster, rear_glass(0.45), None, (0, 0, -1), 0.03, (14, 16), max_reach=31.0), 'trim', mirror=False)
-    add(decal(caster, rear_glass(0.0), None, (0, 0, -1), 0.06, (14, 16), max_reach=31.0), 'glass', mirror=False)
+    add(decal(caster, rear_glass(0.45), None, (0, 0, -1), 0.03, (20, 24), max_reach=31.0), 'trim', mirror=False)
+    add(decal(caster, rear_glass(0.0), None, (0, 0, -1), 0.06, (20, 24), max_reach=31.0), 'glass', mirror=False)
     for k in range(4):                                        # fins in the side scoop
         z = -2.6 - 1.6 * k
         x0, x1 = -14.8 - 0.2 * k, -21.8
         y = D.HALF_W(-18.0) - 1.2
         add(outward(box((x1, y - 1.2, z - 0.18), (x0, y + 0.4, z + 0.18)), (-18, 0, z)), 'trim')
-    mx = D.DLO_FRONT - 2.2
-    mz = D.DLO_LOW(mx) + 1.3
-    ys = 40.0 - caster.hit(np.array([mx, 40.0, mz - 0.6]), np.array([0, -1.0, 0]))[0]
-    my = ys + 2.0
+    mx = D.DLO_FRONT - 3.0
+    mz = D.DLO_LOW(mx) + 0.45                                 # on the belt line
+    ys = 40.0 - caster.hit(np.array([mx, 40.0, mz - 0.45]), np.array([0, -1.0, 0]))[0]   # the door glass
+    my = ys + 2.6
     pod = []
     for i in range(9):                                        # mirror pod: a small loft
         s = i / 8
         xx = mx - 1.6 + 3.4 * s
-        r = 1.15 * math.sin(math.pi * min(max(s, 0.08), 0.92)) ** 0.6
-        pod.append([(xx, my + 1.6 * math.cos(a) * 1.15 * r / 1.15, mz + 0.8 * math.sin(a) * r)
+        r = 1.0 * math.sin(math.pi * min(max(s, 0.08), 0.92)) ** 0.6
+        pod.append([(xx, my + 1.5 * math.cos(a) * r, mz + 0.75 * math.sin(a) * r)
                     for a in np.linspace(0, 2 * math.pi, 13)])
     add(outward(grid_tris(np.array(pod)), (mx, my, mz)), 'paint')
-    add(outward(box((mx - 0.5, ys - 1.0, mz - 1.0), (mx + 0.6, my - 0.8, mz - 0.3)), (mx, ys - 3, mz - 0.6)), 'paint')
+    add(outward(box((mx - 0.15, ys - 0.4, mz - 0.62), (mx + 0.55, my - 1.1, mz - 0.3)), (mx, ys - 3, mz - 0.46)), 'paint')
     add(outward(disc((mx - 1.65, my, mz), (-1, 0, 0), 0.75, 14), (mx + 1, my, mz)), 'chrome')
     # ---- engine louvres on the deck
     for k in range(6):
@@ -438,13 +483,33 @@ def build():
             return (x, -(8.6 - 0.35 * k) + 2 * (8.6 - 0.35 * k) * u, 30.0)
         add(decal(caster, louvre, None, (0, 0, -1), 0.05, (8, 1)), 'grille', mirror=False)
     # ---- interior (seen through the tinted glass)
-    add(outward(box((8.0, -17.0, -2.0), (15.0, 17.0, 1.8)), (11, 0, -6)), 'interior', mirror=False)
+    add(outward(box((7.0, -14.5, -2.0), (12.5, 14.5, 1.2)), (10, 0, -6)), 'interior', mirror=False)
     for ys in (8.0, -8.0):
         add(outward(box((-12.0, ys - 4.5, -9.0), (-4.0, ys + 4.5, -6.0)), (-8, ys, -12)), 'interior',
             mirror=False)
         add(outward(box((-12.5, ys - 4.0, -6.0), (-10.0, ys + 4.0, 3.8)), (-14, ys, 0)), 'interior',
             mirror=False)
     add(outward(torus((5.2, 8.0, 0.4), (1, 0, 0.35), 3.0, 0.45, 20, 6), (5.2, 8.0, 0.4)), 'interior', mirror=False)
+    # ---- a rolled lip round each wheel opening (a clean fender edge)
+    for ax in (D.AXLE_F, D.AXLE_R):
+        path = []
+        for th in np.linspace(0.0, math.pi, 64):
+            x = ax + D.ARCH_R * math.cos(th)
+            z = D.WHEEL_Z + D.ARCH_R * math.sin(th)
+            sec = D.section(x, NS - 6)
+            ys = D.width_at(sec, z + 0.3 * math.sin(th))
+            if ys <= 0.0:                                      # over the shoulder: the widest point
+                ys = max(y for y, _ in sec)
+            path.append((x, ys - 0.2, z, th))
+        rings = []
+        for x, y, z, th in path:
+            c, r_ = np.array((x, y, z)), np.array((math.cos(th), 0.0, math.sin(th)))
+            rings.append([c + 0.5 * (math.cos(a) * r_ + math.sin(a) * np.array((0, 1.0, 0)))
+                          for a in np.linspace(0, 2 * math.pi, 9)])
+        lip = grid_tris(np.array(rings))
+        cen = np.array([(x, y, z) for x, y, z, _ in path])
+        lip = orient(lip, lambda cc, cen=cen: cen[np.argmin(((cc[:, None, :] - cen[None]) ** 2).sum(-1), axis=1)])
+        add(lip, 'paint')
     # ---- wheel well tubs behind the openings (dark)
     for ax, tr, wid in ((D.AXLE_F, D.TRACK_F, 9.6), (D.AXLE_R, D.TRACK_R, 11.6)):
         # the tub over the tyre, inside the body: from the inner side of the
