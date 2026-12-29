@@ -34,6 +34,8 @@
 #ifndef RALLY_WHEELS_H
 #define RALLY_WHEELS_H
 
+#include "rally_exclusive.h"
+
 #define RALLY_TYRE_MODEL		"models/rims/tyre.md3"
 #define RALLY_RIM_MODEL			"models/rims/%s.md3"
 #define RALLY_RIM_FOLDER		"models/rims"
@@ -103,6 +105,9 @@ void Rally_ScaleWheelEntity( refEntity_t *ent, const vec3_t mins, const vec3_t m
 
 #if defined( RALLY_WHEELS_IMPLEMENTATION ) && !defined( RALLY_WHEELS_IMPLEMENTED )
 #define RALLY_WHEELS_IMPLEMENTED
+
+#define RALLY_EXCLUSIVE_IMPLEMENTATION
+#include "rally_exclusive.h"
 
 /* the 124 old flat rims (models/players/wheels, until 2026) and the 3D design
  * closest to each, with a colour where the old one was not silver */
@@ -251,7 +256,7 @@ static const struct { const char *car; int size; } rallyFactorySizes[] = {
 	{ "gremlin", 17 }, { "macdaddy", 17 }, { "mini", 17 }, { "mustang", 17 }, { "raptor", 17 },
 	{ "ridgeback", 17 }, { "sidepipe", 17 },
 	{ "camaro", 19 }, { "murcielago", 19 }, { "roadster", 19 }, { "slingshot", 19 },
-	{ "db12", 20 }, { "gt500", 20 }, { "gtr", 20 },
+	{ "db12", 20 }, { "gt500", 20 }, { "gtr", 20 }, { "project25", 20 },
 };
 
 /* the wheel size a car comes with; car: its model name ("alpine", or
@@ -486,9 +491,15 @@ static qhandle_t Rally_PartModel( const char *design, const char *part ) {
  * when the named one is missing) */
 qboolean Rally_RegisterWheel( const char *rim, const char *car, rallyWheel_t *wheel ) {
 	rallyRim_t r;
-	char name[MAX_QPATH];
+	char name[MAX_QPATH], own[MAX_QPATH];
 
 	memset( wheel, 0, sizeof( *wheel ) );
+	if ( car && car[0] ) {
+		/* a car with a rim of its own runs only that one (rally_exclusive.h) */
+		Q_strncpyz( own, rim ? rim : "", sizeof( own ) );
+		Rally_EnforceRim( car, own, sizeof( own ) );
+		rim = own;
+	}
 	Rally_ParseRimEx( rim, &r );
 	wheel->size = r.size ? r.size : Rally_FactoryRimSize( car );
 	if ( wheel->size != RALLY_RIM_SIZE_BASE ) {

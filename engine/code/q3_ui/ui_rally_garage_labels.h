@@ -128,6 +128,7 @@ Paints unlocked by rank are named in game/garage_unlocks.h.
 	ENTRY( "megadish", "Mega Dish" ) \
 	ENTRY( "mesh10", "Mesh" ) \
 	ENTRY( "mini8", "Classic 8" ) \
+	ENTRY( "project25", "Project 25" ) \
 	ENTRY( "quad4", "Quad" ) \
 	ENTRY( "rally8", "Rally 8" ) \
 	ENTRY( "ring10", "Ring 10" ) \

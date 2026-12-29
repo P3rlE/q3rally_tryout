@@ -749,6 +749,11 @@ DESIGNS = {
     "fan20": dict(label="Fan", face_x=24.0, concave=5.0, hub_r=13.5, steps=8,
                   spokes=[dict(n=20, w0=2.4, w1=2.6, thick=4.0, chamfer=0.5)],
                   rings=[(RI - 2.5, RI + 0.5, 23.7, 3.0)]),
+    # Project 25's own rim (only on that car, rally_wheels.h RALLY_EXCLUSIVE_RIMS):
+    # twenty-five thin spokes, slightly swept, on a ring
+    "project25": dict(label="Project 25", face_x=23.5, concave=6.0, hub_r=13.0, machined=True, steps=10,
+                      spokes=[dict(n=25, w0=2.0, w1=2.3, twist=0.22, twist_pow=1.3, thick=4.2, chamfer=0.5)],
+                      rings=[(RI - 2.6, RI + 0.5, 22.9, 3.0)]),
     # cross-spoke mesh (old 20, 21, 28, 84)
     "mesh10": dict(label="Mesh", lip="dish", face_x=22.0, concave=7.0, hub_r=12.0, deep_lip=True, steps=10, rivets=20,
                    spokes=[dict(n=10, w0=4.2, w1=3.4, twist=0.62, straight=True, thick=4.0, chamfer=0.6),

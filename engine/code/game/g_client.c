@@ -24,6 +24,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "g_local.h"
 #include "g_profile.h"
 #include "../botlib/be_aas.h"
+#define RALLY_EXCLUSIVE_IMPLEMENTATION
+#include "../qcommon/rally_exclusive.h"
 
 extern vmCvar_t g_dominationSpawnStyle;
 
@@ -1183,6 +1185,8 @@ void ClientUserinfoChanged( int clientNum ) {
 // STONELANCE
 	// rim
 	Q_strncpyz( rim, Info_ValueForKey (userinfo, "rim"), sizeof( rim ) );
+	// a car with a rim of its own runs only that one, and only that car runs it
+	Rally_EnforceRim( model, rim, sizeof( rim ) );
 
 	// plate
 	Q_strncpyz( plate, Info_ValueForKey (userinfo, "plate"), sizeof( plate ) );

@@ -4,6 +4,18 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- New car: Project 25, the birthday car for Q3Rally's 25th anniversary,
+  built from scratch (no outside model): a mid-engine coupe with a wedge
+  nose, a bonnet scoop, slim twin-projector headlamps, four round tail
+  lights on a light bar and four centre tailpipes. A factory special: four
+  paints of its own (red, blue, green, yellow, each running out into black
+  over the haunches and the tail, a small "25" on the haunches) and its own
+  20" rim with 25 spokes. The garage offers it no other rim and no
+  Paintshop, and no other car gets its rim (qcommon/rally_exclusive.h; the
+  server and the wheel models keep to it too). LODs, damage, flying panels
+  and a wreck. The generator is tools/carbuild/q25 (it can also add a GT3
+  RS style wing, kept for the coming body kits).
+
 - Riviera Run: the lighthouse at the start is a detailed model now - tapered
   tower with door, windows, a gallery with railing, a glazed lantern room
   with a glowing lens and a green dome, and the keeper's house with shutters

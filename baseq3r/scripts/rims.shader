@@ -601,6 +601,30 @@ models/rims/blur_mini8_p
 	}
 }
 
+models/rims/blur_project25
+{
+	nopicmip
+	sort 9
+	{
+		clampmap models/rims/blur/blur_project25.tga
+		blendFunc blend
+		rgbGen lightingDiffuse
+		alphaGen entity
+	}
+}
+
+models/rims/blur_project25_p
+{
+	nopicmip
+	sort 10
+	{
+		clampmap models/rims/blur/blur_project25_p.tga
+		blendFunc blend
+		rgbGen entity
+		alphaGen entity
+	}
+}
+
 models/rims/blur_quad4
 {
 	nopicmip
