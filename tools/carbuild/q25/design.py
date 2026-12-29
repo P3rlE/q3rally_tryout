@@ -12,12 +12,12 @@ import math
 UNITS_PER_M = 25.0
 
 GROUND = -17.6
-WHEEL_R = 8.9            # tyre radius
+WHEEL_R = 8.6            # tyre radius
 RIM_R = 6.4
 WHEEL_Z = GROUND + WHEEL_R
 AXLE_F, AXLE_R = 34.5, -33.5
 TRACK_F, TRACK_R = 18.4, 19.2     # half tracks (wheel centres)
-ARCH_R = 10.6
+ARCH_R = 10.1
 
 
 def spline(pts):
@@ -58,8 +58,8 @@ X_REAR, X_NOSE = -58.0, 58.0
 # side view: the top line over the middle of the car (nose, bonnet with its
 # bulge, windscreen, roof, fastback, ducktail) and the underside
 TOP = spline([(-58.0, -3.0), (-56.5, 1.6), (-53.0, 3.6), (-50.0, 3.9), (-46.0, 3.1), (-38.0, 3.6), (-28.0, 6.4),
-              (-16.0, 9.2), (-6.0, 10.2), (2.0, 9.7), (8.0, 7.2), (14.0, 3.4), (19.0, 0.6), (30.0, -0.9),
-              (44.0, -2.6), (52.5, -4.9), (56.5, -7.4), (58.0, -9.6)])
+              (-16.0, 9.2), (-6.0, 10.2), (2.0, 9.7), (8.0, 7.2), (14.0, 3.4), (19.0, 0.8), (30.0, 0.3),
+              (40.0, -0.6), (47.0, -2.2), (52.5, -4.6), (56.5, -7.4), (58.0, -9.6)])
 BOTTOM = spline([(-58.0, -9.0), (-55.0, -13.2), (-50.0, -14.6), (-40.0, -15.2), (40.0, -15.2), (52.0, -14.9),
                  (56.0, -14.2), (58.0, -12.0)])
 # the shoulder: the height of the belt crease, and the half width there
@@ -118,7 +118,7 @@ def section(x, n=24):
     # wings only peek out over the wheels (a little like a Corvette)
     fr = smoothstep(16.0, 24.0, x)
     bump = math.exp(-((x - AXLE_F) / 13.0) ** 2)
-    zf = zt + 0.25 + 0.9 * bump                    # wing crest
+    zf = zt + 0.3 + 1.5 * bump                     # wing crest (clears the arch over the tyre)
     fy = [w, w - 1.2, w - 3.4, w - 6.2, w - 9.0, 0.0]
     fz = [zbelt, zf - 0.5, zf, zf - 0.45 * bump - 0.15, zt + 0.05, zt]
     gw = GH_BASE_W(min(max(x, GH_REAR), GH_FRONT))
