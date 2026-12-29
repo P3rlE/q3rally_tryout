@@ -206,3 +206,16 @@ def test_no_top_down_tga():
     for path in glob.glob(os.path.join(BASE, '**', '*.tga'), recursive=True):
         header = open(path, 'rb').read(18)
         assert len(header) < 18 or not header[17] & 0x20, path
+
+
+def test_spectating_bots_stay_bots():
+    """An eliminated bot spectates; at the intermission StopFollowing cleared its
+    SVF_BOT (id code), and on quit the server sent it a snapshot through a
+    network channel bots don't have: segfault in SV_Netchan_Transmit."""
+    cmds = read('engine', 'code', 'game', 'g_cmds.c')
+    stop = cmds[cmds.index('void StopFollowing( gentity_t *ent ) {'):]
+    stop = stop[:stop.index('\n}\n')]
+    assert 'svFlags' not in stop.replace('SVF_BOT here', '')
+    snap = read('engine', 'code', 'server', 'sv_snapshot.c')
+    send = snap[snap.index('void SV_SendClientSnapshot( client_t *client ) {'):]
+    assert send.index('if ( client->netchan.remoteAddress.type == NA_BOT ) {') < send.index('MSG_Init (&msg, msg_buf, sizeof(msg_buf));')

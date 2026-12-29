@@ -4,6 +4,10 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Bots that spectated (eliminated in Elimination, Hot Potato and the like)
+  lost their bot flag at the intermission; the server then treated them as
+  players and crashed when it was quit after such a match. They stay bots,
+  and the server never sends snapshots to bot clients.
 - Racing bots no longer stop on the track to chat, and a bot that sees a
   rival in a race without weapons goes back to racing instead of running
   through its AI nodes 50 times a frame ("switched more than 50 AI nodes",
