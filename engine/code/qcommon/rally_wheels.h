@@ -251,7 +251,7 @@ static const struct { const char *car; int size; } rallyFactorySizes[] = {
 	{ "gremlin", 17 }, { "macdaddy", 17 }, { "mini", 17 }, { "mustang", 17 }, { "raptor", 17 },
 	{ "ridgeback", 17 }, { "sidepipe", 17 },
 	{ "camaro", 19 }, { "murcielago", 19 }, { "roadster", 19 }, { "slingshot", 19 },
-	{ "db12", 20 }, { "gt500", 20 }, { "gtr", 20 },
+	{ "db12", 20 }, { "gt500", 20 }, { "gtr", 20 }, { "project25", 20 },
 };
 
 /* the wheel size a car comes with; car: its model name ("alpine", or

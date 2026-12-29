@@ -68,6 +68,12 @@ Paints unlocked by rank are named in game/garage_unlocks.h.
 	ENTRY( "murcielago", "rally27", "Rally 27" ) \
 	ENTRY( "murcielago", "rally44", "Rally 44" ) \
 	ENTRY( "murcielago", "rally88", "Rally 88" ) \
+	ENTRY( "project25", "rally01", "Rally 01" ) \
+	ENTRY( "project25", "rally07", "Rally 07" ) \
+	ENTRY( "project25", "rally13", "Rally 13" ) \
+	ENTRY( "project25", "rally27", "Rally 27" ) \
+	ENTRY( "project25", "rally44", "Rally 44" ) \
+	ENTRY( "project25", "rally88", "Rally 88" ) \
 	ENTRY( "raptor", "rally01", "Rally 01" ) \
 	ENTRY( "raptor", "rally07", "Rally 07" ) \
 	ENTRY( "raptor", "rally13", "Rally 13" ) \

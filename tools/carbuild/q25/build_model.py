@@ -24,7 +24,7 @@ import mesh  # noqa: E402
 from carlib import BACKWARD, ID, WL, WR, Builder, build_wheel, save, snap_lights, tri_normal, wheel_tag_z  # noqa
 from layout import X0, X1, Y0, Y1, Z0, Z1, atlas, region  # noqa: E402
 
-CAR = os.environ.get('Q25_CAR', 'p25')
+CAR = os.environ.get('Q25_CAR', 'project25')
 P = 'models/players/%s/' % CAR
 LIFT = (0.0, 0.0, wheel_tag_z(D.WHEEL_R) - D.WHEEL_Z)
 REAR_W, FRONT_W = 11.6, 9.6          # tyre widths (wheel.md3 has the rear one)
@@ -172,6 +172,14 @@ def main(out):
                     pts, ns = [pts[0], pts[2], pts[1]], [ns[0], ns[2], ns[1]]
                 tire.append((pts, ns))
     o_out, o_in, wmn, wmx = build_wheel(tire, R, os.path.join(out, 'wheel.md3'), P + 'wheel.md3')
+    # like the other cars: the shared brushed rim texture (the game draws the
+    # 3D rim the player picked; this one is for previews and icons)
+    import md3
+    wm = md3.load(os.path.join(out, 'wheel.md3'))
+    for sf in wm.surfs:
+        if sf.name == 'w_rim':
+            sf.shaders = [('models/rims/brushed.tga', 0)]
+    md3.save(wm, os.path.join(out, 'wheel.md3'))
     print('wheel radius %.2f bounds %s %s' % (R, [round(v, 2) for v in wmn], [round(v, 2) for v in wmx]))
 
 

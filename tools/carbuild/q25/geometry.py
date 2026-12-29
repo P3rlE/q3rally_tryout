@@ -16,6 +16,7 @@ script lifts everything onto the game's ground). Materials:
   interior   dashboard, seats, steering wheel
 """
 import math
+import os
 
 import numpy as np
 
@@ -307,6 +308,95 @@ def side_scoop(G):
     return depth
 
 
+def airfoil(x_le, z_le, chord, thick, angle_deg, span, n=16):
+    """a wing along y (|y| <= span), leading edge at the front (+x), trailing
+    edge raised by angle_deg; inverted section (flat top, curved underside)"""
+    a = math.radians(angle_deg)
+    us = 0.5 - 0.5 * np.cos(np.linspace(0, math.pi, n))
+    th = lambda u: thick * 2.6 * math.sqrt(max(u, 0.0)) * (1.0 - u) ** 1.1
+    prof = [(u, 0.25 * th(u)) for u in us] + [(u, -th(u)) for u in us[::-1][1:-1]]
+    loop = [(x_le - u * chord * math.cos(a) - t * math.sin(a), z_le + u * chord * math.sin(a) + t * math.cos(a))
+            for u, t in prof]
+    G = np.array([[(x, y, z) for x, z in loop + loop[:1]] for y in np.linspace(-span, span, 28)])
+    T = [grid_tris(G)]
+    for y in (-span, span):
+        ring = [(x, y, z) for x, z in loop]
+        cc = np.mean(ring, 0)
+        T.append(np.array([(cc, ring[k], ring[(k + 1) % len(ring)]) for k in range(len(ring))]))
+    T = np.concatenate(T)
+    cx, cz = np.mean([p[0] for p in loop]), np.mean([p[1] for p in loop])
+    return orient(T, lambda cc: np.c_[np.full(len(cc), cx), cc[:, 1] * 0.97, np.full(len(cc), cz)])
+
+
+def plate_sweep(path, y, depth, thick):
+    """a flat plate (in the x-z plane at y) along a path of (x, z) points"""
+    P = np.array(path, float)
+    tan = np.gradient(P, axis=0)
+    tan /= np.linalg.norm(tan, axis=1)[:, None]
+    nrm = np.c_[-tan[:, 1], tan[:, 0]]
+    rows = []
+    for (x, z), (nx, nz) in zip(P, nrm):
+        rows.append([(x + nx * depth / 2, y - thick / 2, z + nz * depth / 2),
+                     (x - nx * depth / 2, y - thick / 2, z - nz * depth / 2),
+                     (x - nx * depth / 2, y + thick / 2, z - nz * depth / 2),
+                     (x + nx * depth / 2, y + thick / 2, z + nz * depth / 2)])
+    G = np.array([r + r[:1] for r in rows])
+    T = grid_tris(G)
+    cen = np.repeat(np.array([(x, y, z) for x, z in P]), 1, axis=0)
+    return orient(T, lambda cc: cen[np.argmin(((cc[:, None, [0, 2]] - cen[None, :, [0, 2]]) ** 2).sum(-1), axis=1)]
+                  * np.array((1, 0, 1)) + np.c_[np.zeros(len(cc)), cc[:, 1] * 0 + y, np.zeros(len(cc))])
+
+
+SPOILERS = {
+    # main plane: leading edge x, z, chord, angle; flap: the same; span; pylon y
+    'gt3rs': dict(main=(-48.4, 9.4, 7.0, 6.0), flap=(-53.6, 10.5, 3.8, 22.0), span=21.0, pylon=9.0,
+                  plate=((-47.4, 7.0), (-58.6, 6.0), (-58.6, 12.6), (-50.2, 11.4))),
+}
+
+
+def spoiler(style, part='wing'):
+    S = SPOILERS[style]
+    span = S['span']
+    if part == 'wing':
+        x, z, c, a = S['main']
+        T = [airfoil(x, z, c, 0.62, a, span)]
+        x, z, c, a = S['flap']
+        T.append(airfoil(x, z, c, 0.42, a, span))
+        for y in (-span - 0.2, span + 0.2):              # big trapezoid end plates
+            pl = S['plate']
+            ring = [(px, y, pz) for px, pz in pl]
+            for dy in (-0.15, 0.15):
+                cc = np.mean(ring, 0) + np.array((0, dy, 0))
+                q = [np.array(p) + np.array((0, dy, 0)) for p in ring]
+                T.append(np.array([(cc, q[k], q[(k + 1) % 4]) for k in range(4)]))
+            for k in range(4):
+                p0, p1 = np.array(ring[k]), np.array(ring[(k + 1) % 4])
+                T.append(np.array([(p0 - (0, 0.15, 0), p1 - (0, 0.15, 0), p1 + (0, 0.15, 0)),
+                                   (p0 - (0, 0.15, 0), p1 + (0, 0.15, 0), p0 + (0, 0.15, 0))]))
+        T = np.concatenate(T)
+        return T
+    # swan necks: flat plates from the engine cover, up behind the wing and
+    # over it, holding it from above
+    x_m, z_m, c_m, a_m = S['main']
+    out = []
+    for y in (-S['pylon'], S['pylon']):
+        x_base = -40.5
+        pts = []
+        for t in np.linspace(0.0, 1.0, 18):
+            # up and back from the deck to a crest over the wing's back half,
+            # then down onto its top surface
+            x = x_base + (x_m - 0.55 * c_m - x_base) * t
+            z_attach = z_m + 0.55 * c_m * math.sin(math.radians(a_m)) + 0.2
+            crest = z_attach + 1.6
+            z_deck = D.TOP(x_base) - 0.3
+            z = z_deck + (crest - z_deck) * math.sin(min(t / 0.8, 1.0) * math.pi / 2)
+            if t > 0.8:
+                z = crest - (crest - z_attach) * ((t - 0.8) / 0.2) ** 1.5
+            pts.append((x, z))
+        out.append(plate_sweep(pts, y, 1.5, 0.35))
+    return np.concatenate(out)
+
+
 def build():
     G, lifted, inboard = shell_grid()
     scoop_depth = side_scoop(G)
@@ -547,6 +637,12 @@ def build():
     add(outward(grid_tris(np.array(pod)), (mx, my, mz)), 'paint')
     add(outward(box((mx - 0.15, ys - 0.4, mz - 0.62), (mx + 0.55, my - 1.1, mz - 0.3)), (mx, ys - 3, mz - 0.46)), 'paint')
     add(outward(disc((mx - 1.65, my, mz), (-1, 0, 0), 0.75, 14), (mx + 1, my, mz)), 'chrome')
+    # ---- optional rear wing (Q25_SPOILER=gt3rs: a big two element wing hung
+    # from swan necks, carbon black)
+    style = os.environ.get('Q25_SPOILER', '')
+    if style:
+        add(spoiler(style), 'trim', mirror=False)
+        add(spoiler(style, part='mounts'), 'trim', mirror=False)
     # ---- engine louvres on the deck
     for k in range(6):
         def louvre(u, v, k=k):

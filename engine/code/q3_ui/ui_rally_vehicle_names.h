@@ -27,6 +27,7 @@ all others by their folder in title case.
 	ENTRY( "macdaddy", "Mac Daddy" ) \
 	ENTRY( "mini", "Mini" ) \
 	ENTRY( "murcielago", "Murcielago" ) \
+	ENTRY( "project25", "Project 25" ) \
 	ENTRY( "raptor", "Raptor" ) \
 	ENTRY( "reaper", "Reaper" ) \
 	ENTRY( "roadster", "Roadster" ) \
