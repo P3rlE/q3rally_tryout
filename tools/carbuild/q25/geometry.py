@@ -50,6 +50,7 @@ def shell_grid():
             G[i, j] = (x, y, z)
     # wheel openings: the side wall over each wheel follows the arch
     lifted = np.zeros(G.shape[:2], bool)
+    inboard = np.zeros(G.shape[:2], bool)       # in the opening but inboard (the floor under the wheel)
     for ax, tr in ((D.AXLE_F, D.TRACK_F), (D.AXLE_R, D.TRACK_R)):
         dx = G[..., 0] - ax
         inside = np.abs(dx) < D.ARCH_R
@@ -58,9 +59,10 @@ def shell_grid():
         wx = np.array([[D.HALF_W(x)] * G.shape[1] for x in G[:, 0, 0]])
         side = (G[..., 1] > tr - 6.0) & (G[..., 1] > wx - 2.5)
         lift = inside & side & (G[..., 2] < za - 1e-6)
+        inboard |= inside & ~side & (G[..., 2] < za - 1e-6)
         G[..., 2] = np.where(lift, za, G[..., 2])
         lifted |= lift
-    return G, lifted
+    return G, lifted, inboard
 
 
 def grid_tris(G):
@@ -297,7 +299,7 @@ def side_scoop(G):
 
 
 def build():
-    G, lifted = shell_grid()
+    G, lifted, inboard = shell_grid()
     scoop_depth = side_scoop(G)
     scoop_mask = scoop_depth > 1.5
     T = grid_tris(G)
@@ -311,7 +313,10 @@ def build():
             q = (scoop_mask[i, j], scoop_mask[i + 1, j], scoop_mask[i, j + 1], scoop_mask[i + 1, j + 1])
             cell_scoop[k] = cell_scoop[k + 1] = any(q)
             q = (lifted[i, j], lifted[i + 1, j], lifted[i, j + 1], lifted[i + 1, j + 1])
-            cell_well[k] = cell_well[k + 1] = any(q)
+            r = (inboard[i, j], inboard[i + 1, j], inboard[i, j + 1], inboard[i + 1, j + 1])
+            # a cell from the arch edge down to the floor would cover the tyre; one from
+            # the arch edge up to the body above is the fender itself and stays
+            cell_well[k] = cell_well[k + 1] = (any(q) and any(r)) or all(q)
             k += 2
     T = orient(T, body_axis)
     mats = classify_shell(T)
@@ -413,40 +418,92 @@ def build():
         return (x, 20.4 + (v - 0.5) * 2 * w, 30.0)
     add(decal(caster, naca, None, (0, 0, -1), 0.05, (8, 2), max_reach=30.0), 'grille')
     # ---- glass and its seals, laid over the shell
+    # ---- glass. The A pillar is one band of constant width A_W (seen from
+    # above) along a line from the cowl corner to the front of the roof rail;
+    # the windscreen ends on its inner edge, the side glass on its outer edge,
+    # and further back the side glass ends on the roof rail.
+    A_W = 2.8
+    X_ROOF, X_COWL = 9.2, D.GH_FRONT - 0.9
+    y_roof = lambda x: D.ROOF_W(x) + 1.6 - A_W / 2          # rail centre line
+    y_cowl = D.GH_BASE_W(X_COWL) - 1.2 - A_W / 2
+
+    def pillar(x):
+        """centre line of the A pillar and the roof rail (top view)"""
+        if x <= X_ROOF:
+            return y_roof(x)
+        t = min((x - X_ROOF) / (X_COWL - X_ROOF), 1.0)
+        return y_roof(X_ROOF) + (y_cowl - y_roof(X_ROOF)) * t
+
+    A_SURF = 3.0                                             # pillar width on the surface
+
+    def z_below_edge(sec, y_edge, dist):
+        """height of the point `dist` down the canopy surface (round the section)
+        from where it crosses y_edge: the outer edge of a band of constant width"""
+        pts = np.array(sec[6:][::-1])                         # centre of the roof -> belt
+        seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+        arc = np.r_[0.0, np.cumsum(seg)]
+        s0 = None
+        for k in range(len(pts) - 1):
+            (y0, z0), (y1, z1) = pts[k], pts[k + 1]
+            if y0 <= y_edge < y1:
+                s0 = arc[k] + seg[k] * (y_edge - y0) / (y1 - y0)
+                break
+        if s0 is None:
+            return pts[-1][1]
+        s1 = min(s0 + dist, arc[-1])
+        return float(np.interp(s1, arc, pts[:, 1]))
+
+    secs = {}
+    A_SIDE = 2.6                                             # pillar width seen from the side
+
+    def z_edge(x):
+        """height of the windscreen's side edge at x"""
+        pts = np.array(section_at(x)[6:][::-1])
+        return float(np.interp(pillar(x) - A_W / 2, pts[:, 0], pts[:, 1]))
+
+    def z_pillar_back(x):
+        """the side glass's front edge: the windscreen edge moved back by A_SIDE
+        across its own slope, so the pillar is one width from cowl to roof"""
+        h = 0.5
+        slope = (z_edge(x - h) - z_edge(x + h)) / (2 * h)     # rises towards the back
+        return z_edge(x) - A_SIDE * math.sqrt(1 + slope * slope)
+
     # the side glass is shot at the canopy from out and above (along its slope),
     # not sideways: sideways rays graze the top of the canopy
     tilt = np.array((0.0, math.cos(math.radians(38)), math.sin(math.radians(38))))
-    secs = {}
+    def section_at(x):
+        key = round(x, 3)
+        if key not in secs:
+            secs[key] = D.section(x, NS - 6)
+        return secs[key]
 
     def side_window(grow):
+        x_front = X_COWL - 0.4
         def f(u, v):
-            x = D.DLO_REAR - grow + (D.DLO_FRONT - D.DLO_REAR + 2 * grow) * u
-            xx = min(max(x, D.DLO_REAR), D.DLO_FRONT)
-            key = round(x, 3)
-            if key not in secs:
-                sec = D.section(x, NS - 6)
-                # the roof stays paint: glass only where the canopy is wider than the roof panel
-                ok = [z for y, z in sec[6:] if y >= D.ROOF_W(xx) + 1.6]
-                secs[key] = (sec, max(ok) if ok else D.DLO_TOP(xx))
-            sec_, zlim = secs[key]
-            z0 = D.DLO_LOW(xx) - grow
-            z1 = max(min(D.DLO_TOP(xx), zlim) + grow, z0 + 0.3)
+            x = D.DLO_REAR - grow + (x_front - D.DLO_REAR + 2 * grow) * u
+            xx = min(max(x, D.DLO_REAR), x_front)
+            sec = section_at(xx)
+            z0 = D.DLO_LOW(min(xx, D.DLO_FRONT)) - grow
+            ztop = min(z_below_edge(sec, pillar(xx) - A_W / 2, A_SURF), z_pillar_back(xx)) + grow
+            if xx < 2.0:
+                ztop = min(ztop, D.DLO_TOP(xx) + grow)
+            z1 = max(ztop, z0)
             z = z0 + (z1 - z0) * v
-            y = D.width_at(sec_[6:], z) or D.width_at(sec_, z)
+            y = D.width_at(sec[6:], z) or D.width_at(sec, z)
             return tuple(np.array((x, y, z)) + tilt * 12.0)
         return f
-    add(decal(caster, side_window(0.45), None, -tilt, 0.03, (56, 10), max_reach=20.0), 'trim')
-    add(decal(caster, side_window(0.0), None, -tilt, 0.06, (56, 10), max_reach=20.0), 'glass')
+    add(decal(caster, side_window(0.45), None, -tilt, 0.03, (64, 10), max_reach=20.0), 'trim')
+    add(decal(caster, side_window(0.0), None, -tilt, 0.06, (64, 10), max_reach=20.0), 'glass')
 
     def screen(grow):
         def f(u, v):
-            x = 9.2 - grow + (D.GH_FRONT - 0.9 - 9.2 + 2 * grow) * u
-            xx = min(max(x, 9.2), D.GH_FRONT - 0.9)
-            half = D.ROOF_W(9.2) - 1.3 + (D.GH_BASE_W(xx) - 2.9 - D.ROOF_W(9.2) + 1.3) * (xx - 9.2) / (D.GH_FRONT - 10.1) + grow
+            x = X_ROOF - grow + (X_COWL - X_ROOF + 2 * grow) * u
+            xx = min(max(x, X_ROOF), X_COWL)
+            half = pillar(xx) - A_W / 2 + grow
             return (x, -half + 2 * half * v, 30.0)
         return f
-    add(decal(caster, screen(0.5), None, (0, 0, -1), 0.03, (18, 36), max_reach=31.0), 'trim', mirror=False)
-    add(decal(caster, screen(0.0), None, (0, 0, -1), 0.06, (18, 36), max_reach=31.0), 'glass', mirror=False)
+    add(decal(caster, screen(0.5), None, (0, 0, -1), 0.03, (18, 40), max_reach=31.0), 'trim', mirror=False)
+    add(decal(caster, screen(0.0), None, (0, 0, -1), 0.06, (18, 40), max_reach=31.0), 'glass', mirror=False)
 
     def rear_glass(grow):
         def f(u, v):
@@ -490,41 +547,45 @@ def build():
         add(outward(box((-12.5, ys - 4.0, -6.0), (-10.0, ys + 4.0, 3.8)), (-14, ys, 0)), 'interior',
             mirror=False)
     add(outward(torus((5.2, 8.0, 0.4), (1, 0, 0.35), 3.0, 0.45, 20, 6), (5.2, 8.0, 0.4)), 'interior', mirror=False)
-    # ---- a rolled lip round each wheel opening (a clean fender edge)
-    for ax in (D.AXLE_F, D.AXLE_R):
+    # ---- the wheel openings: arch over the wheel, straight sides down to the sill
+    Z_SILL = -13.6
+
+    def opening(ax, R, n_arc=64, n_leg=10):
+        """(x, z, outward direction) round an opening, front leg -> arch -> rear leg"""
+        pts = [(ax + R, z, (1.0, 0.0)) for z in np.linspace(Z_SILL, D.WHEEL_Z, n_leg, endpoint=False)]
+        pts += [(ax + R * math.cos(t), D.WHEEL_Z + R * math.sin(t), (math.cos(t), math.sin(t)))
+                for t in np.linspace(0.0, math.pi, n_arc)]
+        pts += [(ax - R, z, (-1.0, 0.0)) for z in np.linspace(D.WHEEL_Z, Z_SILL, n_leg + 1)[1:]]
+        return pts
+
+    for ax in (D.AXLE_F, D.AXLE_R):                         # a rolled lip: a clean fender edge
         path = []
-        for th in np.linspace(0.0, math.pi, 64):
-            x = ax + D.ARCH_R * math.cos(th)
-            z = D.WHEEL_Z + D.ARCH_R * math.sin(th)
+        for x, z, (dx, dz) in opening(ax, D.ARCH_R):
             sec = D.section(x, NS - 6)
-            ys = D.width_at(sec, z + 0.3 * math.sin(th))
+            ys = D.width_at(sec, z + 0.3 * dz)
             if ys <= 0.0:                                      # over the shoulder: the widest point
                 ys = max(y for y, _ in sec)
-            path.append((x, ys - 0.2, z, th))
+            path.append((x, ys - 0.2, z, dx, dz))
         rings = []
-        for x, y, z, th in path:
-            c, r_ = np.array((x, y, z)), np.array((math.cos(th), 0.0, math.sin(th)))
+        for x, y, z, dx, dz in path:
+            c, r_ = np.array((x, y, z)), np.array((dx, 0.0, dz))
             rings.append([c + 0.5 * (math.cos(a) * r_ + math.sin(a) * np.array((0, 1.0, 0)))
                           for a in np.linspace(0, 2 * math.pi, 9)])
         lip = grid_tris(np.array(rings))
-        cen = np.array([(x, y, z) for x, y, z, _ in path])
+        cen = np.array([p[:3] for p in path])
         lip = orient(lip, lambda cc, cen=cen: cen[np.argmin(((cc[:, None, :] - cen[None]) ** 2).sum(-1), axis=1)])
         add(lip, 'paint')
     # ---- wheel well tubs behind the openings (dark)
     for ax, tr, wid in ((D.AXLE_F, D.TRACK_F, 9.6), (D.AXLE_R, D.TRACK_R, 11.6)):
-        # the tub over the tyre, inside the body: from the inner side of the
-        # tyre out to just inside the body side; an inner wall closes it
+        # the tub round the tyre, inside the body: from the inner side of the
+        # tyre out past the body side; an inner wall closes it
         y_in = tr - wid / 2 - 1.6
-        R = D.ARCH_R - 0.15
-        angs = np.linspace(math.radians(-10), math.radians(190), 24)
-        rows = []
-        for yy in (y_in, tr + wid / 2 + 1.2):
-            rows.append([(ax + R * math.cos(a), yy, D.WHEEL_Z + R * math.sin(a)) for a in angs])
+        prof = opening(ax, D.ARCH_R - 0.15, 28, 4)
+        rows = [[(x, yy, z) for x, z, _ in prof] for yy in (y_in, tr + wid / 2 + 1.2)]
         tub = grid_tris(np.array(rows))
-        tub = orient(tub, lambda cc, ax=ax: np.c_[np.full(len(cc), ax), cc[:, 1], np.full(len(cc), D.WHEEL_Z + 30)])
-        add(tub, 'under')
-        wall = np.array([[(ax + R * math.cos(a) * k, y_in, D.WHEEL_Z + R * math.sin(a) * k) for a in angs]
-                         for k in (0.0, 1.0)])
+        tub = orient(tub, lambda cc, ax=ax: np.c_[np.full(len(cc), ax), cc[:, 1], np.full(len(cc), D.WHEEL_Z)])
+        add(tub[:, [0, 2, 1]], 'under')                        # faces the wheel
+        wall = np.array([[(ax, y_in, Z_SILL)] * len(prof), [(x, y_in, z) for x, z, _ in prof]])
         add(outward(grid_tris(wall), (ax, y_in - 5, D.WHEEL_Z)), 'under')
     tris = [shell, mirror_y(shell)] + [t for t, _ in extra]
     mats_all = [mats, mats] + [np.array([m] * len(t), dtype=object) for t, m in extra]
