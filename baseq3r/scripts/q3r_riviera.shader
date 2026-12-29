@@ -62,6 +62,33 @@ models/mapobjects/palmier/palmier1
 	}
 }
 
+models/mapobjects/q3r_riviera/lh_glass
+{
+	qer_editorimage models/mapobjects/q3r_riviera/lh_glass.jpg
+	surfaceparm nonsolid
+	surfaceparm trans
+	surfaceparm nolightmap
+	surfaceparm nomarks
+	cull none
+	{
+		map models/mapobjects/q3r_riviera/lh_glass.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen identity
+	}
+}
+
+models/mapobjects/q3r_riviera/lh_lens
+{
+	qer_editorimage models/mapobjects/q3r_riviera/lh_lens.jpg
+	surfaceparm nonsolid
+	surfaceparm nolightmap
+	surfaceparm nomarks
+	{
+		map models/mapobjects/q3r_riviera/lh_lens.jpg
+		rgbGen wave sin 0.9 0.1 0 0.25
+	}
+}
+
 textures/q3r_riviera/metal
 {
 	qer_editorimage textures/base_trim/tin.jpg
@@ -449,66 +476,6 @@ textures/q3r_riviera/bollard
 	{
 		map textures/q3r_metals/plate01.tga
 		rgbGen const ( 0.35 0.35 0.38 )
-	}
-	{
-		map $lightmap
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-}
-
-textures/q3r_riviera/hullblue
-{
-	qer_editorimage textures/q3r_building/stucco01.jpg
-	surfaceparm nonsolid
-	{
-		map textures/q3r_building/stucco01.jpg
-		rgbGen const ( 0.25 0.45 0.75 )
-	}
-	{
-		map $lightmap
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-}
-
-textures/q3r_riviera/hullred
-{
-	qer_editorimage textures/q3r_building/stucco01.jpg
-	surfaceparm nonsolid
-	{
-		map textures/q3r_building/stucco01.jpg
-		rgbGen const ( 0.80 0.25 0.18 )
-	}
-	{
-		map $lightmap
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-}
-
-textures/q3r_riviera/boatdeck
-{
-	qer_editorimage textures/q3r_wood/Holz.jpg
-	surfaceparm nonsolid
-	{
-		map textures/q3r_wood/Holz.jpg
-		rgbGen identity
-	}
-	{
-		map $lightmap
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
-	}
-}
-
-textures/q3r_riviera/mastwood
-{
-	qer_editorimage textures/q3r_wood/Holz.jpg
-	surfaceparm nonsolid
-	{
-		map textures/q3r_wood/Holz.jpg
-		rgbGen identity
 	}
 	{
 		map $lightmap

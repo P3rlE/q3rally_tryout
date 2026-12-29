@@ -502,20 +502,25 @@ def gantry(i, banner):
     brush(faces)
 
 
+LIGHTHOUSE_MODEL = "models/mapobjects/q3r_riviera/lighthouse.md3"   # make_riviera_models.py
+
+
 def lighthouse():
-    """White tower with a red band and the lantern on the cape tip behind the start."""
+    """The lighthouse on the cape tip behind the start, with the keeper's house:
+    a model (tools/maptools/make_riviera_models.py, half size, origin 500 above
+    the foot). The brushes of the old blocks stay as invisible solid boundary,
+    so the collision and the bot AAS are the same as before."""
     x, y = -15350, -2250
     z = ground(x, y)
-    for k, (r, z0, z1, mat) in enumerate(((150, z - 40, z + 80, "stonewall"), (110, z + 80, z + 520, "white"),
-                                         (112, z + 520, z + 600, "redband"), (100, z + 600, z + 820, "white"),
-                                         (130, z + 820, z + 846, "metal"))):
-        octagon(x, y, r, z0, z1, TEX + mat)
-    octagon(x, y, 78, z + 846, z + 950, TEX + "lantern", solid=False)
-    octagon(x, y, 90, z + 950, z + 980, TEX + "metal")
-    octagon(x, y, 40, z + 980, z + 1040, TEX + "metal")
-    entity("light", x, y, z + 900, light="2500", _color="1 0.92 0.7")
-    # keeper's house
-    obox(x + 300, y + 260, (1, 0), 160, 120, z - 40, z + 200, TEX + "house", top=TEX + "roof")
+    for k, (r, z0, z1) in enumerate(((150, z - 40, z + 80), (110, z + 80, z + 520), (112, z + 520, z + 600),
+                                     (100, z + 600, z + 820), (130, z + 820, z + 846))):
+        octagon(x, y, r, z0, z1, TEX + "boundary")
+    octagon(x, y, 90, z + 950, z + 980, TEX + "boundary")
+    octagon(x, y, 40, z + 980, z + 1040, TEX + "boundary")
+    entity("misc_model", x, y, z + 500, model=LIGHTHOUSE_MODEL, modelscale="2", _castshadows="1", angle="0")
+    entity("light", x, y, z + 908, light="2500", _color="1 0.92 0.7")
+    # the keeper's house is part of the model; its block stays as collision
+    obox(x + 300, y + 260, (1, 0), 160, 120, z - 40, z + 200, TEX + "boundary")
     BOUNDS["lighthouse"] = (x, y, z)
 
 
@@ -711,33 +716,31 @@ def harbour():
             x, y, z = road_point(k, lat + side * 22)
             obox(x, y, TAN[k], 12, 12, z, z + 34, TEX + "bollard")
     rnd = random.Random(4)
-    for k in range(q0 - 10, q1 - 10, 26):
+    kinds = ["gozzo_blue", "trawler_red", "gozzo_yellow", "gozzo_red", "trawler_blue", "gozzo_green",
+             "gozzo_blue", "gozzo_red"]
+    for n, k in enumerate(range(q0 - 10, q1 - 10, 14)):
         side = SEASIDE.get(k, -1)
         hw = half_width(S[k])
-        x, y, _ = road_point(k, side * (hw + SHOULDER + 260 + rnd.randint(0, 120)))
-        boat(x, y, TAN[k], rnd.randint(0, 3))
+        kind = kinds[n % len(kinds)]
+        off = (210 if kind.startswith("gozzo") else 300) + rnd.randint(0, 40)
+        x, y, _ = road_point(k, side * (hw + SHOULDER + off))
+        boat(x, y, TAN[k], kind, rnd.uniform(-6, 6) + (180 if n % 3 == 1 else 0))
     # the harbour light at the end of a mole beyond the finish
     x, y = PATH[-1][0] + 900, PATH[-1][1] - 500
     box((x - 1100, y - 80, -260), (x + 120, y + 80, 24), TEX + "quaywall", faces={"top": TEX + "pavement"})
     octagon(x, y, 70, 24, 330, TEX + "redband")
     octagon(x, y, 50, 330, 400, TEX + "lantern", solid=False)
     entity("light", x, y, 370, light="600", _color="1 0.3 0.25")
+    # gozzi moored along the mole
+    for bx, kind, turn in ((-960, "gozzo_green", 0), (-560, "gozzo_red", 180), (-170, "gozzo_yellow", 0)):
+        boat(x + bx, y + 150 + rnd.randint(-10, 10), (1, 0), kind, turn + rnd.uniform(-5, 5))
 
 
-def boat(x, y, t, kind):
-    """Small fishing boat: hull (two hexas), cabin, mast."""
-    L, W = (180, 60) if kind < 2 else (260, 80)
-    n = (-t[1], t[0])
-    z0, z1 = SEA_Z - 30, SEA_Z + 40
-    def p(a, b, z):
-        return (x + t[0] * a + n[0] * b, y + t[1] * a + n[1] * b, z)
-    hull = {"default": TEX + ("hullblue" if kind % 2 else "hullred"), 4: TEX + "boatdeck"}
-    hexa([p(-L, -W * 0.6, z0), p(-L, W * 0.6, z0), p(-L, W, z1), p(-L, -W, z1),
-          p(L * 0.6, -W * 0.5, z0), p(L * 0.6, W * 0.5, z0), p(L * 0.6, W, z1), p(L * 0.6, -W, z1)], hull, solid=False)
-    hexa([p(L * 0.6, -W * 0.5, z0), p(L * 0.6, W * 0.5, z0), p(L * 0.6, W, z1), p(L * 0.6, -W, z1),
-          p(L, -2, z0 + 30), p(L, 2, z0 + 30), p(L, 2, z1 + 10), p(L, -2, z1 + 10)], hull, solid=False)
-    obox(x - t[0] * L * 0.3, y - t[1] * L * 0.3, t, L * 0.25, W * 0.6, z1, z1 + 70, TEX + "white", solid=False)
-    obox(x + t[0] * L * 0.15, y + t[1] * L * 0.15, t, 3, 3, z1, z1 + 260, TEX + "mastwood", solid=False)
+def boat(x, y, t, kind, turn=0.0):
+    """A moored boat, a model of make_riviera_models.py (gozzo_* or trawler_*),
+    lying along the quay; drawn only (the old brush boats had no collision either)."""
+    ang = math.degrees(math.atan2(t[1], t[0])) + turn
+    entity("misc_model", x, y, SEA_Z - 2, model=f"models/mapobjects/q3r_riviera/{kind}.md3", angle=f"{ang:.0f}")
 
 
 def trees():
@@ -1129,6 +1132,13 @@ def write_shader():
             "\tsurfaceparm nomarks", "\tsurfaceparm alphashadow", "\tcull none", "\t{",
             "\t\tmap models/mapobjects/palmier/palmier1.tga", "\t\talphaFunc GE128", "\t\tdepthWrite",
             "\t\trgbGen vertex", "\t}", "}", ""]
+    M = "models/mapobjects/q3r_riviera/"
+    out += [f"{M}lh_glass", "{", f"\tqer_editorimage {M}lh_glass.jpg", "\tsurfaceparm nonsolid", "\tsurfaceparm trans",
+            "\tsurfaceparm nolightmap", "\tsurfaceparm nomarks", "\tcull none", "\t{", f"\t\tmap {M}lh_glass.jpg",
+            "\t\tblendFunc GL_ONE GL_ONE", "\t\trgbGen identity", "\t}", "}", ""]
+    out += [f"{M}lh_lens", "{", f"\tqer_editorimage {M}lh_lens.jpg", "\tsurfaceparm nonsolid",
+            "\tsurfaceparm nolightmap", "\tsurfaceparm nomarks", "\t{", f"\t\tmap {M}lh_lens.jpg",
+            "\t\trgbGen wave sin 0.9 0.1 0 0.25", "\t}", "}", ""]
     out += lit("metal", "textures/base_trim/tin.jpg", ("\tsurfaceparm SURF_METAL",))
     out += lit("rail", "textures/q3r_metals/plate01.tga", ("\tsurfaceparm SURF_METAL",))
     out += tinted("railpost", "textures/base_trim/tin.jpg", (0.6, 0.6, 0.62), ("\tsurfaceparm SURF_METAL",))
@@ -1168,10 +1178,6 @@ def write_shader():
     out += lit("roof", "textures/q3r_building/roof3.jpg")
     out += lit("rooftiles", "textures/q3r_building/roof3.jpg", ("\tsurfaceparm nonsolid",))
     out += tinted("bollard", "textures/q3r_metals/plate01.tga", (0.35, 0.35, 0.38), ("\tsurfaceparm SURF_METAL",))
-    out += tinted("hullblue", "textures/q3r_building/stucco01.jpg", (0.25, 0.45, 0.75), ("\tsurfaceparm nonsolid",))
-    out += tinted("hullred", "textures/q3r_building/stucco01.jpg", (0.80, 0.25, 0.18), ("\tsurfaceparm nonsolid",))
-    out += lit("boatdeck", "textures/q3r_wood/Holz.jpg", ("\tsurfaceparm nonsolid",))
-    out += lit("mastwood", "textures/q3r_wood/Holz.jpg", ("\tsurfaceparm nonsolid",))
     out += lit("chevron_r", f"{T}chevron_r.jpg")
     out += lit("chevron_l", f"{T}chevron_l.jpg")
     out += lit("banner_start", f"{T}banner_start.jpg")

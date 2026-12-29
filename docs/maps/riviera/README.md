@@ -98,11 +98,28 @@ aus nur über die Fahrbahn ins Ziel kommt.
   Zeichenflächen, so sind es gut 200. Weil MD3-Koordinaten nur ±512 Units um den
   Ursprung reichen, liegen die Modelle in Viertelgröße vor, die Map skaliert sie mit
   `modelscale 4` zurück. Dazu Felsbrocken (ihre Seiten verschmelzen per
-  `q3map_nonplanar` zu je einer Fläche), Leuchtturm, Boote.
+  `q3map_nonplanar` zu je einer Fläche).
+- Leuchtturm und Boote sind Modelle aus `tools/maptools/make_riviera_models.py`
+  (`models/mapobjects/q3r_riviera/`, eigene Texturen):
+  - `lighthouse.md3`: verjüngter Turm auf dem achteckigen Steinsockel, rotes Band, Tür
+    mit Treppe, Fenster, Galerie auf Konsolen mit Geländer, Laternenhaus mit Glas,
+    Sprossen und leuchtender Linse (`lh_glass`, `lh_lens` in `q3r_riviera.shader`),
+    grüne Kuppel mit Lüfterkugel und Blitzableiter. Dazu das Wärterhaus: zwei Etagen,
+    ockerfarbener Putz, Steinsockel und Eckquader, grüne Fensterläden, Walmdach mit
+    Ziegeln, Schornstein. Das Modell liegt in halber Größe mit dem Ursprung 500 Units
+    über dem Fuß vor (MD3 reicht nur ±512); die Map setzt es mit `modelscale 2` und
+    `_castshadows 1`.
+  - Die alten Blöcke von Turm und Haus bleiben als unsichtbare `boundary`-Brushes:
+    Kollision und Bot-AAS sind dieselben wie vorher.
+  - Boote: `gozzo_<farbe>` (doppelendiges Fischerboot mit Lateinerrigg, 360 lang, blau,
+    grün, rot, gelb) und `trawler_<farbe>` (540 lang, Steuerhaus, Mast, Galgen,
+    Fischkisten, Reifenfender, blau, rot). Sie liegen am Kai und an der Mole, ohne
+    Kollision wie die alten Brush-Boote.
 
 ## Bauen
 
 ```text
+python tools/maptools/make_riviera_models.py
 python tools/maptools/make_riviera.py
 q3map2 -game quake3 -fs_basegame baseq3r -fs_basepath <repo> -meta -custinfoparms -keeplights <map>
 q3map2 -game quake3 -fs_basegame baseq3r -fs_basepath <repo> -vis -fast -saveprt <map>
