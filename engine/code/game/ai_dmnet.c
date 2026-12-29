@@ -3375,7 +3375,8 @@ int AINode_Seek_LTG(bot_state_t *bs)
 	}
 // END
 	//
-	if (BotChat_Random(bs)) {
+	/* racing bots don't stop on the track to chat */
+	if (!isRallyRace() && BotChat_Random(bs)) {
 		bs->stand_time = FloatTime() + BotChatTime(bs);
 		AIEnter_Stand(bs, "seek ltg: random chat");
 		return qfalse;
@@ -3602,8 +3603,14 @@ AIEnter_Battle_Fight
 void AIEnter_Battle_Fight(bot_state_t *bs, char *s) {
 	const char *lcsReason = NULL;
 // Q3Rally Code Start
-   if ( gametype == GT_RACING || gametype == GT_SPRINT || gametype == GT_TEAM_RACING )
+	/* No battle in the races without weapons: back to the race instead of
+	 * staying in the calling node, which would then run again and again in
+	 * the same frame ("switched more than 50 AI nodes", e.g. AINode_Stand
+	 * finding an enemy after a chat). */
+	if ( gametype == GT_RACING || gametype == GT_SPRINT || gametype == GT_TEAM_RACING ) {
+		AIEnter_MoveToNextCheckpoint( bs, s );
 		return;
+	}
 	if ( gametype == GT_LCS &&
 		( !BotWantsToChase(bs) || Bot_LcsShouldAvoidBattleEntry( bs, &lcsReason ) ) ) {
 		AIEnter_Seek_LTG( bs, lcsReason ? (char *)lcsReason : "lcs_avoid_contact" );
@@ -3846,8 +3853,14 @@ AIEnter_Battle_Chase
 void AIEnter_Battle_Chase(bot_state_t *bs, char *s) {
 	const char *lcsReason = NULL;
 // Q3Rally Code Start
-   if ( gametype == GT_RACING || gametype == GT_SPRINT || gametype == GT_TEAM_RACING )
+	/* No battle in the races without weapons: back to the race instead of
+	 * staying in the calling node, which would then run again and again in
+	 * the same frame ("switched more than 50 AI nodes", e.g. AINode_Stand
+	 * finding an enemy after a chat). */
+	if ( gametype == GT_RACING || gametype == GT_SPRINT || gametype == GT_TEAM_RACING ) {
+		AIEnter_MoveToNextCheckpoint( bs, s );
 		return;
+	}
 	if ( gametype == GT_LCS && Bot_LcsShouldAvoidBattleEntry( bs, &lcsReason ) ) {
 		AIEnter_Seek_LTG( bs, lcsReason ? (char *)lcsReason : "lcs_avoid_contact" );
 		return;
@@ -4016,8 +4029,14 @@ AIEnter_Battle_Retreat
 void AIEnter_Battle_Retreat(bot_state_t *bs, char *s) {
 	const char *lcsReason = NULL;
 // STONELANCE
-   if ( gametype == GT_RACING || gametype == GT_SPRINT || gametype == GT_TEAM_RACING )
+	/* No battle in the races without weapons: back to the race instead of
+	 * staying in the calling node, which would then run again and again in
+	 * the same frame ("switched more than 50 AI nodes", e.g. AINode_Stand
+	 * finding an enemy after a chat). */
+	if ( gametype == GT_RACING || gametype == GT_SPRINT || gametype == GT_TEAM_RACING ) {
+		AIEnter_MoveToNextCheckpoint( bs, s );
 		return;
+	}
    if ( gametype == GT_LCS && Bot_LcsShouldAvoidBattleEntry( bs, &lcsReason ) ) {
 		AIEnter_Seek_LTG( bs, lcsReason ? (char *)lcsReason : "lcs_avoid_contact" );
 		return;
@@ -4236,8 +4255,14 @@ AIEnter_Battle_NBG
 */
 void AIEnter_Battle_NBG(bot_state_t *bs, char *s) {
 // STONELANCE
-   if ( gametype == GT_RACING || gametype == GT_SPRINT || gametype == GT_TEAM_RACING )
+	/* No battle in the races without weapons: back to the race instead of
+	 * staying in the calling node, which would then run again and again in
+	 * the same frame ("switched more than 50 AI nodes", e.g. AINode_Stand
+	 * finding an enemy after a chat). */
+	if ( gametype == GT_RACING || gametype == GT_SPRINT || gametype == GT_TEAM_RACING ) {
+		AIEnter_MoveToNextCheckpoint( bs, s );
 		return;
+	}
 // END
 
 	BotRecordNodeSwitch(bs, "battle NBG", "", s);
