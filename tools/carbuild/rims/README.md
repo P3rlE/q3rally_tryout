@@ -37,6 +37,16 @@ load and place them; cgame (cars, ghosts, flying wheels) and q3_ui (garage,
 Paintshop) both use them. The existing car dirt (`cg_cardirt.c`) covers all
 opaque parts.
 
+## A car's own rim
+
+`engine/code/qcommon/rally_exclusive.h` lists cars with a rim of their own
+(`RALLY_EXCLUSIVE_RIMS`, the whole rim string): Project 25 and its 25-spoke
+`project25` in silver. Such a car runs only that rim, whatever the `rim` cvar
+says, and no other car runs it (it falls back to `star5`). The garage shows
+those cars only their rim and hides it from the others, the server writes it
+into the configstring, and `Rally_RegisterWheel` swaps it in for every wheel
+it draws.
+
 ## The rim string
 
 The cvar `rim` (userinfo, favourites) holds

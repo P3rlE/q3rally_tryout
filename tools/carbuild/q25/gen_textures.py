@@ -65,14 +65,88 @@ def gaps(path):
     im.save(path, compression='tga_rle')
 
 
-p = paint.Painter(layout, DECALS, ALPHA)
-p.paint_all(OUT)
-for n in list(paint.PLAIN) + list(paint.RALLY):
-    gaps(os.path.join(OUT, n + '_main.tga'))
+# Project 25 has four paints of its own: the colour over the nose, the doors
+# and the front of the roof, running out into black over the haunches and the
+# tail in one fine fade, a small "25" in the colour on the black haunches.
+import numpy as np  # noqa: E402
+from PIL import ImageFont  # noqa: E402
+
+PAINTS = {'red': (200, 10, 12), 'blue': (12, 46, 200), 'green': (22, 168, 40), 'yellow': (250, 188, 6)}
+BLACK = (13, 13, 15)
+FADE_FROM, FADE_TO = 10.0, -44.0          # full colour ahead of FADE_FROM, black behind FADE_TO
+SS = 2                                    # supersampling
+
+
+def coords(n):
+    """x and z (design units) of every atlas pixel, and its region"""
+    L = layout
+    k = n / L.A
+    py, px = np.mgrid[0:n, 0:n].astype(float) / k + 0.5 / k
+    X = np.full((n, n), L.X0)
+    Z = np.full((n, n), 0.0)
+    reg = np.full((n, n), '', dtype='<U1')
+    W, HZ, HY = (L.X1 - L.X0) * L.SC, (L.Z1 - L.Z0) * L.SC, (L.Y1 - L.Y0) * L.SC
+
+    def box(r, w, h):
+        return (px >= r[0]) & (px < r[0] + w) & (py >= r[1]) & (py < r[1] + h)
+    for name, r, w, h in (('L', L.R_LSIDE, W, HZ), ('R', L.R_RSIDE, W, HZ), ('T', L.R_TOP, W, HY),
+                          ('F', L.R_FRONT, HY, HZ), ('B', L.R_BACK, HY, HZ)):
+        m = box(r, w, h)
+        reg[m] = name
+        if name == 'L':
+            X[m] = L.X1 - (px[m] - r[0]) / L.SC
+        elif name in 'RT':
+            X[m] = L.X0 + (px[m] - r[0]) / L.SC
+        elif name == 'F':
+            X[m] = L.X1
+        if name in 'LRFB':
+            Z[m] = L.Z1 - (py[m] - r[1]) / L.SC
+    return X, Z, reg
+
+
+def lin(c):
+    return (np.asarray(c, float) / 255.0) ** 2.2
+
+
+def livery(base):
+    n = int(layout.A) * SS
+    X, Z, reg = coords(n)
+    t = np.clip((X - FADE_TO) / (FADE_FROM - FADE_TO), 0.0, 1.0)
+    t = t * t * (3 - 2 * t)                                    # smoothstep
+    col = lin(BLACK)[None, None] + (lin(base) - lin(BLACK))[None, None] * t[..., None]
+    # flanks a little darker towards the sills, the ends too
+    zd, zr = DECALS['flank'][0], DECALS['flank'][1]
+    side = np.isin(reg, ['L', 'R'])
+    shadek = np.where(side, 0.80 + 0.22 * np.clip((Z - zd) / zr, 0, 1), 1.0)
+    shadek = np.where(np.isin(reg, ['F', 'B']), 0.86 + 0.14 * np.clip((Z + 12.0) / 12.0, 0, 1), shadek)
+    col *= (shadek ** 2.2)[..., None]
+    rgb = np.clip(col ** (1 / 2.2) * 255.0 + np.random.default_rng(25).uniform(-0.5, 0.5, col.shape), 0, 255)
+    img = np.dstack([rgb, np.full((n, n), ALPHA)]).astype(np.uint8)
+    im = Image.fromarray(img, 'RGBA')
+    dr = ImageDraw.Draw(im)
+    L = layout
+    dr.rectangle([L.R_UNDER[0] * SS, L.R_UNDER[1] * SS, n, n], fill=(20, 20, 22, 250))
+    # a small "25" in the colour on each black haunch
+    f = ImageFont.truetype(paint.FONT_NUM, int(4.4 * L.SC * SS))
+    ink = tuple(int(round(v)) for v in (np.asarray(BLACK) + (np.asarray(base) - np.asarray(BLACK)) * 0.85)) + (ALPHA,)
+    for reg_ in 'LR':
+        u, v = L.atlas(reg_, (-47.5, 0.0, -5.2))
+        dr.text((u * n, v * n), '25', font=f, fill=ink, anchor='mm')
+    return im.resize((int(L.A), int(L.A)), Image.LANCZOS)
+
+
+for n, c in PAINTS.items():
+    path = os.path.join(OUT, n + '_main.tga')
+    livery(c).save(path, compression='tga_rle')
+    gaps(path)
 paint.shared_parts(OUT, ('glass', 'chrome'))
 TEX = {'glass': 'glass', 'chrome': 'chrome', 'parts': 'parts', 'under': 'parts', 'interior': 'parts', 'hlights': 'parts', 'rlights': 'parts'}
 names = [s.name for s in md3.load(os.path.join(OUT, 'body.md3')).surfs]
-paint.write_skins(OUT, 'models/players/%s/' % CAR, [],
-                  [n for n in names if n.startswith('body_')],
-                  [(n, TEX[n.rstrip('0123456789')]) for n in names if not n.startswith('body_')])
+pdir = 'models/players/%s/' % CAR
+for skin in PAINTS:
+    lines = ['%s,%s%s_main.tga' % (n, pdir, skin) for n in names if n.startswith('body_')]
+    lines += ['%s,%s%s.tga' % (n, pdir, TEX[n.rstrip('0123456789')]) for n in names if not n.startswith('body_')]
+    lines += [t + ',' for t in paint.TAGS]
+    with open(os.path.join(OUT, skin + '.skin'), 'w', newline='\n') as f:
+        f.write('\n'.join(lines) + '\n')
 print('ok')

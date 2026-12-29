@@ -7,11 +7,14 @@ Changed:
 - New car: Project 25, the birthday car for Q3Rally's 25th anniversary,
   built from scratch (no outside model): a mid-engine coupe with a wedge
   nose, a bonnet scoop, slim twin-projector headlamps, four round tail
-  lights on a light bar and four centre tailpipes. Ten paints (red, blue,
-  green, yellow, Rally 01/07/13/27/44/88), Paintshop stripes, roof panel
-  and numbers, 20" wheels, LODs, damage, flying panels and a wreck. The
-  generator is tools/carbuild/q25 (it can also add a GT3 RS style wing,
-  kept for the coming body kits).
+  lights on a light bar and four centre tailpipes. A factory special: four
+  paints of its own (red, blue, green, yellow, each running out into black
+  over the haunches and the tail, a small "25" on the haunches) and its own
+  20" rim with 25 spokes. The garage offers it no other rim and no
+  Paintshop, and no other car gets its rim (qcommon/rally_exclusive.h; the
+  server and the wheel models keep to it too). LODs, damage, flying panels
+  and a wreck. The generator is tools/carbuild/q25 (it can also add a GT3
+  RS style wing, kept for the coming body kits).
 
 - Bots that spectated (eliminated in Elimination, Hot Potato and the like)
   lost their bot flag at the intermission; the server then treated them as

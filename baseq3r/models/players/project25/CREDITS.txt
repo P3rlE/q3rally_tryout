@@ -10,5 +10,6 @@ body.md3, body_1.md3, body_2.md3, wheel.md3, parts.tga, *_main.tga, icon_*.tga
     - design.py      the design curves (profile, plan view, sections)
     - geometry.py    the body from the curves, lamps, glass, trim
     - build_model.py body.md3 with tags, the tyre (wheel.md3)
-    - gen_textures.py the paint atlases and skins
+    - gen_textures.py the four paints (fade into black) and skins
+    Its rim, models/rims/project25*, comes from tools/carbuild/rims.
     LODs: tools/carbuild/lod.py, icons: tools/carbuild/render3d.py.

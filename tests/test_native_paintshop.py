@@ -11,7 +11,7 @@ CLIENT = ROOT / "engine/code/client"
 def test_paintshop_templates_match_the_stock_skins_and_icons():
     table = (CLIENT / "cl_paintshop_vehicles.h").read_text()
     entries = re.findall(r'\{ "([a-z0-9]+)", "([a-z0-9]+)",\s*\{ ([^{}]+) \}', table)
-    assert len(entries) == 23
+    assert len(entries) == 22
     assets = ROOT / "baseq3r"
     for vehicle, paint, layers in entries:
         folder = assets / "models/players" / vehicle
@@ -55,7 +55,7 @@ static int pixel(int x, int y) { return (y * PAINTSHOP_SIZE + x) * 4; }
 int main(void) {
     const paintshopVehicle_t *alpine = &paintshopVehicles[0];
     const paintshopVehicle_t *mini = &paintshopVehicles[11];
-    const paintshopVehicle_t *slingshot = &paintshopVehicles[21];
+    const paintshopVehicle_t *slingshot = &paintshopVehicles[20];
     const paintshopPanel_t partial = {PAINTSHOP_ROOF, 0, 234, qfalse, 4,
                                      {{3.25, 4}, {12, 4}, {12, 8}, {3.25, 8}}};
     paintshopRecipe_t recipe = {{0xff681f, 0xffffff, PAINTSHOP_FACTORY_COLOR}, PAINTSHOP_NO_STRIPES};

@@ -111,6 +111,46 @@ static int Garage_Wrap( int index, int count ) {
 	return count > 0 ? ( index % count + count ) % count : 0;
 }
 
+/* the rims a vehicle can take (rally_exclusive.h: a car with a rim of its own
+ * takes only that one, no other car takes it): their catalog indexes */
+static int Garage_Wheels( int vehicle, int *map ) {
+	const char *car = garageCatalog.vehicle[vehicle].key;
+	int i, n = 0;
+	for ( i = 0; i < garageCatalog.wheels; i++ ) {
+		if ( !Rally_RimAllowed( car, garageCatalog.wheel[i].key ) ) continue;
+		if ( map ) map[n] = i;
+		n++;
+	}
+	return n;
+}
+
+/* the catalog index of the vehicle's index-th rim, and back */
+static int Garage_WheelAt( int vehicle, int index ) {
+	int map[GARAGE_MAX_WHEELS], n = Garage_Wheels( vehicle, map );
+	return n ? map[Garage_Wrap( index, n )] : 0;
+}
+
+static int Garage_WheelSlot( int vehicle, int wheel ) {
+	int map[GARAGE_MAX_WHEELS], n = Garage_Wheels( vehicle, map ), i;
+	for ( i = 0; i < n; i++ ) if ( map[i] == wheel ) return i;
+	return 0;
+}
+
+/* a setup's rim is one the vehicle can take; a car with its own rim has it */
+static void Garage_FixWheel( int vehicle, garageSetup_t *s ) {
+	const char *car = garageCatalog.vehicle[vehicle].key;
+	const char *own = Rally_ExclusiveRim( car );
+	int option;
+	if ( s->wheel >= 0 && s->wheel < garageCatalog.wheels && Rally_RimAllowed( car, garageCatalog.wheel[s->wheel].key ) &&
+	     !( own && strcmp( s->rimStyle, own ) ) ) {
+		return;
+	}
+	option = Garage_FindOption( garageCatalog.wheel, garageCatalog.wheels, own ? Rally_RimDesign( own ) : RALLY_DEFAULT_RIM3D );
+	s->wheel = option >= 0 ? option : Garage_WheelAt( vehicle, 0 );
+	if ( own ) Q_strncpyz( s->rimStyle, own, sizeof( s->rimStyle ) );
+	else s->rimStyle[0] = '\0';
+}
+
 static void Garage_DefaultSetup( int vehicle, garageSetup_t *s ) {
 	const garageVehicle_t *v = &garageCatalog.vehicle[vehicle];
 	int i;
@@ -127,12 +167,14 @@ static void Garage_DefaultSetup( int vehicle, garageSetup_t *s ) {
 	if ( s->head < 0 ) s->head = 0;
 	s->plate = Garage_FindOption( garageCatalog.plate, garageCatalog.plates, "usa_california" );
 	if ( s->plate < 0 ) s->plate = 0;
+	Garage_FixWheel( vehicle, s );
 }
 
 static garageSetup_t *Garage_Setup( int vehicle ) {
 	garageSetup_t *s = &s_garage.setup[vehicle];
 
 	if ( !s->set ) Garage_DefaultSetup( vehicle, s );
+	Garage_FixWheel( vehicle, s );
 	return s;
 }
 
@@ -152,6 +194,7 @@ static void Garage_SetupValues( int vehicle, const garageSetup_t *s, profile_fav
 	Q_strncpyz( values->model, v->key, sizeof( values->model ) );
 	Q_strncpyz( values->skin, v->paint[s->paint].key, sizeof( values->skin ) );
 	Rally_RimWithDesign( s->rimStyle, garageCatalog.wheel[s->wheel].key, values->rim, sizeof( values->rim ) );
+	Rally_EnforceRim( v->key, values->rim, sizeof( values->rim ) );
 	Q_strncpyz( values->head, garageCatalog.head[s->head].key, sizeof( values->head ) );
 	Q_strncpyz( values->plate, garageCatalog.plate[s->plate].key, sizeof( values->plate ) );
 }
@@ -185,6 +228,7 @@ static void Garage_UpdateCar( void ) {
 	char model[MAX_QPATH * 4], skin[MAX_QPATH], rim[MAX_QPATH];
 	vec3_t angles;
 	Rally_RimWithDesign( s->rimStyle, garageCatalog.wheel[s->wheel].key, rim, sizeof( rim ) );
+	Rally_EnforceRim( v->key, rim, sizeof( rim ) );
 	Com_sprintf( model, sizeof( model ), "%s/%s %s %s %s", v->key, v->paint[s->paint].key, rim,
 	             garageCatalog.head[s->head].key, garageCatalog.plate[s->plate].key );
 	if ( s_garage.overview || !s_garage.view3d || !strcmp( model, s_garage.carModel ) ) return;
@@ -347,6 +391,7 @@ static void Garage_ReadFavorites( void ) {
 		if ( !Garage_HasFavorite( f ) ) continue;
 		if ( ( option = Garage_FindOption( garageCatalog.wheel, garageCatalog.wheels, Rally_RimDesign( saved.rim ) ) ) >= 0 ) f->setup.wheel = option;
 		Q_strncpyz( f->setup.rimStyle, saved.rim, sizeof( f->setup.rimStyle ) );
+		Garage_FixWheel( f->vehicle, &f->setup );
 		if ( ( option = Garage_FindOption( garageCatalog.head, garageCatalog.heads, saved.head ) ) >= 0 ) f->setup.head = option;
 		if ( ( option = Garage_FindOption( garageCatalog.plate, garageCatalog.plates, saved.plate ) ) >= 0 ) f->setup.plate = option;
 		f->locked = Garage_SetupLocked( f->vehicle, &f->setup );
@@ -467,7 +512,7 @@ static int Garage_PickerCount( int picker ) {
 	switch ( picker ) {
 	case 0: return garageCatalog.vehicles;
 	case 1: return garageCatalog.vehicle[s_garage.vehicle].paints;
-	case 2: return garageCatalog.wheels;
+	case 2: return Garage_Wheels( s_garage.vehicle, NULL );
 	case 3: return garageCatalog.heads;
 	default: return garageCatalog.plates;
 	}
@@ -478,7 +523,7 @@ static int Garage_PickerIndex( int picker ) {
 	switch ( picker ) {
 	case 0: return s_garage.vehicle;
 	case 1: return s->paint;
-	case 2: return s->wheel;
+	case 2: return Garage_WheelSlot( s_garage.vehicle, s->wheel );
 	case 3: return s->head;
 	default: return s->plate;
 	}
@@ -507,6 +552,7 @@ static const char *Garage_Entry( int picker, int index, qboolean *locked, char *
 		if ( icon ) Garage_PaintIcon( s_garage.vehicle, index, icon, size );
 		return v->paint[index].name;
 	case 2:
+		index = Garage_WheelAt( s_garage.vehicle, index );
 		*locked = Garage_Locked( Garage_RimRank( index ) );
 		if ( icon ) Com_sprintf( icon, size, RALLY_RIM_ICON, garageCatalog.wheel[index].key );
 		return garageCatalog.wheel[index].name;
@@ -1161,7 +1207,7 @@ static void Garage_SetIndex( int picker, int index ) {
 	switch ( picker ) {
 	case 0: Garage_Select( index ); return;
 	case 1: s->paint = index; break;
-	case 2: s->wheel = index; break;
+	case 2: s->wheel = Garage_WheelAt( s_garage.vehicle, index ); break;
 	case 3: s->head = index; break;
 	default: s->plate = index; break;
 	}

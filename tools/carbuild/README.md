@@ -290,7 +290,10 @@ openings with lips and tubs, lamps, glass with seals, constant width A
 pillars, trim, interior), `build_model.py` writes `body.md3` (paint on the
 projection atlas of `q25/layout.py`, glass and chrome box mapped, the dark
 parts and lamps on a palette, 14 tags) and the tyre `wheel.md3`,
-`gen_textures.py` the paints, panel gaps and skins. `blueprint.py`,
+`gen_textures.py` the four paints (the colour fading into black towards the
+tail, a "25" on the haunches), panel gaps and skins. The car's own rim is
+`project25` in `rims/make_wheels.py`; `engine/code/qcommon/rally_exclusive.h`
+ties car and rim together. `blueprint.py`,
 `preview.py` and `render_geom.py` draw the blueprint and clay/material
 previews. `Q25_SPOILER=gt3rs` adds a two element wing on swan necks (not on
 the shipped car; kept for the body kits).
@@ -302,5 +305,5 @@ python3 q25/build_model.py $D
 python3 q25/gen_textures.py $D
 cd ../.. && python3 tools/carbuild/lod.py project25
 python3 tools/carbuild/damage/make_wrecks.py project25
-# icons as for the Skyline (render3d.py with Q3R_FIT=1, rally badges from the Viper icons)
+# icons: render3d.py with Q3R_FIT=1, camera 150,140,50 (the fade shows)
 ```
