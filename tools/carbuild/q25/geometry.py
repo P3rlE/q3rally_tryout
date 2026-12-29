@@ -44,8 +44,10 @@ def shell_grid():
     wheel openings moved (the wheel wells are the cells next to them)."""
     xs = stations()
     G = np.zeros((len(xs), NS, 3))
+    secs = []
     for i, x in enumerate(xs):
         sec = D.section(x, NS - 6)
+        secs.append(sec)
         for j, (y, z) in enumerate(sec):
             G[i, j] = (x, y, z)
     # wheel openings: the side wall over each wheel follows the arch
@@ -59,8 +61,15 @@ def shell_grid():
         wx = np.array([[D.HALF_W(x)] * G.shape[1] for x in G[:, 0, 0]])
         side = (G[..., 1] > tr - 6.0) & (G[..., 1] > wx - 2.5)
         lift = inside & side & (G[..., 2] < za - 1e-6)
-        inboard |= inside & ~side & (G[..., 2] < za - 1e-6)
-        G[..., 2] = np.where(lift, za, G[..., 2])
+        # the floor under the wheel, not the bonnet valley inside the wing crest
+        inboard |= inside & ~side & (G[..., 2] < D.WHEEL_Z - 1.0)
+        # a moved point goes to where the arch meets the side wall (height za on
+        # the section), so the points it gathers lie on one spot and fold nothing
+        for i, j in zip(*np.nonzero(lift)):
+            w = D.width_at(secs[i][:len(secs[i]) // 2 + 6], za[i, j])
+            G[i, j, 2] = za[i, j]
+            if w > 0:
+                G[i, j, 1] = w
         lifted |= lift
     return G, lifted, inboard
 
@@ -597,12 +606,19 @@ def build():
                 tops[x] = p[:k + 1]
             p = tops[x]
             return float(np.interp(y, p[:, 0], p[:, 1])) if y <= p[-1, 0] else 1e9
-        rows = [[(x, yy, min(z, top_z(x, yy) - 0.35)) for x, z, _ in prof]
-                for yy in np.linspace(y_in, tr + wid / 2 + 1.2, 7)]
+        def y_out(x, z):
+            # out to just inside the body side at that height (not past the shoulder)
+            sec = D.section(x, NS - 6)
+            w = D.width_at(sec, z)
+            if w <= 0.0:
+                w = max(y for y, _ in sec)
+            return min(tr + wid / 2 + 1.2, max(w - 0.25, y_in + 1.0))
+        rows = [[(x, y_in + (y_out(x, z) - y_in) * k, min(z, top_z(x, y_in + (y_out(x, z) - y_in) * k) - 0.6))
+                 for x, z, _ in prof] for k in np.linspace(0.0, 1.0, 7)]
         tub = grid_tris(np.array(rows))
         tub = orient(tub, lambda cc, ax=ax: np.c_[np.full(len(cc), ax), cc[:, 1], np.full(len(cc), D.WHEEL_Z)])
         add(tub[:, [0, 2, 1]], 'under')                        # faces the wheel
-        wall = np.array([[(ax, y_in, Z_SILL)] * len(prof), [(x, y_in, z) for x, z, _ in prof]])
+        wall = np.array([[(ax, y_in, Z_SILL)] * len(prof), list(map(tuple, np.array(rows[0])))])
         add(outward(grid_tris(wall), (ax, y_in - 5, D.WHEEL_Z)), 'under')
     tris = [shell, mirror_y(shell)] + [t for t, _ in extra]
     mats_all = [mats, mats] + [np.array([m] * len(t), dtype=object) for t, m in extra]

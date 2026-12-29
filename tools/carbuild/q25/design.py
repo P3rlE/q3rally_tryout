@@ -17,7 +17,7 @@ RIM_R = 6.4
 WHEEL_Z = GROUND + WHEEL_R
 AXLE_F, AXLE_R = 34.5, -33.5
 TRACK_F, TRACK_R = 18.4, 19.2     # half tracks (wheel centres)
-ARCH_R = 10.1
+ARCH_R = 9.7
 
 
 def spline(pts):
