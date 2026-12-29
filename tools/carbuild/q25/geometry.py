@@ -318,7 +318,12 @@ def build():
             # the arch edge up to the body above is the fender itself and stays
             cell_well[k] = cell_well[k + 1] = (any(q) and any(r)) or all(q)
             k += 2
-    T = orient(T, body_axis)
+    # the grid winds the same way everywhere: turn it as a whole by the majority
+    # (per triangle tests fail in the valley between the wing crest and the bonnet)
+    n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+    c = T.mean(1)
+    if (np.einsum('ij,ij->i', n, c - body_axis(c)) > 0).mean() < 0.5:
+        T = T[:, [0, 2, 1]]
     mats = classify_shell(T)
     mats[cell_scoop & (mats == 'paint')] = 'grille'
     # the cells next to a moved point are the opening itself: left out (the tubs close it)
@@ -581,7 +586,19 @@ def build():
         # tyre out past the body side; an inner wall closes it
         y_in = tr - wid / 2 - 1.6
         prof = opening(ax, D.ARCH_R - 0.15, 28, 4)
-        rows = [[(x, yy, z) for x, z, _ in prof] for yy in (y_in, tr + wid / 2 + 1.2)]
+        # several rows across, each kept under the bonnet / wing top (the valley
+        # inside the wing crest dips below the arch)
+        tops = {}
+
+        def top_z(x, y):
+            if x not in tops:
+                p = np.array(D.section(x, NS - 6)[6:][::-1])
+                k = int(np.argmax(p[:, 0]))
+                tops[x] = p[:k + 1]
+            p = tops[x]
+            return float(np.interp(y, p[:, 0], p[:, 1])) if y <= p[-1, 0] else 1e9
+        rows = [[(x, yy, min(z, top_z(x, yy) - 0.35)) for x, z, _ in prof]
+                for yy in np.linspace(y_in, tr + wid / 2 + 1.2, 7)]
         tub = grid_tris(np.array(rows))
         tub = orient(tub, lambda cc, ax=ax: np.c_[np.full(len(cc), ax), cc[:, 1], np.full(len(cc), D.WHEEL_Z)])
         add(tub[:, [0, 2, 1]], 'under')                        # faces the wheel
