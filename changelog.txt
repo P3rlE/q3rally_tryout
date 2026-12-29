@@ -4,6 +4,12 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Riviera Run: the lighthouse at the start is a detailed model now - tapered
+  tower with door, windows, a gallery with railing, a glazed lantern room
+  with a glowing lens and a green dome, and the keeper's house with shutters
+  and a tiled roof. The harbour has moored fishing boats as models
+  (gozzi with lateen rigs and two trawlers with wheelhouses) instead of the
+  brush boxes. Collision and bot navigation are unchanged.
 - Bots that spectated (eliminated in Elimination, Hot Potato and the like)
   lost their bot flag at the intermission; the server then treated them as
   players and crashed when it was quit after such a match. They stay bots,
