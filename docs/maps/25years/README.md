@@ -40,8 +40,9 @@ q3map2 ... -light -custinfoparms -fast -shade -filter -super 2 -bounce 1 baseq3r
 ```
 
 Das AAS entsteht über die Proxy-Karte (siehe [aas_proxy.md](../aas_proxy.md)), hier mit
-gröberer Toleranz. Feiner wird das AAS zu groß: bei 28 MB scheitert das Laden schon an der
-Zone (Standard `com_zoneMegs` 48), das jetzige hat 21 MB. bspc braucht in der Cloud knapp
+gröberer Toleranz; das AAS hat 21 MB. Im Spiel belegen die Routing-Tabellen der Bots damit
+etwa 43 MB der Zone (Riviera Run: 26 MB). Neben der UI-QVM passte das nicht mehr in die alten
+48 MB, deshalb ist `com_zoneMegs` jetzt standardmäßig 128. bspc braucht in der Cloud knapp
 30 Minuten:
 
 ```
