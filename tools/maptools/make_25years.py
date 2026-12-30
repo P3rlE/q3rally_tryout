@@ -663,6 +663,180 @@ def corridor():
     BOUNDS["corridor_blocks"] = done
 
 
+
+# ---------------------------------------------------------------- stage 2: trees and rocks
+
+OWN_MODELS = f"models/mapobjects/{NAME}/"      # written by make_25years_models.py
+# tree kinds: model, sprite, scale range
+TREE_KINDS = {"beech": ("tree_beech", "cross_beech", (2.0, 2.7)), "oak": ("tree_oak", "cross_oak", (1.9, 2.5)),
+              "spruce": ("tree_spruce", "cross_spruce", (3.0, 4.4))}
+TREE_MIX = {"forest": (("spruce", 5), ("beech", 3), ("oak", 1)),
+            "land": (("oak", 4), ("beech", 4), ("spruce", 1)),
+            "high": (("spruce", 7), ("beech", 2))}
+NEAR_TREES = 520        # real models up to this far beyond the shoulder, flat crosses beyond
+FAR_TREES = 3200
+FESTIVAL = 1700         # keep the land beside the start straight free for the festival ground
+
+
+def clump(x, y):
+    """0..1 noise for groups of trees on open land."""
+    v = (math.sin(x * 0.00061 + 1.3) * math.cos(y * 0.00053 - 0.7) + math.sin((x + y) * 0.00037 + 2.1)
+         + 0.6 * math.sin(x * 0.0013 - y * 0.0011))
+    return smooth(0.35, 1.25, v)
+
+
+def dressing_spot(x, y, need):
+    """Distance beyond the shoulder of the nearest road, the sample, the lateral offset
+    and the slope; None where nothing may stand."""
+    if not (BOUNDS["x0"] + 200 < x < BOUNDS["x1"] - 200 and BOUNDS["y0"] + 200 < y < BOUNDS["y1"] - 200):
+        return None
+    d, i = nearest(x, y, FAR_TREES + 600)
+    if d > 1e8:
+        return None
+    e = d - half_width(S[i]) - SHOULDER
+    if e < need or e > FAR_TREES:
+        return None
+    s, dsig = local(i, x, y)
+    wall = PLACED.get(1 if dsig > 0 else -1, {}).get(i)
+    if wall is not None and abs(dsig) < wall + 60:
+        return None
+    if i in TUNNEL and e < 900 or (i in DAM or i in BRIDGE) and e < 700:
+        return None
+    if min(cdist(i, 0), cdist(i, len(PATH) - 1)) < 160 and e < FESTIVAL:
+        return None
+    z = ground(x, y)
+    if z < LAKE_Z + 30 or inside(x, y, RESERVOIR) or poly_dist(x, y, RESERVOIR) < 250:
+        return None
+    if seg_dist(x, y, RIVER)[0] < 420:
+        return None
+    sl = max(abs(ground(x + 48, y) - ground(x - 48, y)), abs(ground(x, y + 48) - ground(x, y - 48))) / 96
+    return e, i, z, sl
+
+
+def pick_kind(rng, mix):
+    r = rng.uniform(0, sum(w for _, w in mix))
+    for kind, w in mix:
+        r -= w
+        if r <= 0:
+            return kind
+    return mix[-1][0]
+
+
+def forest():
+    """Trees: the forest section dense, the meadows in groups, the high land (above the
+    dam) with spruce. Real models near the road, crossed sprites further out. All of
+    them stand outside the invisible walls: no car gets to a trunk."""
+    rng = random.Random(25)
+    x0, x1, y0, y1 = BOUNDS["x0"], BOUNDS["x1"], BOUNDS["y0"], BOUNDS["y1"]
+    counts = {"models": 0, "sprites": 0}
+    kinds = {}
+    for cell, zone in ((150, "near"), (230, "far")):
+        for gy in range(y0, y1, cell):
+            for gx in range(x0, x1, cell):
+                x, y = gx + rng.uniform(0, cell), gy + rng.uniform(0, cell)
+                roll, kroll, srand, ang = rng.random(), rng.random(), rng.random(), rng.randrange(360)
+                reg = region(x, y)
+                if reg in ("city", "canyon"):
+                    continue
+                spot = dressing_spot(x, y, 70)
+                if spot is None:
+                    continue
+                e, i, z, sl = spot
+                if (zone == "near") != (e < NEAR_TREES) or sl > 0.85:
+                    continue
+                if reg == "forest":
+                    area, dens = "forest", 0.8 if zone == "far" else 0.62
+                elif z > 750:
+                    area, dens = "high", 0.55 * clump(x, y) + 0.15
+                else:
+                    area, dens = "land", 0.85 * clump(x, y) ** 1.2
+                    if zone == "near":
+                        dens *= 0.6
+                if roll > dens:
+                    continue
+                kind = pick_kind(random.Random(kroll), TREE_MIX[area])
+                model, sprite, (a, b) = TREE_KINDS[kind]
+                scale = a + (b - a) * srand
+                if zone == "near":
+                    entity("misc_model", x, y, z - 6 - sl * 30, model=OWN_MODELS + model + ".md3",
+                           modelscale=f"{scale:.2f}", angle=str(ang), _cs="1", _rs="1")
+                    counts["models"] += 1
+                else:
+                    entity("misc_model", x, y, z - 8 - sl * 30, model=OWN_MODELS + sprite + ".md3",
+                           modelscale=f"{scale:.2f}", angle=str(ang % 90), _cs="0")
+                    counts["sprites"] += 1
+                kinds[kind] = kinds.get(kind, 0) + 1
+    BOUNDS["forest"] = {**counts, "kinds": kinds}
+
+
+def rocks():
+    """Boulders: red sandstone in the canyon, a few grey ones in the forest and on the
+    meadows, a few cacti on the canyon floor."""
+    rng = random.Random(2027)
+    x0, x1, y0, y1 = BOUNDS["x0"], BOUNDS["x1"], BOUNDS["y0"], BOUNDS["y1"]
+    counts = {"red": 0, "grey": 0, "cactus": 0}
+    for gy in range(y0, y1, 260):
+        for gx in range(x0, x1, 260):
+            x, y = gx + rng.uniform(0, 260), gy + rng.uniform(0, 260)
+            roll, srand, ang, var, kind = rng.random(), rng.random(), rng.randrange(360), rng.randrange(5), rng.random()
+            reg = region(x, y)
+            if reg == "city":
+                continue
+            spot = dressing_spot(x, y, 60)
+            if spot is None:
+                continue
+            e, i, z, sl = spot
+            if reg == "canyon":
+                # most on the walls beside the road (half sunk in, like outcrops), few on
+                # the flat land above
+                if sl > 0.5:
+                    dens = 1.0 - 0.8 * smooth(300, 1800, e)
+                else:
+                    dens = 0.16 * (1 - smooth(400, 2600, e))
+                if roll > dens or sl > 3.0:
+                    continue
+                if kind < 0.35 and sl < 0.3:
+                    entity("misc_model", x, y, z - 4, model="models/mapobjects/cactus/cactus.md3",
+                           modelscale=f"{1.4 + srand:.2f}", angle=str(ang), _rs="1")
+                    counts["cactus"] += 1
+                    continue
+                scale = 0.6 + 2.4 * srand ** 2.2 + (1.2 if sl > 0.5 else 0)
+                sink = 10 * scale + 22 * scale * min(sl, 2.0)
+                entity("misc_model", x, y, z - sink, model=OWN_MODELS + f"boulder_red_{var}.md3",
+                       modelscale=f"{scale:.2f}", angle=str(ang), _rs="1")
+                counts["red"] += 1
+            else:
+                if roll > 0.015 + 0.03 * (reg == "forest") or sl > 1.0:
+                    continue
+                scale = 0.5 + 1.6 * srand ** 2
+                entity("misc_model", x, y, z - 10 * scale - sl * 40,
+                       model=OWN_MODELS + f"boulder_grey_{var % 4}.md3", modelscale=f"{scale:.2f}",
+                       angle=str(ang), _rs="1")
+                counts["grey"] += 1
+    BOUNDS["rocks"] = counts
+
+
+def model_shaders():
+    M = OWN_MODELS
+    out = ["// stage 2 models: leaves alpha tested and vertex lit, rocks vertex lit"]
+    for own in ("leaf_beech", "leaf_oak", "leaf_spruce"):
+        # no alphashadow: with the low sun and the skylight the leaf tests made the light
+        # compile many times slower; trunks and rocks still cast shadows
+        out += [f"{M}{own}", "{", f"\tqer_editorimage {M}{own}.tga", "\tsurfaceparm nonsolid",
+                "\tsurfaceparm nomarks", "\tsurfaceparm nolightmap",
+                "\tsurfaceparm trans", "\tcull disable", "\t{", f"\t\tmap {M}{own}.tga", "\t\talphaFunc GE128",
+                "\t\tdepthWrite", "\t\trgbGen vertex", "\t}", "}", ""]
+    for own in ("sprite_beech", "sprite_oak", "sprite_spruce"):
+        out += [f"{M}{own}", "{", f"\tqer_editorimage {M}{own}.tga", "\tsurfaceparm nonsolid",
+                "\tsurfaceparm nomarks", "\tsurfaceparm nolightmap", "\tsurfaceparm trans", "\tsurfaceparm noimpact",
+                "\tcull disable", "\t{", f"\t\tmap {M}{own}.tga", "\t\talphaFunc GE128", "\t\tdepthWrite",
+                "\t\trgbGen vertex", "\t}", "}", ""]
+    for own, img in (("bark", "models/mapobjects/GR_trees/stamm.jpg"), ("oakbark", "models/mapobjects/oak/oakstamm.jpg"),
+                     ("rock_red", f"textures/{TEX}rock_red.jpg"), ("rock_grey", f"textures/{TEX}rock_grey.jpg")):
+        out += [f"{M}{own}", "{", f"\tqer_editorimage {img}", "\tsurfaceparm nonsolid", "\tsurfaceparm nolightmap",
+                "\t{", f"\t\tmap {img}", "\t\trgbGen vertex", "\t}", "}", ""]
+    return out
+
 # ---------------------------------------------------------------- course objects
 
 ROUTE_TOL = 64
@@ -1049,6 +1223,7 @@ def write_shader():
         out += [f"{T}ter_{i}to{j}", "{", f"\tqer_editorimage {LAYER_TEX[i][1]}", "\tq3map_shadeAngle 120",
                 "\tq3map_lightmapSampleSize 24",
                 "\tq3map_nonplanar"] + stage(i, False) + stage(j, True) + tail() + ["}", ""]
+    out += model_shaders()
     (ROOT / "baseq3r" / "scripts" / f"{NAME}.shader").write_text("\n".join(out), encoding="utf-8")
 
 
@@ -1080,6 +1255,13 @@ def write_textures():
         f = ImageFont.load_default()
     d.text((256, 33), "25 YEARS OF Q3RALLY  ·  2002 – 2027", font=f, fill=(255, 112, 32), anchor="mm")
     im.save(out / "banner_sf.jpg", quality=92)
+    # boulders: the terrain's rock textures, tinted (vertex light on the models is brighter
+    # than the lightmapped walls)
+    import numpy as np
+    for name, srcp, tint in (("rock_red", "q3r_dirt_grass/redrock03.tga", (0.86, 0.52, 0.36)),
+                             ("rock_grey", "q3r_dirt_grass/rock03.tga", (0.66, 0.64, 0.60))):
+        a = np.asarray(Image.open(ROOT / "baseq3r" / "textures" / srcp).convert("RGB")).astype(np.float32)
+        Image.fromarray(np.clip(a * np.array(tint), 0, 255).astype(np.uint8)).save(out / f"{name}.jpg", quality=90)
 
 
 # ---------------------------------------------------------------- checks and output
@@ -1109,7 +1291,8 @@ def validate():
             "terrain_triangles": len(TRIS),
             "leaves": {s: sum(1 for leaf in LEAVES if leaf[2] == s) for s in (64, 128, 256, 512)},
             "brushes": len(BRUSHES) + sum(len(g) for g in GROUPS.values()), "checkpoints": CHECKPOINTS,
-            "city_houses": BOUNDS.get("city_houses"), "dam": BOUNDS.get("dam")}
+            "city_houses": BOUNDS.get("city_houses"), "dam": BOUNDS.get("dam"),
+            "forest": BOUNDS.get("forest"), "rocks": BOUNDS.get("rocks")}
 
 
 def overview(report):
@@ -1210,6 +1393,8 @@ def main():
     bridge()
     city_blocks()
     corridor()
+    forest()
+    rocks()
     water()
     misc_entities()
     shell()

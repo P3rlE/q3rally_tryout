@@ -4,6 +4,10 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- 25 Years Circuit, second stage: a mixed forest of spruce, beech and oak
+  along the forest section, groups of trees on the meadows, spruce on the
+  high land at the reservoir, red sandstone boulders and a few cacti in the
+  canyon, grey boulders in the forest.
 - New map: 25 Years Circuit (q3r_25years), the anniversary circuit, first
   stage. A 5 km lap at sunset through all the landscapes of the mod: the
   start straight by the lake, meadows, a red canyon, a tunnel, across the
