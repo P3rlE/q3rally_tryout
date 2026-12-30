@@ -30,6 +30,14 @@ SCRIPTS = {
                     "baseq3r/models/mapobjects/q3r_riviera/trees_-1_-1_0.md3",
                     "baseq3r/env/q3r_riviera/sunset_bk.tga"],
     },
+    "25years": {
+        "writes": ["baseq3r/maps", "baseq3r/scripts", "baseq3r/intro_routes", "baseq3r/textures/q3r_25years",
+                   "docs/maps/25years"],
+        "compare": ["baseq3r/maps/q3r_25years.map", "baseq3r/maps/q3r_25years.bpd",
+                    "baseq3r/maps/q3r_25years_index.pcx", "baseq3r/scripts/q3r_25years.shader",
+                    "baseq3r/scripts/q3r_25years.arena",
+                    "baseq3r/intro_routes/q3r_25years_tl1_rev0.route", "docs/maps/25years/validation.json"],
+    },
     "timberrun": {
         "writes": ["baseq3r/maps", "baseq3r/scripts", "baseq3r/intro_routes", "baseq3r/textures/q3r_timberrun",
                    "baseq3r/models/mapobjects/q3r_timberrun", "baseq3r/env/q3r_timberrun", "docs/maps/timberrun"],
@@ -96,11 +104,18 @@ def test_ported_script_writes_the_same_files(tmp_path, name):
         assert (tmp_path / rel).read_bytes() == (ROOT / rel).read_bytes(), rel
 
 
+# 25 Years Circuit is a closed circuit: it builds its own looped path (LoopCourse)
+# and its triggers measure distances round the loop
+OWN_VARIANTS = {"25years": {"def build_path(", "def trigger("}}
+
+
 def test_scripts_use_the_package():
     for name in SCRIPTS:
         text = (MAPTOOLS / f"make_{name}.py").read_text()
         assert "from q3r_mapgen import" in text
         for shared in ("def face(", "def convex(", "def build_path(", "def plan_checkpoints(", "def trigger("):
+            if shared in OWN_VARIANTS.get(name, ()):
+                continue
             assert shared not in text, (name, shared)
 
 

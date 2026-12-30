@@ -4,6 +4,11 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- 25 Years Circuit, fifth stage: levelshot, the map is in the Racing, Team
+  Racing, Ghost Race and Racing Modes server rotations.
+- No more "CHECKPOINT MISSED" at the start of circuits whose last checkpoint
+  lies at the line among the start places: like the start/finish line itself,
+  it gives no warning before the first checkpoint of the lap.
 - 25 Years Circuit, fourth stage: a festival ground beside the start straight
   with grandstands full of spectators, tents, waving flags in the Project 25
   colours and a big lit 25, fireworks over it when the cars finish, and
