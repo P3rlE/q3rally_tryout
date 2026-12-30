@@ -1967,6 +1967,7 @@ extern	vmCvar_t		cg_weatherPreview;
 extern	vmCvar_t		cg_carDirtDebug;
 extern	vmCvar_t		cg_carDamageDebug;
 extern	vmCvar_t		cg_startLightPreview;
+extern	vmCvar_t		cg_fireworksPreview;
 extern	vmCvar_t		cg_developer;
 
 extern	vmCvar_t		cg_fpsLimit;
@@ -2377,6 +2378,7 @@ void CG_LeadCalls( void );
 //
 void CG_InitRallyFX( void );
 void CG_AddRallyFX( void );
+void CG_FX_Fireworks( void );	// Q3Rally: a car finished, rally_fireworks (cg_rally_fx.c)
 
 // Q3Rally: kinds of tyre smoke and dust for CG_FX_TireSmoke
 typedef enum {

@@ -52,7 +52,7 @@
     "256": 4772,
     "512": 2309
   },
-  "brushes": 96604,
+  "brushes": 96761,
   "checkpoints": [
     {
       "number": 1,
@@ -366,6 +366,11 @@
   "dam": {
     "from": 1172,
     "samples": 188
+  },
+  "festival": {
+    "stands": 4,
+    "tents": 12,
+    "flags": 36
   },
   "forest": {
     "models": 375,

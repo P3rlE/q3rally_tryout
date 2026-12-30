@@ -15,4 +15,5 @@ Colour maps of the 1K-JPG downloads.
 Own work (tools/maptools/make_25years.py and make_25years_models.py), GPL like the game:
   shop_0.jpg .. shop_7.jpg (the shop names are invented), macro.jpg (copy of
   q3r_riviera), checker.jpg, banner_sf.jpg, rock_red.jpg, rock_grey.jpg (tinted
-  q3r_dirt_grass rock textures).
+  q3r_dirt_grass rock textures), crowd.jpg, tent_*.jpg, flag_*.jpg, sign25.jpg
+  (stage 4, drawn by make_25years.py).

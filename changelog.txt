@@ -4,6 +4,13 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- 25 Years Circuit, fourth stage: a festival ground beside the start straight
+  with grandstands full of spectators, tents, waving flags in the Project 25
+  colours and a big lit 25, fireworks over it when the cars finish, and
+  more light from the sky in the canyon and in the city streets.
+- New map effect rally_fireworks (cgame): when a car finishes the race, shells
+  rise from these spots and burst into coloured stars with a flash, a bang
+  and sometimes glitter. cg_fireworksPreview 1 (cheat) keeps a show running.
 - 25 Years Circuit, third stage: the city. Photo facades from ambientCG (CC0)
   by the height of the house (brick, concrete and glass, high-rise), shops on
   the ground floors with invented racing names, cornices, roofs with parapets

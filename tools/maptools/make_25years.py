@@ -1261,6 +1261,117 @@ def misc_entities():
     entity("info_player_intermission", x, y, 900, angles="16 100 0")
 
 
+
+# ---------------------------------------------------------------- stage 4: festival ground and fireworks
+
+FEST_X = (-1500, 2700)          # along the start straight (it runs along +x at y = FEST_Y)
+FEST_Y = -11520.0
+FLAG_COLOURS = ("blue", "red", "green", "yellow")      # the four Project 25 colours
+
+
+def fbox(x0, y0, z0, x1, y1, z1, mat, faces=None, scale=0.5, tex=None):
+    """A non solid detail box (all festival shaders are non solid): faces per side,
+    tex per side (x offset, y offset, x scale, y scale)."""
+    keys = ("bot", "top", "-x", "+x", "-y", "+y")
+    normals = ((0, 0, -1), (0, 0, 1), (-1, 0, 0), (1, 0, 0), (0, -1, 0), (0, 1, 0))
+    pts = ((x0, y0, z0), (x1, y1, z1), (x0, y0, z0), (x1, y1, z1), (x0, y0, z0), (x1, y1, z1))
+    brush([face(plane(n, p), (faces or {}).get(k, mat), scale=scale, tex=(tex or {}).get(k))
+           for k, n, p in zip(keys, normals, pts)])
+
+
+def grandstand(x0, x1):
+    """Ten rows of seats full of people facing the straight, a back wall, a roof on
+    pillars with the anniversary banner along its front, a big lit 25 on top."""
+    lat0, depth, rise, rows = 650, 50, 34, 10
+    zf = ground(0.5 * (x0 + x1), FEST_Y + lat0) - 4
+    for k in range(rows):
+        y0, y1 = FEST_Y + lat0 + k * depth, FEST_Y + lat0 + (k + 1) * depth
+        top = zf + 30 + k * rise
+        # the people show on the riser of each row (that is what one sees from the
+        # road): one row of the crowd texture (32 pixels) per riser
+        sc = rise / 32
+        fbox(x0, y0, zf - 80, x1, y1, top, TEX + "f_concrete",
+             faces={"top": TEX + "f_seatfront", "-y": TEX + "f_crowd", "bot": TEX + "nonsolidcaulk"},
+             tex={"-y": ((-x0 / sc) % 512, (top / sc) % 512, sc, sc)})
+    yb = FEST_Y + lat0 + rows * depth
+    ztop = zf + 30 + (rows - 1) * rise
+    fbox(x0, yb, zf - 80, x1, yb + 20, ztop + 230, TEX + "f_concrete", faces={"bot": TEX + "nonsolidcaulk"})
+    roof_z = ztop + 210
+    fbox(x0 - 40, FEST_Y + lat0 - 60, roof_z, x1 + 40, yb + 20, roof_z + 14, TEX + "f_roof",
+         faces={"-y": TEX + "f_concrete"})
+    # the banner along the front of the roof: 512 x 64 texture, 46 units high
+    sc = 46 / 64
+    fbox(x0 - 40, FEST_Y + lat0 - 66, roof_z - 32, x1 + 40, FEST_Y + lat0 - 60, roof_z + 14, TEX + "f_concrete",
+         faces={"-y": TEX + "f_banner"}, tex={"-y": ((-(x0 - 40) / sc) % 512, ((roof_z + 14) / sc) % 64, sc, sc)})
+    for px in range(int(x0), int(x1) + 1, 400):
+        fbox(px - 6, FEST_Y + lat0 - 50, zf - 40, px + 6, FEST_Y + lat0 - 38, roof_z, TEX + "f_metal")
+    return roof_z
+
+
+def tent(cx, cy, w, d, mat):
+    """A festival tent: striped walls, a pointed roof."""
+    z = ground(cx, cy) - 6
+    fbox(cx - w / 2, cy - d / 2, z - 30, cx + w / 2, cy + d / 2, z + 110, TEX + mat,
+         faces={"top": TEX + "nonsolidcaulk", "bot": TEX + "nonsolidcaulk"}, scale=0.25)
+    e = 14       # eaves
+    a, b, t = (cx - w / 2 - e, cy - d / 2 - e), (cx + w / 2 + e, cy + d / 2 + e), z + 110
+    corners = [(a[0], a[1], t), (b[0], a[1], t), (b[0], b[1], t), (a[0], b[1], t),
+               (cx - 6, cy - 6, t + 120), (cx + 6, cy - 6, t + 120), (cx + 6, cy + 6, t + 120), (cx - 6, cy + 6, t + 120)]
+    hexa(corners, {"default": TEX + mat, 0: TEX + "nonsolidcaulk"}, solid=False, scale=0.25)
+
+
+def flag(x, y, colour, k):
+    z = ground(x, y) - 4
+    fbox(x - 3, y - 3, z - 20, x + 3, y + 3, z + 320, TEX + "f_metal")
+    # the cloth: thin, waving (deformVertexes in the shader), 90 x 56
+    fbox(x + 3, y - 1, z + 250, x + 93, y + 1, z + 306, TEX + f"f_flag_{colour}", scale=90 / 256,
+         tex={"-y": (-(x + 3) / (90 / 256) % 256, ((z + 306) / (56 / 128)) % 128, 90 / 256, 56 / 128),
+              "+y": (-(x + 3) / (90 / 256) % 256, ((z + 306) / (56 / 128)) % 128, -90 / 256, 56 / 128)})
+
+
+def festival():
+    """The festival ground beside the start straight (north side, the trees keep
+    clear of it): a grandstand along the straight, tents behind it, flags in the
+    four Project 25 colours on both sides, fireworks over the lake."""
+    x0, x1 = FEST_X
+    count = {"stands": 0, "tents": 0, "flags": 0}
+    for gx0 in range(-900, 1900, 700):
+        grandstand(gx0, gx0 + 620)
+        count["stands"] += 1
+    rng = random.Random(2002)
+    mats = ("f_tent_red", "f_tent_blue", "f_tent_green", "f_tent_yellow")
+    x = x0 + 100
+    while x < x1 - 200:
+        w, d = rng.choice(((240, 200), (300, 220), (200, 200)))
+        tent(x + w / 2, FEST_Y + 1420 + rng.uniform(-40, 60), w, d, rng.choice(mats))
+        count["tents"] += 1
+        x += w + rng.uniform(60, 160)
+    k = 0
+    for fx in range(x0, x1, 240):
+        for lat in (480, -480):
+            y = FEST_Y + lat
+            if lat < 0 and ground(fx, y) < LAKE_Z + 10:
+                continue
+            flag(fx, y, FLAG_COLOURS[k % 4], k)
+            count["flags"] += 1
+            k += 1
+    # the big 25 over the middle stand
+    cx = 0.5 * (x0 + x1)
+    z = ground(cx, FEST_Y + 900) + 30 + 9 * 34 + 210 + 14
+    fbox(cx - 150, FEST_Y + 780, z, cx + 150, FEST_Y + 792, z + 150, TEX + "f_sign25",
+         faces={"+y": TEX + "f_metal", "top": TEX + "f_metal", "bot": TEX + "f_metal", "-x": TEX + "f_metal",
+                "+x": TEX + "f_metal"}, tex={"-y": ((-(cx - 150) / (300 / 256)) % 256, ((z + 150) / (150 / 128)) % 128,
+                                                  300 / 256, 150 / 128)})
+    entity("light", cx, FEST_Y + 700, z + 60, light="500", _color="1 0.55 0.2")
+    # fireworks: three launch sites behind the festival ground, to the north east, where
+    # the evening sky is darker than over the lake (the sun sets in the west); the cars
+    # crossing the line see them ahead over the grandstands
+    for fx in (200, 1500, 2800):
+        y = FEST_Y + 2800
+        entity("rally_fireworks", fx, y, ground(fx, y) + 8, height="2000", spread="900", rate="1.3",
+               duration="16", size="1000")
+    BOUNDS["festival"] = count
+
 # ---------------------------------------------------------------- shaders, textures
 
 LAYER_TEX = (("grass", "textures/q3r_dirt_grass/grass07.tga", 320),
@@ -1284,7 +1395,7 @@ def write_shader():
            "// Written by tools/maptools/make_25years.py. Compile with -custinfoparms.", ""]
     out += [f"{T}sky", "{", "\tqer_editorimage env/q3r_riviera/sunset_ft.tga", "\tsurfaceparm noimpact",
             "\tsurfaceparm nolightmap", "\tsurfaceparm sky", "\tq3map_globaltexture",
-            "\tq3map_sun 1 0.64 0.40 170 250 10", "\tq3map_skylight 80 4",
+            "\tq3map_sun 1 0.64 0.40 170 250 10", "\tq3map_skylight 135 4",
             "\tq3gl2_sun 1 0.64 0.40 120 250 10 0.6", "\tskyparms env/q3r_riviera/sunset - -",
             "\tq3r_haze 0.62 0.48 0.44 9000\t// Q3Rally: warm evening haze", "}", ""]
     out += [f"{T}water", "{", "\tqer_editorimage textures/q3r_liquids/water.tga", "\tqer_trans 0.35",
@@ -1337,6 +1448,24 @@ def write_shader():
     out += tinted("kerb", f"{T}concrete.jpg", (0.9, 0.9, 0.88), ("\tsurfaceparm nonsolid",))
     out += lit("metal_nonsolid", "textures/base_trim/tin.jpg", ("\tsurfaceparm nonsolid",))
     out += glow("lamphead", (1.0, 0.82, 0.55), 600)
+    # stage 4 festival ground: all non solid (behind the walls, no car gets there)
+    out += tinted("f_concrete", f"{T}concrete.jpg", (0.86, 0.85, 0.82), ("\tsurfaceparm nonsolid",))
+    out += tinted("f_seatfront", f"{T}concrete.jpg", (0.55, 0.56, 0.60), ("\tsurfaceparm nonsolid",))
+    out += lit("f_crowd", f"{T}crowd.jpg", ("\tsurfaceparm nonsolid", "\tq3map_lightmapSampleSize 16"))
+    out += tinted("f_roof", "textures/base_trim/tin.jpg", (0.75, 0.76, 0.80), ("\tsurfaceparm nonsolid",))
+    out += lit("f_metal", "textures/base_trim/tin.jpg", ("\tsurfaceparm nonsolid",))
+    out += [f"{T}f_banner", "{", f"\tqer_editorimage {T}banner_sf.jpg", "\tsurfaceparm nonsolid",
+            "\tsurfaceparm nolightmap", "\t{", f"\t\tmap {T}banner_sf.jpg", "\t\trgbGen const ( 0.9 0.86 0.8 )",
+            "\t}", "}", ""]
+    for c in ("red", "blue", "green", "yellow"):
+        out += lit(f"f_tent_{c}", f"{T}tent_{c}.jpg", ("\tsurfaceparm nonsolid",))
+    for c in FLAG_COLOURS:
+        out += [f"{T}f_flag_{c}", "{", f"\tqer_editorimage {T}flag_{c}.jpg", "\tsurfaceparm nonsolid",
+                "\tsurfaceparm nolightmap", "\tcull disable", "\tdeformVertexes wave 40 sin 0 3 0 0.9",
+                "\t{", f"\t\tmap {T}flag_{c}.jpg", "\t\trgbGen const ( 0.85 0.8 0.75 )", "\t}", "}", ""]
+    out += [f"{T}f_sign25", "{", f"\tqer_editorimage {T}sign25.jpg", "\tsurfaceparm nonsolid",
+            "\tsurfaceparm nolightmap", "\tq3map_surfacelight 300", "\tq3map_lightRGB 1 0.55 0.2",
+            "\t{", f"\t\tmap {T}sign25.jpg", "\t\trgbGen identity", "\t}", "}", ""]
     out += [f"{T}nonsolidcaulk", "{", "\tqer_editorimage textures/common/caulk.tga", "\tsurfaceparm nodraw",
             "\tsurfaceparm nonsolid", "\tsurfaceparm nolightmap", "\tsurfaceparm nomarks", "}", ""]
     out += lit("checker", f"{T}checker.jpg")
@@ -1391,6 +1520,45 @@ def write_textures():
         f = ImageFont.load_default()
     d.text((256, 33), "25 YEARS OF Q3RALLY  ·  2002 – 2027", font=f, fill=(255, 112, 32), anchor="mm")
     im.save(out / "banner_sf.jpg", quality=92)
+    # stage 4: a crowd on the seats, tent stripes, flags, the big 25
+    rng = random.Random(25)
+    im = Image.new("RGB", (512, 512), (70, 72, 80))
+    d = ImageDraw.Draw(im)
+    for row in range(16):
+        y = row * 32
+        d.rectangle([0, y + 26, 512, y + 32], fill=(52, 54, 62))
+        for col in range(26):
+            if rng.random() < 0.12:
+                continue
+            x = col * 20 + rng.randrange(-3, 4)
+            shirt = rng.choice(((200, 30, 30), (30, 60, 180), (30, 150, 60), (240, 190, 20), (235, 235, 230),
+                                (40, 40, 44), (250, 110, 30), (150, 60, 160), (90, 140, 200)))
+            d.rectangle([x + 3, y + 10, x + 16, y + 25], fill=shirt)
+            skin = rng.choice(((236, 196, 160), (200, 150, 110), (150, 100, 70), (100, 66, 44)))
+            d.ellipse([x + 5, y + 1, x + 14, y + 11], fill=skin)
+            if rng.random() < 0.3:
+                d.rectangle([x + 5, y + 1, x + 14, y + 4], fill=rng.choice(((30, 30, 30), (200, 30, 30), (240, 240, 240))))
+    im.save(out / "crowd.jpg", quality=90)
+    for c, rgb in (("red", (200, 30, 30)), ("blue", (30, 70, 190)), ("green", (30, 150, 60)), ("yellow", (240, 190, 20))):
+        im = Image.new("RGB", (256, 256), (240, 238, 230))
+        d = ImageDraw.Draw(im)
+        for k in range(0, 256, 64):
+            d.rectangle([k, 0, k + 31, 256], fill=rgb)
+        im.save(out / f"tent_{c}.jpg", quality=90)
+    try:
+        f25 = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-BlackItalic.otf", 96)
+        fsmall = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-BlackItalic.otf", 64)
+    except OSError:
+        f25 = fsmall = ImageFont.load_default()
+    for c, rgb in (("blue", (12, 46, 200)), ("red", (200, 10, 12)), ("green", (22, 168, 40)), ("yellow", (250, 188, 6))):
+        im = Image.new("RGB", (256, 128), rgb)
+        d = ImageDraw.Draw(im)
+        d.text((128, 64), "25", font=fsmall, fill=(255, 255, 255), anchor="mm")
+        im.save(out / f"flag_{c}.jpg", quality=90)
+    im = Image.new("RGB", (256, 128), (16, 12, 10))
+    d = ImageDraw.Draw(im)
+    d.text((128, 66), "25", font=f25, fill=(255, 140, 40), anchor="mm")
+    im.save(out / "sign25.jpg", quality=92)
     # boulders: the terrain's rock textures, tinted (vertex light on the models is brighter
     # than the lightmapped walls)
     import numpy as np
@@ -1428,7 +1596,7 @@ def validate():
             "leaves": {s: sum(1 for leaf in LEAVES if leaf[2] == s) for s in (64, 128, 256, 512)},
             "brushes": len(BRUSHES) + sum(len(g) for g in GROUPS.values()), "checkpoints": CHECKPOINTS,
             "city_houses": BOUNDS.get("city_houses"), "city_facades": BOUNDS.get("city_facades"),
-            "dam": BOUNDS.get("dam"),
+            "dam": BOUNDS.get("dam"), "festival": BOUNDS.get("festival"),
             "forest": BOUNDS.get("forest"), "rocks": BOUNDS.get("rocks")}
 
 
@@ -1534,6 +1702,7 @@ def main():
     rocks()
     water()
     misc_entities()
+    festival()
     shell()
     report = validate()
     write_textures()

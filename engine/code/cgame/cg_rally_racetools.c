@@ -1946,6 +1946,7 @@ void CG_FinishedRace( int client, int time ) {
 		return;
 	}
 	cent = &cg_entities[client];
+	CG_FX_Fireworks();	// Q3Rally: rally_fireworks on maps that have them (cg_rally_fx.c)
 	if ( cgs.gametype == GT_DRAG ) {
 		cent->finishRaceTime = time;
 		return;

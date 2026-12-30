@@ -9,7 +9,7 @@ textures/q3r_25years/sky
 	surfaceparm sky
 	q3map_globaltexture
 	q3map_sun 1 0.64 0.40 170 250 10
-	q3map_skylight 80 4
+	q3map_skylight 135 4
 	q3gl2_sun 1 0.64 0.40 120 250 10 0.6
 	skyparms env/q3r_riviera/sunset - -
 	q3r_haze 0.62 0.48 0.44 9000	// Q3Rally: warm evening haze
@@ -720,6 +720,218 @@ textures/q3r_25years/lamphead
 	{
 		map textures/q3r_signage/white.jpg
 		rgbGen const ( 1.0 0.82 0.55 )
+	}
+}
+
+textures/q3r_25years/f_concrete
+{
+	qer_editorimage textures/q3r_25years/concrete.jpg
+	surfaceparm nonsolid
+	{
+		map textures/q3r_25years/concrete.jpg
+		rgbGen const ( 0.86 0.85 0.82 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/f_seatfront
+{
+	qer_editorimage textures/q3r_25years/concrete.jpg
+	surfaceparm nonsolid
+	{
+		map textures/q3r_25years/concrete.jpg
+		rgbGen const ( 0.55 0.56 0.60 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/f_crowd
+{
+	qer_editorimage textures/q3r_25years/crowd.jpg
+	surfaceparm nonsolid
+	q3map_lightmapSampleSize 16
+	{
+		map textures/q3r_25years/crowd.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/f_roof
+{
+	qer_editorimage textures/base_trim/tin.jpg
+	surfaceparm nonsolid
+	{
+		map textures/base_trim/tin.jpg
+		rgbGen const ( 0.75 0.76 0.80 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/f_metal
+{
+	qer_editorimage textures/base_trim/tin.jpg
+	surfaceparm nonsolid
+	{
+		map textures/base_trim/tin.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/f_banner
+{
+	qer_editorimage textures/q3r_25years/banner_sf.jpg
+	surfaceparm nonsolid
+	surfaceparm nolightmap
+	{
+		map textures/q3r_25years/banner_sf.jpg
+		rgbGen const ( 0.9 0.86 0.8 )
+	}
+}
+
+textures/q3r_25years/f_tent_red
+{
+	qer_editorimage textures/q3r_25years/tent_red.jpg
+	surfaceparm nonsolid
+	{
+		map textures/q3r_25years/tent_red.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/f_tent_blue
+{
+	qer_editorimage textures/q3r_25years/tent_blue.jpg
+	surfaceparm nonsolid
+	{
+		map textures/q3r_25years/tent_blue.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/f_tent_green
+{
+	qer_editorimage textures/q3r_25years/tent_green.jpg
+	surfaceparm nonsolid
+	{
+		map textures/q3r_25years/tent_green.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/f_tent_yellow
+{
+	qer_editorimage textures/q3r_25years/tent_yellow.jpg
+	surfaceparm nonsolid
+	{
+		map textures/q3r_25years/tent_yellow.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/f_flag_blue
+{
+	qer_editorimage textures/q3r_25years/flag_blue.jpg
+	surfaceparm nonsolid
+	surfaceparm nolightmap
+	cull disable
+	deformVertexes wave 40 sin 0 3 0 0.9
+	{
+		map textures/q3r_25years/flag_blue.jpg
+		rgbGen const ( 0.85 0.8 0.75 )
+	}
+}
+
+textures/q3r_25years/f_flag_red
+{
+	qer_editorimage textures/q3r_25years/flag_red.jpg
+	surfaceparm nonsolid
+	surfaceparm nolightmap
+	cull disable
+	deformVertexes wave 40 sin 0 3 0 0.9
+	{
+		map textures/q3r_25years/flag_red.jpg
+		rgbGen const ( 0.85 0.8 0.75 )
+	}
+}
+
+textures/q3r_25years/f_flag_green
+{
+	qer_editorimage textures/q3r_25years/flag_green.jpg
+	surfaceparm nonsolid
+	surfaceparm nolightmap
+	cull disable
+	deformVertexes wave 40 sin 0 3 0 0.9
+	{
+		map textures/q3r_25years/flag_green.jpg
+		rgbGen const ( 0.85 0.8 0.75 )
+	}
+}
+
+textures/q3r_25years/f_flag_yellow
+{
+	qer_editorimage textures/q3r_25years/flag_yellow.jpg
+	surfaceparm nonsolid
+	surfaceparm nolightmap
+	cull disable
+	deformVertexes wave 40 sin 0 3 0 0.9
+	{
+		map textures/q3r_25years/flag_yellow.jpg
+		rgbGen const ( 0.85 0.8 0.75 )
+	}
+}
+
+textures/q3r_25years/f_sign25
+{
+	qer_editorimage textures/q3r_25years/sign25.jpg
+	surfaceparm nonsolid
+	surfaceparm nolightmap
+	q3map_surfacelight 300
+	q3map_lightRGB 1 0.55 0.2
+	{
+		map textures/q3r_25years/sign25.jpg
+		rgbGen identity
 	}
 }
 

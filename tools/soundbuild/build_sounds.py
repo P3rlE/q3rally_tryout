@@ -409,6 +409,48 @@ def sign_hit(sr=22050, seconds=0.7):
     return ring + 0.6 * hit + 0.4 * rattle
 
 
+def firework_launch(sr=22050, seconds=1.3):
+    """A shell going up: a soft thump, then a thin whistle that rises and fades."""
+    n = int(sr * seconds)
+    t = np.arange(n) / sr
+    thump = band_noise(n, sr, 40, 400, 401) * np.exp(-t / 0.03) * 0.8
+    f = 900 + 1500 * (t / seconds) ** 0.7
+    whistle = np.sin(2 * np.pi * np.cumsum(f) / sr) * np.minimum(1, t / 0.15) * np.exp(-t / 0.7) * 0.35
+    hiss = band_noise(n, sr, 2000, 8000, 402) * np.minimum(1, t / 0.05) * np.exp(-t / 0.4) * 0.25
+    out = thump + whistle + hiss
+    return out * np.minimum(1, (n - np.arange(n)) / (sr * 0.1))
+
+
+def firework_burst(sr=22050, seconds=2.6):
+    """A shell bursting high up: a deep boom with a quick crack on top, rolling
+    away (heard from a few hundred metres)."""
+    n = int(sr * seconds)
+    t = np.arange(n) / sr
+    crack = band_noise(n, sr, 200, 5000, 411) * np.exp(-t / 0.02) * 1.1
+    boom = band_noise(n, sr, 30, 260, 412, tilt=-1.5) * np.minimum(1, t / 0.008) * np.exp(-t / 0.35) * 1.4
+    roll = band_noise(n, sr, 40, 700, 413, tilt=-1.0) * np.minimum(1, t / 0.15) * np.exp(-t / 0.9) * 0.45
+    out = crack + boom + roll
+    return out * np.minimum(1, (n - np.arange(n)) / (sr * 0.2))
+
+
+def firework_crackle(sr=22050, seconds=2.6):
+    """A glitter shell: a lighter bang, then a shower of tiny pops."""
+    n = int(sr * seconds)
+    t = np.arange(n) / sr
+    bang = band_noise(n, sr, 60, 3000, 421) * np.exp(-t / 0.05) * 0.9
+    pops = np.zeros(n)
+    rng = RNG(422)
+    for _ in range(140):
+        k = int(rng.uniform(0.35, 2.2) * sr)
+        m = min(n - k, int(0.012 * sr))
+        tt = np.arange(m) / sr
+        pop = rng.standard_normal(m) * np.exp(-tt / 0.002) * rng.uniform(0.2, 0.6)
+        pops[k:k + m] += pop
+    pops = resonator(pops, sr, 3200, 1.2) * 0.9 + pops * 0.4
+    out = bang + pops
+    return out * np.minimum(1, (n - np.arange(n)) / (sr * 0.1))
+
+
 SOUNDS = [
     ('sound/world/lava1.ogg', lava, 22050, 0.099, 50),
     ('sound/world/fireloud.ogg', fire, 44100, 0.047, 96),
@@ -435,6 +477,10 @@ SOUNDS = [
     ('sound/props/wood_hit.ogg', wood_hit, 22050, 0.130, 64),
     ('sound/props/wood_break.ogg', wood_break, 22050, 0.150, 64),
     ('sound/props/sign_hit.ogg', sign_hit, 22050, 0.110, 64),
+    # fireworks at the finish (rally_fireworks, cg_rally_fx.c)
+    ('sound/rally/firework_launch.ogg', firework_launch, 22050, 0.060, 64),
+    ('sound/rally/firework_burst.ogg', firework_burst, 22050, 0.150, 64),
+    ('sound/rally/firework_crackle.ogg', firework_crackle, 22050, 0.090, 64),
 ]
 
 

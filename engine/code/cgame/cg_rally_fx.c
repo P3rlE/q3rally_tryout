@@ -102,6 +102,26 @@ Keys:
   speed       degrees per second, negative turns the other way (default 5)
   sway        swing of the gondolas in degrees; wind adds to it (default 2.5)
   range       not drawn beyond this view distance         (default 12000)
+
+rally_fireworks
+---------------
+Fireworks for the finish: when a car finishes the race (the server's
+raceFinishTime command) shells rise from every rally_fireworks entity and
+burst into coloured stars, with a flash of light, a bang and a crackle.
+The first finisher starts a show of `duration` seconds, every further
+finisher adds half of it. Like the other effects here it only lives in the
+entity string (the server maps it to SP_info_null), all sparks are local.
+
+Keys:
+  origin      launch site, on the ground (or the water)
+  height      how high the shells burst, above the origin  (default 900)
+  spread      how far around the origin they rise          (default 400)
+  rate        shells per second from this site             (default 1.5)
+  duration    seconds of a show                            (default 14)
+  size        size of a burst (star speed in units/s)      (default 420)
+  range       no shells beyond this view distance          (default 24000)
+
+cg_fireworksPreview (cheat) 1 keeps a show running, for mappers and shots.
 ===========================================================================
 */
 
@@ -220,6 +240,37 @@ typedef struct {
 
 static ferrisWheel_t	fwWheels[FW_MAX_WHEELS];
 static int				fwNumWheels;
+
+#define FK_MAX_SITES		8
+#define FK_MAX_SPARKS		1536
+
+typedef struct {
+	vec3_t	origin;
+	float	height, spread, rate, duration, size, range;
+	float	accum;
+} fireworkSite_t;
+
+typedef enum { FKS_SHELL, FKS_TRAIL, FKS_STAR, FKS_CRACKLE } fireworkSparkType_t;
+
+typedef struct {
+	qboolean	active;
+	int			type;
+	int			site;
+	vec3_t		org, vel, color;
+	float		size0, size1, gravity, drag;
+	int			startTime, endTime;
+} fireworkSpark_t;
+
+static fireworkSite_t	fkSites[FK_MAX_SITES];
+static int				fkNumSites;
+static fireworkSpark_t	fkSparks[FK_MAX_SPARKS];
+static int				fkNextSpark;
+static int				fkShowEnd;
+static int				fkFlashTime;
+static vec3_t			fkFlashOrg, fkFlashColor;
+static qhandle_t		fkGlowShader;
+static sfxHandle_t		fkSfxBurst, fkSfxLaunch, fkSfxCrackle;
+static polyVert_t		fkVerts[FK_MAX_SPARKS * 4];
 
 static char			fxKeys[FX_MAX_KEYS][2][MAX_TOKEN_CHARS];
 static int			fxNumKeys;
@@ -596,6 +647,263 @@ static void CG_FX_DrawStartLights( void ) {
 
 /*
 =================
+CG_FX_AddFireworks
+=================
+*/
+static void CG_FX_AddFireworks( void ) {
+	fireworkSite_t *f;
+
+	if ( fkNumSites >= FK_MAX_SITES ) {
+		CG_Printf( S_COLOR_YELLOW "WARNING: more than %i rally_fireworks entities\n", FK_MAX_SITES );
+		return;
+	}
+	f = &fkSites[fkNumSites++];
+	memset( f, 0, sizeof( *f ) );
+	CG_FX_Vector( "origin", "0 0 0", f->origin );
+	f->height   = Com_Clamp( 128.0f, 8192.0f, CG_FX_Float( "height", 900.0f ) );
+	f->spread   = Com_Clamp( 0.0f, 8192.0f, CG_FX_Float( "spread", 400.0f ) );
+	f->rate     = Com_Clamp( 0.1f, 20.0f, CG_FX_Float( "rate", 1.5f ) );
+	f->duration = Com_Clamp( 1.0f, 120.0f, CG_FX_Float( "duration", 14.0f ) );
+	f->size     = Com_Clamp( 50.0f, 2000.0f, CG_FX_Float( "size", 420.0f ) );
+	f->range    = Com_Clamp( 1024.0f, 65536.0f, CG_FX_Float( "range", 24000.0f ) );
+}
+
+/*
+=================
+CG_FX_Fireworks
+
+A car finished the race: start the show, or make it longer.
+=================
+*/
+void CG_FX_Fireworks( void ) {
+	int i, add = 0;
+
+	if ( !fkNumSites ) {
+		return;
+	}
+	for ( i = 0; i < fkNumSites; i++ ) {
+		int d = (int)( fkSites[i].duration * 1000.0f );
+		if ( d > add ) {
+			add = d;
+		}
+	}
+	if ( fkShowEnd > cg.time ) {
+		fkShowEnd += add / 2;
+		if ( fkShowEnd > cg.time + 3 * add ) {
+			fkShowEnd = cg.time + 3 * add;
+		}
+	} else {
+		fkShowEnd = cg.time + add;
+	}
+}
+
+static fireworkSpark_t *CG_FK_Alloc( void ) {
+	int i;
+
+	for ( i = 0; i < FK_MAX_SPARKS; i++ ) {
+		fireworkSpark_t *p = &fkSparks[( fkNextSpark + i ) % FK_MAX_SPARKS];
+
+		if ( !p->active ) {
+			fkNextSpark = ( fkNextSpark + i + 1 ) % FK_MAX_SPARKS;
+			memset( p, 0, sizeof( *p ) );
+			p->active = qtrue;
+			return p;
+		}
+	}
+	return NULL;
+}
+
+/* festive colours: gold, red, green, blue, violet, white, the orange of the banner */
+static const float fkPalette[][3] = {
+	{ 1.00f, 0.78f, 0.30f }, { 1.00f, 0.22f, 0.16f }, { 0.30f, 1.00f, 0.36f }, { 0.30f, 0.52f, 1.00f },
+	{ 0.86f, 0.36f, 1.00f }, { 1.00f, 0.96f, 0.90f }, { 1.00f, 0.44f, 0.12f }
+};
+#define FK_NUM_COLOURS ( (int)( sizeof( fkPalette ) / sizeof( fkPalette[0] ) ) )
+
+static void CG_FK_Launch( int site ) {
+	fireworkSite_t *f = &fkSites[site];
+	fireworkSpark_t *p = CG_FK_Alloc();
+	float t;
+
+	if ( !p ) {
+		return;
+	}
+	p->type = FKS_SHELL;
+	p->site = site;
+	VectorCopy( f->origin, p->org );
+	p->org[0] += crandom() * f->spread * 0.3f;
+	p->org[1] += crandom() * f->spread * 0.3f;
+	/* rise time for the burst height under this gravity, a little uneven */
+	p->gravity = 520.0f;
+	t = sqrt( 2.0f * f->height * ( 0.8f + 0.35f * random() ) / p->gravity );
+	p->vel[2] = p->gravity * t;
+	p->vel[0] = crandom() * f->spread / t;
+	p->vel[1] = crandom() * f->spread / t;
+	p->startTime = cg.time;
+	p->endTime = cg.time + (int)( t * 1000.0f );
+	p->size0 = p->size1 = 34.0f;
+	VectorSet( p->color, 1.0f, 0.75f, 0.4f );
+	trap_S_StartSound( p->org, ENTITYNUM_WORLD, CHAN_AUTO, fkSfxLaunch );
+}
+
+static void CG_FK_Burst( const fireworkSpark_t *shell ) {
+	fireworkSite_t *f = &fkSites[shell->site];
+	int k1 = rand() % FK_NUM_COLOURS;
+	int k2 = ( rand() & 1 ) ? k1 : rand() % FK_NUM_COLOURS;
+	const float *c1 = fkPalette[k1];
+	const float *c2 = fkPalette[k2];
+	int i, n = 110 + rand() % 50;
+	qboolean crackle = ( rand() % 3 ) == 0;
+	float speed = f->size * ( 0.8f + 0.4f * random() );
+
+	for ( i = 0; i < n; i++ ) {
+		fireworkSpark_t *p = CG_FK_Alloc();
+		vec3_t dir;
+		float z, a;
+
+		if ( !p ) {
+			break;
+		}
+		/* evenly on a sphere */
+		z = crandom();
+		a = random() * 2.0f * M_PI;
+		dir[0] = sqrt( 1.0f - z * z ) * cos( a );
+		dir[1] = sqrt( 1.0f - z * z ) * sin( a );
+		dir[2] = z;
+		p->type = crackle ? FKS_CRACKLE : FKS_STAR;
+		p->site = shell->site;
+		VectorCopy( shell->org, p->org );
+		VectorScale( dir, speed * ( 0.85f + 0.3f * random() ), p->vel );
+		p->gravity = 140.0f;
+		p->drag = 1.1f;
+		p->startTime = cg.time;
+		p->endTime = cg.time + 1500 + rand() % 1100;
+		p->size0 = 100.0f;
+		p->size1 = 28.0f;
+		if ( i & 1 ) {
+			VectorCopy( c1, p->color );
+		} else {
+			VectorCopy( c2, p->color );
+		}
+	}
+	fkFlashTime = cg.time;
+	VectorCopy( shell->org, fkFlashOrg );
+	VectorCopy( c1, fkFlashColor );
+	trap_S_StartSound( fkFlashOrg, ENTITYNUM_WORLD, CHAN_AUTO, crackle ? fkSfxCrackle : fkSfxBurst );
+}
+
+/*
+=================
+CG_FX_DrawFireworks
+=================
+*/
+static void CG_FX_DrawFireworks( void ) {
+	float dt;
+	int i, n = 0;
+	qboolean running;
+
+	if ( !fkNumSites ) {
+		return;
+	}
+	dt = Com_Clamp( 0.0f, 0.1f, cg.frametime * 0.001f );
+	running = cg_fireworksPreview.integer > 0 || fkShowEnd > cg.time;
+
+	for ( i = 0; i < fkNumSites && running; i++ ) {
+		fireworkSite_t *f = &fkSites[i];
+
+		if ( Distance( cg.refdef.vieworg, f->origin ) > f->range ) {
+			f->accum = 0.0f;
+			continue;
+		}
+		f->accum += f->rate * dt;
+		if ( f->accum >= 1.0f ) {
+			f->accum -= 1.0f + random() * 0.6f;	/* a little uneven */
+			CG_FK_Launch( i );
+		}
+	}
+
+	for ( i = 0; i < FK_MAX_SPARKS; i++ ) {
+		fireworkSpark_t *p = &fkSparks[i];
+		float t, a, size, drag;
+		vec3_t rgb;
+
+		if ( !p->active ) {
+			continue;
+		}
+		if ( cg.time >= p->endTime || cg.time < p->startTime ) {
+			p->active = qfalse;
+			if ( p->type == FKS_SHELL ) {
+				fireworkSpark_t shell = *p;		/* the burst may reuse this slot */
+				CG_FK_Burst( &shell );
+			}
+			continue;
+		}
+		drag = 1.0f - p->drag * dt;
+		if ( drag < 0.0f ) {
+			drag = 0.0f;
+		}
+		VectorScale( p->vel, drag, p->vel );
+		p->vel[2] -= p->gravity * dt;
+		VectorMA( p->org, dt, p->vel, p->org );
+
+		t = (float)( cg.time - p->startTime ) / (float)( p->endTime - p->startTime );
+		size = p->size0 + ( p->size1 - p->size0 ) * t;
+		a = 1.0f - t * t;
+		if ( p->type == FKS_SHELL ) {
+			/* a trail of fading sparks behind the rising shell */
+			fireworkSpark_t *tr = ( rand() & 1 ) ? CG_FK_Alloc() : NULL;
+			if ( tr ) {
+				tr->type = FKS_TRAIL;
+				VectorCopy( p->org, tr->org );
+				tr->vel[0] = crandom() * 20.0f;
+				tr->vel[1] = crandom() * 20.0f;
+				tr->gravity = 60.0f;
+				tr->startTime = cg.time;
+				tr->endTime = cg.time + 500 + rand() % 300;
+				tr->size0 = 26.0f;
+				tr->size1 = 8.0f;
+				VectorSet( tr->color, 1.0f, 0.62f, 0.25f );
+			}
+			a = 1.0f;
+		} else if ( p->type == FKS_CRACKLE && t > 0.45f ) {
+			/* glitter: the stars flicker before they go out */
+			a *= ( rand() & 1 ) ? 1.0f : 0.15f;
+			size *= 1.3f;
+		}
+		VectorScale( p->color, a, rgb );
+		if ( n < FK_MAX_SPARKS ) {
+			polyVert_t *v = &fkVerts[n * 4];
+			int k;
+			byte c[4];
+
+			for ( k = 0; k < 3; k++ ) {
+				c[k] = (byte)( Com_Clamp( 0.0f, 1.0f, rgb[k] ) * 255.0f );
+			}
+			c[3] = (byte)( Com_Clamp( 0.0f, 1.0f, a ) * 255.0f );
+			for ( k = 0; k < 4; k++ ) {
+				float sx = ( k == 1 || k == 2 ) ? 1.0f : -1.0f;
+				float sy = ( k >= 2 ) ? -1.0f : 1.0f;
+				VectorMA( p->org, sx * size, cg.refdef.viewaxis[1], v[k].xyz );
+				VectorMA( v[k].xyz, sy * size, cg.refdef.viewaxis[2], v[k].xyz );
+				v[k].st[0] = sx > 0 ? 1.0f : 0.0f;
+				v[k].st[1] = sy > 0 ? 0.0f : 1.0f;
+				Byte4Copy( c, v[k].modulate );
+			}
+			n++;
+		}
+	}
+	if ( n ) {
+		trap_R_AddPolysToScene( fkGlowShader, 4, fkVerts, n );
+	}
+	/* the flash of the last burst lights the ground for a moment */
+	if ( fkFlashTime && cg.time - fkFlashTime < 350 ) {
+		float k = 1.0f - (float)( cg.time - fkFlashTime ) / 350.0f;
+		trap_R_AddLightToScene( fkFlashOrg, 2400.0f * k + 400.0f, fkFlashColor[0], fkFlashColor[1], fkFlashColor[2] );
+	}
+}
+
+/*
+=================
 CG_FX_ParseEntities
 
 Walks the map's entity string once. Returns when it is exhausted.
@@ -635,6 +943,8 @@ static void CG_FX_ParseEntities( void ) {
 			CG_FX_AddStartLight();
 		} else if ( !Q_stricmp( CG_FX_Value( "classname", "" ), "misc_ferris_wheel" ) ) {
 			CG_FX_AddFerrisWheel();
+		} else if ( !Q_stricmp( CG_FX_Value( "classname", "" ), "rally_fireworks" ) ) {
+			CG_FX_AddFireworks();
 		} else if ( !Q_stricmp( CG_FX_Value( "classname", "" ), "rally_scoreboard" ) ) {
 			// Q3Rally: live score on a stadium scoreboard model (cg_autoball.c)
 			vec3_t org;
@@ -662,8 +972,20 @@ void CG_InitRallyFX( void ) {
 	slNumLights = 0;
 	slGlowShader = 0;
 	fwNumWheels = 0;
+	fkNumSites = 0;
+	fkShowEnd = 0;
+	fkFlashTime = 0;
+	memset( fkSparks, 0, sizeof( fkSparks ) );
 
 	CG_FX_ParseEntities();
+
+	if ( fkNumSites ) {
+		fkGlowShader = trap_R_RegisterShader( "models/mapobjects/startlight/glow" );
+		fkSfxBurst = trap_S_RegisterSound( "sound/rally/firework_burst.ogg", qfalse );
+		fkSfxLaunch = trap_S_RegisterSound( "sound/rally/firework_launch.ogg", qfalse );
+		fkSfxCrackle = trap_S_RegisterSound( "sound/rally/firework_crackle.ogg", qfalse );
+		CG_Printf( "%i firework site%s\n", fkNumSites, fkNumSites == 1 ? "" : "s" );
+	}
 
 	fxSmokeShader = trap_R_RegisterShader( "gfx/misc/q3r_smoke" );
 
@@ -958,6 +1280,7 @@ void CG_AddRallyFX( void ) {
 
 	CG_FX_DrawStartLights();
 	CG_FX_DrawFerrisWheels();
+	CG_FX_DrawFireworks();
 
 	density = Com_Clamp( 0.0f, 2.0f, cg_mapEffects.value );
 	dt = Com_Clamp( 0.0f, 0.1f, cg.frametime * 0.001f );
