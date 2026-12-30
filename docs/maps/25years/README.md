@@ -11,7 +11,7 @@ Festgelände am Ziel und das Feuerwerk folgen in den nächsten Stufen.
 
 ## Strecke
 
-Rund 120.600 Units (etwa 5 km) pro Runde, geschätzt gut drei Minuten Fahrzeit, 3 Runden.
+Rund 120.600 Units (etwa 5 km) pro Runde, Bots fahren sie in etwa 2:13, 3 Runden.
 Größte Steigung 12,9 %, engster Radius 397 Units (Mittellinie).
 
 | Abschnitt | Was passiert |
@@ -40,17 +40,28 @@ q3map2 ... -light -custinfoparms -fast -shade -filter -super 2 -bounce 1 baseq3r
 ```
 
 Das AAS entsteht über die Proxy-Karte (siehe [aas_proxy.md](../aas_proxy.md)), hier mit
-gröberer Toleranz und ohne CSG, sonst braucht bspc Stunden:
+gröberer Toleranz. Feiner wird das AAS zu groß: bei 28 MB scheitert das Laden schon an der
+Zone (Standard `com_zoneMegs` 48), das jetzige hat 21 MB. bspc braucht in der Cloud knapp
+30 Minuten:
 
 ```
-python tools/maptools/make_aas_proxy.py --above 12 --below 40 baseq3r/maps/q3r_25years.map
+python tools/maptools/make_aas_proxy.py --above 32 --below 96 baseq3r/maps/q3r_25years.map
 q3map2 -game quake3 -fs_basegame baseq3r -fs_basepath <repo> -bsp -custinfoparms baseq3r/maps/q3r_25years_aasproxy.map
-bspc -nocsg -forcesidesvisible -optimize -bsp2aas baseq3r/maps/q3r_25years_aasproxy.bsp
+bspc -forcesidesvisible -optimize -bsp2aas baseq3r/maps/q3r_25years_aasproxy.bsp
 python tools/maptools/make_aas_proxy.py --checksum baseq3r/maps/q3r_25years_aasproxy.aas baseq3r/maps/q3r_25years.bsp
 ```
 
-Die Proxy-Karte hat über 270.000 Brush-Seiten, mehr als `Q3_MAX_MAP_BRUSHSIDES`
+Die Proxy-Karte hat über 230.000 Brush-Seiten, mehr als `Q3_MAX_MAP_BRUSHSIDES`
 (0x40000) im bspc von TTimo (github.com/TTimo/bspc). Damit läuft ein Array über und
 bspc stürzt in `Q3_FindVisibleBrushSides` ab. Gebaut wurde mit höheren Grenzen:
 `Q3_MAX_MAP_BRUSHSIDES 0x100000` in `q3files.h`, `MAX_MAPFILE_PLANES 1048576` und
 `MAX_MAPFILE_BRUSHES 131072` in `qbsp.h`.
+
+`AAS_MAX_REACHABILITYSIZE` (262144, in `aas_store.h` und `be_aas_reach.c`) war bei einem
+feineren Versuch ebenfalls zu klein; gebaut wurde mit 4194304.
+
+## Bot-Test
+
+4 Bots, 7 Minuten (`tools/bot_racing_benchmark.py --map q3r_25years --bots 4 --duration 420
+--bot-thinktime 50 --skip-intro`): alle Bots fahren alle 42 Checkpoints und schließen
+Runden ab, Rundenzeit etwa 2:13 (erste Runde mit dem Gedränge am Start etwa 2:20).
