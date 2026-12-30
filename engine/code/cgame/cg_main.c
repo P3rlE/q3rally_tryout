@@ -287,6 +287,7 @@ vmCvar_t	cg_weatherPreview;
 vmCvar_t	cg_carDirtDebug;
 vmCvar_t	cg_carDamageDebug;
 vmCvar_t	cg_startLightPreview;
+vmCvar_t	cg_fireworksPreview;
 
 vmCvar_t	cg_fpsLimit;
 vmCvar_t	cg_autodrop;
@@ -441,6 +442,7 @@ static cvarTable_t cvarTable[] = {
 	{ &cg_carDirtDebug, "cg_carDirtDebug", "", CVAR_CHEAT },	// "dirt wet snow mud rubber" for every car, -1 = as it is
 	{ &cg_carDamageDebug, "cg_carDamageDebug", "", CVAR_CHEAT },	// damage of every car body, 0..1, 1..2 burnt out
 	{ &cg_startLightPreview, "cg_startLightPreview", "0", CVAR_CHEAT },	// Q3Rally: 1-3 red lamps, 4 green (rally_startlight)
+	{ &cg_fireworksPreview, "cg_fireworksPreview", "0", CVAR_CHEAT },	// Q3Rally: keep a rally_fireworks show running
 	{ &cg_mapEffects, "cg_mapEffects", "1", CVAR_ARCHIVE },
 	{ &cg_tireSmoke, "cg_tireSmoke", "1", CVAR_ARCHIVE },
 	{ &cg_weatherAudio, "cg_weatherAudio", "1", CVAR_ARCHIVE },

@@ -3,9 +3,10 @@
 Rundkurs zum 25. Geburtstag von Q3Rally (2002 – 2027): eine Runde durch alle
 Landschaften der Mod, bei Sonnenuntergang. Erzeugt von `tools/maptools/make_25years.py`.
 
-**Stand: Stufe 3.** Strecke, Gelände, Bauwerke, Checkpoints, Startaufstellung, Bot-Route
+**Stand: Stufe 4.** Strecke, Gelände, Bauwerke, Checkpoints, Startaufstellung, Bot-Route
 und AAS (Stufe 1), Bäume und Felsen (Stufe 2), die Stadt mit Fotofassaden, Läden und
-Gehwegen (Stufe 3). Das Festgelände am Ziel und das Feuerwerk folgen.
+Gehwegen (Stufe 3), das Festgelände an der Start-/Zielgeraden und das Feuerwerk beim
+Zieleinlauf (Stufe 4). Ladebild und Intro folgen.
 
 ![Layout](25years_layout.png)
 
@@ -16,7 +17,7 @@ Größte Steigung 12,9 %, engster Radius 397 Units (Mittellinie).
 
 | Abschnitt | Was passiert |
 |---|---|
-| Start | Start-/Zielgerade am See, Startaufstellung mit 8 Plätzen, Banner „25 YEARS OF Q3RALLY · 2002 – 2027“ |
+| Start | Start-/Zielgerade am See, Startaufstellung mit 8 Plätzen, Banner „25 YEARS OF Q3RALLY · 2002 – 2027“; daneben das Festgelände mit dem Feuerwerk |
 | Wald | Mischwald aus Fichten, Buchen und Eichen |
 | Canyon | rote Felswände, die Straße liegt im Einschnitt eines Tafelbergs; rote Felsbrocken, ein paar Kakteen |
 | Tunnel | durch einen Bergrücken, Betonwände, Deckenlampen |
@@ -76,6 +77,31 @@ gültig). Neu ist, wie sie aussehen:
 Quellen und Lizenzen: `baseq3r/textures/q3r_25years/CREDITS.txt`. Die Texturen erzeugt
 `make_25years_models.py` (lädt die ambientCG-Pakete einmal in einen Cache; die fertigen Texturen
 liegen im Repo).
+
+## Festgelände und Feuerwerk (Stufe 4)
+
+Auf der Landseite der Start-/Zielgeraden (dort stehen keine Bäume):
+
+- **Tribünen:** vier Blöcke mit je zehn Sitzreihen voller Zuschauer (eigene Textur), Rückwand,
+  Dach auf Stützen, vorn am Dach das Jubiläumsbanner. Über der mittleren Tribüne eine große
+  leuchtende „25“.
+- **Zelte:** eine Reihe gestreifter Festzelte hinter den Tribünen (rot, blau, grün, gelb).
+- **Fahnen:** auf beiden Seiten der Geraden, in den vier Farben von Project 25 mit einer „25“,
+  sie wehen (`deformVertexes wave`).
+- Alles ist nicht fest und steht hinter den unsichtbaren Wänden.
+
+**Feuerwerk:** drei `rally_fireworks` hinter dem Festgelände, im Nordosten, wo der Abendhimmel
+dunkler ist als über dem See (die Sonne geht im Westen unter). Fährt ein Auto über die
+Ziellinie (das Rennen ist zu Ende), steigen von dort Raketen auf und zerplatzen 2000 Units hoch
+in bunte Sterne, mit Blitz, Knall und manchmal Glitzer. Wer über die Linie fährt, sieht sie
+voraus über den Tribünen. Das erste Auto im Ziel startet 16 Sekunden
+Feuerwerk, jedes weitere verlängert es. Das Feuerwerk ist ein neuer allgemeiner Karteneffekt
+in `cgame/cg_rally_fx.c` (Schlüssel dort beschrieben) und kann auf jeder Karte stehen.
+`cg_fireworksPreview 1` (Cheat) lässt es dauerhaft laufen. Die Geräusche sind synthetisch
+(`tools/soundbuild/build_sounds.py`, `sound/rally/firework_*.ogg`).
+
+**Licht:** Das Himmelslicht (`q3map_skylight`) ist von 80 auf 135 erhöht. Damit sind der
+Canyonboden und die Straßen der Stadt im Schatten der tiefen Sonne heller.
 
 ## Bauen
 
