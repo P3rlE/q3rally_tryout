@@ -353,5 +353,19 @@
   "dam": {
     "from": 1172,
     "samples": 188
+  },
+  "forest": {
+    "models": 375,
+    "sprites": 2389,
+    "kinds": {
+      "spruce": 1470,
+      "beech": 910,
+      "oak": 384
+    }
+  },
+  "rocks": {
+    "red": 224,
+    "grey": 113,
+    "cactus": 27
   }
 }

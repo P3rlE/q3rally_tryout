@@ -1205,3 +1205,147 @@ textures/q3r_25years/ter_5to6
 		rgbGen identity
 	}
 }
+
+// stage 2 models: leaves alpha tested and vertex lit, rocks vertex lit
+models/mapobjects/q3r_25years/leaf_beech
+{
+	qer_editorimage models/mapobjects/q3r_25years/leaf_beech.tga
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	surfaceparm trans
+	cull disable
+	{
+		map models/mapobjects/q3r_25years/leaf_beech.tga
+		alphaFunc GE128
+		depthWrite
+		rgbGen vertex
+	}
+}
+
+models/mapobjects/q3r_25years/leaf_oak
+{
+	qer_editorimage models/mapobjects/q3r_25years/leaf_oak.tga
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	surfaceparm trans
+	cull disable
+	{
+		map models/mapobjects/q3r_25years/leaf_oak.tga
+		alphaFunc GE128
+		depthWrite
+		rgbGen vertex
+	}
+}
+
+models/mapobjects/q3r_25years/leaf_spruce
+{
+	qer_editorimage models/mapobjects/q3r_25years/leaf_spruce.tga
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	surfaceparm trans
+	cull disable
+	{
+		map models/mapobjects/q3r_25years/leaf_spruce.tga
+		alphaFunc GE128
+		depthWrite
+		rgbGen vertex
+	}
+}
+
+models/mapobjects/q3r_25years/sprite_beech
+{
+	qer_editorimage models/mapobjects/q3r_25years/sprite_beech.tga
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	surfaceparm trans
+	surfaceparm noimpact
+	cull disable
+	{
+		map models/mapobjects/q3r_25years/sprite_beech.tga
+		alphaFunc GE128
+		depthWrite
+		rgbGen vertex
+	}
+}
+
+models/mapobjects/q3r_25years/sprite_oak
+{
+	qer_editorimage models/mapobjects/q3r_25years/sprite_oak.tga
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	surfaceparm trans
+	surfaceparm noimpact
+	cull disable
+	{
+		map models/mapobjects/q3r_25years/sprite_oak.tga
+		alphaFunc GE128
+		depthWrite
+		rgbGen vertex
+	}
+}
+
+models/mapobjects/q3r_25years/sprite_spruce
+{
+	qer_editorimage models/mapobjects/q3r_25years/sprite_spruce.tga
+	surfaceparm nonsolid
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	surfaceparm trans
+	surfaceparm noimpact
+	cull disable
+	{
+		map models/mapobjects/q3r_25years/sprite_spruce.tga
+		alphaFunc GE128
+		depthWrite
+		rgbGen vertex
+	}
+}
+
+models/mapobjects/q3r_25years/bark
+{
+	qer_editorimage models/mapobjects/GR_trees/stamm.jpg
+	surfaceparm nonsolid
+	surfaceparm nolightmap
+	{
+		map models/mapobjects/GR_trees/stamm.jpg
+		rgbGen vertex
+	}
+}
+
+models/mapobjects/q3r_25years/oakbark
+{
+	qer_editorimage models/mapobjects/oak/oakstamm.jpg
+	surfaceparm nonsolid
+	surfaceparm nolightmap
+	{
+		map models/mapobjects/oak/oakstamm.jpg
+		rgbGen vertex
+	}
+}
+
+models/mapobjects/q3r_25years/rock_red
+{
+	qer_editorimage textures/q3r_25years/rock_red.jpg
+	surfaceparm nonsolid
+	surfaceparm nolightmap
+	{
+		map textures/q3r_25years/rock_red.jpg
+		rgbGen vertex
+	}
+}
+
+models/mapobjects/q3r_25years/rock_grey
+{
+	qer_editorimage textures/q3r_25years/rock_grey.jpg
+	surfaceparm nonsolid
+	surfaceparm nolightmap
+	{
+		map textures/q3r_25years/rock_grey.jpg
+		rgbGen vertex
+	}
+}
