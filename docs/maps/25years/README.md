@@ -3,9 +3,9 @@
 Rundkurs zum 25. Geburtstag von Q3Rally (2002 – 2027): eine Runde durch alle
 Landschaften der Mod, bei Sonnenuntergang. Erzeugt von `tools/maptools/make_25years.py`.
 
-**Stand: Stufe 2.** Strecke, Gelände, Bauwerke, Checkpoints, Startaufstellung, Bot-Route
-und AAS (Stufe 1), dazu Bäume und Felsen (Stufe 2). Fassadentexturen der Stadt, das
-Festgelände am Ziel und das Feuerwerk folgen in den nächsten Stufen.
+**Stand: Stufe 3.** Strecke, Gelände, Bauwerke, Checkpoints, Startaufstellung, Bot-Route
+und AAS (Stufe 1), Bäume und Felsen (Stufe 2), die Stadt mit Fotofassaden, Läden und
+Gehwegen (Stufe 3). Das Festgelände am Ziel und das Feuerwerk folgen.
 
 ![Layout](25years_layout.png)
 
@@ -22,7 +22,7 @@ Größte Steigung 12,9 %, engster Radius 397 Units (Mittellinie).
 | Tunnel | durch einen Bergrücken, Betonwände, Deckenlampen |
 | Staumauer | über die Krone eines Staudamms, links der Stausee, rechts der Abhang ins Tal |
 | Abfahrt | durch einen Einschnitt hinunter ins Tal |
-| Stadt | die Straßen bilden von oben eine „25“: 228 Häuser mit 4 bis 14 Stockwerken, Straßenlaternen |
+| Stadt | die Straßen bilden von oben eine „25“: 228 Häuser mit 4 bis 14 Stockwerken, Fotofassaden, Läden im Erdgeschoss, Gehwege, Laternen |
 | Brücke | über den Fluss, der vom Staudamm zum See läuft |
 | Allee | zurück zur Start-/Zielgeraden |
 
@@ -53,6 +53,29 @@ dazu ein paar Kakteen.
 Blätter werfen keine Schatten (kein `alphashadow`), Stämme und Felsen schon. Mit Blattschatten
 wurde der Lichtlauf bei der tiefen Sonne und dem Himmelslicht viel langsamer. Der volle
 Lichtlauf dauert in der Cloud (2 Kerne) jetzt etwa 70 Minuten.
+
+## Stadt (Stufe 3)
+
+Die Häuser sind dieselben Blöcke wie in Stufe 1 (gleiche Grundrisse und Höhen, das AAS bleibt
+gültig). Neu ist, wie sie aussehen:
+
+- **Fassaden:** Fototexturen von ambientCG (CC0), nach Höhe: bis 6 Stockwerke Backstein
+  (Facade018, Facade020), 7–8 Beton und Glas (Facade019, Facade006), darüber Hochhäuser
+  (Facade021, 022, 024, 025). Die B-Varianten haben beleuchtete Fenster. Ein Stockwerk ist
+  3,2 m (77 Units). Die Kacheln beginnen über dem Erdgeschoss, die Fensterreihen sitzen also
+  auf jedem Haus gleich. Spiegelverkehrte Seiten bekommen eine negative Skalierung.
+- **Erdgeschoss:** Läden als dünne, nicht feste Haut vor der Wand (110 Units hoch), eigene
+  Texturen mit erfundenen Namen (PIT STOP CAFE, APEX BOOKS, TURBO BAKERY, LAP 25,
+  DRIFT DINER, CHEQUERED PIZZA, SPOILER & SONS, 2002 RECORDS). Die Schaufenster leuchten
+  leicht von innen. Darüber ein Gesims.
+- **Dach:** Kies, Brüstung, ein bis drei Aufbauten (Treppenhaus, Lüftung).
+- **Gehwege:** Pflaster mit Bordstein vom Asphaltrand bis unter die Häuser, 3 Units hoch und
+  nicht fest, damit Fahrbahn und AAS gleich bleiben.
+- **Laternen:** Mast am Bordstein, Ausleger über die Fahrbahn, leuchtender Lampenkopf.
+
+Quellen und Lizenzen: `baseq3r/textures/q3r_25years/CREDITS.txt`. Die Texturen erzeugt
+`make_25years_models.py` (lädt die ambientCG-Pakete einmal in einen Cache; die fertigen Texturen
+liegen im Repo).
 
 ## Bauen
 

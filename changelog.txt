@@ -4,6 +4,10 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- 25 Years Circuit, third stage: the city. Photo facades from ambientCG (CC0)
+  by the height of the house (brick, concrete and glass, high-rise), shops on
+  the ground floors with invented racing names, cornices, roofs with parapets
+  and roof boxes, paved sidewalks with kerbs and new street lamps.
 - 25 Years Circuit, second stage: a mixed forest of spruce, beech and oak
   along the forest section, groups of trees on the meadows, spruce on the
   high land at the reservoir, red sandstone boulders and a few cacti in the
