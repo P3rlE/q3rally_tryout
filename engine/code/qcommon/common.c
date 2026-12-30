@@ -38,7 +38,7 @@ int demo_protocols[] =
 
 #define MIN_DEDICATED_COMHUNKMEGS 1
 #define MIN_COMHUNKMEGS		56
-#define DEF_COMHUNKMEGS 	256	// Q3Rally: large terrain maps (e.g. q3r_crossroads) with QVMs need more than 128
+#define DEF_COMHUNKMEGS 	512	// Q3Rally: large terrain maps with QVMs need more than 128 (q3r_crossroads), q3r_25years more than 256
 #define DEF_COMZONEMEGS		128	// Q3Rally: the bot routing tables of big circuits (q3r_25years: 43 MB) plus the UI QVM need more than 48
 #define DEF_COMHUNKMEGS_S	XSTRING(DEF_COMHUNKMEGS)
 #define DEF_COMZONEMEGS_S	XSTRING(DEF_COMZONEMEGS)
@@ -1565,9 +1565,10 @@ void Com_InitHunkMemory( void ) {
 	cv = Cvar_Get( "com_hunkMegs", DEF_COMHUNKMEGS_S, CVAR_LATCH | CVAR_ARCHIVE );
 	Cvar_SetDescription(cv, "The size of the hunk memory segment");
 
-	// Q3Rally: older configs still carry the former default of 128, which is
-	// too small for large terrain maps (q3r_crossroads) with QVMs. Clients are
-	// raised to the current default; the new value is saved with the config.
+	// Q3Rally: older configs still carry a former default (128, then 256), which
+	// is too small for large terrain maps with QVMs (q3r_crossroads, q3r_25years).
+	// Clients are raised to the current default; the new value is saved with
+	// the config.
 	if ( !( com_dedicated && com_dedicated->integer ) && cv->integer < DEF_COMHUNKMEGS ) {
 		Com_Printf( "com_hunkMegs %i is below %i, raising it to %i.\n",
 			cv->integer, DEF_COMHUNKMEGS, DEF_COMHUNKMEGS );

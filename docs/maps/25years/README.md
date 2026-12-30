@@ -119,6 +119,9 @@ Canyonboden und die Straßen der Stadt im Schatten der tiefen Sonne heller.
   in der Runde noch kein Checkpoint geschafft ist, gibt es keine Warnung
   (`G_RallyWarnMissedCheckpoint`, `g_rally_mapents.c`).
 - `tests/test_mapgen.py` prüft jetzt auch `make_25years.py`: gleiche Ausgabe bei jedem Lauf.
+- **Speicher:** Mit QVMs reichten 256 MB Hunk nicht mehr (`Hunk_Alloc failed`, unter Windows mit
+  dem OpenGL2-Renderer). `com_hunkMegs` ist jetzt standardmäßig 512, kleinere Werte aus alten
+  Konfigurationen werden angehoben. Dazu braucht die Karte 128 MB Zone (siehe oben).
 
 ## Bauen
 
