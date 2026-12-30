@@ -12,6 +12,15 @@
     leaf_*.tga, sprite_*.tga   the leaf textures of Timber Run with the hue moved to a fresh
                            summer green (Timber Run is autumn)
 
+  textures/q3r_25years/    (stage 3, the city)
+    facade_*.jpg           photo facades from ambientCG (CC0), see ACG below
+    sidewalk.jpg, concrete.jpg, roof.jpg   paving, concrete and roof gravel from ambientCG (CC0)
+    shop_<n>.jpg           own shop fronts for the ground floors (drawn here), with invented
+                           shop names around racing and the anniversary
+
+The ambientCG downloads are cached in --cache (default /tmp/q3r_25years_acg); the
+written textures are in the repository, so the map builds without the network.
+
 Each boulder is a displaced icosphere, about 100 units across at modelscale 1,
 origin at the ground, the bottom 20 % sunk below the origin so it sits in uneven
 ground. Faces are flat shaded (split vertices) and mapped by box projection, so
@@ -170,10 +179,108 @@ def trees(out, src):
         print(name + ".md3")
 
 
+# ambientCG (https://ambientcg.com, CC0): own name -> (asset, storeys in one texture tile)
+ACG = {
+    "facade_brick_a": ("Facade018A", 6), "facade_brick_b": ("Facade018B", 6),
+    "facade_pier_a": ("Facade020A", 6), "facade_pier_b": ("Facade020B", 6),
+    "facade_concrete_a": ("Facade019A", 6), "facade_concrete_b": ("Facade019B", 6),
+    "facade_glass": ("Facade006", 8),
+    "facade_tower_a": ("Facade022A", 12), "facade_tower_b": ("Facade025A", 12),
+    "facade_tower_c": ("Facade024A", 12), "facade_tower_d": ("Facade021A", 12),
+    "sidewalk": ("PavingStones128", None), "concrete": ("Concrete034", None), "roof": ("Gravel022", None),
+}
+SHOPS = [("PIT STOP CAFE", (164, 36, 28)), ("APEX BOOKS", (28, 70, 140)), ("TURBO BAKERY", (196, 128, 24)),
+         ("LAP 25", (24, 110, 60)), ("DRIFT DINER", (150, 30, 90)), ("CHEQUERED PIZZA", (30, 30, 34)),
+         ("SPOILER & SONS", (90, 60, 30)), ("2002 RECORDS", (70, 40, 130))]
+
+
+def acg_color(asset, cache):
+    import io
+    import urllib.request
+    import zipfile
+    cache.mkdir(parents=True, exist_ok=True)
+    z = cache / f"{asset}_1K-JPG.zip"
+    if not z.exists():
+        urllib.request.urlretrieve(f"https://ambientcg.com/get?file={asset}_1K-JPG.zip", z)
+    zf = zipfile.ZipFile(z)
+    name = [n for n in zf.namelist() if n.endswith("_Color.jpg")][0]
+    from PIL import Image
+    return Image.open(io.BytesIO(zf.read(name))).convert("RGB")
+
+
+def shop(k, name, colour):
+    """A ground floor, 1024 x 256 = three bays: a sign band, display windows with a
+    warm lit inside, a door, a stone base."""
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageFilter, ImageFont
+    rng = random.Random(k)
+    W, H = 1024, 256
+    im = Image.new("RGB", (W, H), (58, 54, 50))
+    d = ImageDraw.Draw(im)
+    font = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf", 30)
+    stone = tuple(int(c) for c in (88 + rng.randrange(30), 82 + rng.randrange(25), 74 + rng.randrange(20)))
+    d.rectangle([0, 0, W, H], fill=stone)
+    bay = W // 3
+    for b in range(3):
+        x0 = b * bay
+        # sign band
+        d.rectangle([x0 + 10, 14, x0 + bay - 10, 62], fill=colour)
+        d.rectangle([x0 + 10, 14, x0 + bay - 10, 17], fill=tuple(min(255, c + 60) for c in colour))
+        d.text((x0 + bay // 2, 40), name, font=font, fill=(244, 238, 222), anchor="mm")
+        # window and door
+        door = rng.random() < 0.5
+        wx0, wx1 = x0 + 22, x0 + bay - 22
+        if door:
+            dx = x0 + bay - 22 - 70
+            d.rectangle([dx, 78, dx + 62, 238], fill=(30, 26, 24))
+            d.rectangle([dx + 8, 86, dx + 54, 230], fill=(150, 112, 62))
+            wx1 = dx - 10
+        d.rectangle([wx0 - 6, 72, wx1 + 6, 226], fill=(34, 32, 30))
+        # warm inside: a vertical gradient, shelves, a few shapes
+        inside = np.zeros((226 - 78, wx1 - wx0, 3), np.float32)
+        g = np.linspace(1.0, 0.55, inside.shape[0])[:, None, None]
+        inside[:] = np.array([238, 196, 128], np.float32) * g
+        inside[::37, :, :] *= 0.55
+        win = Image.fromarray(inside.clip(0, 255).astype(np.uint8))
+        wd = ImageDraw.Draw(win)
+        for _ in range(9):
+            sx = rng.randrange(0, max(1, win.width - 30))
+            sy = rng.randrange(20, win.height - 10)
+            wd.rectangle([sx, sy, sx + rng.randrange(10, 34), sy + rng.randrange(8, 26)],
+                         fill=tuple(rng.randrange(60, 200) for _ in range(3)))
+        win = win.filter(ImageFilter.GaussianBlur(1.2))
+        im.paste(win, (wx0, 78))
+        for m in range(wx0 + 70, wx1, 90):
+            d.rectangle([m, 78, m + 4, 226], fill=(34, 32, 30))
+        d.rectangle([x0, 230, x0 + bay, H], fill=tuple(max(0, c - 22) for c in stone))
+    return im
+
+
+def city_textures(cache):
+    tex = ROOT / "baseq3r" / "textures" / "q3r_25years"
+    tex.mkdir(parents=True, exist_ok=True)
+    for own, (asset, _) in ACG.items():
+        im = acg_color(asset, cache)
+        if own == "roof":
+            import numpy as np
+            from PIL import Image
+            im = Image.fromarray((np.asarray(im).astype(np.float32) * np.array([0.62, 0.6, 0.58])).astype(np.uint8))
+        im.save(tex / f"{own}.jpg", quality=88)
+        print(f"{own}.jpg  <- ambientCG {asset}")
+    for k, (name, colour) in enumerate(SHOPS):
+        shop(k, name, colour).save(tex / f"shop_{k}.jpg", quality=90)
+        print(f"shop_{k}.jpg  {name}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / "baseq3r"))
+    ap.add_argument("--cache", default="/tmp/q3r_25years_acg", help="ambientCG download cache")
+    ap.add_argument("--city-only", action="store_true", help="only the stage 3 city textures")
     args = ap.parse_args()
+    if args.city_only:
+        city_textures(Path(args.cache))
+        return
     out = Path(args.out) / OWN
     out.mkdir(parents=True, exist_ok=True)
     red = [(1.0, 0.9, 0.75), (1.3, 0.8, 0.6), (0.9, 0.9, 1.1), (1.5, 1.1, 0.5), (1.0, 1.2, 0.85)]
@@ -187,6 +294,7 @@ def main():
     src = ROOT / "baseq3r" / "models" / "mapobjects"
     leaves(out, src)
     trees(out, src)
+    city_textures(Path(args.cache))
 
 
 if __name__ == "__main__":

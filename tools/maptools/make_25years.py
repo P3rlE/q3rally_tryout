@@ -1018,12 +1018,91 @@ def bridge():
 
 # ---------------------------------------------------------------- the city
 
+STOREY = 3.2 * U         # 76.8 units
+GROUND_FLOOR = 110       # shop fronts
+# house types: facade textures (own name, storeys per texture tile) by height
+FACADES = {"low": (("facade_brick_a", 6), ("facade_brick_b", 6), ("facade_pier_a", 6), ("facade_pier_b", 6)),
+           "mid": (("facade_concrete_a", 6), ("facade_concrete_b", 6), ("facade_glass", 8), ("facade_brick_a", 6)),
+           "high": (("facade_tower_a", 12), ("facade_tower_b", 12), ("facade_tower_c", 12), ("facade_tower_d", 12))}
+SHOP_COUNT = 8           # shop_<n>.jpg, make_25years_models.py
+
+
+def wall_tex(normal, lo, z0, scale, height_px=1024):
+    """Texture fit for a vertical face of an axis aligned box (Quake's planar
+    projection): a tile starts at z0, columns start at the left corner seen
+    from outside, and the faces that would show the texture mirrored get a
+    negative x scale."""
+    ax = abs(normal[0]) > 0.5
+    flip = (normal[0] < 0) if ax else (normal[1] > 0)
+    sx = -scale if flip else scale
+    corner = lo[1] if ax else lo[0]
+    xo = (-corner / sx) % 1024
+    yo = (z0 / scale) % height_px
+    return (xo, yo, sx, scale)
+
+
+def house(lo, hi, top, facade, rows, shop, rnd):
+    """A house: the solid block (as before, so the AAS stays the same) with a photo
+    facade; a ground floor of shop fronts as a thin non solid skin, a cornice,
+    a parapet and roof boxes, all non solid detail."""
+    z_bot, z_gf = CITY_Z - 80, CITY_Z + GROUND_FLOOR
+    scale = rows * STOREY / 1024
+    keys = ("bot", "top", "-x", "+x", "-y", "+y")
+    normals = ((0, 0, -1), (0, 0, 1), (-1, 0, 0), (1, 0, 0), (0, -1, 0), (0, 1, 0))
+    x1, y1 = lo
+    x2, y2 = hi
+    points = ((x1, y1, z_bot), (x2, y2, top), (x1, y1, z_bot), (x2, y2, top), (x1, y1, z_bot), (x2, y2, top))
+    faces = []
+    for k, n, p in zip(keys, normals, points):
+        if k == "bot":
+            faces.append(face(plane(n, p), "common/caulk"))
+        elif k == "top":
+            faces.append(face(plane(n, p), TEX + "roof", scale=0.4))
+        else:
+            faces.append(face(plane(n, p), TEX + facade, tex=wall_tex(n, (x1, y1), z_gf, scale)))
+    brush(faces)
+    MAP.solids.append(((x1, y1, z_bot), (x2, y2, top)))
+
+    def skin(a, b, z0, z1, side, top_mat, tex_of=None):
+        fs = []
+        pts = ((a[0], a[1], z0), (b[0], b[1], z1), (a[0], a[1], z0), (b[0], b[1], z1), (a[0], a[1], z0), (b[0], b[1], z1))
+        for k, n, p in zip(keys, normals, pts):
+            if k == "bot":
+                fs.append(face(plane(n, p), TEX + "nonsolidcaulk"))
+            elif k == "top":
+                fs.append(face(plane(n, p), top_mat, scale=0.25))
+            else:
+                fs.append(face(plane(n, p), side, tex=tex_of(n) if tex_of else None, scale=0.25))
+        brush(fs)
+    # ground floor: shop fronts on a skin 6 units proud of the wall
+    sh_scale = GROUND_FLOOR / 256
+    skin((x1 - 6, y1 - 6), (x2 + 6, y2 + 6), CITY_Z - 4, z_gf, TEX + f"shop{shop}", TEX + "cornice",
+         lambda n: wall_tex(n, (x1 - 6, y1 - 6), CITY_Z, sh_scale, 256))
+    # cornice over the shops
+    skin((x1 - 10, y1 - 10), (x2 + 10, y2 + 10), z_gf, z_gf + 10, TEX + "cornice", TEX + "cornice")
+    # parapet round the roof
+    t = 10
+    for a, b in (((x1, y1), (x2, y1 + t)), ((x1, y2 - t), (x2, y2)), ((x1, y1), (x1 + t, y2)), ((x2 - t, y1), (x2, y2))):
+        skin(a, b, top, top + 22, TEX + "cornice", TEX + "cornice")
+    # roof boxes: a stair house, machines
+    w, d = x2 - x1, y2 - y1
+    for _ in range(rnd.randrange(1, 4)):
+        bw, bd, bh = rnd.choice(((90, 90, 70), (60, 40, 34), (40, 40, 26), (120, 60, 40)))
+        if w < bw + 60 or d < bd + 60:
+            continue
+        cx = rnd.uniform(x1 + 30 + bw / 2, x2 - 30 - bw / 2)
+        cy = rnd.uniform(y1 + 30 + bd / 2, y2 - 30 - bd / 2)
+        skin((cx - bw / 2, cy - bd / 2), (cx + bw / 2, cy + bd / 2), top - 2, top + bh,
+             TEX + ("cornice" if bw >= 90 else "metal_nonsolid"), TEX + "cornice")
+
+
 def city_blocks():
-    """The houses of the city: a row along every straight street on both sides,
-    their fronts at the wall, then blocks behind them that fill the lots, and
-    corner houses on the outside of the bends. Axis aligned (the streets of
-    the 25 are)."""
+    """The houses of the city: the lots along the streets of the 25 filled with
+    axis aligned blocks (the streets are axis aligned). Each house gets a photo
+    facade by its height, shop fronts on the ground floor, a parapet and roof
+    boxes; sidewalks with kerbs line the streets."""
     rnd = random.Random(25)
+    look = random.Random(2027)           # the looks: separate, so the blocks stay where they were
     hw = CITY_HW * U
     front = hw + SHOULDER + 70
     # occupancy: a fine grid over the city; a cell is built unless the street is near
@@ -1043,7 +1122,7 @@ def city_blocks():
     # merge the cells into houses: greedy rectangles of up to 3 x 4 cells
     used = set()
     count = 0
-    mats = ("bldga", "bldgb", "bldgc", "bldgd")
+    kinds = {}
     for gy in range(int((ym1 - ym0) / cell)):
         for gx in range(int((xm1 - xm0) / cell)):
             if (gx, gy) in used or (gx, gy) not in cells:
@@ -1061,17 +1140,54 @@ def city_blocks():
             lo = P(xm0 + gx * cell, ym0 + gy * cell)
             hi = P(xm0 + (gx + w) * cell, ym0 + (gy + h) * cell)
             storeys = rnd.choice((4, 5, 6, 6, 7, 8, 10, 12, 14))
-            top = CITY_Z + storeys * 3.2 * U
-            box((lo[0] + 4, lo[1] + 4, CITY_Z - 80), (hi[0] - 4, hi[1] - 4, top), TEX + rnd.choice(mats),
-                faces={"top": TEX + "roofflat"})
+            rnd.choice(("bldga", "bldgb", "bldgc", "bldgd"))   # keeps the random sequence of stage 1 (block sizes)
+            top = CITY_Z + storeys * STOREY
+            kind = "low" if storeys <= 6 else "mid" if storeys <= 8 else "high"
+            facade, rows = look.choice(FACADES[kind])
+            house((lo[0] + 4, lo[1] + 4), (hi[0] - 4, hi[1] - 4), top, facade, rows, look.randrange(SHOP_COUNT), look)
+            kinds[facade] = kinds.get(facade, 0) + 1
             count += 1
     BOUNDS["city_houses"] = count
-    # street lamps along the city streets
+    BOUNDS["city_facades"] = kinds
+    sidewalks(hw, front)
+    # street lamps along the city streets: a post at the kerb, an arm over the road, a lamp
     for k in sorted(CITY_S)[::20]:
         for side in (-1, 1):
             x, y, z = road_point(k, side * (hw + SHOULDER + 30))
-            obox(x, y, TAN[k], 8, 8, z, z + 300, TEX + "metal")
-            entity("light", x, y, z + 290, light="240", _color="1 0.78 0.5")
+            obox(x, y, TAN[k], 5, 5, z, z + 320, TEX + "metal")
+            n = NOR[k]
+            ax, ay = x - side * n[0] * 45, y - side * n[1] * 45
+            obox(ax, ay, NOR[k], 48, 3, z + 312, z + 320, TEX + "metal_nonsolid", solid=False)
+            hx, hy = x - side * n[0] * 88, y - side * n[1] * 88
+            obox(hx, hy, TAN[k], 14, 9, z + 300, z + 312, TEX + "lamphead", solid=False)
+            entity("light", hx, hy, z + 290, light="420", _color="1 0.78 0.5")
+
+
+def sidewalks(hw, front):
+    """Paving from the asphalt edge to under the houses, with a kerb: non solid,
+    3 units high, so the drivable surface and the AAS stay as they were."""
+    runs_ = sorted(CITY_S)
+    a, b = runs_[0], runs_[-1]
+    mats = {"default": TEX + "sidewalk", 5: TEX + "kerb", 0: TEX + "kerb", 1: TEX + "kerb"}
+    count = 0
+    for side in (-1, 1):
+        for k in range(a, b, 2):
+            j = min(k + 2, b)
+            corners, ok = [], True
+            for m in (k, j):
+                for lat, z in ((hw + 8, -8), (front + 300, -8), (front + 300, 3), (hw + 8, 3)):
+                    x, y, zr = road_point(m, side * lat)
+                    corners.append((x, y, zr + z))
+            # on the inside of the bends the strip would fold over the road: leave that piece
+            for x, y, _ in corners:
+                d, i = nearest(x, y, hw + 400)
+                if d < hw + 4:
+                    ok = False
+                    break
+            if ok:
+                hexa(corners, mats, solid=False, scale=0.16)
+                count += 1
+    BOUNDS["sidewalk_pieces"] = count
 
 
 # ---------------------------------------------------------------- water
@@ -1203,6 +1319,26 @@ def write_shader():
                                     ("stuccowin04", (0.80, 0.82, 0.86)), ("stuccowin01", (0.78, 0.70, 0.62)))):
         out += tinted("bldg" + "abcd"[k], f"textures/q3r_building/{img}.jpg", rgb)
     out += tinted("roofflat", "textures/q3r_road/concrete2.jpg", (0.55, 0.55, 0.56))
+    # stage 3 city: photo facades (ambientCG, CC0), own shop fronts, paving
+    for kind in FACADES.values():
+        for fac, _ in kind:
+            if f"{T}{fac}\n" not in "\n".join(out) + "\n":
+                out += lit(fac, f"{T}{fac}.jpg", ("\tq3map_lightmapSampleSize 32",))
+    for k in range(SHOP_COUNT):
+        out += [f"{T}shop{k}", "{", f"\tqer_editorimage {T}shop_{k}.jpg", "\tsurfaceparm nonsolid",
+                "\tq3map_lightmapSampleSize 16", "\t{", f"\t\tmap {T}shop_{k}.jpg", "\t\trgbGen identity", "\t}",
+                "\t{", "\t\tmap $lightmap", "\t\tblendFunc GL_DST_COLOR GL_ZERO", "\t\trgbGen identity", "\t}",
+                "\t{", f"\t\tmap {T}shop_{k}.jpg", "\t\tblendFunc GL_ONE GL_ONE",
+                "\t\trgbGen const ( 0.22 0.17 0.11 )\t// the shops are lit inside", "\t}", "}", ""]
+    out += lit("cornice", f"{T}concrete.jpg", ("\tsurfaceparm nonsolid", "\tq3map_lightmapSampleSize 24"))
+    out += lit("roof", f"{T}roof.jpg", ("\tq3map_lightmapSampleSize 48",))
+    out += tinted("sidewalk", f"{T}sidewalk.jpg", (0.70, 0.68, 0.66), ("\tsurfaceparm nonsolid",
+                                                                     "\tq3map_lightmapSampleSize 16"))
+    out += tinted("kerb", f"{T}concrete.jpg", (0.9, 0.9, 0.88), ("\tsurfaceparm nonsolid",))
+    out += lit("metal_nonsolid", "textures/base_trim/tin.jpg", ("\tsurfaceparm nonsolid",))
+    out += glow("lamphead", (1.0, 0.82, 0.55), 600)
+    out += [f"{T}nonsolidcaulk", "{", "\tqer_editorimage textures/common/caulk.tga", "\tsurfaceparm nodraw",
+            "\tsurfaceparm nonsolid", "\tsurfaceparm nolightmap", "\tsurfaceparm nomarks", "}", ""]
     out += lit("checker", f"{T}checker.jpg")
     out += lit("banner_sf", f"{T}banner_sf.jpg")
     out += [f"{T}boundary", "{", "\tqer_editorimage textures/base_floor/concrete.jpg", "\tqer_trans 0.15",
@@ -1291,7 +1427,8 @@ def validate():
             "terrain_triangles": len(TRIS),
             "leaves": {s: sum(1 for leaf in LEAVES if leaf[2] == s) for s in (64, 128, 256, 512)},
             "brushes": len(BRUSHES) + sum(len(g) for g in GROUPS.values()), "checkpoints": CHECKPOINTS,
-            "city_houses": BOUNDS.get("city_houses"), "dam": BOUNDS.get("dam"),
+            "city_houses": BOUNDS.get("city_houses"), "city_facades": BOUNDS.get("city_facades"),
+            "dam": BOUNDS.get("dam"),
             "forest": BOUNDS.get("forest"), "rocks": BOUNDS.get("rocks")}
 
 

@@ -52,7 +52,7 @@
     "256": 4772,
     "512": 2309
   },
-  "brushes": 93511,
+  "brushes": 96604,
   "checkpoints": [
     {
       "number": 1,
@@ -350,6 +350,19 @@
     }
   ],
   "city_houses": 228,
+  "city_facades": {
+    "facade_brick_a": 43,
+    "facade_brick_b": 24,
+    "facade_concrete_a": 17,
+    "facade_pier_a": 24,
+    "facade_pier_b": 29,
+    "facade_tower_d": 17,
+    "facade_tower_a": 10,
+    "facade_tower_b": 19,
+    "facade_glass": 14,
+    "facade_tower_c": 18,
+    "facade_concrete_b": 13
+  },
   "dam": {
     "from": 1172,
     "samples": 188
