@@ -44,6 +44,14 @@ static void G_RallyWarnMissedCheckpoint( gentity_t *gate, gentity_t *car ) {
 		client->lastCheckpointTime == client->lapStartTime ) {
 		return;
 	}
+	/* Likewise the last checkpoint before a shared start/finish: on circuits it
+	   can lie right at the line, among the start places (q3r_25years), so a car
+	   at the start or just over the line touches it before checkpoint 1. */
+	if ( level.finishEnt && !level.sprintTrack && car->number == 1 &&
+		gate->number == level.finishEnt->number - 1 &&
+		client->lastCheckpointTime == client->lapStartTime ) {
+		return;
+	}
 	client->checkpointWarningTime = level.time + 4000;
 	trap_SendServerCommand( car->s.number, va(
 		"cp \"CHECKPOINT MISSED\nReturn to checkpoint %i\"", car->number ) );

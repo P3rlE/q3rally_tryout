@@ -3,10 +3,10 @@
 Rundkurs zum 25. Geburtstag von Q3Rally (2002 – 2027): eine Runde durch alle
 Landschaften der Mod, bei Sonnenuntergang. Erzeugt von `tools/maptools/make_25years.py`.
 
-**Stand: Stufe 4.** Strecke, Gelände, Bauwerke, Checkpoints, Startaufstellung, Bot-Route
+**Stand: Stufe 5.** Strecke, Gelände, Bauwerke, Checkpoints, Startaufstellung, Bot-Route
 und AAS (Stufe 1), Bäume und Felsen (Stufe 2), die Stadt mit Fotofassaden, Läden und
 Gehwegen (Stufe 3), das Festgelände an der Start-/Zielgeraden und das Feuerwerk beim
-Zieleinlauf (Stufe 4). Ladebild und Intro folgen.
+Zieleinlauf (Stufe 4), Ladebild, Server-Rotationen und Test der Intro-Kamera (Stufe 5).
 
 ![Layout](25years_layout.png)
 
@@ -102,6 +102,23 @@ in `cgame/cg_rally_fx.c` (Schlüssel dort beschrieben) und kann auf jeder Karte 
 
 **Licht:** Das Himmelslicht (`q3map_skylight`) ist von 80 auf 135 erhöht. Damit sind der
 Canyonboden und die Straßen der Stadt im Schatten der tiefen Sonne heller.
+
+## Ladebild, Menü, Intro (Stufe 5)
+
+- **Ladebild:** `levelshots/q3r_25years.jpg` (1280 × 720), Blick über die Startlinie auf die
+  Tribünen mit Feuerwerk (aufgenommen mit `cg_fireworksPreview 1`).
+- **Menü:** Die Karte steht über `scripts/q3r_25years.arena` (Racing, Team Racing, 3 Runden) im
+  Kartenmenü. Die Server-Rotationen sind mit `tools/servercfg/build_server_configs.py` neu
+  geschrieben: `q3r_racing.cfg`, `q3r_team_racing.cfg`, `q3r_ghost.cfg`,
+  `server_racing_modes_rotation.cfg` haben die Karte jetzt mit drin.
+- **Intro:** Die Kamerafahrt (`intro_routes/q3r_25years_tl1_rev0.route`, 30 Sekunden) zeigt die
+  Stadt; geprüft im Spiel.
+- **Start:** Der letzte Checkpoint liegt direkt vor der Linie zwischen den Startplätzen. Ein Auto
+  am Start berührte ihn vor Checkpoint 1 und bekam „CHECKPOINT MISSED“. Das Spiel behandelt den
+  letzten Checkpoint vor einer gemeinsamen Start-/Ziellinie jetzt wie die Linie selbst: Solange
+  in der Runde noch kein Checkpoint geschafft ist, gibt es keine Warnung
+  (`G_RallyWarnMissedCheckpoint`, `g_rally_mapents.c`).
+- `tests/test_mapgen.py` prüft jetzt auch `make_25years.py`: gleiche Ausgabe bei jedem Lauf.
 
 ## Bauen
 
