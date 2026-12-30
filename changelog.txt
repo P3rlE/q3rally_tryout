@@ -4,6 +4,9 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- The default hunk (com_hunkMegs) is now 512 MB instead of 256 MB; configs
+  with less are raised. 25 Years Circuit with its forest and city ran out of
+  hunk with the QVMs ("Hunk_Alloc failed").
 - 25 Years Circuit, fifth stage: levelshot, the map is in the Racing, Team
   Racing, Ghost Race and Racing Modes server rotations.
 - No more "CHECKPOINT MISSED" at the start of circuits whose last checkpoint
