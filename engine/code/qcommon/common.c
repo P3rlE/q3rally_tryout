@@ -39,7 +39,7 @@ int demo_protocols[] =
 #define MIN_DEDICATED_COMHUNKMEGS 1
 #define MIN_COMHUNKMEGS		56
 #define DEF_COMHUNKMEGS 	256	// Q3Rally: large terrain maps (e.g. q3r_crossroads) with QVMs need more than 128
-#define DEF_COMZONEMEGS		48
+#define DEF_COMZONEMEGS		128	// Q3Rally: the bot routing tables of big circuits (q3r_25years: 43 MB) plus the UI QVM need more than 48
 #define DEF_COMHUNKMEGS_S	XSTRING(DEF_COMHUNKMEGS)
 #define DEF_COMZONEMEGS_S	XSTRING(DEF_COMZONEMEGS)
 
