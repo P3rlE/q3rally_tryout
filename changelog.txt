@@ -11,6 +11,9 @@ Changed:
   a "25" seen from above, over the river and back. 3 laps, 42 checkpoints,
   8 starting places, bot route and AAS. Trees, canyon dressing, city facades,
   the festival ground and fireworks at the finish follow.
+- The default memory zone (com_zoneMegs) is now 128 MB instead of 48 MB.
+  The bot routing tables of big circuits like 25 Years Circuit did not fit
+  next to the UI and the game crashed with "Z_Malloc: failed".
 - New car: Project 25, the birthday car for Q3Rally's 25th anniversary,
   built from scratch (no outside model): a mid-engine coupe with a wedge
   nose, a bonnet scoop, slim twin-projector headlamps, four round tail
