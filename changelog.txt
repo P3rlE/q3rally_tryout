@@ -4,6 +4,15 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- 25 Years Circuit, details 2: tunnel portals with a concrete head wall and
+  retaining walls along the approaches instead of rock blocks, the city on
+  flat ground with a walled ramp in (no more shops in the landscape), single
+  shop fronts, entrances, closed shops and garages between pilasters instead
+  of one long shop row, five side streets closed for the race with parked
+  cars, chargers and lamps, start lights at the start/finish gantry.
+- Cars no longer jitter when standing or driving slowly: below 12 m/s the
+  18 ms physics step is split into steps of at most 6.5 ms, where the stiff
+  wheel contact settles; faster driving keeps the single step.
 - 25 Years Circuit, details: no more cracks to see through in the bridge and
   the dam, the tunnel now runs under a real hill with a rock cut and concrete
   frames at the portals, street lamp models in the city and on the dam, six

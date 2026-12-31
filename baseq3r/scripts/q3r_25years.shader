@@ -509,13 +509,13 @@ textures/q3r_25years/facade_tower_d
 	}
 }
 
-textures/q3r_25years/shop0
+textures/q3r_25years/unit_shop_0
 {
-	qer_editorimage textures/q3r_25years/shop_0.jpg
+	qer_editorimage textures/q3r_25years/unit_shop_0.jpg
 	surfaceparm nonsolid
 	q3map_lightmapSampleSize 16
 	{
-		map textures/q3r_25years/shop_0.jpg
+		map textures/q3r_25years/unit_shop_0.jpg
 		rgbGen identity
 	}
 	{
@@ -524,19 +524,19 @@ textures/q3r_25years/shop0
 		rgbGen identity
 	}
 	{
-		map textures/q3r_25years/shop_0.jpg
+		map textures/q3r_25years/unit_shop_0.jpg
 		blendFunc GL_ONE GL_ONE
-		rgbGen const ( 0.22 0.17 0.11 )	// the shops are lit inside
+		rgbGen const ( 0.22 0.17 0.11 )	// lit inside
 	}
 }
 
-textures/q3r_25years/shop1
+textures/q3r_25years/unit_shop_1
 {
-	qer_editorimage textures/q3r_25years/shop_1.jpg
+	qer_editorimage textures/q3r_25years/unit_shop_1.jpg
 	surfaceparm nonsolid
 	q3map_lightmapSampleSize 16
 	{
-		map textures/q3r_25years/shop_1.jpg
+		map textures/q3r_25years/unit_shop_1.jpg
 		rgbGen identity
 	}
 	{
@@ -545,19 +545,19 @@ textures/q3r_25years/shop1
 		rgbGen identity
 	}
 	{
-		map textures/q3r_25years/shop_1.jpg
+		map textures/q3r_25years/unit_shop_1.jpg
 		blendFunc GL_ONE GL_ONE
-		rgbGen const ( 0.22 0.17 0.11 )	// the shops are lit inside
+		rgbGen const ( 0.22 0.17 0.11 )	// lit inside
 	}
 }
 
-textures/q3r_25years/shop2
+textures/q3r_25years/unit_shop_2
 {
-	qer_editorimage textures/q3r_25years/shop_2.jpg
+	qer_editorimage textures/q3r_25years/unit_shop_2.jpg
 	surfaceparm nonsolid
 	q3map_lightmapSampleSize 16
 	{
-		map textures/q3r_25years/shop_2.jpg
+		map textures/q3r_25years/unit_shop_2.jpg
 		rgbGen identity
 	}
 	{
@@ -566,19 +566,19 @@ textures/q3r_25years/shop2
 		rgbGen identity
 	}
 	{
-		map textures/q3r_25years/shop_2.jpg
+		map textures/q3r_25years/unit_shop_2.jpg
 		blendFunc GL_ONE GL_ONE
-		rgbGen const ( 0.22 0.17 0.11 )	// the shops are lit inside
+		rgbGen const ( 0.22 0.17 0.11 )	// lit inside
 	}
 }
 
-textures/q3r_25years/shop3
+textures/q3r_25years/unit_shop_3
 {
-	qer_editorimage textures/q3r_25years/shop_3.jpg
+	qer_editorimage textures/q3r_25years/unit_shop_3.jpg
 	surfaceparm nonsolid
 	q3map_lightmapSampleSize 16
 	{
-		map textures/q3r_25years/shop_3.jpg
+		map textures/q3r_25years/unit_shop_3.jpg
 		rgbGen identity
 	}
 	{
@@ -587,19 +587,19 @@ textures/q3r_25years/shop3
 		rgbGen identity
 	}
 	{
-		map textures/q3r_25years/shop_3.jpg
+		map textures/q3r_25years/unit_shop_3.jpg
 		blendFunc GL_ONE GL_ONE
-		rgbGen const ( 0.22 0.17 0.11 )	// the shops are lit inside
+		rgbGen const ( 0.22 0.17 0.11 )	// lit inside
 	}
 }
 
-textures/q3r_25years/shop4
+textures/q3r_25years/unit_shop_4
 {
-	qer_editorimage textures/q3r_25years/shop_4.jpg
+	qer_editorimage textures/q3r_25years/unit_shop_4.jpg
 	surfaceparm nonsolid
 	q3map_lightmapSampleSize 16
 	{
-		map textures/q3r_25years/shop_4.jpg
+		map textures/q3r_25years/unit_shop_4.jpg
 		rgbGen identity
 	}
 	{
@@ -608,19 +608,19 @@ textures/q3r_25years/shop4
 		rgbGen identity
 	}
 	{
-		map textures/q3r_25years/shop_4.jpg
+		map textures/q3r_25years/unit_shop_4.jpg
 		blendFunc GL_ONE GL_ONE
-		rgbGen const ( 0.22 0.17 0.11 )	// the shops are lit inside
+		rgbGen const ( 0.22 0.17 0.11 )	// lit inside
 	}
 }
 
-textures/q3r_25years/shop5
+textures/q3r_25years/unit_shop_5
 {
-	qer_editorimage textures/q3r_25years/shop_5.jpg
+	qer_editorimage textures/q3r_25years/unit_shop_5.jpg
 	surfaceparm nonsolid
 	q3map_lightmapSampleSize 16
 	{
-		map textures/q3r_25years/shop_5.jpg
+		map textures/q3r_25years/unit_shop_5.jpg
 		rgbGen identity
 	}
 	{
@@ -629,19 +629,19 @@ textures/q3r_25years/shop5
 		rgbGen identity
 	}
 	{
-		map textures/q3r_25years/shop_5.jpg
+		map textures/q3r_25years/unit_shop_5.jpg
 		blendFunc GL_ONE GL_ONE
-		rgbGen const ( 0.22 0.17 0.11 )	// the shops are lit inside
+		rgbGen const ( 0.22 0.17 0.11 )	// lit inside
 	}
 }
 
-textures/q3r_25years/shop6
+textures/q3r_25years/unit_shop_6
 {
-	qer_editorimage textures/q3r_25years/shop_6.jpg
+	qer_editorimage textures/q3r_25years/unit_shop_6.jpg
 	surfaceparm nonsolid
 	q3map_lightmapSampleSize 16
 	{
-		map textures/q3r_25years/shop_6.jpg
+		map textures/q3r_25years/unit_shop_6.jpg
 		rgbGen identity
 	}
 	{
@@ -650,19 +650,19 @@ textures/q3r_25years/shop6
 		rgbGen identity
 	}
 	{
-		map textures/q3r_25years/shop_6.jpg
+		map textures/q3r_25years/unit_shop_6.jpg
 		blendFunc GL_ONE GL_ONE
-		rgbGen const ( 0.22 0.17 0.11 )	// the shops are lit inside
+		rgbGen const ( 0.22 0.17 0.11 )	// lit inside
 	}
 }
 
-textures/q3r_25years/shop7
+textures/q3r_25years/unit_shop_7
 {
-	qer_editorimage textures/q3r_25years/shop_7.jpg
+	qer_editorimage textures/q3r_25years/unit_shop_7.jpg
 	surfaceparm nonsolid
 	q3map_lightmapSampleSize 16
 	{
-		map textures/q3r_25years/shop_7.jpg
+		map textures/q3r_25years/unit_shop_7.jpg
 		rgbGen identity
 	}
 	{
@@ -671,9 +671,415 @@ textures/q3r_25years/shop7
 		rgbGen identity
 	}
 	{
-		map textures/q3r_25years/shop_7.jpg
+		map textures/q3r_25years/unit_shop_7.jpg
 		blendFunc GL_ONE GL_ONE
-		rgbGen const ( 0.22 0.17 0.11 )	// the shops are lit inside
+		rgbGen const ( 0.22 0.17 0.11 )	// lit inside
+	}
+}
+
+textures/q3r_25years/unit_shop_8
+{
+	qer_editorimage textures/q3r_25years/unit_shop_8.jpg
+	surfaceparm nonsolid
+	q3map_lightmapSampleSize 16
+	{
+		map textures/q3r_25years/unit_shop_8.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_25years/unit_shop_8.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.22 0.17 0.11 )	// lit inside
+	}
+}
+
+textures/q3r_25years/unit_shop_9
+{
+	qer_editorimage textures/q3r_25years/unit_shop_9.jpg
+	surfaceparm nonsolid
+	q3map_lightmapSampleSize 16
+	{
+		map textures/q3r_25years/unit_shop_9.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_25years/unit_shop_9.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.22 0.17 0.11 )	// lit inside
+	}
+}
+
+textures/q3r_25years/unit_shop_10
+{
+	qer_editorimage textures/q3r_25years/unit_shop_10.jpg
+	surfaceparm nonsolid
+	q3map_lightmapSampleSize 16
+	{
+		map textures/q3r_25years/unit_shop_10.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_25years/unit_shop_10.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.22 0.17 0.11 )	// lit inside
+	}
+}
+
+textures/q3r_25years/unit_shop_11
+{
+	qer_editorimage textures/q3r_25years/unit_shop_11.jpg
+	surfaceparm nonsolid
+	q3map_lightmapSampleSize 16
+	{
+		map textures/q3r_25years/unit_shop_11.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_25years/unit_shop_11.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.22 0.17 0.11 )	// lit inside
+	}
+}
+
+textures/q3r_25years/unit_shop_12
+{
+	qer_editorimage textures/q3r_25years/unit_shop_12.jpg
+	surfaceparm nonsolid
+	q3map_lightmapSampleSize 16
+	{
+		map textures/q3r_25years/unit_shop_12.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_25years/unit_shop_12.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.22 0.17 0.11 )	// lit inside
+	}
+}
+
+textures/q3r_25years/unit_shop_13
+{
+	qer_editorimage textures/q3r_25years/unit_shop_13.jpg
+	surfaceparm nonsolid
+	q3map_lightmapSampleSize 16
+	{
+		map textures/q3r_25years/unit_shop_13.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_25years/unit_shop_13.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.22 0.17 0.11 )	// lit inside
+	}
+}
+
+textures/q3r_25years/unit_shop_14
+{
+	qer_editorimage textures/q3r_25years/unit_shop_14.jpg
+	surfaceparm nonsolid
+	q3map_lightmapSampleSize 16
+	{
+		map textures/q3r_25years/unit_shop_14.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_25years/unit_shop_14.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.22 0.17 0.11 )	// lit inside
+	}
+}
+
+textures/q3r_25years/unit_shop_15
+{
+	qer_editorimage textures/q3r_25years/unit_shop_15.jpg
+	surfaceparm nonsolid
+	q3map_lightmapSampleSize 16
+	{
+		map textures/q3r_25years/unit_shop_15.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_25years/unit_shop_15.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.22 0.17 0.11 )	// lit inside
+	}
+}
+
+textures/q3r_25years/unit_lobby_0
+{
+	qer_editorimage textures/q3r_25years/unit_lobby_0.jpg
+	surfaceparm nonsolid
+	q3map_lightmapSampleSize 16
+	{
+		map textures/q3r_25years/unit_lobby_0.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_25years/unit_lobby_0.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.22 0.17 0.11 )	// lit inside
+	}
+}
+
+textures/q3r_25years/unit_lobby_1
+{
+	qer_editorimage textures/q3r_25years/unit_lobby_1.jpg
+	surfaceparm nonsolid
+	q3map_lightmapSampleSize 16
+	{
+		map textures/q3r_25years/unit_lobby_1.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_25years/unit_lobby_1.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.22 0.17 0.11 )	// lit inside
+	}
+}
+
+textures/q3r_25years/unit_lobby_2
+{
+	qer_editorimage textures/q3r_25years/unit_lobby_2.jpg
+	surfaceparm nonsolid
+	q3map_lightmapSampleSize 16
+	{
+		map textures/q3r_25years/unit_lobby_2.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+	{
+		map textures/q3r_25years/unit_lobby_2.jpg
+		blendFunc GL_ONE GL_ONE
+		rgbGen const ( 0.22 0.17 0.11 )	// lit inside
+	}
+}
+
+textures/q3r_25years/unit_shutter_0
+{
+	qer_editorimage textures/q3r_25years/unit_shutter_0.jpg
+	surfaceparm nonsolid
+	q3map_lightmapSampleSize 16
+	{
+		map textures/q3r_25years/unit_shutter_0.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/unit_shutter_1
+{
+	qer_editorimage textures/q3r_25years/unit_shutter_1.jpg
+	surfaceparm nonsolid
+	q3map_lightmapSampleSize 16
+	{
+		map textures/q3r_25years/unit_shutter_1.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/unit_shutter_2
+{
+	qer_editorimage textures/q3r_25years/unit_shutter_2.jpg
+	surfaceparm nonsolid
+	q3map_lightmapSampleSize 16
+	{
+		map textures/q3r_25years/unit_shutter_2.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/unit_wall_0
+{
+	qer_editorimage textures/q3r_25years/unit_wall_0.jpg
+	surfaceparm nonsolid
+	q3map_lightmapSampleSize 16
+	{
+		map textures/q3r_25years/unit_wall_0.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/unit_wall_1
+{
+	qer_editorimage textures/q3r_25years/unit_wall_1.jpg
+	surfaceparm nonsolid
+	q3map_lightmapSampleSize 16
+	{
+		map textures/q3r_25years/unit_wall_1.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/unit_garage
+{
+	qer_editorimage textures/q3r_25years/unit_garage.jpg
+	surfaceparm nonsolid
+	q3map_lightmapSampleSize 16
+	{
+		map textures/q3r_25years/unit_garage.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/awning_red
+{
+	qer_editorimage textures/q3r_25years/awning_red.jpg
+	surfaceparm nonsolid
+	q3map_lightmapSampleSize 16
+	{
+		map textures/q3r_25years/awning_red.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/awning_green
+{
+	qer_editorimage textures/q3r_25years/awning_green.jpg
+	surfaceparm nonsolid
+	q3map_lightmapSampleSize 16
+	{
+		map textures/q3r_25years/awning_green.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/awning_blue
+{
+	qer_editorimage textures/q3r_25years/awning_blue.jpg
+	surfaceparm nonsolid
+	q3map_lightmapSampleSize 16
+	{
+		map textures/q3r_25years/awning_blue.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/charger
+{
+	qer_editorimage textures/q3r_25years/charger.jpg
+	surfaceparm nonsolid
+	q3map_lightmapSampleSize 16
+	{
+		map textures/q3r_25years/charger.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/chargerside
+{
+	qer_editorimage textures/q3r_25years/concrete.jpg
+	surfaceparm nonsolid
+	{
+		map textures/q3r_25years/concrete.jpg
+		rgbGen const ( 0.95 0.95 0.94 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
 	}
 }
 

@@ -2442,6 +2442,57 @@ void PM_UpdateViewAngles( playerState_t *ps, const usercmd_t *cmd, int controlMo
 
 /*
 ================
+PM_DriveCarSteps
+
+The physics runs in pmove_msec steps (18 ms). At parking and walking
+speeds the stiff wheel contact cannot settle in steps that long: the
+car hops a few tenths of a unit at about 5 Hz and rocks on uneven
+ground. Below CAR_FINE_STEP_SPEED the step is cut into pieces of at
+most CAR_FINE_STEP_TIME, where the suspension comes to rest; faster
+driving keeps the single step it was tuned with. Game and cgame share
+this, so the prediction steps the same way.
+================
+*/
+#define CAR_FINE_STEP_SPEED	12.0f	/* m/s */
+#define CAR_FINE_STEP_TIME	0.0065f	/* s */
+
+static void PM_DriveCarSteps( car_t *car, float time ) {
+	collisionDamage_t total;
+	float speed = CAR_FINE_STEP_SPEED * CP_M_2_QU;
+	int steps, i;
+
+	if ( time <= CAR_FINE_STEP_TIME * 1.5f || car->initializeOnNextMove ||
+		VectorLengthSquared( car->sBody.v ) > speed * speed ) {
+		PM_DriveMove( car, time, qtrue );
+		return;
+	}
+	steps = (int)( time / CAR_FINE_STEP_TIME + 0.999f );
+	if ( steps > 4 ) {
+		steps = 4;
+	}
+	total = pm->damage;
+	total.damage = 0;
+	for ( i = 0; i < steps; i++ ) {
+		float sum;
+		pml.physicsSplit = 0;
+		PM_DriveMove( car, time / steps, qtrue );
+		/* each step starts from no damage: add them up, the hit point
+		 * and kind (a bottomed shock has no damage) from the hardest one */
+		sum = total.damage + pm->damage.damage;
+		if ( pm->damage.damage >= total.damage ) {
+			total = pm->damage;
+		}
+		total.damage = sum;
+		if ( pm->damage.damage >= 32000 ) {
+			break;
+		}
+	}
+	pm->damage = total;
+}
+
+
+/*
+================
 PmoveSingle
 
 ================
@@ -2629,7 +2680,7 @@ void PmoveSingle (pmove_t *pmove) {
 		int		i;
 
 		pml.physicsSplit = 0;
-		PM_DriveMove(pm->car, pml.frametime, qtrue);
+		PM_DriveCarSteps( pm->car, pml.frametime );
 
 		if( VectorNAN( pm->car->sBody.r ) )
 			VectorClear( pm->car->sBody.r );

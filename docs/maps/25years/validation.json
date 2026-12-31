@@ -52,7 +52,7 @@
     "256": 4772,
     "512": 2309
   },
-  "brushes": 97470,
+  "brushes": 98713,
   "checkpoints": [
     {
       "number": 1,
@@ -349,19 +349,19 @@
       "handle": 209
     }
   ],
-  "city_houses": 228,
+  "city_houses": 227,
   "city_facades": {
-    "facade_brick_a": 46,
-    "facade_pier_b": 19,
-    "facade_tower_a": 18,
-    "facade_tower_c": 20,
-    "facade_pier_a": 25,
-    "facade_tower_d": 15,
-    "facade_tower_b": 11,
-    "facade_glass": 16,
-    "facade_brick_b": 37,
-    "facade_concrete_a": 8,
-    "facade_concrete_b": 13
+    "facade_brick_a": 35,
+    "facade_brick_b": 32,
+    "facade_concrete_a": 13,
+    "facade_pier_a": 21,
+    "facade_pier_b": 24,
+    "facade_tower_d": 16,
+    "facade_tower_b": 24,
+    "facade_tower_a": 16,
+    "facade_concrete_b": 12,
+    "facade_glass": 14,
+    "facade_tower_c": 20
   },
   "dam": {
     "from": 1172,
@@ -376,11 +376,11 @@
   "tunnel_cap": 768,
   "tunnel_cap_trees": 135,
   "forest": {
-    "models": 375,
+    "models": 374,
     "sprites": 2389,
     "kinds": {
       "spruce": 1470,
-      "beech": 910,
+      "beech": 909,
       "oak": 384
     }
   },

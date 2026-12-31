@@ -141,6 +141,27 @@ Canyonboden und die Straßen der Stadt im Schatten der tiefen Sonne heller.
   Allee).
 - **Feuerwerk:** endet beim Start jedes Rennens und wenn die Spieluhr zurückspringt (Map Restart).
 
+## Detailrunde 2
+
+- **Tunnelportale:** Statt Felsblock und steiler Geländekeile eine Portal-Stirnwand aus Beton mit
+  Abdeckung und Rahmen um die Öffnung (`portal`). Entlang der Zufahrt (14 Samples) halten
+  Stützmauern den Hang zurück; ihre Krone folgt schräg dem Gelände dahinter (`sloped_wall`).
+  `tunnel_hill` lässt den Berg über die Zufahrt hinweg auslaufen, `road_bounds` erlaubt hinter den
+  Mauern senkrechtes Gelände.
+- **Stadtgelände:** Die Zufahrt von Norden kommt erhöht in die Stadt; ihre Böschung lag über den
+  ersten Häusern. Im Stadtraster ist der Boden jetzt flach (`in_city`), die Rampe läuft zwischen
+  Betonmauern (`find_ramp`, `ramp_walls`). Häuser entstehen nie auf angehobenem Boden.
+- **Erdgeschosse:** Statt einer durchlaufenden Ladenzeile Einzel-Einheiten zwischen Pfeilern
+  (`ground_floor`), je ein Bild, auf die Breite der Einheit gestreckt: 16 Läden, Hauseingänge,
+  geschlossene Läden mit Rollladen, Mauer mit Plakat, Garagen; Markisen über manchen Läden. Nur
+  die Straßenseiten bekommen sie, nichts ragt mehr in das Nachbarhaus.
+- **Seitenstraßen:** fünf Querstraßen auf dem Häuserraster (`SIDE_STREETS_M`): Asphalt im
+  Gelände, Gehwege mit Bordstein, an der Kreuzung für das Rennen mit Wasserbarrieren gesperrt
+  (die unsichtbare Wand an der Bordsteinkante gab es schon), parkende Autos, drei Ladesäulen,
+  Laternen, Müllcontainer an der Sackgasse.
+- **Start/Ziel:** zwei Startampeln (`startlight.md3` mit `rally_startlight`, wie in Timber Run):
+  eine unter dem Brückenträger, eine am linken Pfosten auf Augenhöhe.
+
 ## Bauen
 
 ```

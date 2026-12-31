@@ -114,6 +114,14 @@ CTRL += [(*P(x, y), z) for x, y, z in EXIT]
 
 HALF_WIDTH_M = 11.0     # metres: 22 m of asphalt, a wide racing road
 CITY_HW = 9.5
+CITY_RECT_M = (-60, 205, 470, 590)      # the built city (plan metres): the house grid
+# side streets (plan metres, on the 10 m house grid): closed for the race at the
+# junctions, parked cars, chargers; they give the city its junctions
+SIDE_STREETS_M = (((220, 455), (300, 455)), ((260, 260), (260, 455)), ((80, 325), (-35, 325)),
+                  ((130, 520), (130, 568)), ((370, 520), (370, 566)))
+SIDE_STREETS = tuple(tuple(P(*p) for p in st) for st in SIDE_STREETS_M)
+SIDE_HW = 5.0 * U       # half the asphalt of a side street
+SIDE_FRONT = 13.5 * U   # house cells closer to a side street stay open (road and sidewalks)
 
 LAYERS = ("grass", "gravel", "asphalt", "rock", "sandstone", "sand", "forest")
 L_GRASS, L_GRAVEL, L_ASPHALT, L_ROCK, L_SANDSTONE, L_SAND, L_FOREST = range(7)
@@ -354,6 +362,22 @@ def seg_dist(x, y, poly):
     return best, at_
 
 
+def in_city(x, y, margin=0.0):
+    xm, ym = x / U + ORIGIN[0], y / U + ORIGIN[1]
+    m = margin / U
+    return CITY_RECT_M[0] - m < xm < CITY_RECT_M[2] + m and CITY_RECT_M[1] - m < ym < CITY_RECT_M[3] + m
+
+
+def side_dist(x, y):
+    """Distance to the nearest side street centre line and its index."""
+    best, k_ = 1e18, -1
+    for k, st in enumerate(SIDE_STREETS):
+        d = seg_dist(x, y, list(st))[0]
+        if d < best:
+            best, k_ = d, k
+    return best, k_
+
+
 # the river: from the foot of the dam down to the lake, under the city exit
 RIVER_M = [(300, 905), (330, 830), (420, 740), (500, 640), (515, 560), (520, 470), (530, 330), (540, 200),
            (545, 90), (550, -40)]
@@ -443,10 +467,13 @@ def road_bounds(i, x, y):
     e = d - hw - SHOULDER
     cut = 2.6 if i in TUNNEL else (2.0 if canyon(i) else CUT)
     t0, t1 = SECTIONS["tunnel"]
-    r_out = min(abs(i - t0), abs(i - t1))
-    if r_out < 14 and i not in TUNNEL:
-        cut = max(cut, 2.6 + 3.4 * (1 - r_out / 14))       # a rock cut leading to the portal
     fill = 0.5 if i in CITY_S else FILL
+    if t0 - PORTAL_RUN <= i < t0 or t1 < i <= t1 + PORTAL_RUN:
+        # the approach runs between retaining walls (tunnel()): behind them the
+        # ground stands up to the hill, no steep rock wedges
+        return ze - e * fill, ze + min(e, 8) * CUT + max(0.0, e - 8) * 40, d - hw
+    if i in RAMP and e > 40:
+        return -1e9, ze + e * cut, d - hw         # the ramp into the city has walls
     return ze - e * fill, ze + e * cut, d - hw
 
 
@@ -476,6 +503,8 @@ def base(x, y, legs):
 def height(x, y):
     legs = leg_nearest(x, y, 1500)
     z = base(x, y, legs)
+    if in_city(x, y):
+        z = min(z, CITY_Z - 4)          # the city stands on flat ground (the ramp in has walls)
     lo, hi = -1e9, 1e9
     for lo_i, hi_i, _ in sorted((road_bounds(i, x, y) for i in legs), key=lambda c: c[2]):
         nl, nh = max(lo, lo_i), min(hi, hi_i)
@@ -485,6 +514,20 @@ def height(x, y):
 
 
 CAP_IN, CAP_OUT = 120, 330      # beyond the shoulder: the ground rises from here; the cap ends here
+PORTAL_RUN = 14                 # samples of walled approach outside each portal
+RAMP = set()                    # samples of the road down into the city that stand above it (walls)
+
+
+def find_ramp():
+    """The road into the city comes down from the hills: where it is inside the
+    city (or close) and still above the streets, it runs between walls."""
+    for i in range(len(PATH)):
+        if i in CITY_S:
+            continue
+        x, y = PATH[i]
+        if in_city(x, y, 400) and road_z(S[i]) > CITY_Z + 6:
+            RAMP.add(i)
+    BOUNDS["ramp_samples"] = len(RAMP)
 
 
 def cap_target(x, y, i):
@@ -502,19 +545,22 @@ def tunnel_hill(x, y, z):
     t0, t1 = SECTIONS["tunnel"]
     bb = BOUNDS.get("tunnel_bb")
     if bb is None:
-        pts = [PATH[k] for k in range(t0 - 3, t1 + 4)]
+        pts = [PATH[k] for k in range(t0 - PORTAL_RUN, t1 + PORTAL_RUN + 1)]
         bb = BOUNDS["tunnel_bb"] = (min(p[0] for p in pts) - 2700, max(p[0] for p in pts) + 2700,
                                     min(p[1] for p in pts) - 2700, max(p[1] for p in pts) + 2700)
     if not (bb[0] < x < bb[1] and bb[2] < y < bb[3]):
         return z
     d, i = nearest(x, y, 2600)
-    if d > 1e8 or not (t0 - 3 <= i <= t1 + 3):
+    if d > 1e8 or not (t0 - PORTAL_RUN <= i <= t1 + PORTAL_RUN):
         return z
     e = d - half_width(S[i]) - SHOULDER
-    if e < CAP_IN:
+    r_out = max(t0 - i, i - t1, 0)
+    # over the tunnel the vault needs room; along the walled approach the hill
+    # stands right behind the walls and falls away with the distance from the portal
+    if e < (CAP_IN if r_out == 0 else 46):
         return z
     target = cap_target(x, y, min(max(i, t0), t1))
-    w = 1 - smooth(500, 1400, e)          # back to the natural land further out
+    w = (1 - smooth(500, 1400, e)) * (1 - smooth(0, PORTAL_RUN, r_out))
     return max(z, z + (target - z) * w)
 
 
@@ -578,6 +624,8 @@ def build_terrain():
         reg = region(x, y)
         if e < -8:
             m = L_ASPHALT
+        elif reg == "city" and side_dist(x, y)[0] < SIDE_HW + 48:
+            m = L_ASPHALT                    # a side street
         elif e < SHOULDER + 8:
             m = L_GRAVEL
         elif reg == "canyon":
@@ -628,6 +676,22 @@ def find_dropside():
         side = max(drops, key=drops.get)
         if drops[side] > 110:
             DROPSIDE[i] = side
+
+
+def ramp_walls():
+    """The road down into the city between concrete walls (the ground beside it
+    is the flat city, not an embankment over the houses); a parapet on top."""
+    pieces = 0
+    for a, b in runs(sorted(RAMP)):
+        for k in range(a, b + 1):
+            e = idx(k + 1)
+            for side in (-1, 1):
+                def edge(off, side=side):
+                    return lambda j: side * (half_width(S[j]) + SHOULDER + off)
+                lo = CITY_Z - 40 - max(road_z(S[k]), road_z(S[e]))
+                strip(k, e, *sorted((edge(4)(k), edge(44)(k))), lo, 34, TEX + "concrete", step=1)
+                pieces += 1
+    BOUNDS["ramp_walls"] = pieces
 
 
 def guard_rails():
@@ -740,6 +804,9 @@ def dressing_spot(x, y, need):
         return None
     if i in TUNNEL and e < 900 or (i in DAM or i in BRIDGE) and e < 700:
         return None
+    t0, t1 = SECTIONS["tunnel"]
+    if t0 - PORTAL_RUN - 2 <= i <= t1 + PORTAL_RUN + 2 and e < 320:
+        return None                      # the walled approaches
     if min(cdist(i, 0), cdist(i, len(PATH) - 1)) < 160 and e < FESTIVAL:
         return None
     z = ground(x, y)
@@ -965,6 +1032,22 @@ def gantry(i, banner):
                   ((0, 0, 1), (px, py, z1)), ((0, 0, -1), (px, py, z0))):
         faces.append(face(plane(nn, p), TEX + "metal"))
     brush(faces)
+    # the start lights (as on Timber Run): one under the middle of the beam, one
+    # on an arm from the left post at the drivers' eye height; they follow the
+    # countdown (rally_startlight) and look back at the grid
+    face_yaw = (math.degrees(math.atan2(t[1], t[0])) + 180) % 360
+    post = hw + SHOULDER + 60
+    for lx, lat, lz in ((-6.0, 0.0, 394), (-32.0, post - 62, 78)):
+        x, y = px + t[0] * lx + n[0] * lat, py + t[1] * lx + n[1] * lat
+        entity("misc_model", x, y, z + lz, model="models/mapobjects/startlight/startlight.md3",
+               angle=f"{face_yaw:.1f}", _cs="1")
+        entity("rally_startlight", x, y, z + lz, angle=f"{face_yaw:.1f}")
+    ax_, ay_ = px + t[0] * -14 + n[0] * (post - 40), py + t[1] * -14 + n[1] * (post - 40)
+    obox(ax_, ay_, t, 3, 18, z + 100, z + 105, TEX + "metal", solid=False)
+    for lat in (-30, 30):                      # hangers of the middle light
+        x, y = px + n[0] * lat, py + n[1] * lat
+        obox(x, y, t, 1.5, 1.5, z + 410, z + 420, TEX + "metal", solid=False)
+    BOUNDS["startlights"] = 2
 
 
 def tunnel():
@@ -976,25 +1059,70 @@ def tunnel():
         strip(t0, t1, *sorted((side * (w + 6), side * (w + 46))), -30, 300, TEX + "tunnelwall", step=4)
         strip(t0, t1, *sorted((side * (w - 70), side * (w + 46))), 300, 380, TEX + "tunnelwall", step=4)
     strip(t0, t1, -w - 46, w + 46, 380, 430, TEX + "tunnelwall", step=4)
-    strip(t0, t1, -w - 600, w + 600, 430, 600, TEX + "caprock", step=4)
+    strip(t0, t1, -w - PORTAL_W + 20, w + PORTAL_W - 20, 430, 600, TEX + "caprock", step=4)
     strip(t0 + 8, t1 - 8, -w - 360, w + 360, 600, 760, TEX + "caprock", step=4)
     for i, d in ((t0, -1), (t1, 1)):
-        a, b = (i - 3, i) if d < 0 else (i, i + 3)
-        strip(a, b, -w - 600, -w - 6, -30, 600, TEX + "caprock", step=3)
-        strip(a, b, w + 6, w + 600, -30, 600, TEX + "caprock", step=3)
-        strip(a, b, -w - 6, w + 6, 380, 600, TEX + "caprock", step=3)
-        # a concrete frame round the opening, standing out of the rock
-        o = (i - 4, i - 3) if d < 0 else (i + 3, i + 4)
-        strip(*o, -w - 70, -w - 6, -30, 450, TEX + "portalframe", step=1)
-        strip(*o, w + 6, w + 70, -30, 450, TEX + "portalframe", step=1)
-        strip(*o, -w - 70, w + 70, 380, 450, TEX + "portalframe", step=1)
+        portal(i, d, w)
     for side in (-1, 1):
-        COVERED[side].update(range(t0 - 3, t1 + 4))
+        COVERED[side].update(range(t0 - PORTAL_RUN, t1 + PORTAL_RUN + 1))
     for k in range(t0 + 6, t1 - 2, 10):
         x, y, z = road_point(k)
         entity("light", x, y, z + 340, light="320", _color="1 0.82 0.55")
         strip(k, k + 1, -50, 50, 372, 380, TEX + "tunnellamp", step=1, solid=False)
     tunnel_cap(t0, t1, w)
+
+
+PORTAL_W, PORTAL_TOP = 420, 660        # head wall: beyond the opening, height over the road
+
+
+def portal(i, d, w):
+    """A tunnel portal as it is built: a concrete head wall over the opening
+    with a coping, a frame round the opening, and retaining walls along the
+    approach that hold the hill back; their tops follow the ground behind."""
+    mat = TEX + "portalframe"
+    a, b = (i - 2, i) if d < 0 else (i, i + 2)
+    strip(a, b, w + 6, w + PORTAL_W, -30, PORTAL_TOP, mat, step=2)
+    strip(a, b, -w - PORTAL_W, -w - 6, -30, PORTAL_TOP, mat, step=2)
+    strip(a, b, -w - 6, w + 6, 380, PORTAL_TOP, mat, step=2)
+    c0, c1 = (i - 3, i) if d < 0 else (i, i + 3)
+    strip(c0, c1, -w - PORTAL_W - 12, w + PORTAL_W + 12, PORTAL_TOP, PORTAL_TOP + 18, mat, step=3)
+    o = (i - 3, i - 2) if d < 0 else (i + 2, i + 3)
+    strip(*o, -w - 46, -w - 6, -30, 420, mat, step=1)
+    strip(*o, w + 6, w + 46, -30, 420, mat, step=1)
+    strip(*o, -w - 46, w + 46, 380, 420, mat, step=1)
+    pieces = [(k - 1, k) for k in range(i - 2, i - PORTAL_RUN, -1)] if d < 0 else \
+             [(k, k + 1) for k in range(i + 2, i + PORTAL_RUN)]
+    walls = 0
+    for side in (-1, 1):
+        tops = {}
+        for p_, q_ in pieces:
+            for j in (p_, q_):
+                if j in tops:
+                    continue
+                top = 36.0
+                for lat in (w + 46, w + 80, w + 130, w + 190, w + 260):
+                    x, y, _ = road_point(j, side * lat)
+                    top = max(top, ground(x, y) - road_z(S[j]) + 14)
+                tops[j] = min(top, PORTAL_TOP)
+        for p_, q_ in pieces:
+            sloped_wall(p_, q_, side * (w + 6), side * (w + 40), -30, tops[p_], tops[q_], mat, True)
+            sloped_wall(p_, q_, side * (w + 2), side * (w + 44), None, tops[p_], tops[q_], mat, False)
+            walls += 1
+    BOUNDS.setdefault("portal_walls", 0)
+    BOUNDS["portal_walls"] += walls
+
+
+def sloped_wall(a, b, lat0, lat1, z0, top_a, top_b, mat, solid):
+    """A wall block from sample a to b whose top runs from top_a to top_b
+    (heights over the road); z0 None: a 10 unit coping on that top."""
+    lat0, lat1 = sorted((lat0, lat1))
+    corners = []
+    for j, top in ((a, top_a), (b, top_b)):
+        (px, py), n = PATH[j], NOR[j]
+        lo, hi = (top, top + 10) if z0 is None else (z0, top)
+        for lat, z in ((lat0, lo), (lat1, lo), (lat1, hi), (lat0, hi)):
+            corners.append((px + n[0] * lat, py + n[1] * lat, z + road_z(S[j]) + bank(j) * lat))
+    hexa(corners, mat, solid=solid)
 
 
 def tunnel_cap(t0, t1, w):
@@ -1144,7 +1272,6 @@ GROUND_FLOOR = 110       # shop fronts
 FACADES = {"low": (("facade_brick_a", 6), ("facade_brick_b", 6), ("facade_pier_a", 6), ("facade_pier_b", 6)),
            "mid": (("facade_concrete_a", 6), ("facade_concrete_b", 6), ("facade_glass", 8), ("facade_brick_a", 6)),
            "high": (("facade_tower_a", 12), ("facade_tower_b", 12), ("facade_tower_c", 12), ("facade_tower_d", 12))}
-SHOP_COUNT = 8           # shop_<n>.jpg, make_25years_models.py
 
 
 def wall_tex(normal, lo, z0, scale, height_px=1024, width_px=1024, shift=0):
@@ -1161,10 +1288,11 @@ def wall_tex(normal, lo, z0, scale, height_px=1024, width_px=1024, shift=0):
     return (xo, yo, sx, scale)
 
 
-def house(lo, hi, top, facade, rows, shop, rnd):
-    """A house: the solid block (as before, so the AAS stays the same) with a photo
-    facade; a ground floor of shop fronts as a thin non solid skin, a cornice,
-    a parapet and roof boxes, all non solid detail."""
+def house(lo, hi, top, facade, rows, rnd, facing):
+    """A house: the solid block with a photo facade; on the sides that face a
+    street a ground floor of single units (shops, entrances, ...) between
+    pilasters, a cornice over them; a parapet and roof boxes. All but the
+    block is non solid detail. facing(key) tells the street sides."""
     z_bot, z_gf = CITY_Z - 80, CITY_Z + GROUND_FLOOR
     scale = rows * STOREY / 1024
     keys = ("bot", "top", "-x", "+x", "-y", "+y")
@@ -1195,15 +1323,7 @@ def house(lo, hi, top, facade, rows, shop, rnd):
                 mat = side[k] if isinstance(side, dict) else side
                 fs.append(face(plane(n, p), mat, tex=tex_of(k, n) if tex_of else None, scale=0.25))
         brush(fs)
-    # ground floor: shop fronts on a skin 6 units proud of the wall; every side its
-    # own row of six shops (2048 x 256), starting at a random one
-    sh_scale = GROUND_FLOOR / 256
-    sides = {k: TEX + f"shop{(shop + m * 3) % SHOP_COUNT}" for m, k in enumerate(("-x", "+x", "-y", "+y"))}
-    shifts = {k: rnd.randrange(6) * 2048 // 6 for k in sides}
-    skin((x1 - 6, y1 - 6), (x2 + 6, y2 + 6), CITY_Z - 4, z_gf, sides, TEX + "cornice",
-         lambda k, n: wall_tex(n, (x1 - 6, y1 - 6), CITY_Z, sh_scale, 256, 2048, shifts[k]))
-    # cornice over the shops
-    skin((x1 - 10, y1 - 10), (x2 + 10, y2 + 10), z_gf, z_gf + 10, TEX + "cornice", TEX + "cornice")
+    ground_floor(x1, y1, x2, y2, rnd, facing)
     # parapet round the roof
     t = 10
     for a, b in (((x1, y1), (x2, y1 + t)), ((x1, y2 - t), (x2, y2)), ((x1, y1), (x1 + t, y2)), ((x2 - t, y1), (x2, y2))):
@@ -1218,6 +1338,127 @@ def house(lo, hi, top, facade, rows, shop, rnd):
         cy = rnd.uniform(y1 + 30 + bd / 2, y2 - 30 - bd / 2)
         skin((cx - bw / 2, cy - bd / 2), (cx + bw / 2, cy + bd / 2), top - 2, top + bh,
              TEX + ("cornice" if bw >= 90 else "metal_nonsolid"), TEX + "cornice")
+
+
+UNIT_KINDS = (("shop", 56), ("lobby", 16), ("wall", 11), ("shutter", 9), ("garage", 4))
+UNIT_COUNTS = {"shop": 16, "lobby": 3, "wall": 2, "shutter": 3, "garage": 1}
+PIL_W, PIL_D, UNIT_D = 14, 10, 5      # pilaster width and depth, unit skin depth
+SHOP_DECK = []
+SIDE_KEYS = {"-y": ((1, 0), (0, -1)), "+y": ((1, 0), (0, 1)), "-x": ((0, 1), (-1, 0)), "+x": ((0, 1), (1, 0))}
+
+
+def unit_tex(normal, corner, z0, w, h, wpx, hpx):
+    """Planar fit of one image (wpx x hpx) onto an axis aligned vertical face
+    w x h, starting at its left edge seen from outside (as wall_tex)."""
+    ax = abs(normal[0]) > 0.5
+    flip = (normal[0] < 0) if ax else (normal[1] > 0)
+    sx = (w / wpx) * (-1 if flip else 1)
+    sy = h / hpx
+    return ((-corner / sx) % wpx, (z0 / sy) % hpx, sx, sy)
+
+
+def abox(lo, hi, mats, tex=None, scale=0.25):
+    """Non solid axis aligned detail box: mats/tex per side key (default key
+    "default"), the bottom unseen."""
+    keys = ("bot", "top", "-x", "+x", "-y", "+y")
+    normals = ((0, 0, -1), (0, 0, 1), (-1, 0, 0), (1, 0, 0), (0, -1, 0), (0, 1, 0))
+    pts = (lo, hi, lo, hi, lo, hi)
+    fs = []
+    for k, n, p_ in zip(keys, normals, pts):
+        m = TEX + "nonsolidcaulk" if k == "bot" else mats.get(k, mats["default"])
+        fs.append(face(plane(n, p_), m, tex=(tex or {}).get(k), scale=scale))
+    brush(fs)
+
+
+def side_box(x1, y1, x2, y2, key, a0, a1, o0, o1, z0, z1):
+    """lo, hi of a box on one side of a house: along a0..a1 (from the side's
+    start corner), out o0..o1 from the wall."""
+    (ax_, ay_), (nx, ny) = SIDE_KEYS[key]
+    wall = {"-y": y1, "+y": y2, "-x": x1, "+x": x2}[key]
+    if ay_ == 0:                                   # along x
+        ys = sorted((wall + ny * o0, wall + ny * o1))
+        return (x1 + a0, ys[0], z0), (x1 + a1, ys[1], z1)
+    xs = sorted((wall + nx * o0, wall + nx * o1))
+    return (xs[0], y1 + a0, z0), (xs[1], y1 + a1, z1)
+
+
+def unit_mat(kind, rnd):
+    if kind == "shop":
+        if not SHOP_DECK:
+            deck = list(range(UNIT_COUNTS["shop"]))
+            rnd.shuffle(deck)
+            SHOP_DECK.extend(deck)
+        return f"unit_shop_{SHOP_DECK.pop()}"
+    if kind == "garage":
+        return "unit_garage"
+    return f"unit_{kind}_{rnd.randrange(UNIT_COUNTS[kind])}"
+
+
+def ground_floor(x1, y1, x2, y2, rnd, facing):
+    """Street sides of a house: a row of single units (one picture each, fitted
+    to its width) between pilasters, awnings over some shops, a cornice."""
+    z0, z1 = CITY_Z - 4, CITY_Z + GROUND_FLOOR
+    faces_ = {k: facing(k) for k in SIDE_KEYS}
+    if not any(faces_.values()):
+        return
+    stone = TEX + "cornice"
+    # corner pilasters stand out only on the street sides
+    for cx, cy, kx, ky in ((x1, y1, "-x", "-y"), (x2, y1, "+x", "-y"), (x1, y2, "-x", "+y"), (x2, y2, "+x", "+y")):
+        if not (faces_[kx] or faces_[ky]):
+            continue
+        ex = PIL_D if faces_[kx] else 0
+        ey = PIL_D if faces_[ky] else 0
+        lx = (cx - ex, cx + PIL_W) if kx == "-x" else (cx - PIL_W, cx + ex)
+        ly = (cy - ey, cy + PIL_W) if ky == "-y" else (cy - PIL_W, cy + ey)
+        abox((lx[0], ly[0], z0), (lx[1], ly[1], z1), {"default": stone})
+    counts = BOUNDS.setdefault("ground_units", {})
+    for key, on in faces_.items():
+        if not on:
+            continue
+        (ax_, ay_), n = SIDE_KEYS[key]
+        L = (x2 - x1) if ay_ == 0 else (y2 - y1)
+        run = L - 2 * PIL_W
+        if run < 120:
+            continue
+        n_units = max(1, round(run / 235))
+        weights = [rnd.uniform(0.8, 1.25) for _ in range(n_units)]
+        free = run - (n_units - 1) * PIL_W
+        widths = [free * w_ / sum(weights) for w_ in weights]
+        a = PIL_W
+        for k, wd in enumerate(widths):
+            kind = rnd.choices([u for u, _ in UNIT_KINDS], [wt for _, wt in UNIT_KINDS])[0]
+            mat = unit_mat(kind, rnd)
+            lo, hi = side_box(x1, y1, x2, y2, key, a, a + wd, -1, UNIT_D, z0, z1)
+            corner = lo[1] if abs(n[0]) > 0.5 else lo[0]
+            abox(lo, hi, {"default": stone, key: TEX + mat},
+                 {key: unit_tex((n[0], n[1], 0), corner, CITY_Z, wd, GROUND_FLOOR, 512, 256)})
+            counts[kind] = counts.get(kind, 0) + 1
+            if kind == "shop" and rnd.random() < 0.35:
+                awning_over(x1, y1, x2, y2, key, a + 8, a + wd - 8, z1 - 8, rnd)
+            a += wd
+            if k < n_units - 1:
+                lo, hi = side_box(x1, y1, x2, y2, key, a, a + PIL_W, -1, PIL_D, z0, z1)
+                abox(lo, hi, {"default": stone})
+                a += PIL_W
+        # the cornice over the ground floor; the x sides reach over the corners
+        e0 = 12 if ay_ == 1 and faces_["-y"] else 0
+        e1 = 12 if ay_ == 1 and faces_["+y"] else 0
+        lo, hi = side_box(x1, y1, x2, y2, key, -e0, L + e1, -1, 12, z1, z1 + 10)
+        abox(lo, hi, {"default": stone})
+
+
+def awning_over(x1, y1, x2, y2, key, a0, a1, ztop, rnd):
+    """A sloping striped awning, 56 out from the wall."""
+    (ax_, ay_), (nx, ny) = SIDE_KEYS[key]
+    wall = {"-y": y1, "+y": y2, "-x": x1, "+x": x2}[key]
+
+    def pt(a, o, z):
+        if ay_ == 0:
+            return (x1 + a, wall + ny * o, z)
+        return (wall + nx * o, y1 + a, z)
+    ring = lambda a: [pt(a, 0, ztop), pt(a, 56, ztop - 30), pt(a, 56, ztop - 33), pt(a, 0, ztop - 3)]
+    hexa(ring(a0) + ring(a1), TEX + "awning_" + rnd.choice(("red", "green", "blue")), solid=False, scale=0.25)
+    BOUNDS["awnings"] = BOUNDS.get("awnings", 0) + 1
 
 
 def city_blocks():
@@ -1241,7 +1482,12 @@ def city_blocks():
             # the river and its banks stay open
             if seg_dist(x, y, RIVER)[0] < 900:
                 continue
+            if side_dist(x, y)[0] < SIDE_FRONT:
+                continue                 # a side street with its sidewalks
             if d > front + cell * U * 0.75:
+                if height(x, y) > CITY_Z + 2:
+                    BOUNDS["city_cells_raised"] = BOUNDS.get("city_cells_raised", 0) + 1
+                    continue             # never a house in the ground
                 cells[gx, gy] = True
     # merge the cells into houses: greedy rectangles of up to 3 x 4 cells
     used = set()
@@ -1268,7 +1514,22 @@ def city_blocks():
             top = CITY_Z + storeys * STOREY
             kind = "low" if storeys <= 6 else "mid" if storeys <= 8 else "high"
             facade, rows = look.choice(FACADES[kind])
-            house((lo[0] + 4, lo[1] + 4), (hi[0] - 4, hi[1] - 4), top, facade, rows, look.randrange(SHOP_COUNT), look)
+            look.randrange(8)                # keeps the look sequence of stage 3
+
+            def facing(key, lo=lo, hi=hi):
+                """A side faces a street when the ground in front of it is open
+                (no house cell) and a street is near."""
+                (ax_, ay_), (nx, ny) = SIDE_KEYS[key]
+                mx = (lo[0] + hi[0]) / 2 if ay_ == 0 else (lo[0] if nx < 0 else hi[0])
+                my = (lo[1] + hi[1]) / 2 if ay_ == 1 else (lo[1] if ny < 0 else hi[1])
+                px_, py_ = mx + nx * 60, my + ny * 60
+                cx_ = int(((px_ / U + ORIGIN[0]) - xm0) // cell)
+                cy_ = int(((py_ / U + ORIGIN[1]) - ym0) // cell)
+                if (cx_, cy_) in cells:
+                    return False
+                dm, _ = nearest(px_, py_, 3000)
+                return dm < front + 320 or side_dist(px_, py_)[0] < SIDE_FRONT + 200
+            house((lo[0] + 4, lo[1] + 4), (hi[0] - 4, hi[1] - 4), top, facade, rows, look, facing)
             kinds[facade] = kinds.get(facade, 0) + 1
             count += 1
     BOUNDS["city_houses"] = count
@@ -1315,10 +1576,130 @@ def sidewalks(hw, front):
                 if d < hw + 4:
                     ok = False
                     break
+            # the mouth of a side street stays open
+            for m in (k, j):
+                for lat in (hw + 8, front, front + 300):
+                    x, y, _ = road_point(m, side * lat)
+                    if side_dist(x, y)[0] < SIDE_HW + 6:
+                        ok = False
             if ok:
                 hexa(corners, mats, solid=False, scale=0.16)
                 count += 1
     BOUNDS["sidewalk_pieces"] = count
+    side_streets(hw)
+
+
+def side_streets(hw):
+    """The side streets: sidewalks with kerbs, closed for the race at the
+    junction (barriers, an invisible wall), parked cars along the kerbs,
+    chargers, lamps, a dumpster at the dead end."""
+    mats = {"default": TEX + "sidewalk", 2: TEX + "kerb", 3: TEX + "kerb", 4: TEX + "kerb", 5: TEX + "kerb"}
+    rng = random.Random(1725)
+    count = {"sidewalk": 0, "barriers": 0, "cars": 0, "chargers": 0, "lamps": 0}
+    front = hw + SHOULDER + 70
+    for k, (a, b) in enumerate(SIDE_STREETS):
+        L = math.dist(a, b)
+        t = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
+        n = (-t[1], t[0])
+        mouths = [end for end in (0, 1) if nearest(*(a if end == 0 else b), 600)[0] < 300]
+
+        def at(s_, lat):
+            return a[0] + t[0] * s_ + n[0] * lat, a[1] + t[1] * s_ + n[1] * lat
+        # sidewalks: 64 long pieces from the kerb to under the houses
+        for side in (-1, 1):
+            for s0 in range(-200, int(L) + 200, 64):
+                s1 = s0 + 64
+                c = []
+                for s_ in (s0, s1):
+                    for lat, z in ((SIDE_HW, -8), (SIDE_HW + 260, -8), (SIDE_HW + 260, 3), (SIDE_HW, 3)):
+                        x, y = at(s_, side * lat)
+                        c.append((x, y, CITY_Z + z))
+                if any(nearest(x, y, 900)[0] < hw + 8 for x, y, _ in c):
+                    continue
+                if any(side_dist(x, y)[0] < SIDE_HW - 2 for x, y, _ in c):
+                    continue
+                hexa(c, mats, solid=False, scale=0.16)
+                count["sidewalk"] += 1
+        # the dead end: paving across
+        if len(mouths) == 1:
+            far = L if mouths[0] == 0 else 0.0
+            sgn = 1 if mouths[0] == 0 else -1
+            c = []
+            for s_ in (far + sgn * SIDE_HW, far + sgn * (SIDE_HW + 260)):
+                for lat, z in ((-SIDE_HW - 260, -8), (SIDE_HW + 260, -8), (SIDE_HW + 260, 3), (-SIDE_HW - 260, 3)):
+                    x, y = at(s_, lat)
+                    c.append((x, y, CITY_Z + z))
+            hexa(c, mats, solid=False, scale=0.16)
+            x, y = at(far + sgn * (SIDE_HW + 40), SIDE_HW + 80)
+            entity("misc_model", x, y, CITY_Z + 3, model="models/mapobjects/dumpster/dumpster.md3",
+                   angle=f"{math.degrees(math.atan2(-sgn * t[1], -sgn * t[0])):.0f}")
+        # closed at the junction: water barriers across, an invisible wall behind
+        for end in mouths:
+            s_b = (front + 70) if end == 0 else (L - front - 70)
+            m = 0
+            lat = -SIDE_HW - 40
+            while lat <= SIDE_HW + 40:
+                x, y = at(s_b, lat)
+                entity("misc_model", x, y, CITY_Z,
+                       model="models/mapobjects/q3r_props/waterbarrier_%s.md3" % ("red" if m % 2 else "white"),
+                       angle=f"{math.degrees(math.atan2(n[1], n[0])):.0f}")
+                lat += 54
+                m += 1
+                count["barriers"] += 1
+        # parked cars along both kerbs, facing the way they drive (on the right)
+        s_lo = (front + 230) if 0 in mouths else 120
+        s_hi = (L - front - 230) if 1 in mouths else L - 120
+        for side in (-1, 1):
+            s_ = s_lo + rng.uniform(0, 60)
+            while s_ < s_hi:
+                if rng.random() < 0.78:
+                    x, y = at(s_, side * (SIDE_HW - 36))
+                    yaw = math.degrees(math.atan2(t[1], t[0])) + (0 if side < 0 else 180)
+                    model, dz = rng.choice(PARKED)
+                    entity("misc_model", x, y, CITY_Z + dz, model=model, angle=f"{yaw % 360:.0f}")
+                    count["cars"] += 1
+                s_ += rng.uniform(150, 190)
+        # chargers on the long side street, in front of parking bays
+        if k == 1:
+            for s_ in (0.42 * L, 0.42 * L + 170, 0.42 * L + 340):
+                x, y = at(s_, SIDE_HW + 34)
+                charger_post(x, y, n)
+                count["chargers"] += 1
+        # lamps
+        for s_ in (L * 0.3, L * 0.75):
+            for side in (-1, 1):
+                x, y = at(s_ + side * 40, side * (SIDE_HW + 30))
+                side_lamp(x, y, (-n[0] * side, -n[1] * side), t)
+                count["lamps"] += 1
+    BOUNDS["side_streets"] = count
+
+
+PARKED = (("models/mapobjects/carmodels/raptor/raptor_mapmodel.md3", 16),
+          ("models/mapobjects/carmodels/raptor2/raptor2_mapmodel.md3", 16),
+          ("models/mapobjects/carmodels/sidepipe/sidepipe_mapmodel.md3", 17),
+          ("models/mapobjects/vehicles/pickup.md3", 0))
+
+
+def charger_post(x, y, n):
+    """An EV charger on the sidewalk, its screen to the street (n points away
+    from it): an axis aligned post (the side streets are axis aligned)."""
+    z0 = CITY_Z + 3
+    ax = abs(n[0]) > 0.5
+    hx, hy = (9, 14) if ax else (14, 9)
+    lo, hi = (x - hx, y - hy, z0), (x + hx, y + hy, z0 + 84)
+    front = ("-x" if n[0] > 0 else "+x") if ax else ("-y" if n[1] > 0 else "+y")
+    nrm = {"-x": (-1, 0, 0), "+x": (1, 0, 0), "-y": (0, -1, 0), "+y": (0, 1, 0)}[front]
+    corner = lo[1] if ax else lo[0]
+    abox(lo, hi, {"default": TEX + "chargerside", front: TEX + "charger"},
+         {front: unit_tex(nrm, corner, z0, 28, 84, 128, 256)})
+    abox((x - 3, y - 3, z0 + 84), (x + 3, y + 3, z0 + 92), {"default": TEX + "chargerside"})
+
+
+def side_lamp(x, y, to_road, t):
+    entity("misc_model", x, y, CITY_Z + 3, model=LAMP_MODEL,
+           angle=f"{math.degrees(math.atan2(to_road[1], to_road[0])):.0f}", modelscale="0.8")
+    obox(x, y, t, 5, 5, CITY_Z, CITY_Z + 260, TEX + "boundary", solid=False)
+    entity("light", x + to_road[0] * 76, y + to_road[1] * 76, CITY_Z + 235, light="300", _color="1 0.78 0.5")
 
 
 # ---------------------------------------------------------------- water
@@ -1592,12 +1973,18 @@ def write_shader():
         for fac, _ in kind:
             if f"{T}{fac}\n" not in "\n".join(out) + "\n":
                 out += lit(fac, f"{T}{fac}.jpg", ("\tq3map_lightmapSampleSize 32",))
-    for k in range(SHOP_COUNT):
-        out += [f"{T}shop{k}", "{", f"\tqer_editorimage {T}shop_{k}.jpg", "\tsurfaceparm nonsolid",
-                "\tq3map_lightmapSampleSize 16", "\t{", f"\t\tmap {T}shop_{k}.jpg", "\t\trgbGen identity", "\t}",
+    # ground floor units (make_25years_models.py): shops and entrances are lit inside
+    units = [f"unit_shop_{k}" for k in range(16)] + [f"unit_lobby_{k}" for k in range(3)]
+    plain = [f"unit_shutter_{k}" for k in range(3)] + [f"unit_wall_{k}" for k in range(2)] + ["unit_garage"]
+    for name in units:
+        out += [f"{T}{name}", "{", f"\tqer_editorimage {T}{name}.jpg", "\tsurfaceparm nonsolid",
+                "\tq3map_lightmapSampleSize 16", "\t{", f"\t\tmap {T}{name}.jpg", "\t\trgbGen identity", "\t}",
                 "\t{", "\t\tmap $lightmap", "\t\tblendFunc GL_DST_COLOR GL_ZERO", "\t\trgbGen identity", "\t}",
-                "\t{", f"\t\tmap {T}shop_{k}.jpg", "\t\tblendFunc GL_ONE GL_ONE",
-                "\t\trgbGen const ( 0.22 0.17 0.11 )\t// the shops are lit inside", "\t}", "}", ""]
+                "\t{", f"\t\tmap {T}{name}.jpg", "\t\tblendFunc GL_ONE GL_ONE",
+                "\t\trgbGen const ( 0.22 0.17 0.11 )\t// lit inside", "\t}", "}", ""]
+    for name in plain + ["awning_red", "awning_green", "awning_blue", "charger"]:
+        out += lit(name, f"{T}{name}.jpg", ("\tsurfaceparm nonsolid", "\tq3map_lightmapSampleSize 16"))
+    out += tinted("chargerside", f"{T}concrete.jpg", (0.95, 0.95, 0.94), ("\tsurfaceparm nonsolid",))
     out += lit("cornice", f"{T}concrete.jpg", ("\tsurfaceparm nonsolid", "\tq3map_lightmapSampleSize 24"))
     out += lit("roof", f"{T}roof.jpg", ("\tq3map_lightmapSampleSize 48",))
     out += tinted("sidewalk", f"{T}sidewalk.jpg", (0.70, 0.68, 0.66), ("\tsurfaceparm nonsolid",
@@ -1846,11 +2233,13 @@ def main():
     hash_path()
     sections()
     build_profile()
+    find_ramp()
     build_terrain()
     find_dropside()
     course()
     gantry(idx(-6), "banner_sf")
     guard_rails()
+    ramp_walls()
     tunnel()
     dam()
     bridge()
