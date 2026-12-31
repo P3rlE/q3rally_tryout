@@ -76,16 +76,6 @@ models/mapobjects/parked/s/players/alpine/red
 	}
 }
 
-models/mapobjects/parked/s/carparts/mirror
-{
-	qer_editorimage textures/q3r_layout/white.jpg
-	surfaceparm nonsolid
-	{
-		map textures/q3r_layout/white.jpg
-		rgbGen const ( 0.62 0.64 0.66 )
-	}
-}
-
 models/mapobjects/parked/s/carparts/chrome
 {
 	qer_editorimage models/rims/machined.tga
@@ -93,16 +83,6 @@ models/mapobjects/parked/s/carparts/chrome
 	{
 		map models/rims/machined.tga
 		rgbGen vertex
-	}
-}
-
-models/mapobjects/parked/s/carparts/soot
-{
-	qer_editorimage textures/q3r_layout/white.jpg
-	surfaceparm nonsolid
-	{
-		map textures/q3r_layout/white.jpg
-		rgbGen const ( 0.07 0.07 0.07 )
 	}
 }
 
@@ -461,16 +441,6 @@ models/mapobjects/parked/s/players/cutlass/trim
 	}
 }
 
-models/mapobjects/parked/s/players/cutlass/black
-{
-	qer_editorimage models/players/cutlass/black.tga
-	surfaceparm nonsolid
-	{
-		map models/players/cutlass/black.tga
-		rgbGen vertex
-	}
-}
-
 models/mapobjects/parked/s/players/cutlass/lights
 {
 	qer_editorimage models/players/cutlass/lights.tga
@@ -607,6 +577,16 @@ models/mapobjects/parked/s/carparts/liner
 	}
 }
 
+models/mapobjects/parked/s/carparts/soot
+{
+	qer_editorimage textures/q3r_layout/white.jpg
+	surfaceparm nonsolid
+	{
+		map textures/q3r_layout/white.jpg
+		rgbGen const ( 0.07 0.07 0.07 )
+	}
+}
+
 models/mapobjects/parked/s/players/gravelord/blue
 {
 	qer_editorimage models/players/gravelord/blue.tga
@@ -647,6 +627,16 @@ models/mapobjects/parked/s/players/gremlin/red
 	{
 		map models/players/gremlin/red.tga
 		rgbGen vertex
+	}
+}
+
+models/mapobjects/parked/s/carparts/mirror
+{
+	qer_editorimage textures/q3r_layout/white.jpg
+	surfaceparm nonsolid
+	{
+		map textures/q3r_layout/white.jpg
+		rgbGen const ( 0.62 0.64 0.66 )
 	}
 }
 

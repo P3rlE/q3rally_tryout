@@ -1340,6 +1340,9 @@ def house(lo, hi, top, facade, rows, rnd, facing):
              TEX + ("cornice" if bw >= 90 else "metal_nonsolid"), TEX + "cornice")
 
 
+NODRAW = TEX + "nonsolidcaulk"
+BACK = {"-y": "+y", "+y": "-y", "-x": "+x", "+x": "-x"}
+ALONG = {"-y": ("-x", "+x"), "+y": ("-x", "+x"), "-x": ("-y", "+y"), "+x": ("-y", "+y")}
 UNIT_KINDS = (("shop", 56), ("lobby", 16), ("wall", 11), ("shutter", 9), ("garage", 4))
 UNIT_COUNTS = {"shop": 16, "lobby": 3, "wall": 2, "shutter": 3, "garage": 1}
 PIL_W, PIL_D, UNIT_D = 14, 10, 5      # pilaster width and depth, unit skin depth
@@ -1410,7 +1413,7 @@ def ground_floor(x1, y1, x2, y2, rnd, facing):
         ey = PIL_D if faces_[ky] else 0
         lx = (cx - ex, cx + PIL_W) if kx == "-x" else (cx - PIL_W, cx + ex)
         ly = (cy - ey, cy + PIL_W) if ky == "-y" else (cy - PIL_W, cy + ey)
-        abox((lx[0], ly[0], z0), (lx[1], ly[1], z1), {"default": stone})
+        abox((lx[0], ly[0], z0), (lx[1], ly[1], z1), {"default": stone, "top": NODRAW})
     counts = BOUNDS.setdefault("ground_units", {})
     for key, on in faces_.items():
         if not on:
@@ -1430,7 +1433,10 @@ def ground_floor(x1, y1, x2, y2, rnd, facing):
             mat = unit_mat(kind, rnd)
             lo, hi = side_box(x1, y1, x2, y2, key, a, a + wd, -1, UNIT_D, z0, z1)
             corner = lo[1] if abs(n[0]) > 0.5 else lo[0]
-            abox(lo, hi, {"default": stone, key: TEX + mat},
+            # unseen: the top (under the cornice), the ends (between the pilasters), the back
+            hid = {"top": NODRAW, BACK[key]: NODRAW}
+            hid.update({k_: NODRAW for k_ in ALONG[key]})
+            abox(lo, hi, {"default": stone, key: TEX + mat, **hid},
                  {key: unit_tex((n[0], n[1], 0), corner, CITY_Z, wd, GROUND_FLOOR, 512, 256)})
             counts[kind] = counts.get(kind, 0) + 1
             if kind == "shop" and rnd.random() < 0.35:
@@ -1438,7 +1444,7 @@ def ground_floor(x1, y1, x2, y2, rnd, facing):
             a += wd
             if k < n_units - 1:
                 lo, hi = side_box(x1, y1, x2, y2, key, a, a + PIL_W, -1, PIL_D, z0, z1)
-                abox(lo, hi, {"default": stone})
+                abox(lo, hi, {"default": stone, "top": NODRAW, BACK[key]: NODRAW})
                 a += PIL_W
         # the cornice over the ground floor; the x sides reach over the corners
         e0 = 12 if ay_ == 1 and faces_["-y"] else 0
@@ -1536,23 +1542,25 @@ def city_blocks():
     BOUNDS["city_facades"] = kinds
     sidewalks(hw, front)
     # street lamps along the city streets: a post at the kerb, an arm over the road, a lamp
-    for k in sorted(CITY_S)[::20]:
-        for side in (-1, 1):
-            x, y, z = road_point(k, side * (hw + SHOULDER + 30))
-            street_lamp(x, y, z, k, side)
+    # (staggered, one every 16 samples: the lamps are props drawn for every
+    # shadow pass too)
+    for m, k in enumerate(sorted(CITY_S)[::16]):
+        side = 1 if m % 2 else -1
+        x, y, z = road_point(k, side * (hw + SHOULDER + 30))
+        street_lamp(x, y, z, k, side, light=560)
 
 
-LAMP_MODEL = "models/mapobjects/q3r_lanterns/streetlamp.md3"   # pole at the origin, arm along +x, head at x 95, 328 high
+LAMP_MODEL = "models/mapobjects/q3r_lanterns/streetlamp_lite.md3"   # make_lamp_lite.py: pole at the origin, arm along +x, head at x 95, 328 high
 
 
-def street_lamp(x, y, z, k, side):
+def street_lamp(x, y, z, k, side, light=420):
     """A sodium street lamp (the model of Industrial Crossfire) with its arm over
     the road, an invisible pole to hit, the light under the head."""
     n = NOR[k]
     dx, dy = -side * n[0], -side * n[1]          # towards the road
     entity("misc_model", x, y, z, model=LAMP_MODEL, angle=f"{math.degrees(math.atan2(dy, dx)):.0f}")
     obox(x, y, TAN[k], 6, 6, z, z + 330, TEX + "boundary", solid=False)
-    entity("light", x + dx * 95, y + dy * 95, z + 290, light="420", _color="1 0.78 0.5")
+    entity("light", x + dx * 95, y + dy * 95, z + 290, light=str(light), _color="1 0.78 0.5")
 
 
 def sidewalks(hw, front):
@@ -1635,8 +1643,7 @@ def side_streets(hw):
                     c.append((x, y, CITY_Z + z))
             hexa(c, mats, solid=False, scale=0.16)
             x, y = at(far + sgn * (SIDE_HW + 40), SIDE_HW + 80)
-            entity("misc_model", x, y, CITY_Z + 3, model="models/mapobjects/dumpster/dumpster.md3",
-                   angle=f"{math.degrees(math.atan2(-sgn * t[1], -sgn * t[0])):.0f}")
+            dumpster(x, y)
         # closed at the junction: water barriers across, an invisible wall behind
         for end in mouths:
             s_b = (front + 70) if end == 0 else (L - front - 70)
@@ -1656,7 +1663,7 @@ def side_streets(hw):
         for side in (-1, 1):
             s_ = s_lo + rng.uniform(0, 60)
             while s_ < s_hi:
-                if rng.random() < 0.78:
+                if rng.random() < 0.5:
                     x, y = at(s_, side * (SIDE_HW - 36))
                     yaw = math.degrees(math.atan2(t[1], t[0])) + (0 if side < 0 else 180)
                     if heavy and rng.random() < 0.25:
@@ -1693,6 +1700,17 @@ def parked_models():
         entry = (f"models/mapobjects/parked/{f.name}", 16.2)
         (heavy if f.stat().st_size > 400_000 else light).append(entry)
     return light, heavy
+
+
+def dumpster(x, y):
+    """A waste container: a green box with a lid and a black rim (brushes: the
+    dumpster model has 6000 triangles)."""
+    z0 = CITY_Z + 2.5
+    abox((x - 34, y - 20, z0 + 4), (x + 34, y + 20, z0 + 44), {"default": TEX + "binbody"})
+    abox((x - 36, y - 22, z0 + 44), (x + 36, y + 22, z0 + 48), {"default": TEX + "binlid"})
+    for dx in (-26, 26):
+        for dy in (-14, 14):
+            abox((x + dx - 3, y + dy - 3, z0), (x + dx + 3, y + dy + 3, z0 + 4), {"default": TEX + "binlid"})
 
 
 def charger_post(x, y, n):
@@ -2008,6 +2026,8 @@ def write_shader():
     for name in plain + ["awning_red", "awning_green", "awning_blue", "charger"]:
         out += lit(name, f"{T}{name}.jpg", ("\tsurfaceparm nonsolid", "\tq3map_lightmapSampleSize 16"))
     out += tinted("chargerside", f"{T}concrete.jpg", (0.95, 0.95, 0.94), ("\tsurfaceparm nonsolid",))
+    out += tinted("binbody", "textures/base_trim/tin.jpg", (0.22, 0.42, 0.26), ("\tsurfaceparm nonsolid",))
+    out += tinted("binlid", "textures/base_trim/tin.jpg", (0.12, 0.12, 0.13), ("\tsurfaceparm nonsolid",))
     out += lit("cornice", f"{T}concrete.jpg", ("\tsurfaceparm nonsolid", "\tq3map_lightmapSampleSize 24"))
     out += lit("roof", f"{T}roof.jpg", ("\tq3map_lightmapSampleSize 48",))
     out += tinted("sidewalk", f"{T}sidewalk.jpg", (0.70, 0.68, 0.66), ("\tsurfaceparm nonsolid",
@@ -2202,7 +2222,7 @@ def overview(report):
 
 def write_map():
     fields = {"classname": "worldspawn", "message": TITLE, "_ambient": "20", "_minlight": "14",
-              "gridsize": "128 128 256", "_blocksize": "1024 1024 4096"}
+              "gridsize": "128 128 256", "_blocksize": "2048 2048 8192"}
     text = [f"// Generated by tools/maptools/make_25years.py. Q3 brush format.",
             f"// The terrain func_groups use maps/{NAME}_index.pcx at compile time.", "{"]
     text += [f'"{k}" "{v}"' for k, v in fields.items()]

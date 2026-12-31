@@ -24,6 +24,7 @@ SKIP = {"raptor", "sidepipe", "heads", "plates", "wheels"}   # raptor and sidepi
 PAINTS = ("red", "blue", "white", "black", "yellow", "green", "orange", "silver", "highway", "sheriff", "desert")
 PLAIN_WHEEL = PLAYERS / "sidepipe" / "wheel.md3"
 HEAVY = 6000          # body triangles: such a car gets one paint only
+LOD_TARGET = 1100     # triangles at most per parked model
 
 
 class Surface:
@@ -254,6 +255,12 @@ def main():
     built = []
     for k, car in enumerate(cars):
         built += build(car, k)
+    # the detailed new cars: reduced (vertex clustering, md3_lod.py) to the
+    # weight of the classic ones; every one of them is drawn again for the
+    # sun shadows
+    from md3_lod import reduce_to
+    built = [(out, reduce_to(surfs, LOD_TARGET)[0] if sum(len(s.tris) for s in surfs) > LOD_TARGET else surfs)
+             for out, surfs in built]
     n = own_shaders([surfs for _, surfs in built])
     for out, surfs in built:
         mins, maxs = write_md3(out, surfs)

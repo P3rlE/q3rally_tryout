@@ -1083,6 +1083,36 @@ textures/q3r_25years/chargerside
 	}
 }
 
+textures/q3r_25years/binbody
+{
+	qer_editorimage textures/base_trim/tin.jpg
+	surfaceparm nonsolid
+	{
+		map textures/base_trim/tin.jpg
+		rgbGen const ( 0.22 0.42 0.26 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/binlid
+{
+	qer_editorimage textures/base_trim/tin.jpg
+	surfaceparm nonsolid
+	{
+		map textures/base_trim/tin.jpg
+		rgbGen const ( 0.12 0.12 0.13 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
 textures/q3r_25years/cornice
 {
 	qer_editorimage textures/q3r_25years/concrete.jpg
