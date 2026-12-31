@@ -2379,6 +2379,7 @@ void CG_LeadCalls( void );
 void CG_InitRallyFX( void );
 void CG_AddRallyFX( void );
 void CG_FX_Fireworks( void );	// Q3Rally: a car finished, rally_fireworks (cg_rally_fx.c)
+void CG_FX_FireworksStop( void );	// Q3Rally: a new race starts: end the show
 
 // Q3Rally: kinds of tyre smoke and dust for CG_FX_TireSmoke
 typedef enum {

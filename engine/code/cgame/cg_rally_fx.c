@@ -670,6 +670,19 @@ static void CG_FX_AddFireworks( void ) {
 
 /*
 =================
+CG_FX_FireworksStop
+
+A new race starts (or the clock jumped back): no show, no sparks left.
+=================
+*/
+void CG_FX_FireworksStop( void ) {
+	fkShowEnd = 0;
+	fkFlashTime = 0;
+	memset( fkSparks, 0, sizeof( fkSparks ) );
+}
+
+/*
+=================
 CG_FX_Fireworks
 
 A car finished the race: start the show, or make it longer.
@@ -806,6 +819,12 @@ static void CG_FX_DrawFireworks( void ) {
 		return;
 	}
 	dt = Com_Clamp( 0.0f, 0.1f, cg.frametime * 0.001f );
+	/* the client clock can jump back (map_restart, a new level on the same
+	   cgame, a demo): a show that would now last longer than any show can is
+	   left over from before, end it */
+	if ( fkShowEnd && fkShowEnd - cg.time > 3 * 120 * 1000 + 1000 ) {
+		CG_FX_FireworksStop();
+	}
 	running = cg_fireworksPreview.integer > 0 || fkShowEnd > cg.time;
 
 	for ( i = 0; i < fkNumSites && running; i++ ) {

@@ -442,6 +442,10 @@ def road_bounds(i, x, y):
         return ze, ze, d - hw
     e = d - hw - SHOULDER
     cut = 2.6 if i in TUNNEL else (2.0 if canyon(i) else CUT)
+    t0, t1 = SECTIONS["tunnel"]
+    r_out = min(abs(i - t0), abs(i - t1))
+    if r_out < 14 and i not in TUNNEL:
+        cut = max(cut, 2.6 + 3.4 * (1 - r_out / 14))       # a rock cut leading to the portal
     fill = 0.5 if i in CITY_S else FILL
     return ze - e * fill, ze + e * cut, d - hw
 
@@ -477,7 +481,41 @@ def height(x, y):
         nl, nh = max(lo, lo_i), min(hi, hi_i)
         if nl <= nh:
             lo, hi = nl, nh
-    return min(max(z, lo), hi)
+    return tunnel_hill(x, y, min(max(z, lo), hi))
+
+
+CAP_IN, CAP_OUT = 120, 330      # beyond the shoulder: the ground rises from here; the cap ends here
+
+
+def cap_target(x, y, i):
+    """The hill over the tunnel: the natural ridge, but at least 620 units over
+    the road at the portals and 820 inside, so the vault is always covered."""
+    t0, t1 = SECTIONS["tunnel"]
+    r = min(i - t0, t1 - i)
+    return max(macro(x, y), road_z(S[i]) + 620 + 200 * smooth(0, 10, r))
+
+
+def tunnel_hill(x, y, z):
+    """Beside the tunnel (and round its portals) the ground is raised to the hill;
+    over the tunnel itself the ground stays the floor and the cap (tunnel())
+    closes the hill."""
+    t0, t1 = SECTIONS["tunnel"]
+    bb = BOUNDS.get("tunnel_bb")
+    if bb is None:
+        pts = [PATH[k] for k in range(t0 - 3, t1 + 4)]
+        bb = BOUNDS["tunnel_bb"] = (min(p[0] for p in pts) - 2700, max(p[0] for p in pts) + 2700,
+                                    min(p[1] for p in pts) - 2700, max(p[1] for p in pts) + 2700)
+    if not (bb[0] < x < bb[1] and bb[2] < y < bb[3]):
+        return z
+    d, i = nearest(x, y, 2600)
+    if d > 1e8 or not (t0 - 3 <= i <= t1 + 3):
+        return z
+    e = d - half_width(S[i]) - SHOULDER
+    if e < CAP_IN:
+        return z
+    target = cap_target(x, y, min(max(i, t0), t1))
+    w = 1 - smooth(500, 1400, e)          # back to the natural land further out
+    return max(z, z + (target - z) * w)
 
 
 def region(x, y):
@@ -938,19 +976,79 @@ def tunnel():
         strip(t0, t1, *sorted((side * (w + 6), side * (w + 46))), -30, 300, TEX + "tunnelwall", step=4)
         strip(t0, t1, *sorted((side * (w - 70), side * (w + 46))), 300, 380, TEX + "tunnelwall", step=4)
     strip(t0, t1, -w - 46, w + 46, 380, 430, TEX + "tunnelwall", step=4)
-    strip(t0, t1, -w - 600, w + 600, 430, 600, TEX + "rockmass", step=4, scale=1.0)
-    strip(t0 + 8, t1 - 8, -w - 360, w + 360, 600, 760, TEX + "rockmass", step=4, scale=1.0)
+    strip(t0, t1, -w - 600, w + 600, 430, 600, TEX + "caprock", step=4)
+    strip(t0 + 8, t1 - 8, -w - 360, w + 360, 600, 760, TEX + "caprock", step=4)
     for i, d in ((t0, -1), (t1, 1)):
         a, b = (i - 3, i) if d < 0 else (i, i + 3)
-        strip(a, b, -w - 600, -w - 6, -30, 600, TEX + "portal", step=3)
-        strip(a, b, w + 6, w + 600, -30, 600, TEX + "portal", step=3)
-        strip(a, b, -w - 6, w + 6, 380, 600, TEX + "portal", step=3)
+        strip(a, b, -w - 600, -w - 6, -30, 600, TEX + "caprock", step=3)
+        strip(a, b, w + 6, w + 600, -30, 600, TEX + "caprock", step=3)
+        strip(a, b, -w - 6, w + 6, 380, 600, TEX + "caprock", step=3)
+        # a concrete frame round the opening, standing out of the rock
+        o = (i - 4, i - 3) if d < 0 else (i + 3, i + 4)
+        strip(*o, -w - 70, -w - 6, -30, 450, TEX + "portalframe", step=1)
+        strip(*o, w + 6, w + 70, -30, 450, TEX + "portalframe", step=1)
+        strip(*o, -w - 70, w + 70, 380, 450, TEX + "portalframe", step=1)
     for side in (-1, 1):
         COVERED[side].update(range(t0 - 3, t1 + 4))
     for k in range(t0 + 6, t1 - 2, 10):
         x, y, z = road_point(k)
         entity("light", x, y, z + 340, light="320", _color="1 0.82 0.55")
         strip(k, k + 1, -50, 50, 372, 380, TEX + "tunnellamp", step=1, solid=False)
+    tunnel_cap(t0, t1, w)
+
+
+def tunnel_cap(t0, t1, w):
+    """Close the hill over the tunnel: the heightfield can only be the floor
+    there, so a cap of ground triangles (the terrain's own shaders) lies over
+    the vault, from the ground raised beside the tunnel (tunnel_hill) across;
+    its edge dips under the ground. Trees on top."""
+    lats = (-(w + CAP_OUT), -(w + 210), -(w + 90), -0.5 * w, 0.0, 0.5 * w, w + 90, w + 210, w + CAP_OUT)
+    rows = []
+    for k in list(range(t0 + 1, t1 - 1, 2)) + [t1 - 1]:
+        row = []
+        for lat in lats:
+            x, y, _ = road_point(k, lat)
+            z = cap_target(x, y, k) - (40 if abs(lat) >= w + CAP_OUT else 0)
+            row.append((round(x, 1), round(y, 1), round(z * 8) / 8))
+        rows.append((k, row))
+    count = 0
+    for (k, ra), (_, rb) in zip(rows, rows[1:]):
+        zbot = road_z(S[k]) + 440
+        for a in range(len(lats) - 1):
+            p, q, r_, t = ra[a], ra[a + 1], rb[a + 1], rb[a]
+            for tri in ((p, q, r_), (p, r_, t)):
+                # own ground shaders: the terrain's t_* are drawn from the index map, which
+                # has the tunnel floor (asphalt) here
+                mat = TEX + ("caprock" if max(v[2] for v in tri) - min(v[2] for v in tri) > 140 else "capgrass")
+                cap_prism(tri, mat, zbot)
+                count += 1
+    BOUNDS["tunnel_cap"] = count
+    rng = random.Random(1533)
+    trees = 0
+    for k, row in rows[2:-2]:
+        for _ in range(3):
+            lat = rng.uniform(-(w + 260), w + 260)
+            x, y, _ = road_point(k, lat)
+            z = cap_target(x, y, k)
+            model, sprite, (a_, b_) = TREE_KINDS[rng.choice(("spruce", "spruce", "beech"))]
+            entity("misc_model", x, y, z - 10, model=OWN_MODELS + model + ".md3",
+                   modelscale=f"{a_ + (b_ - a_) * rng.random():.2f}", angle=str(rng.randrange(360)), _cs="1", _rs="1")
+            trees += 1
+    BOUNDS["tunnel_cap_trees"] = trees
+
+
+def cap_prism(tri, material, zbot):
+    """A ground triangle with its own floor (over the tunnel vault)."""
+    a, b, c = tri
+    n = ((b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]),
+         (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]),
+         (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]))
+    if n[2] < 0:                       # top face up: wind the triangle counter clockwise seen from above
+        b, c = c, b
+    faces = [face((a, c, b), material, scale=0.5), face(plane((0, 0, -1), (0, 0, zbot)), "common/caulk")]
+    for p_, q_ in ((a, b), (b, c), (c, a)):
+        faces.append(face(((p_[0], p_[1], zbot), p_, q_), "common/caulk"))
+    brush(faces)
 
 
 def deck(a0, a1, w, top):
@@ -958,12 +1056,35 @@ def deck(a0, a1, w, top):
     piece lie on the road surface and show it through (no drawn top)."""
     plain = {"default": TEX + "concrete", 4: TEX + "deck", 0: "common/caulk", 1: "common/caulk"}
     strip(a0, a0 + 1, -w, w, -60, 0, {**plain, 4: "common/caulk"}, step=1)
-    strip(a0 + 1, a1 - 1, -w, w, -60, 0, plain, step=2)
+    deck_tris(a0 + 1, a1 - 1, w)
     strip(a1 - 1, a1, -w, w, -60, 0, {**plain, 4: "common/caulk"}, step=1)
     for side in (-1, 1):
         strip(a0, a1, *sorted((side * w, side * (w + 30))), -20, 60, TEX + top, step=2)
         strip(a0, a1, *sorted((side * (w + 4), side * (w + 30))), 60, 460, TEX + "boundary", step=4, solid=False)
         COVERED[side].update(range(a0, a1 + 1))
+
+
+def deck_tris(a0, a1, w):
+    """The driven deck as triangular blocks: four corners from two samples on a
+    curving, sloping road do not lie in one plane, and a block's top built
+    from them leaves thin cracks to see through. Triangles always lie flat and
+    share their edges exactly."""
+    for k in range(a0, a1, 2):
+        j = min(k + 2, a1)
+        p0, p1 = road_point(k, -w), road_point(k, w)
+        q0, q1 = road_point(j, -w), road_point(j, w)
+        zbot = min(p0[2], p1[2], q0[2], q1[2]) - 60
+        for tri in ((p0, p1, q1), (p0, q1, q0)):
+            a, b, c = tri
+            n_z = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+            if n_z < 0:
+                b, c = c, b
+            faces = [face((a, c, b), TEX + "deck", scale=0.5), face(plane((0, 0, -1), (0, 0, zbot)), "common/caulk")]
+            for p_, q_ in ((a, b), (b, c), (c, a)):
+                faces.append(face(((p_[0], p_[1], zbot), p_, q_), TEX + "concrete"))
+            brush(faces)
+            MAP.solids.append(((min(v[0] for v in tri), min(v[1] for v in tri), zbot),
+                               (max(v[0] for v in tri), max(v[1] for v in tri), max(v[2] for v in tri))))
 
 
 def dam():
@@ -998,8 +1119,7 @@ def dam():
     for k in range(a0 + 4, a1 - 2, 12):
         for side in (-1, 1):
             x, y, z = road_point(k, side * (w + 15))
-            obox(x, y, TAN[k], 8, 8, z + 60, z + 360, TEX + "metal")
-            entity("light", x, y, z + 340, light="260", _color="1 0.86 0.62")
+            street_lamp(x, y, z + 60, k, side)
     BOUNDS["dam"] = {"from": round(road_z(S[a0])), "samples": a1 - a0}
 
 
@@ -1027,7 +1147,7 @@ FACADES = {"low": (("facade_brick_a", 6), ("facade_brick_b", 6), ("facade_pier_a
 SHOP_COUNT = 8           # shop_<n>.jpg, make_25years_models.py
 
 
-def wall_tex(normal, lo, z0, scale, height_px=1024):
+def wall_tex(normal, lo, z0, scale, height_px=1024, width_px=1024, shift=0):
     """Texture fit for a vertical face of an axis aligned box (Quake's planar
     projection): a tile starts at z0, columns start at the left corner seen
     from outside, and the faces that would show the texture mirrored get a
@@ -1036,7 +1156,7 @@ def wall_tex(normal, lo, z0, scale, height_px=1024):
     flip = (normal[0] < 0) if ax else (normal[1] > 0)
     sx = -scale if flip else scale
     corner = lo[1] if ax else lo[0]
-    xo = (-corner / sx) % 1024
+    xo = (-corner / sx + shift) % width_px
     yo = (z0 / scale) % height_px
     return (xo, yo, sx, scale)
 
@@ -1072,12 +1192,16 @@ def house(lo, hi, top, facade, rows, shop, rnd):
             elif k == "top":
                 fs.append(face(plane(n, p), top_mat, scale=0.25))
             else:
-                fs.append(face(plane(n, p), side, tex=tex_of(n) if tex_of else None, scale=0.25))
+                mat = side[k] if isinstance(side, dict) else side
+                fs.append(face(plane(n, p), mat, tex=tex_of(k, n) if tex_of else None, scale=0.25))
         brush(fs)
-    # ground floor: shop fronts on a skin 6 units proud of the wall
+    # ground floor: shop fronts on a skin 6 units proud of the wall; every side its
+    # own row of six shops (2048 x 256), starting at a random one
     sh_scale = GROUND_FLOOR / 256
-    skin((x1 - 6, y1 - 6), (x2 + 6, y2 + 6), CITY_Z - 4, z_gf, TEX + f"shop{shop}", TEX + "cornice",
-         lambda n: wall_tex(n, (x1 - 6, y1 - 6), CITY_Z, sh_scale, 256))
+    sides = {k: TEX + f"shop{(shop + m * 3) % SHOP_COUNT}" for m, k in enumerate(("-x", "+x", "-y", "+y"))}
+    shifts = {k: rnd.randrange(6) * 2048 // 6 for k in sides}
+    skin((x1 - 6, y1 - 6), (x2 + 6, y2 + 6), CITY_Z - 4, z_gf, sides, TEX + "cornice",
+         lambda k, n: wall_tex(n, (x1 - 6, y1 - 6), CITY_Z, sh_scale, 256, 2048, shifts[k]))
     # cornice over the shops
     skin((x1 - 10, y1 - 10), (x2 + 10, y2 + 10), z_gf, z_gf + 10, TEX + "cornice", TEX + "cornice")
     # parapet round the roof
@@ -1154,13 +1278,20 @@ def city_blocks():
     for k in sorted(CITY_S)[::20]:
         for side in (-1, 1):
             x, y, z = road_point(k, side * (hw + SHOULDER + 30))
-            obox(x, y, TAN[k], 5, 5, z, z + 320, TEX + "metal")
-            n = NOR[k]
-            ax, ay = x - side * n[0] * 45, y - side * n[1] * 45
-            obox(ax, ay, NOR[k], 48, 3, z + 312, z + 320, TEX + "metal_nonsolid", solid=False)
-            hx, hy = x - side * n[0] * 88, y - side * n[1] * 88
-            obox(hx, hy, TAN[k], 14, 9, z + 300, z + 312, TEX + "lamphead", solid=False)
-            entity("light", hx, hy, z + 290, light="420", _color="1 0.78 0.5")
+            street_lamp(x, y, z, k, side)
+
+
+LAMP_MODEL = "models/mapobjects/q3r_lanterns/streetlamp.md3"   # pole at the origin, arm along +x, head at x 95, 328 high
+
+
+def street_lamp(x, y, z, k, side):
+    """A sodium street lamp (the model of Industrial Crossfire) with its arm over
+    the road, an invisible pole to hit, the light under the head."""
+    n = NOR[k]
+    dx, dy = -side * n[0], -side * n[1]          # towards the road
+    entity("misc_model", x, y, z, model=LAMP_MODEL, angle=f"{math.degrees(math.atan2(dy, dx)):.0f}")
+    obox(x, y, TAN[k], 6, 6, z, z + 330, TEX + "boundary", solid=False)
+    entity("light", x + dx * 95, y + dy * 95, z + 290, light="420", _color="1 0.78 0.5")
 
 
 def sidewalks(hw, front):
@@ -1247,6 +1378,26 @@ def shell():
            (((0, 0, -1), (min(xs) - 800, min(ys) - 800, 0)), ((0, 0, 1), (max(xs) + 800, max(ys) + 800, 2200)),
             ((-1, 0, 0), (min(xs) - 800, 0, 0)), ((1, 0, 0), (max(xs) + 800, 0, 0)),
             ((0, -1, 0), (0, min(ys) - 800, 0)), ((0, 1, 0), (0, max(ys) + 800, 0)))])
+
+
+FUEL_AT = (0.12, 0.33, 0.56, 0.74, 0.92)     # fractions of the lap: forest, canyon, high land, city, avenue
+
+
+def fuel():
+    """Fuel cans: pairs across the road at five places round the lap, never in
+    the tunnel, on the dam or on the bridge."""
+    n = len(PATH)
+    count = 0
+    for f in FUEL_AT:
+        i = idx(int(f * n))
+        while i in TUNNEL or i in DAM or i in BRIDGE:
+            i = idx(i + 10)
+        hw = half_width(S[i])
+        for lat in (-0.45 * hw, 0.45 * hw):
+            x, y, z = road_point(i, lat)
+            entity("item_fuelcan", x, y, z + 24)
+            count += 1
+    BOUNDS["fuel"] = count
 
 
 def misc_entities():
@@ -1421,6 +1572,12 @@ def write_shader():
     out += tinted("tunnelwall", "textures/q3r_building/concrete02.jpg", (0.85, 0.82, 0.78),
                   ("\tq3map_lightmapSampleSize 24",))
     out += tinted("portal", "textures/q3r_dirt_grass/rock03.tga", (0.9, 0.84, 0.74))
+    out += tinted("portalframe", f"{T}concrete.jpg", (0.82, 0.8, 0.76))
+    # the hill over the tunnel and the rock round the portals: the forest and rock
+    # layers of the ground, as plain shaders (not from the index map)
+    out += tinted("capgrass", "textures/q3r_dirt_grass/grass07.tga", (0.62, 0.66, 0.46), ("\tq3map_shadeAngle 120",
+                                                                                        "\tsurfaceparm SURF_GRASS"))
+    out += tinted("caprock", "textures/q3r_dirt_grass/rock03.tga", (0.92, 0.88, 0.80), ("\tq3map_shadeAngle 70",))
     out += [f"{T}rockmass", "{", "\tqer_editorimage textures/q3r_dirt_grass/rock03.tga", "\tq3map_shadeAngle 70",
             "\tq3map_lightmapSampleSize 32", "\t{", "\t\tmap textures/q3r_dirt_grass/rock03.tga",
             "\t\ttcGen vector ( 0.0034722 0 0 ) ( 0 0.0034722 0 )", TINT["rock"], "\t}"] + tail() + ["}", ""]
@@ -1596,7 +1753,8 @@ def validate():
             "leaves": {s: sum(1 for leaf in LEAVES if leaf[2] == s) for s in (64, 128, 256, 512)},
             "brushes": len(BRUSHES) + sum(len(g) for g in GROUPS.values()), "checkpoints": CHECKPOINTS,
             "city_houses": BOUNDS.get("city_houses"), "city_facades": BOUNDS.get("city_facades"),
-            "dam": BOUNDS.get("dam"), "festival": BOUNDS.get("festival"),
+            "dam": BOUNDS.get("dam"), "festival": BOUNDS.get("festival"), "fuel": BOUNDS.get("fuel"),
+            "tunnel_cap": BOUNDS.get("tunnel_cap"), "tunnel_cap_trees": BOUNDS.get("tunnel_cap_trees"),
             "forest": BOUNDS.get("forest"), "rocks": BOUNDS.get("rocks")}
 
 
@@ -1702,6 +1860,7 @@ def main():
     rocks()
     water()
     misc_entities()
+    fuel()
     festival()
     shell()
     report = validate()

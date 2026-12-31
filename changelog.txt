@@ -4,6 +4,13 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- 25 Years Circuit, details: no more cracks to see through in the bridge and
+  the dam, the tunnel now runs under a real hill with a rock cut and concrete
+  frames at the portals, street lamp models in the city and on the dam, six
+  different shops in every row (16 in all), fuel cans at five places round
+  the lap.
+- Fireworks (rally_fireworks) end when a new race starts and after the clock
+  jumps back (map_restart); before, a show could seem to go on and on.
 - The default hunk (com_hunkMegs) is now 512 MB instead of 256 MB; configs
   with less are raised. 25 Years Circuit with its forest and city ran out of
   hunk with the QVMs ("Hunk_Alloc failed").

@@ -52,7 +52,7 @@
     "256": 4772,
     "512": 2309
   },
-  "brushes": 96761,
+  "brushes": 97470,
   "checkpoints": [
     {
       "number": 1,
@@ -351,16 +351,16 @@
   ],
   "city_houses": 228,
   "city_facades": {
-    "facade_brick_a": 43,
-    "facade_brick_b": 24,
-    "facade_concrete_a": 17,
-    "facade_pier_a": 24,
-    "facade_pier_b": 29,
-    "facade_tower_d": 17,
-    "facade_tower_a": 10,
-    "facade_tower_b": 19,
-    "facade_glass": 14,
-    "facade_tower_c": 18,
+    "facade_brick_a": 46,
+    "facade_pier_b": 19,
+    "facade_tower_a": 18,
+    "facade_tower_c": 20,
+    "facade_pier_a": 25,
+    "facade_tower_d": 15,
+    "facade_tower_b": 11,
+    "facade_glass": 16,
+    "facade_brick_b": 37,
+    "facade_concrete_a": 8,
     "facade_concrete_b": 13
   },
   "dam": {
@@ -372,6 +372,9 @@
     "tents": 12,
     "flags": 36
   },
+  "fuel": 10,
+  "tunnel_cap": 768,
+  "tunnel_cap_trees": 135,
   "forest": {
     "models": 375,
     "sprites": 2389,

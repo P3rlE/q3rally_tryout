@@ -15,8 +15,8 @@
   textures/q3r_25years/    (stage 3, the city)
     facade_*.jpg           photo facades from ambientCG (CC0), see ACG below
     sidewalk.jpg, concrete.jpg, roof.jpg   paving, concrete and roof gravel from ambientCG (CC0)
-    shop_<n>.jpg           own shop fronts for the ground floors (drawn here), with invented
-                           shop names around racing and the anniversary
+    shop_<n>.jpg           own shop fronts for the ground floors (drawn here): rows of six
+                           shops (2048 x 256) with invented names around racing and the anniversary
 
 The ambientCG downloads are cached in --cache (default /tmp/q3r_25years_acg); the
 written textures are in the repository, so the map builds without the network.
@@ -191,7 +191,11 @@ ACG = {
 }
 SHOPS = [("PIT STOP CAFE", (164, 36, 28)), ("APEX BOOKS", (28, 70, 140)), ("TURBO BAKERY", (196, 128, 24)),
          ("LAP 25", (24, 110, 60)), ("DRIFT DINER", (150, 30, 90)), ("CHEQUERED PIZZA", (30, 30, 34)),
-         ("SPOILER & SONS", (90, 60, 30)), ("2002 RECORDS", (70, 40, 130))]
+         ("SPOILER & SONS", (90, 60, 30)), ("2002 RECORDS", (70, 40, 130)), ("GRID GROCER", (40, 120, 110)),
+         ("PODIUM FLOWERS", (190, 70, 120)), ("HAIRPIN SALON", (120, 30, 40)), ("BURNOUT BURGERS", (200, 90, 20)),
+         ("PIT LANE PHARMACY", (30, 140, 70)), ("TURN ONE TOYS", (40, 90, 190)), ("RALLY RAMEN", (170, 40, 30)),
+         ("SLIPSTREAM SPORTS", (20, 60, 90))]
+SHOP_TEXTURES = 8       # shop_<n>.jpg: six shops each
 
 
 def acg_color(asset, cache):
@@ -208,38 +212,40 @@ def acg_color(asset, cache):
     return Image.open(io.BytesIO(zf.read(name))).convert("RGB")
 
 
-def shop(k, name, colour):
-    """A ground floor, 1024 x 256 = three bays: a sign band, display windows with a
-    warm lit inside, a door, a stone base."""
+def shop(k, names):
+    """A row of six shops, 2048 x 256 (one ground floor high, 880 units long):
+    each a sign band, display windows with a warm lit inside, a door here and
+    there, a stone base."""
     import numpy as np
     from PIL import Image, ImageDraw, ImageFilter, ImageFont
     rng = random.Random(k)
-    W, H = 1024, 256
+    W, H = 2048, 256
     im = Image.new("RGB", (W, H), (58, 54, 50))
     d = ImageDraw.Draw(im)
-    font = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf", 30)
-    stone = tuple(int(c) for c in (88 + rng.randrange(30), 82 + rng.randrange(25), 74 + rng.randrange(20)))
-    d.rectangle([0, 0, W, H], fill=stone)
-    bay = W // 3
-    for b in range(3):
+    font = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf", 28)
+    bay = W // 6
+    for b, (name, colour) in enumerate(names):
         x0 = b * bay
-        # sign band
+        stone = tuple(int(c) for c in (88 + rng.randrange(30), 82 + rng.randrange(25), 74 + rng.randrange(20)))
+        d.rectangle([x0, 0, x0 + bay, H], fill=stone)
         d.rectangle([x0 + 10, 14, x0 + bay - 10, 62], fill=colour)
         d.rectangle([x0 + 10, 14, x0 + bay - 10, 17], fill=tuple(min(255, c + 60) for c in colour))
         d.text((x0 + bay // 2, 40), name, font=font, fill=(244, 238, 222), anchor="mm")
-        # window and door
-        door = rng.random() < 0.5
+        door = rng.random() < 0.6
         wx0, wx1 = x0 + 22, x0 + bay - 22
         if door:
-            dx = x0 + bay - 22 - 70
+            dx = x0 + bay - 22 - 70 if rng.random() < 0.5 else x0 + 22
             d.rectangle([dx, 78, dx + 62, 238], fill=(30, 26, 24))
-            d.rectangle([dx + 8, 86, dx + 54, 230], fill=(150, 112, 62))
-            wx1 = dx - 10
+            d.rectangle([dx + 8, 86, dx + 54, 230], fill=tuple(rng.randrange(60, 170) for _ in range(3)))
+            if dx > x0 + bay // 2:
+                wx1 = dx - 10
+            else:
+                wx0 = dx + 72
         d.rectangle([wx0 - 6, 72, wx1 + 6, 226], fill=(34, 32, 30))
-        # warm inside: a vertical gradient, shelves, a few shapes
         inside = np.zeros((226 - 78, wx1 - wx0, 3), np.float32)
         g = np.linspace(1.0, 0.55, inside.shape[0])[:, None, None]
-        inside[:] = np.array([238, 196, 128], np.float32) * g
+        warm = np.array(rng.choice(((238, 196, 128), (230, 214, 170), (210, 226, 236), (240, 180, 110))), np.float32)
+        inside[:] = warm * g
         inside[::37, :, :] *= 0.55
         win = Image.fromarray(inside.clip(0, 255).astype(np.uint8))
         wd = ImageDraw.Draw(win)
@@ -253,6 +259,7 @@ def shop(k, name, colour):
         for m in range(wx0 + 70, wx1, 90):
             d.rectangle([m, 78, m + 4, 226], fill=(34, 32, 30))
         d.rectangle([x0, 230, x0 + bay, H], fill=tuple(max(0, c - 22) for c in stone))
+        d.rectangle([x0, 0, x0 + 3, H], fill=(46, 42, 40))      # the party wall between two shops
     return im
 
 
@@ -267,9 +274,10 @@ def city_textures(cache):
             im = Image.fromarray((np.asarray(im).astype(np.float32) * np.array([0.62, 0.6, 0.58])).astype(np.uint8))
         im.save(tex / f"{own}.jpg", quality=88)
         print(f"{own}.jpg  <- ambientCG {asset}")
-    for k, (name, colour) in enumerate(SHOPS):
-        shop(k, name, colour).save(tex / f"shop_{k}.jpg", quality=90)
-        print(f"shop_{k}.jpg  {name}")
+    for k in range(SHOP_TEXTURES):
+        names = [SHOPS[(k * 6 + 5 * b) % len(SHOPS)] for b in range(6)]   # six different ones
+        shop(k, names).save(tex / f"shop_{k}.jpg", quality=90)
+        print(f"shop_{k}.jpg ", ", ".join(n for n, _ in names))
 
 
 def main():
