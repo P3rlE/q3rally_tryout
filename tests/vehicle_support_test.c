@@ -158,6 +158,14 @@ static void ScriptedTrace( trace_t *trace, const vec3_t start, const vec3_t mins
 	}
 }
 
+/* One physics step: at rest a full 18 ms move runs in finer steps (see
+ * PM_DriveCarSteps), and the scripted wheel traces answer one step only. */
+static void SingleStep( pmove_t *movement ) {
+	movement->pmove_msec = 6;
+	movement->cmd.serverTime = movement->ps->commandTime + 6;
+	Pmove( movement );
+}
+
 static void CheckContactTransitions( void ) {
 	pmove_t movement;
 	playerState_t state;
@@ -174,20 +182,20 @@ static void CheckContactTransitions( void ) {
 
 	contactCase = ROAD_ONLY;
 	wheelQueries = 0;
-	move( &movement, 36 );
+	SingleStep( &movement );
 	assert( wheel->onGround && wheel->normals[0][2] == 1 );
 	assert( VectorLengthSquared( wheel->normals[1] ) == 0 );
 
 	contactCase = STARTSOLID_MISS;
 	wheelQueries = 0;
-	move( &movement, 54 );
+	SingleStep( &movement );
 	assert( !wheel->onGround && wheel->surfaceFlags == 0 );
 	assert( VectorLengthSquared( wheel->normals[0] ) == 0 );
 	assert( VectorLengthSquared( wheel->roadContact ) == 0 );
 
 	contactCase = WALL_ONLY;
 	wheelQueries = 0;
-	move( &movement, 72 );
+	SingleStep( &movement );
 	assert( !wheel->onGround && wheel->surfaceFlags == 0 );
 	assert( wheel->normals[0][1] == 1 );
 }

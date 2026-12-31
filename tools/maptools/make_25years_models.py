@@ -195,7 +195,6 @@ SHOPS = [("PIT STOP CAFE", (164, 36, 28)), ("APEX BOOKS", (28, 70, 140)), ("TURB
          ("PODIUM FLOWERS", (190, 70, 120)), ("HAIRPIN SALON", (120, 30, 40)), ("BURNOUT BURGERS", (200, 90, 20)),
          ("PIT LANE PHARMACY", (30, 140, 70)), ("TURN ONE TOYS", (40, 90, 190)), ("RALLY RAMEN", (170, 40, 30)),
          ("SLIPSTREAM SPORTS", (20, 60, 90))]
-SHOP_TEXTURES = 8       # shop_<n>.jpg: six shops each
 
 
 def acg_color(asset, cache):
@@ -212,55 +211,196 @@ def acg_color(asset, cache):
     return Image.open(io.BytesIO(zf.read(name))).convert("RGB")
 
 
-def shop(k, names):
-    """A row of six shops, 2048 x 256 (one ground floor high, 880 units long):
-    each a sign band, display windows with a warm lit inside, a door here and
-    there, a stone base."""
+UNIT_W, UNIT_H = 512, 256      # one ground floor unit (shop, entrance, ...), make_25years.py scales it to fit
+
+
+def _font(size):
+    from PIL import ImageFont
+    return ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf", size)
+
+
+def _lit_window(rng, w, h, warm=None):
+    """A display window with a warm lit inside and some goods."""
     import numpy as np
-    from PIL import Image, ImageDraw, ImageFilter, ImageFont
-    rng = random.Random(k)
-    W, H = 2048, 256
-    im = Image.new("RGB", (W, H), (58, 54, 50))
+    from PIL import Image, ImageDraw, ImageFilter
+    inside = np.zeros((h, w, 3), np.float32)
+    g = np.linspace(1.0, 0.55, h)[:, None, None]
+    warm = warm or rng.choice(((238, 196, 128), (230, 214, 170), (210, 226, 236), (240, 180, 110)))
+    inside[:] = np.array(warm, np.float32) * g
+    inside[::37, :, :] *= 0.55
+    win = Image.fromarray(inside.clip(0, 255).astype(np.uint8))
+    wd = ImageDraw.Draw(win)
+    for _ in range(max(3, w // 40)):
+        sx = rng.randrange(0, max(1, w - 30))
+        sy = rng.randrange(20, max(21, h - 10))
+        wd.rectangle([sx, sy, sx + rng.randrange(10, 34), sy + rng.randrange(8, 26)],
+                     fill=tuple(rng.randrange(60, 200) for _ in range(3)))
+    return win.filter(ImageFilter.GaussianBlur(1.2))
+
+
+def unit_shop(k):
+    """One shop front: stone surround, the sign band with its name, a lit
+    display window, the door on one side."""
+    from PIL import Image, ImageDraw
+    rng = random.Random(500 + k)
+    name, colour = SHOPS[k]
+    W, H = UNIT_W, UNIT_H
+    stone = (88 + rng.randrange(30), 82 + rng.randrange(25), 74 + rng.randrange(20))
+    im = Image.new("RGB", (W, H), stone)
     d = ImageDraw.Draw(im)
-    font = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf", 28)
-    bay = W // 6
-    for b, (name, colour) in enumerate(names):
-        x0 = b * bay
-        stone = tuple(int(c) for c in (88 + rng.randrange(30), 82 + rng.randrange(25), 74 + rng.randrange(20)))
-        d.rectangle([x0, 0, x0 + bay, H], fill=stone)
-        d.rectangle([x0 + 10, 14, x0 + bay - 10, 62], fill=colour)
-        d.rectangle([x0 + 10, 14, x0 + bay - 10, 17], fill=tuple(min(255, c + 60) for c in colour))
-        d.text((x0 + bay // 2, 40), name, font=font, fill=(244, 238, 222), anchor="mm")
-        door = rng.random() < 0.6
-        wx0, wx1 = x0 + 22, x0 + bay - 22
-        if door:
-            dx = x0 + bay - 22 - 70 if rng.random() < 0.5 else x0 + 22
-            d.rectangle([dx, 78, dx + 62, 238], fill=(30, 26, 24))
-            d.rectangle([dx + 8, 86, dx + 54, 230], fill=tuple(rng.randrange(60, 170) for _ in range(3)))
-            if dx > x0 + bay // 2:
-                wx1 = dx - 10
-            else:
-                wx0 = dx + 72
-        d.rectangle([wx0 - 6, 72, wx1 + 6, 226], fill=(34, 32, 30))
-        inside = np.zeros((226 - 78, wx1 - wx0, 3), np.float32)
-        g = np.linspace(1.0, 0.55, inside.shape[0])[:, None, None]
-        warm = np.array(rng.choice(((238, 196, 128), (230, 214, 170), (210, 226, 236), (240, 180, 110))), np.float32)
-        inside[:] = warm * g
-        inside[::37, :, :] *= 0.55
-        win = Image.fromarray(inside.clip(0, 255).astype(np.uint8))
-        wd = ImageDraw.Draw(win)
-        for _ in range(9):
-            sx = rng.randrange(0, max(1, win.width - 30))
-            sy = rng.randrange(20, win.height - 10)
-            wd.rectangle([sx, sy, sx + rng.randrange(10, 34), sy + rng.randrange(8, 26)],
-                         fill=tuple(rng.randrange(60, 200) for _ in range(3)))
-        win = win.filter(ImageFilter.GaussianBlur(1.2))
-        im.paste(win, (wx0, 78))
-        for m in range(wx0 + 70, wx1, 90):
-            d.rectangle([m, 78, m + 4, 226], fill=(34, 32, 30))
-        d.rectangle([x0, 230, x0 + bay, H], fill=tuple(max(0, c - 22) for c in stone))
-        d.rectangle([x0, 0, x0 + 3, H], fill=(46, 42, 40))      # the party wall between two shops
+    d.rectangle([14, 12, W - 14, 64], fill=colour)
+    d.rectangle([14, 12, W - 14, 16], fill=tuple(min(255, c + 60) for c in colour))
+    size = 34
+    while _font(size).getlength(name) > W - 60 and size > 18:
+        size -= 1
+    d.text((W // 2, 40), name, font=_font(size), fill=(244, 238, 222), anchor="mm")
+    left = rng.random() < 0.5
+    dx = 26 if left else W - 26 - 74
+    d.rectangle([dx, 76, dx + 74, 240], fill=(30, 26, 24))
+    d.rectangle([dx + 8, 84, dx + 66, 236], fill=tuple(rng.randrange(60, 170) for _ in range(3)))
+    d.rectangle([dx + 12, 150, dx + 16, 170], fill=(200, 196, 180))
+    wx0, wx1 = (dx + 90, W - 26) if left else (26, dx - 16)
+    d.rectangle([wx0 - 6, 70, wx1 + 6, 228], fill=(34, 32, 30))
+    im.paste(_lit_window(rng, wx1 - wx0, 150), (wx0, 76))
+    for m in range(wx0 + 90, wx1 - 20, 110):
+        d.rectangle([m, 76, m + 4, 226], fill=(34, 32, 30))
+    d.rectangle([0, 232, W, H], fill=tuple(max(0, c - 22) for c in stone))
     return im
+
+
+def unit_lobby(k):
+    """The entrance of the flats above: a glass double door with the house
+    number, bells, small barred windows beside it."""
+    from PIL import Image, ImageDraw
+    rng = random.Random(700 + k)
+    W, H = UNIT_W, UNIT_H
+    stone = ((70, 66, 62), (96, 88, 78), (60, 62, 66))[k % 3]
+    im = Image.new("RGB", (W, H), stone)
+    d = ImageDraw.Draw(im)
+    for y in range(0, H, 32):                        # ashlar joints
+        d.line([0, y, W, y], fill=tuple(max(0, c - 18) for c in stone), width=2)
+        off = 0 if (y // 32) % 2 else 48
+        for x in range(off, W, 96):
+            d.line([x, y, x, y + 32], fill=tuple(max(0, c - 18) for c in stone), width=2)
+    cx = W // 2
+    d.rectangle([cx - 86, 40, cx + 86, 244], fill=(40, 36, 32))
+    d.rectangle([cx - 78, 48, cx + 78, 70], fill=(30, 28, 26))
+    d.text((cx, 59), str(rng.choice((2, 7, 12, 25, 31, 44, 58))), font=_font(18), fill=(230, 210, 150), anchor="mm")
+    for x0 in (cx - 76, cx + 3):
+        d.rectangle([x0, 76, x0 + 73, 240], fill=(28, 26, 24))
+        im.paste(_lit_window(rng, 61, 156, (224, 208, 170)), (x0 + 6, 80))
+    d.rectangle([cx - 2, 76, cx + 2, 240], fill=(28, 26, 24))
+    d.rectangle([cx + 100, 120, cx + 124, 170], fill=(150, 146, 136))     # the bells
+    for j in range(5):
+        d.rectangle([cx + 104, 125 + j * 9, cx + 120, 130 + j * 9], fill=(60, 58, 54))
+    for x0 in (30, W - 30 - 110):
+        d.rectangle([x0, 92, x0 + 110, 200], fill=(30, 30, 32))
+        im.paste(_lit_window(rng, 98, 96, (120, 118, 112)), (x0 + 6, 98))
+        for x in range(x0 + 14, x0 + 110, 20):
+            d.rectangle([x, 92, x + 3, 200], fill=(40, 40, 42))
+    d.rectangle([0, 236, W, H], fill=tuple(max(0, c - 22) for c in stone))
+    return im
+
+
+def unit_shutter(k):
+    """A closed shop: the shutter down, some tags on it, a sign above."""
+    from PIL import Image, ImageDraw
+    rng = random.Random(900 + k)
+    W, H = UNIT_W, UNIT_H
+    stone = (84, 80, 74)
+    im = Image.new("RGB", (W, H), stone)
+    d = ImageDraw.Draw(im)
+    d.rectangle([14, 12, W - 14, 64], fill=(52, 50, 48))
+    d.text((W // 2, 40), ("TO LET", "CLOSED", "NEW OPENING SOON")[k % 3], font=_font(26),
+           fill=(200, 196, 186), anchor="mm")
+    d.rectangle([22, 72, W - 22, 236], fill=(122, 124, 126))
+    for y in range(74, 236, 7):
+        d.line([22, y, W - 22, y], fill=(96, 98, 100), width=2)
+    for _ in range(4):                                # tags
+        c = rng.choice(((40, 140, 200), (210, 60, 60), (230, 200, 40), (60, 170, 80), (30, 30, 30)))
+        x, y = rng.randrange(40, W - 160), rng.randrange(100, 200)
+        pts = [(x + i * 14, y + rng.randrange(-14, 14)) for i in range(rng.randrange(5, 10))]
+        d.line(pts, fill=c, width=rng.randrange(4, 8), joint="curve")
+    d.rectangle([0, 236, W, H], fill=(62, 58, 54))
+    return im
+
+
+def unit_wall(k):
+    """A plain plinth with a small barred window and a poster."""
+    from PIL import Image, ImageDraw
+    rng = random.Random(1100 + k)
+    W, H = UNIT_W, UNIT_H
+    stone = ((104, 96, 86), (78, 74, 70))[k % 2]
+    im = Image.new("RGB", (W, H), stone)
+    d = ImageDraw.Draw(im)
+    for y in range(0, H, 24):
+        d.line([0, y, W, y], fill=tuple(max(0, c - 14) for c in stone), width=1)
+    x0 = rng.randrange(40, 120)
+    d.rectangle([x0, 70, x0 + 150, 170], fill=(30, 30, 32))
+    im.paste(_lit_window(rng, 138, 88, (90, 92, 96)), (x0 + 6, 76))
+    for x in range(x0 + 12, x0 + 150, 18):
+        d.rectangle([x, 70, x + 3, 170], fill=(44, 44, 46))
+    px = x0 + 200
+    d.rectangle([px, 60, px + 120, 220], fill=(236, 226, 200))     # poster
+    d.rectangle([px + 8, 68, px + 112, 150], fill=rng.choice(((200, 60, 40), (40, 90, 170), (30, 140, 90))))
+    d.text((px + 60, 108), "25", font=_font(48), fill=(250, 240, 220), anchor="mm")
+    d.text((px + 60, 172), "YEARS", font=_font(20), fill=(40, 36, 32), anchor="mm")
+    d.text((px + 60, 196), "2.3.2027", font=_font(14), fill=(40, 36, 32), anchor="mm")
+    d.rectangle([0, 236, W, H], fill=tuple(max(0, c - 22) for c in stone))
+    return im
+
+
+def unit_garage():
+    from PIL import Image, ImageDraw
+    W, H = UNIT_W, UNIT_H
+    im = Image.new("RGB", (W, H), (90, 86, 80))
+    d = ImageDraw.Draw(im)
+    d.rectangle([40, 40, W - 40, 240], fill=(60, 60, 62))
+    for y in range(46, 240, 26):
+        d.rectangle([46, y, W - 46, y + 20], fill=(150, 152, 150))
+    d.rectangle([W // 2 - 20, 210, W // 2 + 20, 216], fill=(60, 60, 62))
+    d.text((W // 2, 24), "KEEP CLEAR", font=_font(18), fill=(230, 210, 60), anchor="mm")
+    return im
+
+
+def awning(colour):
+    from PIL import Image, ImageDraw
+    im = Image.new("RGB", (128, 128), (236, 232, 222))
+    d = ImageDraw.Draw(im)
+    for x in range(0, 128, 32):
+        d.rectangle([x, 0, x + 15, 128], fill=colour)
+    return im
+
+
+def charger():
+    """An EV charger: white case, green band, the screen, a cable holster."""
+    from PIL import Image, ImageDraw
+    im = Image.new("RGB", (128, 256), (226, 228, 226))
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, 128, 30], fill=(30, 150, 80))
+    d.text((64, 15), "EV", font=_font(18), fill=(250, 250, 250), anchor="mm")
+    d.rectangle([22, 50, 106, 110], fill=(20, 30, 36))
+    d.rectangle([28, 56, 100, 104], fill=(40, 120, 160))
+    d.text((64, 80), "READY", font=_font(12), fill=(220, 250, 230), anchor="mm")
+    d.ellipse([46, 136, 82, 172], fill=(40, 40, 42))
+    d.ellipse([54, 144, 74, 164], fill=(90, 220, 120))
+    d.rectangle([0, 236, 128, 256], fill=(60, 62, 64))
+    return im
+
+
+def unit_textures(tex):
+    for k in range(len(SHOPS)):
+        unit_shop(k).save(tex / f"unit_shop_{k}.jpg", quality=90)
+    for k in range(3):
+        unit_lobby(k).save(tex / f"unit_lobby_{k}.jpg", quality=90)
+        unit_shutter(k).save(tex / f"unit_shutter_{k}.jpg", quality=90)
+    for k in range(2):
+        unit_wall(k).save(tex / f"unit_wall_{k}.jpg", quality=90)
+    unit_garage().save(tex / "unit_garage.jpg", quality=90)
+    for name, c in (("red", (176, 40, 36)), ("green", (36, 120, 70)), ("blue", (36, 70, 150))):
+        awning(c).save(tex / f"awning_{name}.jpg", quality=90)
+    charger().save(tex / "charger.jpg", quality=90)
+    print("unit textures:", len(SHOPS), "shops, 3 lobbies, 3 shutters, 2 walls, garage, 3 awnings, charger")
 
 
 def city_textures(cache):
@@ -274,18 +414,19 @@ def city_textures(cache):
             im = Image.fromarray((np.asarray(im).astype(np.float32) * np.array([0.62, 0.6, 0.58])).astype(np.uint8))
         im.save(tex / f"{own}.jpg", quality=88)
         print(f"{own}.jpg  <- ambientCG {asset}")
-    for k in range(SHOP_TEXTURES):
-        names = [SHOPS[(k * 6 + 5 * b) % len(SHOPS)] for b in range(6)]   # six different ones
-        shop(k, names).save(tex / f"shop_{k}.jpg", quality=90)
-        print(f"shop_{k}.jpg ", ", ".join(n for n, _ in names))
+    unit_textures(tex)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / "baseq3r"))
     ap.add_argument("--cache", default="/tmp/q3r_25years_acg", help="ambientCG download cache")
+    ap.add_argument("--units-only", action="store_true", help="only the ground floor unit textures")
     ap.add_argument("--city-only", action="store_true", help="only the stage 3 city textures")
     args = ap.parse_args()
+    if args.units_only:
+        unit_textures(ROOT / "baseq3r" / "textures" / "q3r_25years")
+        return
     if args.city_only:
         city_textures(Path(args.cache))
         return
