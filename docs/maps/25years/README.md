@@ -123,6 +123,24 @@ Canyonboden und die Straßen der Stadt im Schatten der tiefen Sonne heller.
   dem OpenGL2-Renderer). `com_hunkMegs` ist jetzt standardmäßig 512, kleinere Werte aus alten
   Konfigurationen werden angehoben. Dazu braucht die Karte 128 MB Zone (siehe oben).
 
+## Detailrunde 1
+
+- **Brücke und Staumauer:** Die Fahrbahn besteht aus Dreiecks-Blöcken (`deck_tris`). Vier Ecken aus
+  zwei Querschnitten einer gekrümmten, leicht geneigten Straße liegen nicht in einer Ebene; die
+  Oberseite eines Blocks daraus ließ Haarrisse, durch die man das Wasser sah.
+- **Tunnel:** Das Gelände ist ein Höhenfeld und kann im Tunnel nur der Boden sein. Neben dem Tunnel
+  hebt `tunnel_hill` den Boden jetzt auf die Berghöhe (mindestens 620 Units über der Fahrbahn an
+  den Portalen, 820 innen), und eine Kappe aus Geländedreiecken (`tunnel_cap`, dieselben
+  Gras-/Fels-Shader) schließt den Berg über dem Gewölbe; ihr Rand taucht unter den Boden. Oben
+  stehen Bäume. Vor den Portalen ein steilerer Felseinschnitt, um die Öffnung ein Betonrahmen.
+- **Laternen:** das Model `q3r_lanterns/streetlamp.md3` (wie in Industrial Crossfire) mit
+  unsichtbarem Mast, in der Stadt und auf der Staumauer.
+- **Läden:** 16 Läden, je sechs verschiedene in einer Textur (2048 × 256); jede Hausseite bekommt
+  ihre eigene Reihe mit zufälligem Anfang.
+- **Benzin:** je zwei `item_fuelcan` an fünf Stellen der Runde (Wald, Canyon, Hochland, Stadt,
+  Allee).
+- **Feuerwerk:** endet beim Start jedes Rennens und wenn die Spieluhr zurückspringt (Map Restart).
+
 ## Bauen
 
 ```

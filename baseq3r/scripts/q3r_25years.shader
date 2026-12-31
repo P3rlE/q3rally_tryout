@@ -192,6 +192,51 @@ textures/q3r_25years/portal
 	}
 }
 
+textures/q3r_25years/portalframe
+{
+	qer_editorimage textures/q3r_25years/concrete.jpg
+	{
+		map textures/q3r_25years/concrete.jpg
+		rgbGen const ( 0.82 0.80 0.76 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/capgrass
+{
+	qer_editorimage textures/q3r_dirt_grass/grass07.tga
+	q3map_shadeAngle 120
+	surfaceparm SURF_GRASS
+	{
+		map textures/q3r_dirt_grass/grass07.tga
+		rgbGen const ( 0.62 0.66 0.46 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_25years/caprock
+{
+	qer_editorimage textures/q3r_dirt_grass/rock03.tga
+	q3map_shadeAngle 70
+	{
+		map textures/q3r_dirt_grass/rock03.tga
+		rgbGen const ( 0.92 0.88 0.80 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
 textures/q3r_25years/rockmass
 {
 	qer_editorimage textures/q3r_dirt_grass/rock03.tga

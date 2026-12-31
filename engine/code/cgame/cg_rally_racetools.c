@@ -2006,6 +2006,7 @@ void CG_StartRace( int time ) {
 
 	cg.wrongWayStartTime = 0;
 	cg.wrongWayTime = 0;
+	CG_FX_FireworksStop();	// Q3Rally: no fireworks from the last race
 	s_raceOrderActive = qtrue;
 	memset( s_raceSplitHistory, 0, sizeof( s_raceSplitHistory ) );
 	for ( i = 0; i < MAX_CLIENTS; i++ ) {
