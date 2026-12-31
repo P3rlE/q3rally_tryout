@@ -162,6 +162,20 @@ Canyonboden und die Straßen der Stadt im Schatten der tiefen Sonne heller.
 - **Start/Ziel:** zwei Startampeln (`startlight.md3` mit `rally_startlight`, wie in Timber Run):
   eine unter dem Brückenträger, eine am linken Pfosten auf Augenhöhe.
 
+## Detailrunde 3
+
+- **Einmündungen:** Die Gehwege der Seitenstraßen lagen auf derselben Höhe wie die der Hauptstraße
+  (Flimmern, wo sie sich überdecken). Jetzt Hauptstraße 3, Sackgassen-Pflaster 2,5, Seitenstraßen 2
+  bzw. 1,5 (abwechselnd, wo zwei sich kreuzen).
+- **Parkende Autos:** alle Spielerautos (`tools/maptools/make_parked_cars.py`): Karosserie in der
+  niedrigsten Detailstufe, Räder an den Tags, Lack aus zwei Farb-Skins; detaillierte Reifen der neuen
+  Autos durch das einfache Rad ersetzt. Die großen neuen Autos kommen je einmal vor.
+- **Banner:** Der Text war breiter als die Textur (512×64) und wurde abgeschnitten; jetzt 1024×128,
+  Text eingepasst. Über den Tribünen eine ganze Zahl von Bannern, keines angeschnitten.
+- **Zuschauer:** die Q3Rally-Personentexturen (`q3r_people`, wie Floodlight Speedway): `crowd01` auf
+  den Sitzreihen, je Reihe eine Reihe Ausschnitte (`peeprow01`–`04`).
+- **Flaggen:** beide Seiten mit `fitted` eingepasst (die Rückseite war verschoben).
+
 ## Bauen
 
 ```

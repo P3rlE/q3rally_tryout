@@ -4,6 +4,10 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- 25 Years Circuit, details 3: no flickering paving at the side street
+  junctions, parked cars of every player car (new tool make_parked_cars.py),
+  start/finish and grandstand banners no longer cut, the Q3Rally people
+  textures for the crowd, flags textured right on both sides.
 - 25 Years Circuit, details 2: tunnel portals with a concrete head wall and
   retaining walls along the approaches instead of rock blocks, the city on
   flat ground with a walled ramp in (no more shops in the landscape), single
