@@ -381,6 +381,12 @@ static void PM_AccelerateAndMove( car_t *car, carPoint_t *source, carPoint_t *ta
 	 * of it. Drag launches from low revs rely on that, so Drag only stops
 	 * wheels that turn the wrong way. */
 	creep = ( pm && pm->dragRace ) ? 0.0f : 1.5f;
+	/* The fine steps at low speed (PM_DriveCarSteps) shrink the dead zone
+	 * with the step, so a wheel gets out of it as within one 18 ms step:
+	 * a full 1.5 rad/s in a 6 ms step held reverse at a standstill. */
+	if ( time < 0.018f ) {
+		creep *= time / 0.018f;
+	}
 	if ( car->gear > 0 && target->w > -creep )
 	{
 //		Com_Printf("You're screwing up your transmission %f\n", target->w);
