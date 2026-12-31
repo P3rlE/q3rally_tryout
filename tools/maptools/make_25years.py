@@ -1024,7 +1024,7 @@ def gantry(i, banner):
         right = (-f[1], f[0])
         c = (px + f[0] * 14, py + f[1] * 14)
         left = (c[0] - right[0] * half, c[1] - right[1] * half, 0.0)
-        xo, yo, ss, ts = fitted((f[0], f[1], 0.0), left, z1, 2 * half, z1 - z0, 512, 64)
+        xo, yo, ss, ts = fitted((f[0], f[1], 0.0), left, z1, 2 * half, z1 - z0, 1024, 128)
         pts = " ".join("( %s )" % " ".join(num(v) for v in q) for q in plane((f[0], f[1], 0), (c[0], c[1], z0)))
         faces.append(f"{pts} {TEX + banner} {num(xo)} {num(yo)} 0 {num(ss)} {num(ts)} {DETAIL} 0 0")
     for nn, p in (((n[0], n[1], 0), (px + n[0] * half, py + n[1] * half, z0)),
@@ -1595,6 +1595,7 @@ def side_streets(hw):
     chargers, lamps, a dumpster at the dead end."""
     mats = {"default": TEX + "sidewalk", 2: TEX + "kerb", 3: TEX + "kerb", 4: TEX + "kerb", 5: TEX + "kerb"}
     rng = random.Random(1725)
+    light, heavy = parked_models()
     count = {"sidewalk": 0, "barriers": 0, "cars": 0, "chargers": 0, "lamps": 0}
     front = hw + SHOULDER + 70
     for k, (a, b) in enumerate(SIDE_STREETS):
@@ -1605,13 +1606,16 @@ def side_streets(hw):
 
         def at(s_, lat):
             return a[0] + t[0] * s_ + n[0] * lat, a[1] + t[1] * s_ + n[1] * lat
-        # sidewalks: 64 long pieces from the kerb to under the houses
+        # sidewalks: 64 long pieces from the kerb to under the houses; where they
+        # meet other paving they lie a little lower (main sidewalks 3, the paving
+        # at a dead end 2.5, crossing side streets 2 and 1.5), never level with it
+        top = 2.0 - 0.5 * (k % 2)
         for side in (-1, 1):
             for s0 in range(-200, int(L) + 200, 64):
                 s1 = s0 + 64
                 c = []
                 for s_ in (s0, s1):
-                    for lat, z in ((SIDE_HW, -8), (SIDE_HW + 260, -8), (SIDE_HW + 260, 3), (SIDE_HW, 3)):
+                    for lat, z in ((SIDE_HW, -8), (SIDE_HW + 260, -8), (SIDE_HW + 260, top), (SIDE_HW, top)):
                         x, y = at(s_, side * lat)
                         c.append((x, y, CITY_Z + z))
                 if any(nearest(x, y, 900)[0] < hw + 8 for x, y, _ in c):
@@ -1626,7 +1630,7 @@ def side_streets(hw):
             sgn = 1 if mouths[0] == 0 else -1
             c = []
             for s_ in (far + sgn * SIDE_HW, far + sgn * (SIDE_HW + 260)):
-                for lat, z in ((-SIDE_HW - 260, -8), (SIDE_HW + 260, -8), (SIDE_HW + 260, 3), (-SIDE_HW - 260, 3)):
+                for lat, z in ((-SIDE_HW - 260, -8), (SIDE_HW + 260, -8), (SIDE_HW + 260, 2.5), (-SIDE_HW - 260, 2.5)):
                     x, y = at(s_, lat)
                     c.append((x, y, CITY_Z + z))
             hexa(c, mats, solid=False, scale=0.16)
@@ -1655,7 +1659,10 @@ def side_streets(hw):
                 if rng.random() < 0.78:
                     x, y = at(s_, side * (SIDE_HW - 36))
                     yaw = math.degrees(math.atan2(t[1], t[0])) + (0 if side < 0 else 180)
-                    model, dz = rng.choice(PARKED)
+                    if heavy and rng.random() < 0.25:
+                        model, dz = heavy.pop(rng.randrange(len(heavy)))
+                    else:
+                        model, dz = rng.choice(light)
                     entity("misc_model", x, y, CITY_Z + dz, model=model, angle=f"{yaw % 360:.0f}")
                     count["cars"] += 1
                 s_ += rng.uniform(150, 190)
@@ -1674,10 +1681,18 @@ def side_streets(hw):
     BOUNDS["side_streets"] = count
 
 
-PARKED = (("models/mapobjects/carmodels/raptor/raptor_mapmodel.md3", 16),
-          ("models/mapobjects/carmodels/raptor2/raptor2_mapmodel.md3", 16),
-          ("models/mapobjects/carmodels/sidepipe/sidepipe_mapmodel.md3", 17),
-          ("models/mapobjects/vehicles/pickup.md3", 0))
+def parked_models():
+    """The parked cars: the hand made map models plus every player car
+    (make_parked_cars.py); the detailed new cars (big files) come once each."""
+    light = [("models/mapobjects/carmodels/raptor/raptor_mapmodel.md3", 16),
+             ("models/mapobjects/carmodels/raptor2/raptor2_mapmodel.md3", 16),
+             ("models/mapobjects/carmodels/sidepipe/sidepipe_mapmodel.md3", 17),
+             ("models/mapobjects/vehicles/pickup.md3", 0)]
+    heavy = []
+    for f in sorted((ROOT / "baseq3r" / "models" / "mapobjects" / "parked").glob("*.md3")):
+        entry = (f"models/mapobjects/parked/{f.name}", 16.2)
+        (heavy if f.stat().st_size > 400_000 else light).append(entry)
+    return light, heavy
 
 
 def charger_post(x, y, n):
@@ -1819,22 +1834,30 @@ def grandstand(x0, x1):
     for k in range(rows):
         y0, y1 = FEST_Y + lat0 + k * depth, FEST_Y + lat0 + (k + 1) * depth
         top = zf + 30 + k * rise
-        # the people show on the riser of each row (that is what one sees from the
-        # road): one row of the crowd texture (32 pixels) per riser
-        sc = rise / 32
+        # each row: the crowd photo on the seats (seen from the road over the row
+        # in front), a row of people cut-outs (the Q3Rally people textures, as on
+        # Floodlight Speedway) sitting on them; the risers are plain
         fbox(x0, y0, zf - 80, x1, y1, top, TEX + "f_concrete",
-             faces={"top": TEX + "f_seatfront", "-y": TEX + "f_crowd", "bot": TEX + "nonsolidcaulk"},
-             tex={"-y": ((-x0 / sc) % 512, (top / sc) % 512, sc, sc)})
+             faces={"top": TEX + "f_crowdtop", "-y": TEX + "f_seatfront", "bot": TEX + "nonsolidcaulk"},
+             tex={"top": (0, 0, 0.3, 0.3)})
+        L, ph = x1 - x0, 44
+        n_t = max(1, round(L / (ph * 8)))
+        fbox(x0, y0 + 14, top, x1, y0 + 16, top + ph, TEX + "nonsolidcaulk",
+             faces={"-y": TEX + f"f_crowdrow{k % 4 + 1}"},
+             tex={"-y": fitted((0, -1, 0), (x0, y0 + 14, 0), top + ph, L / n_t, ph, 256, 32)})
     yb = FEST_Y + lat0 + rows * depth
     ztop = zf + 30 + (rows - 1) * rise
     fbox(x0, yb, zf - 80, x1, yb + 20, ztop + 230, TEX + "f_concrete", faces={"bot": TEX + "nonsolidcaulk"})
     roof_z = ztop + 210
     fbox(x0 - 40, FEST_Y + lat0 - 60, roof_z, x1 + 40, yb + 20, roof_z + 14, TEX + "f_roof",
          faces={"-y": TEX + "f_concrete"})
-    # the banner along the front of the roof: 512 x 64 texture, 46 units high
-    sc = 46 / 64
+    # the banner along the front of the roof, 46 units high: a whole number of
+    # banner images (1024 x 128) along it, none cut
+    L = (x1 + 40) - (x0 - 40)
+    n_b = max(1, round(L / (46 * 8)))
     fbox(x0 - 40, FEST_Y + lat0 - 66, roof_z - 32, x1 + 40, FEST_Y + lat0 - 60, roof_z + 14, TEX + "f_concrete",
-         faces={"-y": TEX + "f_banner"}, tex={"-y": ((-(x0 - 40) / sc) % 512, ((roof_z + 14) / sc) % 64, sc, sc)})
+         faces={"-y": TEX + "f_banner"},
+         tex={"-y": fitted((0, -1, 0), (x0 - 40, FEST_Y + lat0 - 66, 0), roof_z + 14, L / n_b, 46, 1024, 128)})
     for px in range(int(x0), int(x1) + 1, 400):
         fbox(px - 6, FEST_Y + lat0 - 50, zf - 40, px + 6, FEST_Y + lat0 - 38, roof_z, TEX + "f_metal")
     return roof_z
@@ -1857,8 +1880,8 @@ def flag(x, y, colour, k):
     fbox(x - 3, y - 3, z - 20, x + 3, y + 3, z + 320, TEX + "f_metal")
     # the cloth: thin, waving (deformVertexes in the shader), 90 x 56
     fbox(x + 3, y - 1, z + 250, x + 93, y + 1, z + 306, TEX + f"f_flag_{colour}", scale=90 / 256,
-         tex={"-y": (-(x + 3) / (90 / 256) % 256, ((z + 306) / (56 / 128)) % 128, 90 / 256, 56 / 128),
-              "+y": (-(x + 3) / (90 / 256) % 256, ((z + 306) / (56 / 128)) % 128, -90 / 256, 56 / 128)})
+         tex={"-y": fitted((0, -1, 0), (x + 3, y - 1, 0), z + 306, 90, 56, 256, 128),
+              "+y": fitted((0, 1, 0), (x + 93, y + 1, 0), z + 306, 90, 56, 256, 128)})
 
 
 def festival():
@@ -1995,7 +2018,12 @@ def write_shader():
     # stage 4 festival ground: all non solid (behind the walls, no car gets there)
     out += tinted("f_concrete", f"{T}concrete.jpg", (0.86, 0.85, 0.82), ("\tsurfaceparm nonsolid",))
     out += tinted("f_seatfront", f"{T}concrete.jpg", (0.55, 0.56, 0.60), ("\tsurfaceparm nonsolid",))
-    out += lit("f_crowd", f"{T}crowd.jpg", ("\tsurfaceparm nonsolid", "\tq3map_lightmapSampleSize 16"))
+    out += lit("f_crowdtop", "textures/q3r_people/crowd01.jpg", ("\tsurfaceparm nonsolid", "\tq3map_lightmapSampleSize 32"))
+    for k in range(1, 5):
+        image = f"textures/q3r_people/peeprow0{k}.tga"
+        out += [f"{T}f_crowdrow{k}", "{", f"\tqer_editorimage {image}", "\tsurfaceparm nonsolid",
+                "\tsurfaceparm trans", "\tsurfaceparm nomarks", "\tsurfaceparm alphashadow", "\tcull none",
+                "\t{", f"\t\tmap {image}", "\t\talphaFunc GE128", "\t\tdepthWrite", "\t\trgbGen vertex", "\t}", "}", ""]
     out += tinted("f_roof", "textures/base_trim/tin.jpg", (0.75, 0.76, 0.80), ("\tsurfaceparm nonsolid",))
     out += lit("f_metal", "textures/base_trim/tin.jpg", ("\tsurfaceparm nonsolid",))
     out += [f"{T}f_banner", "{", f"\tqer_editorimage {T}banner_sf.jpg", "\tsurfaceparm nonsolid",
@@ -2051,38 +2079,24 @@ def write_textures():
             if (a + b) % 2:
                 d.rectangle([a * 32, b * 32, a * 32 + 31, b * 32 + 31], fill=(20, 20, 22))
     im.save(out / "checker.jpg", quality=92)
-    im = Image.new("RGB", (512, 64), (18, 18, 22))
+    im = Image.new("RGB", (1024, 128), (18, 18, 22))
     d = ImageDraw.Draw(im)
-    for k in range(0, 512, 16):
+    for k in range(0, 1024, 32):
         for r in (0, 1):
-            if (k // 16 + r) % 2 == 0:
-                d.rectangle([k, r * 6, k + 15, r * 6 + 5], fill=(240, 240, 235))
-                d.rectangle([k, 52 + r * 6, k + 15, 52 + r * 6 + 5], fill=(240, 240, 235))
+            if (k // 32 + r) % 2 == 0:
+                d.rectangle([k, r * 12, k + 31, r * 12 + 11], fill=(240, 240, 235))
+                d.rectangle([k, 104 + r * 12, k + 31, 104 + r * 12 + 11], fill=(240, 240, 235))
+    text = "25 YEARS OF Q3RALLY  ·  2002 – 2027"
+    size = 72
     try:
-        f = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-BlackItalic.otf", 34)
+        while ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-BlackItalic.otf", size).getlength(text) > 940:
+            size -= 2
+        f = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-BlackItalic.otf", size)
     except OSError:
         f = ImageFont.load_default()
-    d.text((256, 33), "25 YEARS OF Q3RALLY  ·  2002 – 2027", font=f, fill=(255, 112, 32), anchor="mm")
+    d.text((512, 66), text, font=f, fill=(255, 112, 32), anchor="mm")
     im.save(out / "banner_sf.jpg", quality=92)
-    # stage 4: a crowd on the seats, tent stripes, flags, the big 25
-    rng = random.Random(25)
-    im = Image.new("RGB", (512, 512), (70, 72, 80))
-    d = ImageDraw.Draw(im)
-    for row in range(16):
-        y = row * 32
-        d.rectangle([0, y + 26, 512, y + 32], fill=(52, 54, 62))
-        for col in range(26):
-            if rng.random() < 0.12:
-                continue
-            x = col * 20 + rng.randrange(-3, 4)
-            shirt = rng.choice(((200, 30, 30), (30, 60, 180), (30, 150, 60), (240, 190, 20), (235, 235, 230),
-                                (40, 40, 44), (250, 110, 30), (150, 60, 160), (90, 140, 200)))
-            d.rectangle([x + 3, y + 10, x + 16, y + 25], fill=shirt)
-            skin = rng.choice(((236, 196, 160), (200, 150, 110), (150, 100, 70), (100, 66, 44)))
-            d.ellipse([x + 5, y + 1, x + 14, y + 11], fill=skin)
-            if rng.random() < 0.3:
-                d.rectangle([x + 5, y + 1, x + 14, y + 4], fill=rng.choice(((30, 30, 30), (200, 30, 30), (240, 240, 240))))
-    im.save(out / "crowd.jpg", quality=90)
+    # stage 4: tent stripes, flags, the big 25 (the crowd uses the Q3Rally people textures)
     for c, rgb in (("red", (200, 30, 30)), ("blue", (30, 70, 190)), ("green", (30, 150, 60)), ("yellow", (240, 190, 20))):
         im = Image.new("RGB", (256, 256), (240, 238, 230))
         d = ImageDraw.Draw(im)

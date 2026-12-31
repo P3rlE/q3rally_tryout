@@ -1204,19 +1204,83 @@ textures/q3r_25years/f_seatfront
 	}
 }
 
-textures/q3r_25years/f_crowd
+textures/q3r_25years/f_crowdtop
 {
-	qer_editorimage textures/q3r_25years/crowd.jpg
+	qer_editorimage textures/q3r_people/crowd01.jpg
 	surfaceparm nonsolid
-	q3map_lightmapSampleSize 16
+	q3map_lightmapSampleSize 32
 	{
-		map textures/q3r_25years/crowd.jpg
+		map textures/q3r_people/crowd01.jpg
 		rgbGen identity
 	}
 	{
 		map $lightmap
 		blendFunc GL_DST_COLOR GL_ZERO
 		rgbGen identity
+	}
+}
+
+textures/q3r_25years/f_crowdrow1
+{
+	qer_editorimage textures/q3r_people/peeprow01.tga
+	surfaceparm nonsolid
+	surfaceparm trans
+	surfaceparm nomarks
+	surfaceparm alphashadow
+	cull none
+	{
+		map textures/q3r_people/peeprow01.tga
+		alphaFunc GE128
+		depthWrite
+		rgbGen vertex
+	}
+}
+
+textures/q3r_25years/f_crowdrow2
+{
+	qer_editorimage textures/q3r_people/peeprow02.tga
+	surfaceparm nonsolid
+	surfaceparm trans
+	surfaceparm nomarks
+	surfaceparm alphashadow
+	cull none
+	{
+		map textures/q3r_people/peeprow02.tga
+		alphaFunc GE128
+		depthWrite
+		rgbGen vertex
+	}
+}
+
+textures/q3r_25years/f_crowdrow3
+{
+	qer_editorimage textures/q3r_people/peeprow03.tga
+	surfaceparm nonsolid
+	surfaceparm trans
+	surfaceparm nomarks
+	surfaceparm alphashadow
+	cull none
+	{
+		map textures/q3r_people/peeprow03.tga
+		alphaFunc GE128
+		depthWrite
+		rgbGen vertex
+	}
+}
+
+textures/q3r_25years/f_crowdrow4
+{
+	qer_editorimage textures/q3r_people/peeprow04.tga
+	surfaceparm nonsolid
+	surfaceparm trans
+	surfaceparm nomarks
+	surfaceparm alphashadow
+	cull none
+	{
+		map textures/q3r_people/peeprow04.tga
+		alphaFunc GE128
+		depthWrite
+		rgbGen vertex
 	}
 }
 
