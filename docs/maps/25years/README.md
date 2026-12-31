@@ -176,6 +176,27 @@ Canyonboden und die Straßen der Stadt im Schatten der tiefen Sonne heller.
   den Sitzreihen, je Reihe eine Reihe Ausschnitte (`peeprow01`–`04`).
 - **Flaggen:** beide Seiten mit `fitted` eingepasst (die Rückseite war verschoben).
 
+## FPS
+
+Per hatte in der Stadt auf Ultra (1920x1080) bis zu 25 FPS. Gemessen mit `r_speeds` an sieben
+Stellen (Stadt und Start): 1,1–1,7 Mio. gezeichnete Dreiecke je Bild, die BSP hatte 800 000.
+Die Modelle, die `misc_model` in die BSP backt, werden alle gezeichnet und für die
+Sonnenschatten noch einmal:
+
+| | vorher | nachher |
+|---|---|---|
+| geparkte Autos | 284 000 (74, bis 33 000 je Auto) | 37 000 Modelle, je ≤ 1 100 (`make_parked_cars.py`, `md3_lod.py`), 48 Autos |
+| Straßenlaternen | 123 000 (160 × 770) | 10 000 (119 × 88, `make_lamp_lite.py`), in der Stadt versetzt alle 16 Samples |
+| Felsbrocken | 108 000 (337 × 320) | 27 000 (80 Facetten) |
+| Müllcontainer | 25 000 (5 Modelle) | Brushes |
+| BSP gesamt | 800 000 | 330 000 |
+
+In der Stadt danach 0,45–0,8 Mio. Dreiecke je Bild (etwa −55 %). Unsichtbare Flächen der
+Erdgeschoss-Einheiten (Oberseiten unter dem Gesims, Enden zwischen den Pfeilern, Rückseiten)
+sind `nonsolidcaulk`. Vis hilft in dieser offenen Landschaft nicht: Auch mit Verdecker-Brushes
+in den Häuserblöcken und vollem Vis blieben 98 % der Cluster sichtbar, deshalb weiter `-fast`
+(`_blocksize` jetzt 2048).
+
 ## Bauen
 
 ```

@@ -74,7 +74,7 @@ def icosphere(level):
 
 def boulder(seed, stretch):
     rng = random.Random(seed)
-    verts, faces = icosphere(2)
+    verts, faces = icosphere(1)      # 80 facets: hundreds of them are drawn (and again for the sun shadows)
     # a few random "planes" cut the sphere: that gives the facets of a broken rock
     cuts = []
     for _ in range(9):
@@ -422,6 +422,7 @@ def main():
     ap.add_argument("--out", default=str(ROOT / "baseq3r"))
     ap.add_argument("--cache", default="/tmp/q3r_25years_acg", help="ambientCG download cache")
     ap.add_argument("--units-only", action="store_true", help="only the ground floor unit textures")
+    ap.add_argument("--boulders-only", action="store_true", help="only the boulder models")
     ap.add_argument("--city-only", action="store_true", help="only the stage 3 city textures")
     args = ap.parse_args()
     if args.units_only:
@@ -431,6 +432,17 @@ def main():
         city_textures(Path(args.cache))
         return
     out = Path(args.out) / OWN
+    if args.boulders_only:
+        boulders(out)
+        return
+    boulders(out)
+    src = ROOT / "baseq3r" / "models" / "mapobjects"
+    leaves(out, src)
+    trees(out, src)
+    city_textures(Path(args.cache))
+
+
+def boulders(out):
     out.mkdir(parents=True, exist_ok=True)
     red = [(1.0, 0.9, 0.75), (1.3, 0.8, 0.6), (0.9, 0.9, 1.1), (1.5, 1.1, 0.5), (1.0, 1.2, 0.85)]
     grey = [(1.0, 0.85, 0.7), (1.2, 0.9, 0.55), (0.9, 1.0, 0.8), (1.4, 1.0, 0.45)]
@@ -440,10 +452,6 @@ def main():
     for k, st in enumerate(grey):
         n = build(200 + k, st, OWN + "rock_grey", out / f"boulder_grey_{k}.md3")
         print(f"boulder_grey_{k}.md3", n, "tris")
-    src = ROOT / "baseq3r" / "models" / "mapobjects"
-    leaves(out, src)
-    trees(out, src)
-    city_textures(Path(args.cache))
 
 
 if __name__ == "__main__":
