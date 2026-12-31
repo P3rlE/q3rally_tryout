@@ -4,6 +4,10 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Reverse works again: the finer physics steps at low speed kept the 1.5 rad/s
+  wheel dead zone of an 18 ms step, which the weaker reverse gear could not
+  cross in a 6 ms step, so the car stood still in reverse. The dead zone now
+  shrinks with the step length (unchanged at 18 ms).
 - 25 Years Circuit, details 2: tunnel portals with a concrete head wall and
   retaining walls along the approaches instead of rock blocks, the city on
   flat ground with a walled ramp in (no more shops in the landscape), single

@@ -308,6 +308,29 @@ static float WetTrack( const vec3_t point ) {
 	return 1.0f;
 }
 
+/* From rest, holding back must put the car in reverse and drive it backwards
+ * (the fine steps at low speed once held it at a standstill). */
+static void CheckReverseFromRest( void ) {
+	pmove_t movement;
+	playerState_t state;
+	car_t car;
+	int t;
+	float v;
+
+	RoadSetup( &movement, &state, &car );
+	movement.transmissionMode = TR_AUTO;
+	movement.manualShift = qfalse;
+	for ( t = 18; t <= 1800; t += 18 )
+		move( &movement, t );
+	movement.cmd.forwardmove = -127;
+	for ( ; t <= 5400; t += 18 )
+		move( &movement, t );
+	v = DotProduct( state.velocity, car.sBody.forward );
+	printf( "reverse from rest: gear %d, %.2f m/s along the nose\n", car.gear, v / QU_PER_M );
+	assert( car.gear < 0 );
+	assert( v < -2.0f * QU_PER_M );
+}
+
 static void CheckBrakingInTurn( int surface, qboolean wet ) {
 	pmove_t movement;
 	playerState_t state;
@@ -553,6 +576,7 @@ static void CheckSteeringStability( int step, int steering, qboolean wet ) {
 }
 
 int main( void ) {
+	CheckReverseFromRest();
 	float boxHit, sphereHit;
 	setvbuf( stdout, NULL, _IONBF, 0 );
 	assert( fabsf( FlatRideHeight( qtrue ) - FlatRideHeight( qfalse ) ) < 0.01f );
