@@ -2024,6 +2024,8 @@ extern  cvar_t  *r_carReflectionStrength;
 extern  cvar_t  *r_waterReflectDistance;
 extern  cvar_t  *r_carReflectionDistance;
 extern  cvar_t  *r_carReflectionRate;
+extern  cvar_t  *r_shadowLodBias;
+extern  cvar_t  *r_shadowLod;
 extern  cvar_t  *r_carReflectionMinSize;
 extern  cvar_t  *r_carDirt;
 extern  cvar_t  *r_carPaintFinish;
