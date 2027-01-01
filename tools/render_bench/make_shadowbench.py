@@ -45,6 +45,17 @@ stand on the start grid of Night City and 25 Years (sun), measured with
 the shadow map LOD of the main view ("all", r_shadowLod 1), as before
 ("oldlod", r_shadowLod 0) and one or two steps coarser ("bias1", "bias2"),
 each twice (spot 0 and 1) to show the noise.
+
+--gpu writes shadowbench_gpu.cfg instead: where the frame time of the
+generated maps goes, at one spot each (the spawn point, in 25 Years also the
+city), one car: "all" with the player's settings, "noworld" (r_drawworld 0),
+"noents" (r_drawentities 0), "lod2" (r_lodbias 2), "nopost" (r_postProcess 0),
+"nohaze" (r_haze 0) and, after a vid_restart, "halfres" at 960 x 540 (if
+that saves much, the pixels cost; if not, the geometry or the CPU). After
+"all" the GPU timers ("gputimer start/stop", needs an exe and renderer with
+that command) measure what the graphics card itself spends per frame, framed
+by "SB_GPU <map> <spot>": if that is much less than the frame time, the CPU
+(the driver calls of the renderer) is the limit.
 """
 import argparse
 import re
@@ -66,6 +77,8 @@ DEFAULTS = {
     "cg_shadows": "1", "r_carReflections": "1", "r_ssao": "1", "com_maxfps": "125", "logfile": "0",
     "cg_draw2D": "1", "g_rallyIntroEnabled": "1", "r_carReflectionRate": "20", "r_carReflectionMinSize": "2",
     "r_carReflectionDistance": "4000", "r_shadowLod": "1", "r_shadowLodBias": "0",
+    "r_lodbias": "0", "r_postProcess": "1", "r_haze": "1",
+    "r_mode": "-2", "r_customwidth": "1280", "r_customheight": "720",
 }
 # tests without a vid_restart: name, cvar, value
 QUICK = [("nolamp", "r_lampShadows", "0"), ("nohlshadow", "r_headlightShadows", "0"),
@@ -87,9 +100,9 @@ def player_values(path):
     return vals
 
 
-def measure(out, m, k, spot, test):
-    out += [f"setviewpos {spot}", f"wait {WARM}", f'echo "SB_BEGIN {m} {k} {test}"', "com_speeds 1",
-            f"wait {FRAMES}", "com_speeds 0", 'echo "SB_END"']
+def measure(out, m, k, spot, test, warm=WARM, frames=FRAMES):
+    out += [f"setviewpos {spot}", f"wait {warm}", f'echo "SB_BEGIN {m} {k} {test}"', "com_speeds 1",
+            f"wait {frames}", "com_speeds 0", 'echo "SB_END"']
 
 
 def build(vals):
@@ -235,6 +248,56 @@ def build_lod(vals):
     return out
 
 
+# generated maps (and Night City for comparison): map, gametype, spots "x y z yaw" (spawn points)
+GPU_SCENES = [
+    ("q3r_nightcity", 0, ["-144 -1104 30 90"]),
+    ("q3r_25years", 0, ["-10700 -3480 400 0", "-2032 -11339 380 329"]),
+    ("q3r_floodlight", 0, ["5350 5650 310 225"]),
+    ("q3r_timberrun", 7, ["-10348 3652 1257 10"]),
+    ("q3r_riviera", 7, ["-14056 -1615 949 11"]),
+    ("q3r_canyonrush", 7, ["-7099 3471 712 5"]),
+    ("q3r_sk1", 0, ["-2836 3390 36 0"]),
+    ("q3r_ridgepass", 0, ["-20 -2395 55 0"]),
+    ("q3r_crossroads", 20, ["-1472 1504 232 315"]),
+    ("q3r_funland", 6, ["0 -2080 48 90"]),
+    ("q3r_p25reveal", 6, ["-1500 -1400 48 45"]),
+    ("q3r_coolingtower", 23, ["-1950 420 56 0"]),
+    ("q3r_rooftop", 23, ["-2200 1000 56 0"]),
+    ("q3r_mesaking", 22, ["0 -1850 32 90"]),
+    ("q3r_quarry", 22, ["0 2250 55 270"]),
+]
+# test name -> cvars (reset to the player's values, or the defaults of cheat cvars, afterwards)
+GPU_TESTS = [("noworld", {"r_drawworld": "0"}), ("noents", {"r_drawentities": "0"}),
+             ("lod2", {"r_lodbias": "2"}), ("nopost", {"r_postProcess": "0"}), ("nohaze", {"r_haze": "0"})]
+CHEAT_DEFAULTS = {"r_drawworld": "1", "r_drawentities": "1"}
+GPU_WARM, GPU_FRAMES = 100, 200
+
+
+def build_gpu(vals):
+    back = dict(vals, **CHEAT_DEFAULTS)
+    out = ["// Written by tools/render_bench/make_shadowbench.py --gpu: where the frame time goes.",
+           "// exec shadowbench_gpu (about 20 minutes); results in qconsole.log, see parse_shadowbench.py",
+           "logfile 2", "com_maxfps 1000", "cg_draw2D 0", "g_rallyIntroEnabled 0"]
+    for m, gt, spots in GPU_SCENES:
+        out += [f'echo "SB_MAP {m}"', f"g_gametype {gt}", f"devmap {m}", "wait 300"]
+        for k, spot in enumerate(spots):
+            measure(out, m, k, spot, "all", GPU_WARM, GPU_FRAMES)
+            out += ["gputimer start", f"wait {GPU_FRAMES}", f'echo "SB_GPU {m} {k}"', "gputimer stop"]
+            for name, cvars in GPU_TESTS:
+                out += [f"set {c} {v}" for c, v in cvars.items()]
+                measure(out, m, k, spot, name, GPU_WARM, GPU_FRAMES)
+                out += [f"{c} {back[c]}" for c in cvars]
+        out += ["r_mode -1", "r_customwidth 960", "r_customheight 540", "vid_restart", "wait 200"]
+        for k, spot in enumerate(spots):
+            measure(out, m, k, spot, "halfres", GPU_WARM, GPU_FRAMES)
+        out += [f"r_mode {vals['r_mode']}", f"r_customwidth {vals['r_customwidth']}",
+                f"r_customheight {vals['r_customheight']}", "vid_restart", "wait 200"]
+    out += [f"com_maxfps {vals['com_maxfps']}", f"cg_draw2D {vals['cg_draw2D']}", f"logfile {vals['logfile']}",
+            f"g_rallyIntroEnabled {vals['g_rallyIntroEnabled']}",
+            'echo "SB_DONE"', "disconnect"]
+    return out
+
+
 def build_headlights(vals):
     out = ["// Written by tools/render_bench/make_shadowbench.py --headlights: headlight frame times.",
            "// exec shadowbench_hl (a few minutes); results in qconsole.log, see parse_shadowbench.py",
@@ -265,14 +328,19 @@ def main():
     ap.add_argument("--reflect", action="store_true", help="write the car reflection benchmark instead")
     ap.add_argument("--reflect-tune", action="store_true", help="write the car reflection settings benchmark instead")
     ap.add_argument("--lod", action="store_true", help="write the shadow map LOD benchmark instead")
+    ap.add_argument("--gpu", action="store_true", help="write the frame time breakdown of the generated maps instead")
+    ap.add_argument("--maps", help="--gpu only: comma-separated maps to measure (default: all)")
     ap.add_argument("--out")
     args = ap.parse_args()
-    kind = ("lod" if args.lod else "rtune" if args.reflect_tune else "reflect" if args.reflect
+    kind = ("gpu" if args.gpu else "lod" if args.lod else "rtune" if args.reflect_tune else "reflect" if args.reflect
             else "bots" if args.bots else "hl" if args.headlights else "")
     name = f"shadowbench_{kind}.cfg" if kind else "shadowbench.cfg"
     args.out = args.out or str(ROOT / "baseq3r" / name)
-    builder = {"lod": build_lod, "rtune": build_reflect_tune, "reflect": build_reflect, "bots": build_bots,
+    builder = {"gpu": build_gpu, "lod": build_lod, "rtune": build_reflect_tune, "reflect": build_reflect, "bots": build_bots,
                "hl": build_headlights, "": build}[kind]
+    if args.maps:
+        wanted = set(args.maps.split(","))
+        GPU_SCENES[:] = [scene for scene in GPU_SCENES if scene[0] in wanted]
     lines = builder(player_values(args.config))
     Path(args.out).write_text("\n".join(lines) + "\n", encoding="ascii")
     n = sum(1 for line in lines if line.startswith('echo "SB_BEGIN'))

@@ -921,6 +921,8 @@ RB_DrawSurfs
 
 =============
 */
+static void RB_GpuPrepass( qboolean begin );
+
 const void	*RB_DrawSurfs( const void *data ) {
 	const drawSurfsCommand_t	*cmd;
 	qboolean isShadowView;
@@ -957,7 +959,9 @@ const void	*RB_DrawSurfs( const void *data ) {
 
 		backEnd.depthFill = qtrue;
 		qglColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+		RB_GpuPrepass( qtrue );
 		RB_RenderDrawSurfList( cmd->drawSurfs, cmd->numDrawSurfs );
+		RB_GpuPrepass( qfalse );
 		qglColorMask(!backEnd.colorMask[0], !backEnd.colorMask[1], !backEnd.colorMask[2], !backEnd.colorMask[3]);
 		backEnd.depthFill = qfalse;
 
@@ -1944,8 +1948,8 @@ is left out.
 =============================================================================
 */
 
-enum { GT_OTHER, GT_SHADOWS, GT_CARREFLECT, GT_WATER, GT_CUBEMAP, GT_MAIN, GT_REAR, GT_MINIMAP, GT_POST, GT_NUM };
-static const char *gtNames[GT_NUM] = { "2d", "shadows", "car reflection", "water", "cube maps", "main view", "rear view", "minimap", "post" };
+enum { GT_OTHER, GT_SHADOWS, GT_CARREFLECT, GT_WATER, GT_CUBEMAP, GT_PREPASS, GT_MAIN, GT_REAR, GT_MINIMAP, GT_POST, GT_NUM };
+static const char *gtNames[GT_NUM] = { "2d", "shadows", "car reflection", "water", "cube maps", "depth prepass", "main view", "rear view", "minimap", "post" };
 
 #define GT_FRAMES	4
 #define GT_MARKS	128
@@ -2001,6 +2005,24 @@ static void RB_GpuReadSlot( int slot ) {
 		}
 	}
 	gt.frames++;
+}
+
+/* the depth prepass of the main view is timed on its own */
+static void RB_GpuPrepass( qboolean begin ) {
+	static int before = -2;
+
+	if ( !gt.on ) {
+		return;
+	}
+	if ( begin ) {
+		before = gt.kind;
+		if ( before == GT_MAIN ) {
+			RB_GpuMark( GT_PREPASS );
+		}
+	} else if ( before == GT_MAIN ) {
+		RB_GpuMark( GT_MAIN );
+		before = -2;
+	}
 }
 
 /* the end of a frame: the last stamp, then the next slot (read first) */
