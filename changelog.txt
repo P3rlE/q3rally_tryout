@@ -12,6 +12,8 @@ Changed:
   tools/maptools/make_p25reveal.py).
 - A func_static with an origin brush (a model2 prop) is now drawn: it was
   linked only at the world origin and never sent to the clients.
+- 25 Years Circuit: no boulders stuck on the steep canyon walls any more;
+  fallen boulders lie at the foot of the walls and on the land above.
 - 25 Years Circuit, frame rate: less than half the triangles in the city
   (parked cars reduced with the new md3_lod.py, a light street lamp model
   from make_lamp_lite.py and fewer lamps, 80-facet boulders, brush

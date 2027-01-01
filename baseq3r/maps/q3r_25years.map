@@ -727522,7 +727522,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "13133 4135 1102"
+"origin" "13133 4135 1103"
 "model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
 "modelscale" "1.90"
 "angle" "229"
@@ -727538,7 +727538,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "13587 3932 1109"
+"origin" "13587 3932 1110"
 "model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
 "modelscale" "2.09"
 "angle" "329"
@@ -727546,7 +727546,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "13901 4009 1046"
+"origin" "13901 4009 1055"
 "model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
 "modelscale" "1.85"
 "angle" "217"
@@ -727554,15 +727554,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "15168 4076 1056"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "2.25"
-"angle" "61"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "10303 4268 1004"
+"origin" "10303 4268 1007"
 "model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
 "modelscale" "1.69"
 "angle" "21"
@@ -727570,7 +727562,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "10709 4359 1067"
+"origin" "10709 4359 1069"
 "model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
 "modelscale" "0.61"
 "angle" "79"
@@ -727578,7 +727570,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "11493 4241 1065"
+"origin" "11493 4241 1068"
 "model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
 "modelscale" "2.04"
 "angle" "346"
@@ -727586,7 +727578,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "11639 4157 1071"
+"origin" "11639 4157 1073"
 "model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
 "modelscale" "0.96"
 "angle" "289"
@@ -727602,15 +727594,15 @@
 }
 {
 "classname" "misc_model"
-"origin" "15281 4286 1312"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "2.63"
-"angle" "183"
+"origin" "13395 4223 1121"
+"model" "models/mapobjects/cactus/cactus.md3"
+"modelscale" "2.09"
+"angle" "86"
 "_rs" "1"
 }
 {
 "classname" "misc_model"
-"origin" "15922 4281 1558"
+"origin" "15922 4281 1560"
 "model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
 "modelscale" "0.60"
 "angle" "144"
@@ -727626,7 +727618,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "12153 4456 1120"
+"origin" "12153 4456 1124"
 "model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
 "modelscale" "2.16"
 "angle" "220"
@@ -727634,7 +727626,15 @@
 }
 {
 "classname" "misc_model"
-"origin" "12843 4504 1126"
+"origin" "12643 4487 1152"
+"model" "models/mapobjects/cactus/cactus.md3"
+"modelscale" "2.36"
+"angle" "32"
+"_rs" "1"
+}
+{
+"classname" "misc_model"
+"origin" "12843 4504 1129"
 "model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
 "modelscale" "2.37"
 "angle" "79"
@@ -727642,7 +727642,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "16340 4524 1717"
+"origin" "16340 4524 1720"
 "model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
 "modelscale" "0.97"
 "angle" "142"
@@ -727658,7 +727658,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "10374 4701 1102"
+"origin" "10374 4701 1112"
 "model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
 "modelscale" "2.84"
 "angle" "140"
@@ -727666,15 +727666,15 @@
 }
 {
 "classname" "misc_model"
-"origin" "11959 4899 1068"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "2.33"
-"angle" "191"
+"origin" "12233 4754 1186"
+"model" "models/mapobjects/cactus/cactus.md3"
+"modelscale" "2.24"
+"angle" "212"
 "_rs" "1"
 }
 {
 "classname" "misc_model"
-"origin" "12839 4768 1133"
+"origin" "12839 4768 1137"
 "model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
 "modelscale" "0.82"
 "angle" "107"
@@ -727682,31 +727682,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "13105 4763 1069"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "1.91"
-"angle" "168"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "13444 4665 990"
-"model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
-"modelscale" "2.20"
-"angle" "341"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "14938 4660 1167"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "3.02"
-"angle" "40"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "15445 4800 1518"
+"origin" "15445 4800 1521"
 "model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
 "modelscale" "1.14"
 "angle" "329"
@@ -727722,7 +727698,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "8335 5055 1036"
+"origin" "8335 5055 1044"
 "model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
 "modelscale" "1.96"
 "angle" "18"
@@ -727730,7 +727706,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "9428 4989 1138"
+"origin" "9428 4989 1141"
 "model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
 "modelscale" "0.63"
 "angle" "258"
@@ -727738,39 +727714,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "11218 5016 1049"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "3.50"
-"angle" "153"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "11938 4954 1019"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "1.99"
-"angle" "63"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "12315 4947 987"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "2.03"
-"angle" "283"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "14734 4978 1205"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "2.75"
-"angle" "249"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "15070 4937 1419"
+"origin" "15070 4937 1427"
 "model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
 "modelscale" "2.38"
 "angle" "174"
@@ -727786,15 +727730,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "5082 5335 1252"
-"model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
-"modelscale" "1.82"
-"angle" "5"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "8554 5364 1205"
+"origin" "8554 5364 1208"
 "model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
 "modelscale" "0.65"
 "angle" "84"
@@ -727802,7 +727738,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "9667 5229 1248"
+"origin" "9667 5229 1254"
 "model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
 "modelscale" "1.46"
 "angle" "340"
@@ -727810,7 +727746,15 @@
 }
 {
 "classname" "misc_model"
-"origin" "10262 5302 1313"
+"origin" "10010 5182 1276"
+"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
+"modelscale" "1.41"
+"angle" "31"
+"_rs" "1"
+}
+{
+"classname" "misc_model"
+"origin" "10262 5302 1315"
 "model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
 "modelscale" "1.81"
 "angle" "23"
@@ -727818,23 +727762,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "14585 5289 1333"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "2.39"
-"angle" "130"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "14679 5190 1306"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "3.56"
-"angle" "321"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "15201 5390 1601"
+"origin" "15201 5390 1605"
 "model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
 "modelscale" "1.27"
 "angle" "167"
@@ -727850,23 +727778,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "5053 5474 1300"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "2.86"
-"angle" "196"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "5450 5558 1343"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "2.48"
-"angle" "347"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "8089 5604 1277"
+"origin" "8089 5604 1285"
 "model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
 "modelscale" "1.64"
 "angle" "89"
@@ -727874,39 +727786,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "9999 5665 1369"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "1.86"
-"angle" "118"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "10218 5520 1222"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "2.94"
-"angle" "208"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "13987 5688 1257"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "1.81"
-"angle" "19"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "14113 5693 1319"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "2.90"
-"angle" "325"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "15516 5467 1692"
+"origin" "15516 5467 1702"
 "model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
 "modelscale" "2.97"
 "angle" "215"
@@ -727938,7 +727818,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "8047 5832 1406"
+"origin" "8047 5832 1409"
 "model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
 "modelscale" "0.61"
 "angle" "206"
@@ -727946,7 +727826,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "9346 5928 1499"
+"origin" "9346 5928 1510"
 "model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
 "modelscale" "2.38"
 "angle" "22"
@@ -727954,7 +727834,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "9521 5887 1529"
+"origin" "9521 5887 1533"
 "model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
 "modelscale" "0.87"
 "angle" "122"
@@ -727962,114 +727842,10 @@
 }
 {
 "classname" "misc_model"
-"origin" "9842 5877 1438"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "1.96"
-"angle" "345"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "12190 5926 1037"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "3.22"
-"angle" "270"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "13442 5884 1140"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "4.03"
-"angle" "292"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "13725 5712 1072"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "1.89"
-"angle" "214"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "2411 5993 1568"
+"origin" "2411 5993 1571"
 "model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
 "modelscale" "0.60"
 "angle" "178"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "9846 6174 1185"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "1.83"
-"angle" "282"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "11689 5974 1055"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "3.42"
-"angle" "324"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "11928 6171 1525"
-"model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
-"modelscale" "3.57"
-"angle" "184"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "12155 6011 1283"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "1.81"
-"angle" "112"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "12320 6016 1234"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "3.29"
-"angle" "156"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "12709 6057 1408"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "1.89"
-"angle" "193"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "12806 6020 1272"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "3.95"
-"angle" "144"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "13136 6018 1388"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "1.80"
-"angle" "82"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "13340 6106 1445"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "3.47"
-"angle" "339"
 "_rs" "1"
 }
 {
@@ -728082,7 +727858,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "1155 6437 1459"
+"origin" "1155 6437 1460"
 "model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
 "modelscale" "0.60"
 "angle" "291"
@@ -728090,7 +727866,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "9314 6405 1714"
+"origin" "9314 6405 1716"
 "model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
 "modelscale" "0.64"
 "angle" "82"
@@ -728098,18 +727874,10 @@
 }
 {
 "classname" "misc_model"
-"origin" "10879 6470 1274"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "2.44"
-"angle" "355"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "11181 6313 1508"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "1.99"
-"angle" "274"
+"origin" "11918 6404 1742"
+"model" "models/mapobjects/cactus/cactus.md3"
+"modelscale" "1.67"
+"angle" "104"
 "_rs" "1"
 }
 {
@@ -728122,7 +727890,15 @@
 }
 {
 "classname" "misc_model"
-"origin" "13009 6354 1606"
+"origin" "12592 6264 1606"
+"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
+"modelscale" "2.62"
+"angle" "270"
+"_rs" "1"
+}
+{
+"classname" "misc_model"
+"origin" "13009 6354 1608"
 "model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
 "modelscale" "1.17"
 "angle" "345"
@@ -728130,7 +727906,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "13249 6320 1558"
+"origin" "13249 6320 1563"
 "model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
 "modelscale" "2.62"
 "angle" "176"
@@ -728146,7 +727922,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "1312 6733 1526"
+"origin" "1312 6733 1530"
 "model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
 "modelscale" "1.72"
 "angle" "247"
@@ -728154,7 +727930,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "1698 6667 1626"
+"origin" "1698 6667 1629"
 "model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
 "modelscale" "1.37"
 "angle" "271"
@@ -728162,7 +727938,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "2489 6525 1759"
+"origin" "2489 6525 1760"
 "model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
 "modelscale" "0.61"
 "angle" "354"
@@ -728178,7 +727954,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "8490 6628 1700"
+"origin" "8490 6628 1709"
 "model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
 "modelscale" "2.94"
 "angle" "345"
@@ -728186,7 +727962,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "8812 6601 1728"
+"origin" "8812 6601 1733"
 "model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
 "modelscale" "1.65"
 "angle" "321"
@@ -728194,23 +727970,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "9598 6666 1196"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "1.81"
-"angle" "252"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "10775 6527 1133"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "3.16"
-"angle" "2"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "11050 6708 1823"
+"origin" "11050 6708 1825"
 "model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
 "modelscale" "0.60"
 "angle" "35"
@@ -728218,7 +727978,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "11812 6724 1753"
+"origin" "11812 6724 1756"
 "model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
 "modelscale" "2.94"
 "angle" "281"
@@ -728234,7 +727994,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "4524 6968 1858"
+"origin" "4524 6968 1859"
 "model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
 "modelscale" "0.65"
 "angle" "348"
@@ -728250,26 +728010,10 @@
 }
 {
 "classname" "misc_model"
-"origin" "9415 6813 1403"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "1.98"
-"angle" "180"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "10707 6930 1395"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "3.48"
-"angle" "123"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "10900 6759 1664"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "1.89"
-"angle" "252"
+"origin" "9066 6858 1811"
+"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
+"modelscale" "1.36"
+"angle" "146"
 "_rs" "1"
 }
 {
@@ -728298,7 +728042,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "2214 7145 1845"
+"origin" "2214 7145 1846"
 "model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
 "modelscale" "0.60"
 "angle" "115"
@@ -728306,26 +728050,18 @@
 }
 {
 "classname" "misc_model"
-"origin" "4381 7172 1873"
+"origin" "3955 7188 1894"
+"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
+"modelscale" "0.68"
+"angle" "342"
+"_rs" "1"
+}
+{
+"classname" "misc_model"
+"origin" "4381 7172 1874"
 "model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
 "modelscale" "2.11"
 "angle" "139"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "9240 7210 1407"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "1.82"
-"angle" "223"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "10520 7188 1367"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "1.81"
-"angle" "123"
 "_rs" "1"
 }
 {
@@ -728338,7 +728074,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "12779 7251 1675"
+"origin" "12779 7251 1677"
 "model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
 "modelscale" "1.83"
 "angle" "314"
@@ -728354,7 +728090,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "1217 7475 1585"
+"origin" "1217 7475 1589"
 "model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
 "modelscale" "1.24"
 "angle" "91"
@@ -728362,63 +728098,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "3142 7470 1774"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "2.79"
-"angle" "102"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "3569 7329 1840"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "1.81"
-"angle" "307"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "3871 7323 1791"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "1.98"
-"angle" "286"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "4106 7515 1401"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "2.11"
-"angle" "228"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "4310 7313 1765"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "3.63"
-"angle" "91"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "8837 7509 1839"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "2.08"
-"angle" "129"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "9015 7281 1750"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "1.80"
-"angle" "359"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "10711 7421 1840"
+"origin" "10711 7421 1849"
 "model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
 "modelscale" "2.22"
 "angle" "228"
@@ -728426,7 +728106,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "13352 7492 1621"
+"origin" "13352 7492 1622"
 "model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
 "modelscale" "2.61"
 "angle" "25"
@@ -728434,47 +728114,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "2563 7747 1705"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "1.81"
-"angle" "98"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "2828 7716 1529"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "2.42"
-"angle" "202"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "2966 7601 1610"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "3.14"
-"angle" "162"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "4323 7532 1404"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "2.05"
-"angle" "54"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "5218 7722 1854"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "2.05"
-"angle" "299"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "7455 7763 1964"
+"origin" "7455 7763 1968"
 "model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
 "modelscale" "2.41"
 "angle" "320"
@@ -728482,7 +728122,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "7738 7654 1974"
+"origin" "7738 7654 1975"
 "model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
 "modelscale" "0.67"
 "angle" "159"
@@ -728490,39 +728130,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "8711 7777 1701"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "2.54"
-"angle" "119"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "8983 7759 1276"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "2.85"
-"angle" "142"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "10452 7716 1673"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "2.39"
-"angle" "232"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "10539 7698 1785"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "3.52"
-"angle" "291"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "10965 7766 1876"
+"origin" "10965 7766 1878"
 "model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
 "modelscale" "1.26"
 "angle" "265"
@@ -728530,7 +728138,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "1337 8017 1668"
+"origin" "1337 8017 1671"
 "model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
 "modelscale" "0.75"
 "angle" "165"
@@ -728538,31 +728146,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "1984 8026 1661"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "2.75"
-"angle" "138"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "2383 7998 1383"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "2.04"
-"angle" "209"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "5389 7920 1771"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "3.62"
-"angle" "286"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "5771 7800 1945"
+"origin" "5771 7800 1946"
 "model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
 "modelscale" "0.83"
 "angle" "320"
@@ -728570,39 +728154,15 @@
 }
 {
 "classname" "misc_model"
-"origin" "8626 7808 1778"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "2.67"
-"angle" "51"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "8863 7797 1465"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "1.95"
-"angle" "128"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "8977 7857 1186"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "2.54"
-"angle" "116"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "10327 7917 1622"
+"origin" "8094 7966 2041"
 "model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "2.55"
-"angle" "64"
+"modelscale" "0.62"
+"angle" "196"
 "_rs" "1"
 }
 {
 "classname" "misc_model"
-"origin" "10793 7859 1904"
+"origin" "10793 7859 1905"
 "model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
 "modelscale" "0.69"
 "angle" "66"
@@ -728618,18 +728178,10 @@
 }
 {
 "classname" "misc_model"
-"origin" "1165 8196 1599"
+"origin" "1165 8196 1603"
 "model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
 "modelscale" "1.37"
 "angle" "115"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "1764 8064 1738"
-"model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
-"modelscale" "2.50"
-"angle" "160"
 "_rs" "1"
 }
 {
@@ -728642,39 +728194,15 @@
 }
 {
 "classname" "misc_model"
-"origin" "8105 8237 1657"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "3.46"
-"angle" "176"
+"origin" "7828 8187 2071"
+"model" "models/mapobjects/cactus/cactus.md3"
+"modelscale" "2.21"
+"angle" "352"
 "_rs" "1"
 }
 {
 "classname" "misc_model"
-"origin" "8359 8249 1434"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "1.88"
-"angle" "317"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "8464 8172 1409"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "2.53"
-"angle" "153"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "10106 8242 1553"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "2.89"
-"angle" "95"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "11169 8114 1844"
+"origin" "11169 8114 1847"
 "model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
 "modelscale" "1.86"
 "angle" "63"
@@ -728698,7 +728226,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "692 8444 1443"
+"origin" "692 8444 1448"
 "model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
 "modelscale" "2.27"
 "angle" "332"
@@ -728706,79 +728234,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "1201 8558 1367"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "4.13"
-"angle" "33"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "5700 8491 1528"
-"model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
-"modelscale" "1.98"
-"angle" "2"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "5816 8411 1778"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "2.89"
-"angle" "29"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "7437 8553 1812"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "1.84"
-"angle" "124"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "7601 8395 1960"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "2.03"
-"angle" "19"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "8000 8360 1604"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "2.44"
-"angle" "297"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "8257 8382 1304"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "2.28"
-"angle" "334"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "9822 8346 1255"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "1.83"
-"angle" "270"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "9952 8349 1469"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "1.81"
-"angle" "170"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "105 8747 1372"
+"origin" "105 8747 1374"
 "model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
 "modelscale" "2.34"
 "angle" "25"
@@ -728786,111 +728242,15 @@
 }
 {
 "classname" "misc_model"
-"origin" "3390 8760 1509"
-"model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
-"modelscale" "3.93"
-"angle" "104"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "3678 8768 1776"
+"origin" "6132 8655 1957"
 "model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "2.09"
-"angle" "73"
+"modelscale" "2.61"
+"angle" "247"
 "_rs" "1"
 }
 {
 "classname" "misc_model"
-"origin" "3910 8562 1449"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "1.97"
-"angle" "15"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "3989 8675 1693"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "1.84"
-"angle" "34"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "4421 8714 1393"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "3.72"
-"angle" "221"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "4560 8795 1384"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "1.89"
-"angle" "173"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "6527 8730 1980"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "1.80"
-"angle" "229"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "6593 8763 1929"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "2.05"
-"angle" "248"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "6868 8689 1948"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "2.66"
-"angle" "78"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "7128 8765 1629"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "2.31"
-"angle" "147"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "7388 8567 1731"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "3.80"
-"angle" "325"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "9676 8672 1427"
-"model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
-"modelscale" "2.56"
-"angle" "300"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "9923 8773 1975"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "1.80"
-"angle" "294"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "10133 8692 1995"
+"origin" "10133 8692 1996"
 "model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
 "modelscale" "0.80"
 "angle" "70"
@@ -728898,7 +728258,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "10345 8696 1953"
+"origin" "10345 8696 1955"
 "model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
 "modelscale" "1.81"
 "angle" "316"
@@ -728906,90 +728266,10 @@
 }
 {
 "classname" "misc_model"
-"origin" "2635 9008 1452"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "2.93"
-"angle" "17"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "2896 8911 1535"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "2.04"
-"angle" "283"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "2971 8907 1531"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "3.12"
-"angle" "53"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "3196 8957 1864"
+"origin" "4032 8926 2044"
 "model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "2.08"
-"angle" "114"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "3511 8944 2006"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "2.41"
-"angle" "131"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "4528 9013 1713"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "1.93"
-"angle" "195"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "6038 8974 1352"
-"model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
-"modelscale" "1.98"
-"angle" "229"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "6185 8865 1709"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "1.81"
-"angle" "46"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "6316 8906 1591"
-"model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
-"modelscale" "4.17"
-"angle" "234"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "6617 8955 1492"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "3.14"
-"angle" "115"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "9595 8975 1771"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "2.17"
-"angle" "327"
+"modelscale" "1.78"
+"angle" "239"
 "_rs" "1"
 }
 {
@@ -729002,71 +728282,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "2077 9238 1424"
-"model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
-"modelscale" "1.81"
-"angle" "76"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "2374 9241 1675"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "2.38"
-"angle" "276"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "2461 9264 1762"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "3.14"
-"angle" "154"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "4488 9172 1909"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "3.66"
-"angle" "253"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "6479 9116 1272"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "1.98"
-"angle" "4"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "8817 9230 1270"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "2.22"
-"angle" "79"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "9083 9170 1451"
-"model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
-"modelscale" "2.40"
-"angle" "67"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "9413 9152 1832"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "2.02"
-"angle" "145"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "9613 9300 2019"
+"origin" "9613 9300 2021"
 "model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
 "modelscale" "2.20"
 "angle" "311"
@@ -729082,7 +728298,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "10833 9142 1862"
+"origin" "10833 9142 1865"
 "model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
 "modelscale" "2.03"
 "angle" "166"
@@ -729098,7 +728314,15 @@
 }
 {
 "classname" "misc_model"
-"origin" "198 9450 1250"
+"origin" "21 9550 1297"
+"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
+"modelscale" "0.69"
+"angle" "82"
+"_rs" "1"
+}
+{
+"classname" "misc_model"
+"origin" "198 9450 1260"
 "model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
 "modelscale" "2.49"
 "angle" "54"
@@ -729106,23 +728330,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "1635 9595 1327"
-"model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
-"modelscale" "3.86"
-"angle" "302"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "2133 9423 1771"
-"model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
-"modelscale" "2.13"
-"angle" "307"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "3632 9447 2024"
+"origin" "3632 9447 2026"
 "model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
 "modelscale" "2.37"
 "angle" "34"
@@ -729130,42 +728338,10 @@
 }
 {
 "classname" "misc_model"
-"origin" "4771 9409 1830"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "1.98"
-"angle" "151"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "5191 9539 1316"
-"model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
-"modelscale" "3.22"
-"angle" "47"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "8426 9517 1287"
+"origin" "4631 9470 2010"
 "model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "4.12"
-"angle" "27"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "8694 9360 1383"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "1.88"
-"angle" "335"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "9038 9429 1810"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "2.98"
-"angle" "188"
+"modelscale" "1.04"
+"angle" "51"
 "_rs" "1"
 }
 {
@@ -729178,23 +728354,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "1529 9659 1283"
-"model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
-"modelscale" "3.22"
-"angle" "273"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "1765 9782 1669"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "1.83"
-"angle" "141"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "3072 9702 1998"
+"origin" "3072 9702 2000"
 "model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
 "modelscale" "1.58"
 "angle" "312"
@@ -729210,50 +728370,10 @@
 }
 {
 "classname" "misc_model"
-"origin" "3956 9807 2003"
+"origin" "3956 9807 2004"
 "model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
 "modelscale" "0.65"
 "angle" "251"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "5251 9828 1711"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "1.80"
-"angle" "148"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "7758 9769 1228"
-"model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
-"modelscale" "3.25"
-"angle" "32"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "8060 9808 1580"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "2.34"
-"angle" "157"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "8328 9780 1783"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "1.81"
-"angle" "20"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "8571 9651 1772"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "1.84"
-"angle" "144"
 "_rs" "1"
 }
 {
@@ -729274,23 +728394,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "1168 10059 1298"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "1.80"
-"angle" "123"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "1474 10008 1485"
-"model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
-"modelscale" "3.08"
-"angle" "3"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "2403 10038 1841"
+"origin" "2403 10038 1847"
 "model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
 "modelscale" "2.91"
 "angle" "7"
@@ -729298,7 +728402,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "2683 10001 1908"
+"origin" "2683 10001 1913"
 "model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
 "modelscale" "2.31"
 "angle" "7"
@@ -729306,7 +728410,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "4468 9982 1989"
+"origin" "4468 9982 1990"
 "model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
 "modelscale" "0.65"
 "angle" "286"
@@ -729322,63 +728426,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "5419 10076 1884"
-"model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
-"modelscale" "1.80"
-"angle" "54"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "5602 9964 1417"
-"model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
-"modelscale" "3.49"
-"angle" "330"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "5841 10004 1348"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "1.84"
-"angle" "249"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "6416 10114 1377"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "1.84"
-"angle" "219"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "7090 10010 1353"
-"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "1.82"
-"angle" "177"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "7446 9919 1261"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "3.93"
-"angle" "157"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "7853 10053 1849"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "3.18"
-"angle" "199"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "8324 9933 2015"
+"origin" "8324 9933 2017"
 "model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
 "modelscale" "0.72"
 "angle" "252"
@@ -729386,7 +728434,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "1277 10331 1418"
+"origin" "1277 10331 1426"
 "model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
 "modelscale" "2.00"
 "angle" "317"
@@ -729394,7 +728442,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "2146 10255 1760"
+"origin" "2146 10255 1762"
 "model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
 "modelscale" "0.73"
 "angle" "50"
@@ -729402,58 +728450,10 @@
 }
 {
 "classname" "misc_model"
-"origin" "5551 10183 1897"
-"model" "models/mapobjects/q3r_25years/boulder_red_3.md3"
-"modelscale" "2.76"
-"angle" "113"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "5923 10304 1855"
-"model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
-"modelscale" "1.86"
-"angle" "317"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "6094 10241 1555"
-"model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
-"modelscale" "4.08"
-"angle" "353"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "6322 10243 1598"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "2.56"
-"angle" "238"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "6689 10219 1514"
-"model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
-"modelscale" "3.94"
-"angle" "189"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "7079 10296 1853"
-"model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
-"modelscale" "3.13"
-"angle" "225"
-"_rs" "1"
-}
-{
-"classname" "misc_model"
-"origin" "7091 10134 1503"
+"origin" "7464 10260 1974"
 "model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
-"modelscale" "3.57"
-"angle" "60"
+"modelscale" "2.71"
+"angle" "340"
 "_rs" "1"
 }
 {
@@ -729466,7 +728466,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "9102 10342 1946"
+"origin" "9102 10342 1947"
 "model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
 "modelscale" "0.60"
 "angle" "288"
@@ -729474,7 +728474,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "1087 10424 1333"
+"origin" "1087 10424 1342"
 "model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
 "modelscale" "2.37"
 "angle" "169"
@@ -729482,7 +728482,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "5374 10507 1953"
+"origin" "5374 10507 1955"
 "model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
 "modelscale" "2.89"
 "angle" "216"
@@ -729506,7 +728506,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "-181 10806 1168"
+"origin" "-181 10806 1169"
 "model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
 "modelscale" "1.16"
 "angle" "139"
@@ -729514,7 +728514,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "1415 10852 1392"
+"origin" "1415 10852 1398"
 "model" "models/mapobjects/q3r_25years/boulder_red_0.md3"
 "modelscale" "1.99"
 "angle" "246"
@@ -729538,7 +728538,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "8616 10842 1862"
+"origin" "8616 10842 1865"
 "model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
 "modelscale" "2.54"
 "angle" "78"
@@ -729554,7 +728554,23 @@
 }
 {
 "classname" "misc_model"
-"origin" "4967 10995 1942"
+"origin" "-91 10931 1175"
+"model" "models/mapobjects/cactus/cactus.md3"
+"modelscale" "1.58"
+"angle" "255"
+"_rs" "1"
+}
+{
+"classname" "misc_model"
+"origin" "511 10919 1177"
+"model" "models/mapobjects/q3r_25years/boulder_red_4.md3"
+"modelscale" "1.12"
+"angle" "187"
+"_rs" "1"
+}
+{
+"classname" "misc_model"
+"origin" "4967 10995 1943"
 "model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
 "modelscale" "0.87"
 "angle" "130"
@@ -729578,7 +728594,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "4006 11172 1856"
+"origin" "4006 11172 1857"
 "model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
 "modelscale" "0.88"
 "angle" "180"
@@ -729586,7 +728602,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "-57 11515 1154"
+"origin" "-57 11515 1155"
 "model" "models/mapobjects/q3r_25years/boulder_red_2.md3"
 "modelscale" "1.08"
 "angle" "200"
@@ -729594,7 +728610,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "122 11525 1135"
+"origin" "122 11525 1136"
 "model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
 "modelscale" "2.19"
 "angle" "326"
@@ -729602,7 +728618,7 @@
 }
 {
 "classname" "misc_model"
-"origin" "6165 11642 2012"
+"origin" "6165 11642 2013"
 "model" "models/mapobjects/q3r_25years/boulder_red_1.md3"
 "modelscale" "0.62"
 "angle" "154"
