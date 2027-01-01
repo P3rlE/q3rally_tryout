@@ -4,6 +4,10 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Map models of cars have the game's 3D wheels: the parked cars of the
+  25 Years Circuit a light tyre with a picture of a real 3D rim, the cars
+  and wheels in Project 25 Reveal the tyre and rim models themselves (with
+  the rim paint built into map shaders, scripts/q3r_maprims.shader).
 - 25 Years Circuit now also runs Racing DM, Team Racing DM and Elimination:
   24 weapons and items on the road round the lap.
 - Project 25 Reveal, details 1: the garage has five lift bays with the lift

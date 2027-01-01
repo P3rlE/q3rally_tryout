@@ -59,3 +59,4 @@ carparts
 wrecks
 q3r_p25reveal
 q3r_parked
+q3r_maprims

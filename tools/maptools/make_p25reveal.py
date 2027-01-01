@@ -723,28 +723,35 @@ def write_models():
     out = ROOT / "baseq3r" / MODELS
     tris = {}
     for name, (paint, lod, shader, yaw) in SHOW_CARS.items():
-        t = [show_model("project25", paint, out / f"{name}.md3", lod=lod, shader=shader, yaw=yaw)[0]]
+        # the game's 3D wheels: full detail on the turntable, one step lower on
+        # the others; the lower levels the light wheel with a picture of the rim
+        t = [show_model("project25", paint, out / f"{name}.md3", lod=lod, shader=shader, yaw=yaw,
+                        wheel_lod=0 if lod == "body_1.md3" else 1)[0]]
         t.append(show_model("project25", paint, out / f"{name}_1.md3", lod="body_2.md3", shader=shader,
-                            target=None if lod != "body_2.md3" else 7000, yaw=yaw)[0])
+                            target=None if lod != "body_2.md3" else 7000, yaw=yaw, wheel_lod=2)[0])
         t.append(show_model("project25", paint, out / f"{name}_2.md3", lod="body_2.md3", shader=shader,
-                            target=2400, yaw=yaw)[0])
+                            target=2400, yaw=yaw, rim_picture=True)[0])
         tris[name] = t
     tris.update(write_wheels(out))
+    from make_parked_cars import rim_paint_shaders
+    rim_paint_shaders()
     return tris
 
 
 def write_wheels(out):
     """Single wheels of Project 25 for the garage and the studio (car shaders)."""
-    from make_parked_cars import wheel_model, read_md3, write_md3, transform
-    tris = {"p25_wheel": wheel_model("project25", out / "p25_wheel.md3")[0],
-            "p25_wheel_flat": wheel_model("project25", out / "p25_wheel_flat.md3", upright=False)[0],
+    from make_parked_cars import wheel_model, read_md3, write_md3, transform, merge_by_shader
+    tris = {"p25_wheel": wheel_model("project25", out / "p25_wheel.md3", lod=1)[0],
+            "p25_wheel_flat": wheel_model("project25", out / "p25_wheel_flat.md3", upright=False, lod=1)[0],
             "p25_rim_display": wheel_model("project25", out / "p25_rim_display.md3", scale=3)[0]}
-    flat, _, _ = read_md3(out / "p25_wheel_flat.md3")       # four wheels off the car, stacked
+    wheel_model("project25", out / "p25_wheel_stackpart.md3", upright=False, lod=2)
+    flat, _, _ = read_md3(out / "p25_wheel_stackpart.md3")   # four wheels off the car, stacked
+    (out / "p25_wheel_stackpart.md3").unlink()
     stack = []
     for k in range(4):
         c, s_ = math.cos(k * 0.7), math.sin(k * 0.7)
         stack += [transform(sf, (0, 0, 6.2 + k * 12.4), ((c, s_, 0), (-s_, c, 0), (0, 0, 1))) for sf in flat]
-    write_md3(out / "p25_wheelstack.md3", stack)
+    write_md3(out / "p25_wheelstack.md3", merge_by_shader(stack))
     tris["p25_wheelstack"] = sum(len(sf.tris) for sf in stack)
     return tris
 
