@@ -171,7 +171,8 @@ Mit Pers Einstellungen (`Ultra`).
 | SSAO | – | 24 | – |
 | Reflexion | 2 Würfelseiten (Map, Sky, ferne Modelle) | – | – |
 
-Am teuersten sind vermutlich die **Scheinwerfer**:
+Nach dieser Zählung wären die **Scheinwerfer** am teuersten (gemessen ist bisher die
+Autoreflexion, siehe 7.1):
 - Die Map wird in zwei Schattenkarten jeden Frame neu gezeichnet.
 - Jeder Kegel ist ein zusätzlicher Pass über alle beleuchteten Flächen.
 
@@ -328,6 +329,40 @@ In der Testumgebung ist der Ablauf mit Project 25 geprüft (alle 14 Messungen
 kommen im Log an und werden ausgewertet); die Zahlen von dort sagen nichts, die
 Software-Grafik braucht 150 bis 200 ms pro Frame.
 
+Für Scheinwerfer gibt es einen eigenen Lauf, weil das Licht mit dem Befehl
+`headlights` umgeschaltet wird (`--headlights`, schreibt `shadowbench_hl.cfg`): Night
+City, Floodlight, die Bühne in Project 25 und der Start in 25 Years, je aus, an und an
+ohne Schatten.
+
+### 7.1 Ergebnisse (Januar 2027)
+
+Rechner: GeForce RTX 5050 Laptop, 1920 × 1080, Pers Einstellungen (`r_carReflections 2`,
+`r_ssao 2`, `r_lampShadows 4`, Sonne und Schatten an), ein Auto, 150 Frames pro Messung.
+Der Backend-Anteil (`bk`) ist fast die ganze Frame-Zeit: Die Grafikkarte bremst.
+
+| Stelle | alles an | Reflexion | SSAO | Sonne | Lampen | Fleck |
+|---|---|---|---|---|---|---|
+| P25 Garage | 9,2 ms (108 FPS) | 1,9 | 0,7 | – | 0,4 | – |
+| P25 Bühne | 7,5 ms (133) | 1,7 | – | – | – | – |
+| 25 Years, Stelle 0 | 28,5 ms (35) | 5,3 | 2,7 | 1,4 | 0,5 | 0,4 |
+| 25 Years, Start | 19,0 ms (53) | 2,2 | 0,5 | – | – | – |
+| Night City 0 / 1 | 6,8 / 7,4 ms | 1,6 / 1,7 | 0,5 / 0,4 | – | – | – |
+| Floodlight 0 / 1 | 14,4 / 15,4 ms | 1,4 / 2,5 | – | 0,2 / 0,9 | 0,5 / 0,7 | – / 0,8 |
+
+Ersparnis in ms beim Abschalten; „–“ heißt: unter der Messunsicherheit.
+
+- **Messunsicherheit:** Der Scheinwerferschatten war in diesem Lauf wirkungslos, weil
+  das Licht aus war. Seine Spalte zeigt deshalb nur das Rauschen: etwa ±0,6 ms, in
+  25 Years bis 2 ms.
+- **Autoreflexion** ist überall der größte Posten: 1,4 bis 5,3 ms, also 10 bis 25 %
+  der Frame-Zeit, schon mit einem einzigen Auto.
+- **SSAO** kostet nur in 25 Years spürbar (bis 2,7 ms).
+- **Sonne, Lampen, Fleck** kosten je unter 1 ms, außer der Sonne an der ersten Stelle
+  in 25 Years (1,4 ms). Die Lampenschatten sind seit #1748 also nicht teuer.
+- **25 Years** ist die einzige Map unter 60 FPS. Ohne alle gemessenen Systeme blieben
+  an Stelle 0 noch etwa 19 ms. Der größte Teil ist die Map selbst (Flächen,
+  Modelle, Draw-Calls), nicht Licht und Schatten.
+
 ## 8. Vorschlag für die nächsten Stufen
 
 **Stufe 2: gemeinsamer Filter (S, etwa B3, B5, B8, B13)**
@@ -367,5 +402,9 @@ Software-Grafik braucht 150 bis 200 ms pro Frame.
   - `cg_shadows` und `r_shadows` trennen;
   - Altlasten abschalten oder entfernen.
 
-Vor Stufe 2 werden die Messwerte aus Abschnitt 7 gebraucht, damit die Reihenfolge nach
-Nutzen und Kosten stimmt.
+Nach den Messungen (7.1) kommen zwei Punkte dazu:
+- **Autoreflexion günstiger machen** (vor Stufe 2, weil sie am meisten kostet):
+  kleinere Würfelkarte, seltener aktualisieren, ferne Autos ohne eigene Reflexion.
+- **25 Years** ist eine eigene Aufgabe (Map-Optimierung), nicht Teil dieser Revision.
+
+Die Kosten der Scheinwerfer folgen aus dem eigenen Lauf (`shadowbench_hl.cfg`).

@@ -17,6 +17,11 @@ qconsole.log (logfile 2). At the end the player's settings are restored.
 --config: the player's q3config.cfg, whose values are restored at the end
 and stand for "all on" (without it: the defaults of the game).
 Evaluate with parse_shadowbench.py.
+
+--headlights writes shadowbench_hl.cfg instead: the headlights are switched
+on with the "headlights" command (a toggle, so the car must start with the
+lights off, as it does after a fresh map load), measured as "hloff", "hlon"
+and "hlon_noshadow", and switched off again before the next map.
 """
 import argparse
 import re
@@ -44,6 +49,8 @@ QUICK = [("nolamp", "r_lampShadows", "0"), ("nohlshadow", "r_headlightShadows", 
 # tests with a vid_restart (latched cvars)
 LATCHED = [("nosun", "r_sunShadows", "0"), ("nossao", "r_ssao", "0")]
 WARM, FRAMES = 150, 300
+# headlight scenes: the night maps plus a day map with world-tiled floors (P25 hall)
+HL_SCENES = [SCENES[2], SCENES[3], ("q3r_p25reveal", 6, ["-250 -600 40 60"]), ("q3r_25years", 0, [SCENES[1][2][1]])]
 
 
 def player_values(path):
@@ -84,12 +91,37 @@ def build(vals):
     return out
 
 
+def build_headlights(vals):
+    out = ["// Written by tools/render_bench/make_shadowbench.py --headlights: headlight frame times.",
+           "// exec shadowbench_hl (a few minutes); results in qconsole.log, see parse_shadowbench.py",
+           "logfile 2", "com_maxfps 1000", "cg_draw2D 0", "g_rallyIntroEnabled 0",
+           "r_headlights 1", f"r_headlightShadows {vals['r_headlightShadows'] if vals['r_headlightShadows'] != '0' else '2'}"]
+    hs = out[-1].split()[1]
+    for m, gt, spots in HL_SCENES:
+        out += [f'echo "SB_MAP {m}"', f"g_gametype {gt}", f"devmap {m}", "wait 300"]
+        for k, spot in enumerate(spots):
+            measure(out, m, k, spot, "hloff")
+            out.append("headlights")
+            measure(out, m, k, spot, "hlon")
+            out.append("r_headlightShadows 0")
+            measure(out, m, k, spot, "hlon_noshadow")
+            out += [f"r_headlightShadows {hs}", "headlights"]
+    out += [f"r_headlights {vals['r_headlights']}", f"r_headlightShadows {vals['r_headlightShadows']}",
+            f"com_maxfps {vals['com_maxfps']}", f"cg_draw2D {vals['cg_draw2D']}", f"logfile {vals['logfile']}",
+            f"g_rallyIntroEnabled {vals['g_rallyIntroEnabled']}",
+            'echo "SB_DONE"', "disconnect"]
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--config", help="the player's q3config.cfg (values restored at the end)")
-    ap.add_argument("--out", default=str(ROOT / "baseq3r" / "shadowbench.cfg"))
+    ap.add_argument("--headlights", action="store_true", help="write the headlight benchmark instead")
+    ap.add_argument("--out")
     args = ap.parse_args()
-    lines = build(player_values(args.config))
+    name = "shadowbench_hl.cfg" if args.headlights else "shadowbench.cfg"
+    args.out = args.out or str(ROOT / "baseq3r" / name)
+    lines = (build_headlights if args.headlights else build)(player_values(args.config))
     Path(args.out).write_text("\n".join(lines) + "\n", encoding="ascii")
     n = sum(1 for line in lines if line.startswith('echo "SB_BEGIN'))
     print(f"wrote {args.out}: {n} measurements")

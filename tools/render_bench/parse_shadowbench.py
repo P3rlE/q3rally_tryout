@@ -6,7 +6,9 @@
 For every map, spot and test: the frames measured, the mean frame time in ms
 (com_speeds "all": the work of a frame, without the wait of com_maxfps), the
 95th percentile and the frames per second, plus how many ms each switched
-off system saved against "all" at the same spot.
+off system saved against "all" at the same spot. In a headlight run
+(shadowbench_hl.cfg) "hlon" is the reference: "hloff" then shows what the
+headlights cost, "hlon_noshadow" what their shadows cost.
 """
 import argparse
 import json
@@ -45,13 +47,14 @@ def main():
     ap.add_argument("--json")
     args = ap.parse_args()
     runs = parse(Path(args.log).read_text(errors="ignore"))
-    base = {(r["map"], r["spot"]): r["ms"] for r in runs if r["test"] == "all"}
-    print(f"{'map':16} {'spot':>4} {'test':11} {'frames':>6} {'ms':>7} {'p95':>5} {'fps':>7} {'saves ms':>9}")
+    base = {(r["map"], r["spot"]): r["ms"] for r in runs if r["test"] == "hlon"}
+    base.update({(r["map"], r["spot"]): r["ms"] for r in runs if r["test"] == "all"})
+    print(f"{'map':16} {'spot':>4} {'test':13} {'frames':>6} {'ms':>7} {'p95':>5} {'fps':>7} {'saves ms':>9}")
     for r in runs:
         b = base.get((r["map"], r["spot"]))
-        r["saves_ms"] = round(b - r["ms"], 2) if b is not None and r["test"] != "all" else None
+        r["saves_ms"] = round(b - r["ms"], 2) if b is not None and r["test"] not in ("all", "hlon") else None
         saves = "" if r["saves_ms"] is None else f"{r['saves_ms']:9.2f}"
-        print(f"{r['map']:16} {r['spot']:>4} {r['test']:11} {r['frames']:>6} {r['ms']:7.2f} {r['p95']:>5} "
+        print(f"{r['map']:16} {r['spot']:>4} {r['test']:13} {r['frames']:>6} {r['ms']:7.2f} {r['p95']:>5} "
               f"{r['fps']:7.1f} {saves}")
     if args.json:
         Path(args.json).write_text(json.dumps(runs, indent=2) + "\n", encoding="utf-8")
