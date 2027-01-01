@@ -268,13 +268,16 @@ CM_TestInLeaf
 ================
 */
 void CM_TestInLeaf( traceWork_t *tw, cLeaf_t *leaf ) {
-	int			k;
+	int			j, k, count;
+	const int	*list;
 	int			brushnum;
 	cbrush_t	*b;
 	cPatch_t	*patch;
 
 	// test box position against all brushes in the leaf
-	for (k=0 ; k<leaf->numLeafBrushes ; k++) {
+	list = CM_LeafBrushCandidates( leaf, tw->bounds[0], tw->bounds[1], &count );
+	for ( j = 0 ; j < count ; j++ ) {
+		k = list ? list[j] : j;
 		brushnum = cm.leafbrushes[leaf->firstLeafBrush+k];
 		b = &cm.brushes[brushnum];
 		if (b->checkcount == cm.checkcount) {
@@ -695,13 +698,16 @@ CM_TraceThroughLeaf
 ================
 */
 void CM_TraceThroughLeaf( traceWork_t *tw, cLeaf_t *leaf ) {
-	int			k;
+	int			j, k, count;
+	const int	*list;
 	int			brushnum;
 	cbrush_t	*b;
 	cPatch_t	*patch;
 
 	// trace line against all brushes in the leaf
-	for ( k = 0 ; k < leaf->numLeafBrushes ; k++ ) {
+	list = CM_LeafBrushCandidates( leaf, tw->bounds[0], tw->bounds[1], &count );
+	for ( j = 0 ; j < count ; j++ ) {
+		k = list ? list[j] : j;
 		brushnum = cm.leafbrushes[leaf->firstLeafBrush+k];
 
 		b = &cm.brushes[brushnum];

@@ -696,6 +696,115 @@ unsigned CM_Checksum(dheader_t *header) {
 	return LittleLong(Com_BlockChecksum(checksums, 11 * 4));
 }
 
+
+/*
+=================
+Leaf brush trees (Q3Rally)
+
+A leaf of a map made mostly of detail brushes can hold hundreds or thousands
+of brushes. Every trace, position test and point test that touches such a
+leaf used to check the bounds of each one. Large leaves get a small bounding
+volume tree here. The queries take the candidates from the tree and test them
+in their original order, so results do not change.
+=================
+*/
+#define LEAF_TREE_MIN_BRUSHES	32
+#define LEAF_TREE_NODE_BRUSHES	8
+
+static const cLeaf_t *treeLeaf;
+static int treeAxis;
+static int treeMaxNodes;
+
+static float CM_TreeBrushCenter( int ref, int axis ) {
+	const cbrush_t *b = &cm.brushes[ cm.leafbrushes[ treeLeaf->firstLeafBrush + ref ] ];
+	return b->bounds[0][axis] + b->bounds[1][axis];
+}
+
+static int CM_TreeRefCompare( const void *a, const void *b ) {
+	float ca = CM_TreeBrushCenter( *(const int *)a, treeAxis );
+	float cb = CM_TreeBrushCenter( *(const int *)b, treeAxis );
+	if ( ca < cb ) return -1;
+	if ( ca > cb ) return 1;
+	return *(const int *)a - *(const int *)b;
+}
+
+static int CM_BuildLeafBrushNode( int *refs, int count ) {
+	cLeafBrushNode_t *node;
+	vec3_t cmins, cmaxs;
+	int nodeNum, i, j, axis, half, left, right;
+
+	if ( cm.numLeafBrushNodes >= treeMaxNodes ) {
+		Com_Error( ERR_DROP, "CM_BuildLeafBrushTrees: node overflow" );
+	}
+	nodeNum = cm.numLeafBrushNodes++;
+	node = &cm.leafBrushNodes[nodeNum];
+	ClearBounds( node->bounds[0], node->bounds[1] );
+	ClearBounds( cmins, cmaxs );
+	for ( i = 0; i < count; i++ ) {
+		const cbrush_t *b = &cm.brushes[ cm.leafbrushes[ treeLeaf->firstLeafBrush + refs[i] ] ];
+		AddPointToBounds( b->bounds[0], node->bounds[0], node->bounds[1] );
+		AddPointToBounds( b->bounds[1], node->bounds[0], node->bounds[1] );
+		for ( j = 0; j < 3; j++ ) {
+			float c = b->bounds[0][j] + b->bounds[1][j];
+			if ( c < cmins[j] ) cmins[j] = c;
+			if ( c > cmaxs[j] ) cmaxs[j] = c;
+		}
+	}
+
+	if ( count <= LEAF_TREE_NODE_BRUSHES ) {
+		node->child = refs - cm.leafBrushRefs;
+		node->count = count;
+		return nodeNum;
+	}
+
+	axis = 0;
+	for ( j = 1; j < 3; j++ ) {
+		if ( cmaxs[j] - cmins[j] > cmaxs[axis] - cmins[axis] ) axis = j;
+	}
+	treeAxis = axis;
+	qsort( refs, count, sizeof( *refs ), CM_TreeRefCompare );
+
+	half = count / 2;
+	left = CM_BuildLeafBrushNode( refs, half );
+	right = CM_BuildLeafBrushNode( refs + half, count - half );
+	node = &cm.leafBrushNodes[nodeNum];
+	node->child = left;
+	node->count = -right;
+	return nodeNum;
+}
+
+void CM_BuildLeafBrushTrees( void ) {
+	int i, k, numRefs = 0, maxNodes = 0, maxBrushes = 0, numTrees = 0;
+	int *refs;
+
+	for ( i = 0; i < cm.numLeafs; i++ ) {
+		int n = cm.leafs[i].numLeafBrushes;
+		if ( n > maxBrushes ) maxBrushes = n;
+		if ( n < LEAF_TREE_MIN_BRUSHES ) continue;
+		numRefs += n;
+		maxNodes += 2 * ( 2 * n / LEAF_TREE_NODE_BRUSHES + 1 );
+	}
+	if ( !numRefs ) return;
+
+	cm.leafBrushNodes = Hunk_Alloc( maxNodes * sizeof( *cm.leafBrushNodes ), h_high );
+	cm.leafBrushRefs = Hunk_Alloc( numRefs * sizeof( *cm.leafBrushRefs ), h_high );
+	cm.leafBrushScratch = Hunk_Alloc( maxBrushes * sizeof( *cm.leafBrushScratch ), h_high );
+	cm.numLeafBrushNodes = 0;
+	treeMaxNodes = maxNodes;
+
+	refs = cm.leafBrushRefs;
+	for ( i = 0; i < cm.numLeafs; i++ ) {
+		cLeaf_t *leaf = &cm.leafs[i];
+		if ( leaf->numLeafBrushes < LEAF_TREE_MIN_BRUSHES ) continue;
+		for ( k = 0; k < leaf->numLeafBrushes; k++ ) refs[k] = k;
+		treeLeaf = leaf;
+		leaf->brushTree = 1 + CM_BuildLeafBrushNode( refs, leaf->numLeafBrushes );
+		refs += leaf->numLeafBrushes;
+		numTrees++;
+	}
+	Com_DPrintf( "CM: brush trees for %i leafs (%i refs, %i nodes)\n", numTrees, numRefs, cm.numLeafBrushNodes );
+}
+
 /*
 ==================
 CM_LoadMap
@@ -784,6 +893,7 @@ void CM_LoadMap( const char *name, qboolean clientload, int *checksum ) {
 	CMod_LoadVisibility( &header.lumps[LUMP_VISIBILITY] );
 	CMod_LoadPatches( &header.lumps[LUMP_SURFACES], &header.lumps[LUMP_DRAWVERTS] );
 	CMod_MarkTriggerModelContents();
+	CM_BuildLeafBrushTrees();
 
 	// we are NOT freeing the file, because it is cached for the ref
 	FS_FreeFile (buf.v);
