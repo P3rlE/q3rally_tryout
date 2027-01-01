@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Write baseq3r/shadowbench.cfg: a frame time benchmark of the light and
+shadow systems for the player's own PC.
+
+In the game console: exec shadowbench
+
+The config loads each test map (devmap, cheats for setviewpos), puts the car
+on fixed spots and measures 300 frames per spot with com_speeds 1, first
+with the player's settings, then with one system switched off at a time
+(lamp shadows, headlight shadows, blob shadow, car reflections; sun shadows
+and SSAO need a vid_restart and come last per map). Every measurement is
+framed by "SB_BEGIN <map> <spot> <test>" and "SB_END" lines in
+qconsole.log (logfile 2). At the end the player's settings are restored.
+
+    python3 tools/render_bench/make_shadowbench.py [--config q3config.cfg]
+
+--config: the player's q3config.cfg, whose values are restored at the end
+and stand for "all on" (without it: the defaults of the game).
+Evaluate with parse_shadowbench.py.
+"""
+import argparse
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+# map, gametype, spots "x y z yaw" (the car is put there)
+SCENES = [
+    ("q3r_p25reveal", 6, ["-1900 2300 30 0", "-250 -600 40 60"]),            # garage, stage: lamps indoors
+    ("q3r_25years", 0, ["-10700 -3480 400 0", "-2032 -11339 380 329"]),       # city: sun and lamps; start
+    ("q3r_nightcity", 0, ["-144 -1104 30 90", "-144 -800 30 90"]),            # night: headlights
+    ("q3r_floodlight", 0, ["5350 5650 310 225", "4900 5200 310 225"]),        # floodlights: many lamps
+]
+
+# cvar: value for "all on" when no config is given (the game's defaults)
+DEFAULTS = {
+    "r_sunShadows": "1", "r_lampShadows": "2", "r_headlights": "1", "r_headlightShadows": "2",
+    "cg_shadows": "1", "r_carReflections": "1", "r_ssao": "1", "com_maxfps": "125", "logfile": "0",
+    "cg_draw2D": "1", "g_rallyIntroEnabled": "1",
+}
+# tests without a vid_restart: name, cvar, value
+QUICK = [("nolamp", "r_lampShadows", "0"), ("nohlshadow", "r_headlightShadows", "0"),
+         ("noblob", "cg_shadows", "0"), ("noreflect", "r_carReflections", "0")]
+# tests with a vid_restart (latched cvars)
+LATCHED = [("nosun", "r_sunShadows", "0"), ("nossao", "r_ssao", "0")]
+WARM, FRAMES = 150, 300
+
+
+def player_values(path):
+    vals = dict(DEFAULTS)
+    if path:
+        for line in Path(path).read_text(errors="ignore").splitlines():
+            m = re.match(r'\s*seta?\s+(\S+)\s+"([^"]*)"', line)
+            if m and m.group(1) in vals:
+                vals[m.group(1)] = m.group(2)
+    return vals
+
+
+def measure(out, m, k, spot, test):
+    out += [f"setviewpos {spot}", f"wait {WARM}", f'echo "SB_BEGIN {m} {k} {test}"', "com_speeds 1",
+            f"wait {FRAMES}", "com_speeds 0", 'echo "SB_END"']
+
+
+def build(vals):
+    out = ["// Written by tools/render_bench/make_shadowbench.py: light and shadow frame times.",
+           "// exec shadowbench (takes about 15 minutes); results in qconsole.log, see parse_shadowbench.py",
+           "logfile 2", "com_maxfps 1000", "cg_draw2D 0", "g_rallyIntroEnabled 0"]
+    for m, gt, spots in SCENES:
+        out += [f'echo "SB_MAP {m}"', f"g_gametype {gt}", f"devmap {m}", "wait 300"]
+        for k, spot in enumerate(spots):
+            measure(out, m, k, spot, "all")
+            for name, cvar, value in QUICK:
+                out.append(f"{cvar} {value}")
+                measure(out, m, k, spot, name)
+                out.append(f"{cvar} {vals[cvar]}")
+        for name, cvar, value in LATCHED:
+            out += [f"{cvar} {value}", "vid_restart", "wait 200"]
+            for k, spot in enumerate(spots):
+                measure(out, m, k, spot, name)
+            out += [f"{cvar} {vals[cvar]}", "vid_restart", "wait 200"]
+    out += [f"com_maxfps {vals['com_maxfps']}", f"cg_draw2D {vals['cg_draw2D']}", f"logfile {vals['logfile']}",
+            f"g_rallyIntroEnabled {vals['g_rallyIntroEnabled']}",
+            'echo "SB_DONE"', "disconnect"]
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--config", help="the player's q3config.cfg (values restored at the end)")
+    ap.add_argument("--out", default=str(ROOT / "baseq3r" / "shadowbench.cfg"))
+    args = ap.parse_args()
+    lines = build(player_values(args.config))
+    Path(args.out).write_text("\n".join(lines) + "\n", encoding="ascii")
+    n = sum(1 for line in lines if line.startswith('echo "SB_BEGIN'))
+    print(f"wrote {args.out}: {n} measurements")
+
+
+if __name__ == "__main__":
+    main()
