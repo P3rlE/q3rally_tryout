@@ -892,22 +892,22 @@ def rocks():
                 continue
             e, i, z, sl = spot
             if reg == "canyon":
-                # most on the walls beside the road (half sunk in, like outcrops), few on
-                # the flat land above
+                # none on the steep walls (round lumps on the smooth wall looked like
+                # pimples, flat ledges like fungi): the wall shows its rock layers;
+                # fallen boulders lie at the foot of the walls and on the land above
                 if sl > 0.5:
-                    dens = 1.0 - 0.8 * smooth(300, 1800, e)
-                else:
-                    dens = 0.16 * (1 - smooth(400, 2600, e))
-                if roll > dens or sl > 3.0:
+                    continue
+                dens = 0.35 * (1 - smooth(150, 900, e)) + 0.16 * (1 - smooth(400, 2600, e))
+                if roll > dens:
                     continue
                 if kind < 0.35 and sl < 0.3:
                     entity("misc_model", x, y, z - 4, model="models/mapobjects/cactus/cactus.md3",
                            modelscale=f"{1.4 + srand:.2f}", angle=str(ang), _rs="1")
                     counts["cactus"] += 1
                     continue
-                scale = 0.6 + 2.4 * srand ** 2.2 + (1.2 if sl > 0.5 else 0)
-                sink = 10 * scale + 22 * scale * min(sl, 2.0)
-                entity("misc_model", x, y, z - sink, model=OWN_MODELS + f"boulder_red_{var}.md3",
+                # on the floor and the land above: fallen boulders resting on the ground
+                scale = 0.6 + 2.4 * srand ** 2.2
+                entity("misc_model", x, y, z - 10 * scale - 12 * scale * sl, model=OWN_MODELS + f"boulder_red_{var}.md3",
                        modelscale=f"{scale:.2f}", angle=str(ang), _rs="1")
                 counts["red"] += 1
             else:
