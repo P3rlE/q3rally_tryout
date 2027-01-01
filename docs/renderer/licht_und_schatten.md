@@ -171,8 +171,9 @@ Mit Pers Einstellungen (`Ultra`).
 | SSAO | – | 24 | – |
 | Reflexion | 2 Würfelseiten (Map, Sky, ferne Modelle) | – | – |
 
-Nach dieser Zählung wären die **Scheinwerfer** am teuersten (gemessen ist bisher die
-Autoreflexion, siehe 7.1):
+Nach dieser Zählung wären die **Scheinwerfer** am teuersten. Gemessen ist das mit einem
+Auto nicht so: Am meisten kostet die Autoreflexion (7.1). Die Zählung gilt für viele
+Autos:
 - Die Map wird in zwei Schattenkarten jeden Frame neu gezeichnet.
 - Jeder Kegel ist ein zusätzlicher Pass über alle beleuchteten Flächen.
 
@@ -359,6 +360,11 @@ Ersparnis in ms beim Abschalten; „–“ heißt: unter der Messunsicherheit.
 - **SSAO** kostet nur in 25 Years spürbar (bis 2,7 ms).
 - **Sonne, Lampen, Fleck** kosten je unter 1 ms, außer der Sonne an der ersten Stelle
   in 25 Years (1,4 ms). Die Lampenschatten sind seit #1748 also nicht teuer.
+- **Scheinwerfer** (eigener Lauf, ein Auto mit Licht an): Das Licht selbst kostet in
+  Night City und Project 25 etwa 0,5 bis 0,6 ms, der Schatten davon etwa 0,25 ms. In
+  Floodlight und 25 Years liegt der Unterschied im Rauschen. Mit einem Auto sind die
+  Scheinwerfer also günstig; wie es mit acht Autos aussieht, ist noch nicht gemessen
+  (die Kosten wachsen pro Kegel und Fläche, Abschnitt 3).
 - **25 Years** ist die einzige Map unter 60 FPS. Ohne alle gemessenen Systeme blieben
   an Stelle 0 noch etwa 19 ms. Der größte Teil ist die Map selbst (Flächen,
   Modelle, Draw-Calls), nicht Licht und Schatten.
@@ -406,5 +412,5 @@ Nach den Messungen (7.1) kommen zwei Punkte dazu:
 - **Autoreflexion günstiger machen** (vor Stufe 2, weil sie am meisten kostet):
   kleinere Würfelkarte, seltener aktualisieren, ferne Autos ohne eigene Reflexion.
 - **25 Years** ist eine eigene Aufgabe (Map-Optimierung), nicht Teil dieser Revision.
-
-Die Kosten der Scheinwerfer folgen aus dem eigenen Lauf (`shadowbench_hl.cfg`).
+- **Scheinwerfer mit vielen Autos** messen, bevor dort an der Leistung gearbeitet wird
+  (Lauf mit Bots). Die Fehler aus B1 betreffen das Aussehen und bleiben in Stufe 3.
