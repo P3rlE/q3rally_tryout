@@ -161,6 +161,14 @@ void CG_BuildSolidList( void ) {
 			continue;
 		}
 
+		/* Checkpoints, start and finish are trigger brushes (no map has a
+		 * solid one). They are broadcast to every client, so on a track with
+		 * 40 of them each prediction trace and point test used to run 40
+		 * inline model traces that could never hit anything. */
+		if ( cent->nextState.eType == ET_CHECKPOINT ) {
+			continue;
+		}
+
 		if ( cent->nextState.solid ) {
 			cg_solidEntities[cg_numSolidEntities] = cent;
 			cg_numSolidEntities++;

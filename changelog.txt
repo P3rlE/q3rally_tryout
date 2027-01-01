@@ -4,6 +4,16 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Faster collision on maps built from detail brushes: leaves that hold 32
+  brushes or more get a small bounding volume tree when the map loads, so a
+  trace or point test no longer checks the bounds of every brush in the leaf.
+  Results are identical (the brushes are still tested in their original
+  order). With 7 bots the game module on a dedicated server needs about a
+  quarter of its former time on 25 Years Circuit, Cooling Tower and the
+  driving school, less than half on Crossroads and Riviera Run. Client-side
+  prediction uses the same code. Prediction also leaves out checkpoints,
+  start and finish (trigger brushes sent to every client): on 25 Years it
+  ran 43 useless model traces per trace. See docs/collision-cpu-time.md.
 - Cheaper shadows with many cars (OpenGL2): models draw into the shadow
   maps (sun, lamps, headlights) with the LOD they have on screen instead of
   the LOD seen from the light, and the rims of wheels away from the camera

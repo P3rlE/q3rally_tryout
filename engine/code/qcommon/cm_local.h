@@ -43,7 +43,18 @@ typedef struct {
 
 	int			firstLeafSurface;
 	int			numLeafSurfaces;
+
+	int			brushTree;		// Q3Rally: 1 + root in cm.leafBrushNodes, 0 = test every brush
 } cLeaf_t;
+
+// Q3Rally: bounding volume tree over the brushes of one large leaf. Maps built
+// from detail brushes can hold hundreds to thousands of brushes in a leaf, and
+// every trace or point test used to check all of them.
+typedef struct {
+	vec3_t		bounds[2];
+	int			child;			// inner node: left child; leaf node: first ref in cm.leafBrushRefs
+	int			count;			// leaf node: number of refs; inner node: -(right child)
+} cLeafBrushNode_t;
 
 typedef struct cmodel_s {
 	vec3_t		mins, maxs;
@@ -126,6 +137,11 @@ typedef struct {
 
 	int			floodvalid;
 	int			checkcount;					// incremented on each trace
+
+	int			numLeafBrushNodes;
+	cLeafBrushNode_t *leafBrushNodes;
+	int			*leafBrushRefs;				// offsets into a leaf's brush list
+	int			*leafBrushScratch;			// candidates of one query
 } clipMap_t;
 
 
@@ -134,6 +150,9 @@ typedef struct {
 #define	SURFACE_CLIP_EPSILON	(0.125)
 
 extern	clipMap_t	cm;
+
+void CM_BuildLeafBrushTrees( void );
+const int *CM_LeafBrushCandidates( const cLeaf_t *leaf, const vec3_t mins, const vec3_t maxs, int *count );
 extern	int			c_pointcontents;
 extern	int			c_traces, c_brush_traces, c_patch_traces;
 extern	cvar_t		*cm_noAreas;

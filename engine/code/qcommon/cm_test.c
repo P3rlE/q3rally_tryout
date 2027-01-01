@@ -87,8 +87,66 @@ void CM_StoreLeafs( leafList_t *ll, int nodenum ) {
 	ll->list[ ll->count++ ] = leafNum;
 }
 
+
+/*
+==================
+CM_LeafBrushCandidates (Q3Rally)
+
+Returns the offsets (into the leaf's brush list) of all brushes whose bounds
+may touch mins/maxs, in ascending order, or NULL when the leaf has no brush
+tree and the caller should walk every brush. The tree test keeps a margin far
+above every epsilon the brush tests use, so it never drops a brush that one of
+them would accept.
+==================
+*/
+#define LEAF_TREE_MARGIN	1.0f
+
+static int CM_IntCompare( const void *a, const void *b ) {
+	return *(const int *)a - *(const int *)b;
+}
+
+const int *CM_LeafBrushCandidates( const cLeaf_t *leaf, const vec3_t mins, const vec3_t maxs, int *count ) {
+	int stack[64];
+	int depth = 0, num = 0, i, sorted = qtrue;
+
+	if ( !leaf->brushTree ) {
+		*count = leaf->numLeafBrushes;
+		return NULL;
+	}
+
+	stack[depth++] = leaf->brushTree - 1;
+	while ( depth ) {
+		const cLeafBrushNode_t *node = &cm.leafBrushNodes[ stack[--depth] ];
+		if ( node->bounds[0][0] > maxs[0] + LEAF_TREE_MARGIN || node->bounds[1][0] < mins[0] - LEAF_TREE_MARGIN
+			|| node->bounds[0][1] > maxs[1] + LEAF_TREE_MARGIN || node->bounds[1][1] < mins[1] - LEAF_TREE_MARGIN
+			|| node->bounds[0][2] > maxs[2] + LEAF_TREE_MARGIN || node->bounds[1][2] < mins[2] - LEAF_TREE_MARGIN ) {
+			continue;
+		}
+		if ( node->count > 0 ) {
+			const int *refs = &cm.leafBrushRefs[ node->child ];
+			for ( i = 0; i < node->count; i++ ) {
+				if ( num && refs[i] < cm.leafBrushScratch[num - 1] ) sorted = qfalse;
+				cm.leafBrushScratch[num++] = refs[i];
+			}
+		} else if ( depth < (int)ARRAY_LEN( stack ) - 1 ) {
+			stack[depth++] = -node->count;
+			stack[depth++] = node->child;
+		} else {
+			// deeper than any balanced tree over a leaf can get: walk every brush
+			*count = leaf->numLeafBrushes;
+			return NULL;
+		}
+	}
+	if ( !sorted ) {
+		qsort( cm.leafBrushScratch, num, sizeof( int ), CM_IntCompare );
+	}
+	*count = num;
+	return cm.leafBrushScratch;
+}
+
 void CM_StoreBrushes( leafList_t *ll, int nodenum ) {
-	int			i, k;
+	int			i, j, k, count;
+	const int	*list;
 	int			leafnum;
 	int			brushnum;
 	cLeaf_t		*leaf;
@@ -98,7 +156,9 @@ void CM_StoreBrushes( leafList_t *ll, int nodenum ) {
 
 	leaf = &cm.leafs[leafnum];
 
-	for ( k = 0 ; k < leaf->numLeafBrushes ; k++ ) {
+	list = CM_LeafBrushCandidates( leaf, ll->bounds[0], ll->bounds[1], &count );
+	for ( j = 0 ; j < count ; j++ ) {
+		k = list ? list[j] : j;
 		brushnum = cm.leafbrushes[leaf->firstLeafBrush+k];
 		b = &cm.brushes[brushnum];
 		if ( b->checkcount == cm.checkcount ) {
@@ -225,7 +285,8 @@ CM_PointContents
 */
 int CM_PointContents( const vec3_t p, clipHandle_t model ) {
 	int			leafnum;
-	int			i, k;
+	int			i, j, k, count;
+	const int	*list;
 	int			brushnum;
 	cLeaf_t		*leaf;
 	cbrush_t	*b;
@@ -246,7 +307,9 @@ int CM_PointContents( const vec3_t p, clipHandle_t model ) {
 	}
 
 	contents = 0;
-	for (k=0 ; k<leaf->numLeafBrushes ; k++) {
+	list = CM_LeafBrushCandidates( leaf, p, p, &count );
+	for ( j = 0 ; j < count ; j++ ) {
+		k = list ? list[j] : j;
 		brushnum = cm.leafbrushes[leaf->firstLeafBrush+k];
 		b = &cm.brushes[brushnum];
 

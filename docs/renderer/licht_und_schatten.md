@@ -433,8 +433,8 @@ Ersparnis in ms beim Abschalten; „–“ heißt: unter der Messunsicherheit.
   an Stelle 0 noch etwa 19 ms. Der größte Teil ist die Map selbst (Flächen,
   Modelle, Draw-Calls), nicht Licht und Schatten. Der LOD-Lauf zeigt dazu viel
   CPU-Zeit: cgame etwa 4,5 ms pro Frame (Night City 2,5 ms) und das Spielmodul
-  7–10 ms pro Serverframe (Night City 2–3 ms). Das ist ein Ansatz für den Punkt
-  „25 Years: FPS in der Stadt“.
+  7–10 ms pro Serverframe (Night City 2–3 ms). Ursache war die Kollision (große
+  BSP-Blätter, Checkpoints in der Vorhersage), siehe `docs/collision-cpu-time.md`.
 
 ## 8. Vorschlag für die nächsten Stufen
 
