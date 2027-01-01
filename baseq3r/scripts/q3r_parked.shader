@@ -76,32 +76,53 @@ models/mapobjects/parked/s/players/alpine/red
 	}
 }
 
-models/mapobjects/parked/s/carparts/chrome
+models/mapobjects/parked/s/carparts/mirror
 {
-	qer_editorimage models/rims/machined.tga
+	qer_editorimage textures/q3r_layout/white.jpg
 	surfaceparm nonsolid
 	{
-		map models/rims/machined.tga
+		map textures/q3r_layout/white.jpg
+		rgbGen const ( 0.62 0.64 0.66 )
+	}
+}
+
+models/mapobjects/parked/s/rims/sidewall
+{
+	qer_editorimage models/rims/sidewall.tga
+	surfaceparm nonsolid
+	{
+		map models/rims/sidewall.tga
 		rgbGen vertex
 	}
 }
 
-models/mapobjects/parked/s/players/wheels/tread
+models/mapobjects/parked/s/rims/tread
 {
-	qer_editorimage models/players/wheels/tread.tga
+	qer_editorimage models/rims/tread.tga
 	surfaceparm nonsolid
 	{
-		map models/players/wheels/tread.tga
+		map models/rims/tread.tga
 		rgbGen vertex
 	}
 }
 
-models/mapobjects/parked/s/rims/brushed
+models/mapobjects/parked/s/rim/rally8_c0c2c6
 {
-	qer_editorimage models/rims/brushed.tga
+	qer_editorimage models/mapobjects/parked/rimface/rally8_c0c2c6.tga
 	surfaceparm nonsolid
 	{
-		map models/rims/brushed.tga
+		map models/mapobjects/parked/rimface/rally8_c0c2c6.tga
+		alphaFunc GE128
+		rgbGen vertex
+	}
+}
+
+models/mapobjects/parked/s/rims/dark
+{
+	qer_editorimage models/rims/dark.tga
+	surfaceparm nonsolid
+	{
+		map models/rims/dark.tga
 		rgbGen vertex
 	}
 }
@@ -168,6 +189,17 @@ models/mapobjects/parked/s/players/bountyhunter/parts
 	surfaceparm nonsolid
 	{
 		map models/players/bountyhunter/parts.tga
+		rgbGen vertex
+	}
+}
+
+models/mapobjects/parked/s/rim/steel_1c1d20
+{
+	qer_editorimage models/mapobjects/parked/rimface/steel_1c1d20.tga
+	surfaceparm nonsolid
+	{
+		map models/mapobjects/parked/rimface/steel_1c1d20.tga
+		alphaFunc GE128
 		rgbGen vertex
 	}
 }
@@ -305,6 +337,17 @@ models/mapobjects/parked/s/players/camaro/mirror_white
 	}
 }
 
+models/mapobjects/parked/s/rim/y5_c0c2c6
+{
+	qer_editorimage models/mapobjects/parked/rimface/y5_c0c2c6.tga
+	surfaceparm nonsolid
+	{
+		map models/mapobjects/parked/rimface/y5_c0c2c6.tga
+		alphaFunc GE128
+		rgbGen vertex
+	}
+}
+
 models/mapobjects/parked/s/players/camaro/lines1_green
 {
 	qer_editorimage models/players/camaro/lines1_green.tga
@@ -398,6 +441,17 @@ models/mapobjects/parked/s/players/cobra/driver
 	}
 }
 
+models/mapobjects/parked/s/rim/wire_c0c2c6
+{
+	qer_editorimage models/mapobjects/parked/rimface/wire_c0c2c6.tga
+	surfaceparm nonsolid
+	{
+		map models/mapobjects/parked/rimface/wire_c0c2c6.tga
+		alphaFunc GE128
+		rgbGen vertex
+	}
+}
+
 models/mapobjects/parked/s/players/cutlass/red_main
 {
 	qer_editorimage models/players/cutlass/red_main.tga
@@ -441,12 +495,33 @@ models/mapobjects/parked/s/players/cutlass/trim
 	}
 }
 
+models/mapobjects/parked/s/players/cutlass/black
+{
+	qer_editorimage models/players/cutlass/black.tga
+	surfaceparm nonsolid
+	{
+		map models/players/cutlass/black.tga
+		rgbGen vertex
+	}
+}
+
 models/mapobjects/parked/s/players/cutlass/lights
 {
 	qer_editorimage models/players/cutlass/lights.tga
 	surfaceparm nonsolid
 	{
 		map models/players/cutlass/lights.tga
+		rgbGen vertex
+	}
+}
+
+models/mapobjects/parked/s/rim/turbine_c0c2c6
+{
+	qer_editorimage models/mapobjects/parked/rimface/turbine_c0c2c6.tga
+	surfaceparm nonsolid
+	{
+		map models/mapobjects/parked/rimface/turbine_c0c2c6.tga
+		alphaFunc GE128
 		rgbGen vertex
 	}
 }
@@ -490,6 +565,17 @@ models/mapobjects/parked/s/players/db12/parts
 	surfaceparm nonsolid
 	{
 		map models/players/db12/parts.tga
+		rgbGen vertex
+	}
+}
+
+models/mapobjects/parked/s/rim/aero5_c0c2c6
+{
+	qer_editorimage models/mapobjects/parked/rimface/aero5_c0c2c6.tga
+	surfaceparm nonsolid
+	{
+		map models/mapobjects/parked/rimface/aero5_c0c2c6.tga
+		alphaFunc GE128
 		rgbGen vertex
 	}
 }
@@ -577,6 +663,16 @@ models/mapobjects/parked/s/carparts/liner
 	}
 }
 
+models/mapobjects/parked/s/carparts/chrome
+{
+	qer_editorimage models/rims/machined.tga
+	surfaceparm nonsolid
+	{
+		map models/rims/machined.tga
+		rgbGen vertex
+	}
+}
+
 models/mapobjects/parked/s/carparts/soot
 {
 	qer_editorimage textures/q3r_layout/white.jpg
@@ -584,6 +680,17 @@ models/mapobjects/parked/s/carparts/soot
 	{
 		map textures/q3r_layout/white.jpg
 		rgbGen const ( 0.07 0.07 0.07 )
+	}
+}
+
+models/mapobjects/parked/s/rim/snow5_1c1d20
+{
+	qer_editorimage models/mapobjects/parked/rimface/snow5_1c1d20.tga
+	surfaceparm nonsolid
+	{
+		map models/mapobjects/parked/rimface/snow5_1c1d20.tga
+		alphaFunc GE128
+		rgbGen vertex
 	}
 }
 
@@ -630,13 +737,14 @@ models/mapobjects/parked/s/players/gremlin/red
 	}
 }
 
-models/mapobjects/parked/s/carparts/mirror
+models/mapobjects/parked/s/rim/steel_c0c2c6
 {
-	qer_editorimage textures/q3r_layout/white.jpg
+	qer_editorimage models/mapobjects/parked/rimface/steel_c0c2c6.tga
 	surfaceparm nonsolid
 	{
-		map textures/q3r_layout/white.jpg
-		rgbGen const ( 0.62 0.64 0.66 )
+		map models/mapobjects/parked/rimface/steel_c0c2c6.tga
+		alphaFunc GE128
+		rgbGen vertex
 	}
 }
 
@@ -693,6 +801,17 @@ models/mapobjects/parked/s/players/gt500/parts
 	}
 }
 
+models/mapobjects/parked/s/rim/split5_1c1d20
+{
+	qer_editorimage models/mapobjects/parked/rimface/split5_1c1d20.tga
+	surfaceparm nonsolid
+	{
+		map models/mapobjects/parked/rimface/split5_1c1d20.tga
+		alphaFunc GE128
+		rgbGen vertex
+	}
+}
+
 models/mapobjects/parked/s/players/gtr/blue_main
 {
 	qer_editorimage models/players/gtr/blue_main.tga
@@ -732,6 +851,17 @@ models/mapobjects/parked/s/players/gtr/parts
 	surfaceparm nonsolid
 	{
 		map models/players/gtr/parts.tga
+		rgbGen vertex
+	}
+}
+
+models/mapobjects/parked/s/rim/mesh10_c0c2c6
+{
+	qer_editorimage models/mapobjects/parked/rimface/mesh10_c0c2c6.tga
+	surfaceparm nonsolid
+	{
+		map models/mapobjects/parked/rimface/mesh10_c0c2c6.tga
+		alphaFunc GE128
 		rgbGen vertex
 	}
 }
@@ -782,6 +912,17 @@ models/mapobjects/parked/s/players/macdaddy/under
 	surfaceparm nonsolid
 	{
 		map models/players/macdaddy/under.tga
+		rgbGen vertex
+	}
+}
+
+models/mapobjects/parked/s/rim/cap10_c0c2c6
+{
+	qer_editorimage models/mapobjects/parked/rimface/cap10_c0c2c6.tga
+	surfaceparm nonsolid
+	{
+		map models/mapobjects/parked/rimface/cap10_c0c2c6.tga
+		alphaFunc GE128
 		rgbGen vertex
 	}
 }
@@ -898,6 +1039,17 @@ models/mapobjects/parked/s/players/mini/main_green
 	surfaceparm nonsolid
 	{
 		map models/players/mini/main_green.tga
+		rgbGen vertex
+	}
+}
+
+models/mapobjects/parked/s/rim/mini8_e9e7e1
+{
+	qer_editorimage models/mapobjects/parked/rimface/mini8_e9e7e1.tga
+	surfaceparm nonsolid
+	{
+		map models/mapobjects/parked/rimface/mini8_e9e7e1.tga
+		alphaFunc GE128
 		rgbGen vertex
 	}
 }
@@ -1031,6 +1183,17 @@ models/mapobjects/parked/s/players/murcielago/blitec
 	}
 }
 
+models/mapobjects/parked/s/rim/blade5_c0c2c6
+{
+	qer_editorimage models/mapobjects/parked/rimface/blade5_c0c2c6.tga
+	surfaceparm nonsolid
+	{
+		map models/mapobjects/parked/rimface/blade5_c0c2c6.tga
+		alphaFunc GE128
+		rgbGen vertex
+	}
+}
+
 models/mapobjects/parked/s/players/murcielago/yellow_main
 {
 	qer_editorimage models/players/murcielago/yellow_main.tga
@@ -1124,6 +1287,17 @@ models/mapobjects/parked/s/players/mustang/under
 	}
 }
 
+models/mapobjects/parked/s/rim/tear5_c0c2c6
+{
+	qer_editorimage models/mapobjects/parked/rimface/tear5_c0c2c6.tga
+	surfaceparm nonsolid
+	{
+		map models/mapobjects/parked/rimface/tear5_c0c2c6.tga
+		alphaFunc GE128
+		rgbGen vertex
+	}
+}
+
 models/mapobjects/parked/s/players/mustang/red_main
 {
 	qer_editorimage models/players/mustang/red_main.tga
@@ -1177,6 +1351,17 @@ models/mapobjects/parked/s/players/project25/parts
 	}
 }
 
+models/mapobjects/parked/s/rim/project25_c0c2c6
+{
+	qer_editorimage models/mapobjects/parked/rimface/project25_c0c2c6.tga
+	surfaceparm nonsolid
+	{
+		map models/mapobjects/parked/rimface/project25_c0c2c6.tga
+		alphaFunc GE128
+		rgbGen vertex
+	}
+}
+
 models/mapobjects/parked/s/players/reaper/main_green
 {
 	qer_editorimage models/players/reaper/main_green.tga
@@ -1223,6 +1408,17 @@ models/mapobjects/parked/s/players/reaper/net_green
 	surfaceparm nonsolid
 	{
 		map models/players/reaper/parts_green.tga
+		rgbGen vertex
+	}
+}
+
+models/mapobjects/parked/s/rim/concave6_1c1d20
+{
+	qer_editorimage models/mapobjects/parked/rimface/concave6_1c1d20.tga
+	surfaceparm nonsolid
+	{
+		map models/mapobjects/parked/rimface/concave6_1c1d20.tga
+		alphaFunc GE128
 		rgbGen vertex
 	}
 }
@@ -1320,6 +1516,17 @@ models/mapobjects/parked/s/players/ridgeback/lights
 	}
 }
 
+models/mapobjects/parked/s/rim/rally8_e9e7e1
+{
+	qer_editorimage models/mapobjects/parked/rimface/rally8_e9e7e1.tga
+	surfaceparm nonsolid
+	{
+		map models/mapobjects/parked/rimface/rally8_e9e7e1.tga
+		alphaFunc GE128
+		rgbGen vertex
+	}
+}
+
 models/mapobjects/parked/s/players/slingshot/under
 {
 	qer_editorimage models/players/slingshot/under.tga
@@ -1389,6 +1596,17 @@ models/mapobjects/parked/s/gibs/steer
 	surfaceparm nonsolid
 	{
 		map models/gibs/gibs.tga
+		rgbGen vertex
+	}
+}
+
+models/mapobjects/parked/s/rim/spoke10_c0c2c6
+{
+	qer_editorimage models/mapobjects/parked/rimface/spoke10_c0c2c6.tga
+	surfaceparm nonsolid
+	{
+		map models/mapobjects/parked/rimface/spoke10_c0c2c6.tga
+		alphaFunc GE128
 		rgbGen vertex
 	}
 }
@@ -1486,6 +1704,17 @@ models/mapobjects/parked/s/players/skyline/under
 	}
 }
 
+models/mapobjects/parked/s/rim/turbine_e9e7e1
+{
+	qer_editorimage models/mapobjects/parked/rimface/turbine_e9e7e1.tga
+	surfaceparm nonsolid
+	{
+		map models/mapobjects/parked/rimface/turbine_e9e7e1.tga
+		alphaFunc GE128
+		rgbGen vertex
+	}
+}
+
 models/mapobjects/parked/s/players/skyline/blue_main
 {
 	qer_editorimage models/players/skyline/blue_main.tga
@@ -1526,6 +1755,17 @@ models/mapobjects/parked/s/players/slingshot/glass
 		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
 		rgbGen vertex
 		alphaGen const 0.75
+	}
+}
+
+models/mapobjects/parked/s/rim/twist5_c0c2c6
+{
+	qer_editorimage models/mapobjects/parked/rimface/twist5_c0c2c6.tga
+	surfaceparm nonsolid
+	{
+		map models/mapobjects/parked/rimface/twist5_c0c2c6.tga
+		alphaFunc GE128
+		rgbGen vertex
 	}
 }
 
@@ -1589,6 +1829,17 @@ models/mapobjects/parked/s/players/viper/windows
 		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
 		rgbGen vertex
 		alphaGen const 0.75
+	}
+}
+
+models/mapobjects/parked/s/rim/curve5_c0c2c6
+{
+	qer_editorimage models/mapobjects/parked/rimface/curve5_c0c2c6.tga
+	surfaceparm nonsolid
+	{
+		map models/mapobjects/parked/rimface/curve5_c0c2c6.tga
+		alphaFunc GE128
+		rgbGen vertex
 	}
 }
 

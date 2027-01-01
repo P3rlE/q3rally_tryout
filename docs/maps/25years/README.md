@@ -229,6 +229,21 @@ Bot-Test Racing DM (4 Bots, 5 Minuten): 27 Pickups, auch Plasmagun und Granatwer
 Nur Entities geändert: Die BSP wurde mit `q3map2 -onlyents -keeplights` aktualisiert.
 Die AAS bekam mit `make_aas_proxy.py --checksum` die neue Prüfsumme.
 
+## 3D-Felgen der geparkten Autos
+
+Die geparkten Autos (`make_parked_cars.py`) tragen jetzt die Räder des Spiels statt
+des alten flachen Rads:
+- den Reifen in der Größe des Autos (`rally_wheels.h`, 17 bis 20 Zoll), vereinfacht
+  und ohne die Flächen zum Auto hin;
+- die Felge als Bild der echten 3D-Felge, gerendert aus ihren Teilen
+  (`models/mapobjects/parked/rimface/`), auf einer Scheibe im Reifen, dahinter eine
+  dunkle Scheibe.
+
+Jedes Auto hat eine passende Felge (`PARKED_RIMS`), Project 25 seine eigene.
+
+Etwa 150 Dreiecke je Rad statt 1.800 bei einer echten 3D-Felge. Ein Auto hat jetzt
+höchstens etwa 1.700 Dreiecke (vorher 1.100).
+
 ## Bauen
 
 ```

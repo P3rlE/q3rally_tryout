@@ -87,6 +87,16 @@ mit Rädern auf den Tags, Lackierung aus dem Skin, auf Wunsch gedreht (`yaw`). D
 Tonmodell bekommt für alle Flächen den Shader `models/mapobjects/q3r_p25reveal/clay`.
 Einzelne Räder kommen aus `wheel_model()`.
 
+**Räder wie im Spiel:** Autos und Räder tragen die 3D-Räder des Spiels
+(`wheel3d()`, nach `rally_wheels.h`): den Reifen in der Größe des Autos
+(Project 25: 20 Zoll) und die eigene Felge `project25` in Teilen (Felge, Lack, Horn,
+Bremssattel). Die kanonischen Modelle werden wie in `Rally_ScaleWheelEntity` auf die
+Maße von `wheel.md3` skaliert. Die Felge auf der Drehscheibe hat volle Details, die
+anderen eine Stufe weniger. In den Detailstufen `_1` und `_2` werden die Räder
+leichter; `_2` nimmt Reifen und ein Bild der echten Felge (wie die geparkten Autos).
+Den Felgenlack (im Spiel `rgbGen entity`) liefern die Shader `models/rims/paint_<rrggbb>`
+in `scripts/q3r_maprims.shader` mit fest eingebauter Farbe.
+
 Drucke (Skizzen, Tape-Zeichnung, Lochwand, Banner, Schilder) haben Shader ohne
 Lightmap mit fester Helligkeit. Sonst erzeugt der Renderer mit `r_genNormalMaps`
 aus dem Bild Beulen, und die Linien sehen geprägt aus.
