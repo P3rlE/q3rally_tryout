@@ -36,6 +36,10 @@ spots of the main run, "all" with the player's settings, "oldreflect" as it
 was before r_carReflectionRate and r_carReflectionMinSize (both 0), and
 "noreflect" without it.
 
+--reflect-tune writes shadowbench_rtune.cfg instead: candidates for the
+defaults of the car reflection at five spots (the slow ones first), each
+against the current defaults ("all") and no reflection ("noreflect").
+
 --lod writes shadowbench_lod.cfg instead: 7 bots with their headlights on
 stand on the start grid of Night City and 25 Years (sun), measured with
 the shadow map LOD of the main view ("all", r_shadowLod 1), as before
@@ -60,7 +64,8 @@ SCENES = [
 DEFAULTS = {
     "r_sunShadows": "1", "r_lampShadows": "2", "r_headlights": "1", "r_headlightShadows": "2",
     "cg_shadows": "1", "r_carReflections": "1", "r_ssao": "1", "com_maxfps": "125", "logfile": "0",
-    "cg_draw2D": "1", "g_rallyIntroEnabled": "1", "r_carReflectionRate": "20", "r_carReflectionMinSize": "2", "r_shadowLod": "1", "r_shadowLodBias": "0",
+    "cg_draw2D": "1", "g_rallyIntroEnabled": "1", "r_carReflectionRate": "20", "r_carReflectionMinSize": "2",
+    "r_carReflectionDistance": "4000", "r_shadowLod": "1", "r_shadowLodBias": "0",
 }
 # tests without a vid_restart: name, cvar, value
 QUICK = [("nolamp", "r_lampShadows", "0"), ("nohlshadow", "r_headlightShadows", "0"),
@@ -170,6 +175,38 @@ def build_reflect(vals):
     return out
 
 
+# test name -> cvars to set for it (reset to the player's values afterwards)
+RTUNE_TESTS = [
+    ("rate10", {"r_carReflectionRate": "10"}),
+    ("dist2000", {"r_carReflectionDistance": "2000"}),
+    ("minsize4", {"r_carReflectionMinSize": "4"}),
+    ("combo", {"r_carReflectionRate": "10", "r_carReflectionDistance": "2000", "r_carReflectionMinSize": "4"}),
+]
+RTUNE_SCENES = [("q3r_25years", 0, SCENES[1][2]), ("q3r_floodlight", 0, SCENES[3][2]),
+                ("q3r_p25reveal", 6, SCENES[0][2][:1])]
+
+
+def build_reflect_tune(vals):
+    out = ["// Written by tools/render_bench/make_shadowbench.py --reflect-tune: car reflection settings.",
+           "// exec shadowbench_rtune (about 5 minutes); results in qconsole.log, see parse_shadowbench.py",
+           "logfile 2", "com_maxfps 1000", "cg_draw2D 0", "g_rallyIntroEnabled 0"]
+    for m, gt, spots in RTUNE_SCENES:
+        out += [f'echo "SB_MAP {m}"', f"g_gametype {gt}", f"devmap {m}", "wait 300"]
+        for k, spot in enumerate(spots):
+            measure(out, m, k, spot, "all")
+            for name, cvars in RTUNE_TESTS:
+                out += [f"set {c} {v}" for c, v in cvars.items()]
+                measure(out, m, k, spot, name)
+                out += [f"{c} {vals[c]}" for c in cvars]
+            out.append("r_carReflections 0")
+            measure(out, m, k, spot, "noreflect")
+            out.append(f"r_carReflections {vals['r_carReflections']}")
+    out += [f"com_maxfps {vals['com_maxfps']}", f"cg_draw2D {vals['cg_draw2D']}", f"logfile {vals['logfile']}",
+            f"g_rallyIntroEnabled {vals['g_rallyIntroEnabled']}",
+            'echo "SB_DONE"', "disconnect"]
+    return out
+
+
 LOD_TESTS = [("all", {}), ("oldlod", {"r_shadowLod": "0"}),
              ("bias1", {"r_shadowLodBias": "1"}), ("bias2", {"r_shadowLodBias": "2"})]
 
@@ -226,13 +263,16 @@ def main():
     ap.add_argument("--headlights", action="store_true", help="write the headlight benchmark instead")
     ap.add_argument("--bots", action="store_true", help="write the benchmark with bots instead")
     ap.add_argument("--reflect", action="store_true", help="write the car reflection benchmark instead")
+    ap.add_argument("--reflect-tune", action="store_true", help="write the car reflection settings benchmark instead")
     ap.add_argument("--lod", action="store_true", help="write the shadow map LOD benchmark instead")
     ap.add_argument("--out")
     args = ap.parse_args()
-    kind = "lod" if args.lod else "reflect" if args.reflect else "bots" if args.bots else "hl" if args.headlights else ""
+    kind = ("lod" if args.lod else "rtune" if args.reflect_tune else "reflect" if args.reflect
+            else "bots" if args.bots else "hl" if args.headlights else "")
     name = f"shadowbench_{kind}.cfg" if kind else "shadowbench.cfg"
     args.out = args.out or str(ROOT / "baseq3r" / name)
-    builder = {"lod": build_lod, "reflect": build_reflect, "bots": build_bots, "hl": build_headlights, "": build}[kind]
+    builder = {"lod": build_lod, "rtune": build_reflect_tune, "reflect": build_reflect, "bots": build_bots,
+               "hl": build_headlights, "": build}[kind]
     lines = builder(player_values(args.config))
     Path(args.out).write_text("\n".join(lines) + "\n", encoding="ascii")
     n = sum(1 for line in lines if line.startswith('echo "SB_BEGIN'))
