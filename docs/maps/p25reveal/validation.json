@@ -32,7 +32,7 @@
     "gates": true,
     "backstage_loop": true
   },
-  "brushes_world": 146,
+  "brushes_world": 501,
   "pickups": {
     "ammo_cells": 2,
     "ammo_flame": 2,
@@ -62,20 +62,34 @@
       26194,
       3056
     ],
-    "project25_red": [
-      26194,
-      6861,
-      3056
-    ],
-    "project25_blue": [
-      26194,
-      6861,
-      3056
-    ],
     "project25_clay": [
       26194,
       6861,
       3056
-    ]
+    ],
+    "project25_red_lift": [
+      26194,
+      6861,
+      3056
+    ],
+    "project25_green_lift": [
+      26194,
+      6861,
+      3056
+    ],
+    "project25_blue_lift": [
+      26194,
+      6861,
+      3056
+    ],
+    "project25_yellow_lift": [
+      26194,
+      6861,
+      3056
+    ],
+    "p25_wheel": 3168,
+    "p25_wheel_flat": 3168,
+    "p25_rim_display": 3168,
+    "p25_wheelstack": 12672
   }
 }
