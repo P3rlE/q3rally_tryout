@@ -172,7 +172,12 @@ int R_ComputeLOD( trRefEntity_t *ent ) {
 	mdrFrame_t *mdrframe;
 	int lod;
 
-	if ( tr.currentModel->numLods < 2 )
+	if ( tr.currentModel->numLods >= 2 && ( tr.viewParms.flags & VPF_CARREFLECT ) )
+	{
+		// Q3Rally: the small, blurred car reflection takes the lowest LOD
+		lod = tr.currentModel->numLods - 1;
+	}
+	else if ( tr.currentModel->numLods < 2 )
 	{
 		// model has only 1 LOD level, skip computations and bias
 		lod = 0;

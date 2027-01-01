@@ -52,6 +52,18 @@ The earlier item numbers and development notes are preserved in
   performance comparisons when hardware is available. SMAA remains optional
   and uncommitted to a release.
 
+## Planned
+
+- Light and shadow revision of the OpenGL 2 renderer, in the order set by the
+  measurements in the [audit](renderer/licht_und_schatten.md): a cheaper car
+  reflection first, then lower car LODs in the shadow and reflection passes,
+  then stages 2 to 4 of the audit (common shadow filter, interplay of the
+  light systems, maps and settings).
+- Bots switch their headlights on by themselves where it is dark (night maps,
+  tunnels). Until then the cheat cvar `bot_headlights` switches them for tests.
+- A new weapon and item selection that fits the layout and styling of the
+  v0.9 HUD ([HUD details](hud-v09.md)).
+
 ## Released in v0.9
 
 - Native menus, loading screens, HUD, scoreboards and results.

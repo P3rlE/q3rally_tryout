@@ -30,6 +30,11 @@ behind them. The bots' headlights are switched with bot_headlights 1/2
 (needs a qagame with that cvar); the measurements are "hloff", "hlon" and
 "hlon_noshadow", with the bot count as the spot number. The player's own
 headlights stay off.
+
+--reflect writes shadowbench_reflect.cfg instead: the car reflection at the
+spots of the main run, "all" with the player's settings, "oldreflect" as it
+was before r_carReflectionRate and r_carReflectionMinSize (both 0), and
+"noreflect" without it.
 """
 import argparse
 import re
@@ -49,7 +54,7 @@ SCENES = [
 DEFAULTS = {
     "r_sunShadows": "1", "r_lampShadows": "2", "r_headlights": "1", "r_headlightShadows": "2",
     "cg_shadows": "1", "r_carReflections": "1", "r_ssao": "1", "com_maxfps": "125", "logfile": "0",
-    "cg_draw2D": "1", "g_rallyIntroEnabled": "1",
+    "cg_draw2D": "1", "g_rallyIntroEnabled": "1", "r_carReflectionRate": "20", "r_carReflectionMinSize": "2",
 }
 # tests without a vid_restart: name, cvar, value
 QUICK = [("nolamp", "r_lampShadows", "0"), ("nohlshadow", "r_headlightShadows", "0"),
@@ -139,6 +144,26 @@ def build_bots(vals):
     return out
 
 
+def build_reflect(vals):
+    out = ["// Written by tools/render_bench/make_shadowbench.py --reflect: car reflection frame times.",
+           "// exec shadowbench_reflect (a few minutes); results in qconsole.log, see parse_shadowbench.py",
+           "logfile 2", "com_maxfps 1000", "cg_draw2D 0", "g_rallyIntroEnabled 0"]
+    for m, gt, spots in SCENES:
+        out += [f'echo "SB_MAP {m}"', f"g_gametype {gt}", f"devmap {m}", "wait 300"]
+        for k, spot in enumerate(spots):
+            measure(out, m, k, spot, "all")
+            out += ["set r_carReflectionRate 0", "set r_carReflectionMinSize 0"]
+            measure(out, m, k, spot, "oldreflect")
+            out += [f"r_carReflectionRate {vals['r_carReflectionRate']}",
+                    f"r_carReflectionMinSize {vals['r_carReflectionMinSize']}", "r_carReflections 0"]
+            measure(out, m, k, spot, "noreflect")
+            out.append(f"r_carReflections {vals['r_carReflections']}")
+    out += [f"com_maxfps {vals['com_maxfps']}", f"cg_draw2D {vals['cg_draw2D']}", f"logfile {vals['logfile']}",
+            f"g_rallyIntroEnabled {vals['g_rallyIntroEnabled']}",
+            'echo "SB_DONE"', "disconnect"]
+    return out
+
+
 def build_headlights(vals):
     out = ["// Written by tools/render_bench/make_shadowbench.py --headlights: headlight frame times.",
            "// exec shadowbench_hl (a few minutes); results in qconsole.log, see parse_shadowbench.py",
@@ -166,12 +191,13 @@ def main():
     ap.add_argument("--config", help="the player's q3config.cfg (values restored at the end)")
     ap.add_argument("--headlights", action="store_true", help="write the headlight benchmark instead")
     ap.add_argument("--bots", action="store_true", help="write the benchmark with bots instead")
+    ap.add_argument("--reflect", action="store_true", help="write the car reflection benchmark instead")
     ap.add_argument("--out")
     args = ap.parse_args()
-    kind = "bots" if args.bots else "hl" if args.headlights else ""
+    kind = "reflect" if args.reflect else "bots" if args.bots else "hl" if args.headlights else ""
     name = f"shadowbench_{kind}.cfg" if kind else "shadowbench.cfg"
     args.out = args.out or str(ROOT / "baseq3r" / name)
-    builder = {"bots": build_bots, "hl": build_headlights, "": build}[kind]
+    builder = {"reflect": build_reflect, "bots": build_bots, "hl": build_headlights, "": build}[kind]
     lines = builder(player_values(args.config))
     Path(args.out).write_text("\n".join(lines) + "\n", encoding="ascii")
     n = sum(1 for line in lines if line.startswith('echo "SB_BEGIN'))

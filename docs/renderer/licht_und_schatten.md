@@ -153,7 +153,10 @@ Cvars (Abschnitt 4).
 - **SSAO:** `r_ssao 1` mit 12, `2` mit 24 Abtastungen; Vollbild; braucht den
   Tiefen-Vorpass. Sie liegt auch über der Verdeckung, die schon in der Lightmap steckt.
 - **Autoreflexion:** `r_carReflections 1/2/3` rendert 1, 2 oder 6 Würfelseiten pro
-  Frame, ohne Dlights und ohne Lampenschatten. Das ist gewollt und passt.
+  Frame, ohne Dlights und ohne Lampenschatten. Seit der ersten Optimierung (nach
+  7.1) höchstens `r_carReflectionRate` ganze Würfel pro Sekunde (Vorgabe 20), ohne
+  Flächen und Modelle unter `r_carReflectionMinSize` Texeln (Vorgabe 2) und mit
+  dem niedrigsten LOD der Modelle.
 - **HDR:** mit Tonemapping und Auto-Belichtung (`r_hdr`, `r_toneMap`,
   `r_autoExposure`). Kein Schattenthema, aber die Auto-Belichtung ändert, wie dunkel
   ein Schatten wirkt.
