@@ -197,6 +197,13 @@ sind `nonsolidcaulk`. Vis hilft in dieser offenen Landschaft nicht: Auch mit Ver
 in den Häuserblöcken und vollem Vis blieben 98 % der Cluster sichtbar, deshalb weiter `-fast`
 (`_blocksize` jetzt 2048).
 
+## Canyonfelsen
+
+Die runden Brocken saßen einzeln auf den glatten Canyonwänden und wirkten wie Pickel; flache
+Felsplatten an ihrer Stelle standen wie Pilzhüte heraus. An steilen Wänden (Neigung > 0,5) steht
+jetzt nichts mehr, die Wand zeigt ihre Gesteinsschichten. Heruntergefallene Brocken liegen am
+Wandfuß (dichter bis 150–900 Einheiten neben der Straße) und auf dem Land oben.
+
 ## Bauen
 
 ```

@@ -385,8 +385,8 @@
     }
   },
   "rocks": {
-    "red": 224,
+    "red": 95,
     "grey": 113,
-    "cactus": 27
+    "cactus": 33
   }
 }
