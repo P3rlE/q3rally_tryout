@@ -3989,6 +3989,9 @@ the car's wheel.md3 only gives the size: the shared tyre and the player's
 rim are drawn in its place. Without them the old flat-rim wheel is drawn.
 ===============
 */
+// Q3Rally: wheels further than this from the camera keep only the tyre in the shadow maps
+#define CG_RIM_SHADOW_DIST	512.0f
+
 static void CG_AddCarWheel( clientInfo_t *ci, refEntity_t *wheel, entityState_t *state, float spin, float spinSpeed,
                             const vec3_t carForward, int caliper )
 {
@@ -3999,6 +4002,15 @@ static void CG_AddCarWheel( clientInfo_t *ci, refEntity_t *wheel, entityState_t 
 	if ( !n ) {
 		CG_AddRefEntityWithPowerups( wheel, state, ci->team );
 		return;
+	}
+	// the tyre's outline holds the rim: away from the camera the rim parts
+	// cast nothing into the shadow maps (up to 20 models fewer per car and map)
+	if ( DistanceSquared( wheel->origin, cg.refdef.vieworg ) > CG_RIM_SHADOW_DIST * CG_RIM_SHADOW_DIST ) {
+		for ( i = 0; i < n; i++ ) {
+			if ( parts[i].hModel != ci->wheel3d.tyre ) {
+				parts[i].renderfx |= RF_NOSHADOWMAP;
+			}
+		}
 	}
 	for ( i = 0; i < n; i++ ) {
 		CG_AddRefEntityWithPowerups( &parts[i], state, ci->team );

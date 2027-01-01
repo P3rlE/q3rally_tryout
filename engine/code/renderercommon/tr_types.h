@@ -56,6 +56,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 										// animation without needing to know the frame count
 #define	RF_CARDIRT		0x0400		// Q3Rally: refEntity->dirt is set (a car body or wheel)
 #define	RF_CARDIRT_WHEEL	0x0800		// Q3Rally: ... and it is a wheel
+#define	RF_NOSHADOWMAP		0x1000		// Q3Rally: casts nothing into shadow maps (sun, lamps,
+										// headlights); small car parts away from the camera
 
 // refdef flags
 #define RDF_NOWORLDMODEL	0x0001		// used for player configuration screen

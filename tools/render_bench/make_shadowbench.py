@@ -35,6 +35,12 @@ headlights stay off.
 spots of the main run, "all" with the player's settings, "oldreflect" as it
 was before r_carReflectionRate and r_carReflectionMinSize (both 0), and
 "noreflect" without it.
+
+--lod writes shadowbench_lod.cfg instead: 7 bots with their headlights on
+stand on the start grid of Night City and 25 Years (sun), measured with
+the shadow map LOD of the main view ("all", r_shadowLod 1), as before
+("oldlod", r_shadowLod 0) and one or two steps coarser ("bias1", "bias2"),
+each twice (spot 0 and 1) to show the noise.
 """
 import argparse
 import re
@@ -54,7 +60,7 @@ SCENES = [
 DEFAULTS = {
     "r_sunShadows": "1", "r_lampShadows": "2", "r_headlights": "1", "r_headlightShadows": "2",
     "cg_shadows": "1", "r_carReflections": "1", "r_ssao": "1", "com_maxfps": "125", "logfile": "0",
-    "cg_draw2D": "1", "g_rallyIntroEnabled": "1", "r_carReflectionRate": "20", "r_carReflectionMinSize": "2",
+    "cg_draw2D": "1", "g_rallyIntroEnabled": "1", "r_carReflectionRate": "20", "r_carReflectionMinSize": "2", "r_shadowLod": "1", "r_shadowLodBias": "0",
 }
 # tests without a vid_restart: name, cvar, value
 QUICK = [("nolamp", "r_lampShadows", "0"), ("nohlshadow", "r_headlightShadows", "0"),
@@ -164,6 +170,34 @@ def build_reflect(vals):
     return out
 
 
+LOD_TESTS = [("all", {}), ("oldlod", {"r_shadowLod": "0"}),
+             ("bias1", {"r_shadowLodBias": "1"}), ("bias2", {"r_shadowLodBias": "2"})]
+
+
+def build_lod(vals):
+    hs = vals["r_headlightShadows"] if vals["r_headlightShadows"] != "0" else "2"
+    out = ["// Written by tools/render_bench/make_shadowbench.py --lod: shadow map LOD with 8 cars.",
+           "// exec shadowbench_lod (about 5 minutes); results in qconsole.log, see parse_shadowbench.py",
+           "logfile 2", "com_maxfps 1000", "cg_draw2D 0", "g_rallyIntroEnabled 0", "bot_enable 1",
+           "r_headlights 1", f"r_headlightShadows {hs}"]
+    for m, cam in BOT_SCENES[::2]:
+        out += [f'echo "SB_MAP {m} bots 7"', "kick allbots", "bot_pause 0", "g_gametype 0",
+                "set bot_headlights 1", f"devmap {m}", "wait 300", "bot_pause 1"]
+        out += [f"addbot {name} 3" for name in BOT_NAMES]
+        out += ["wait 200", "bot_headlights 1"]
+        for rnd in (0, 1):
+            for name, cvars in LOD_TESTS:
+                out += [f"set {c} {v}" for c, v in cvars.items()]
+                measure(out, m, rnd, cam, name)
+                out += [f"{c} {vals[c]}" for c in cvars]
+    out += ["kick allbots", "bot_pause 0", "bot_headlights 0",
+            f"r_headlights {vals['r_headlights']}", f"r_headlightShadows {vals['r_headlightShadows']}",
+            f"com_maxfps {vals['com_maxfps']}", f"cg_draw2D {vals['cg_draw2D']}", f"logfile {vals['logfile']}",
+            f"g_rallyIntroEnabled {vals['g_rallyIntroEnabled']}",
+            'echo "SB_DONE"', "disconnect"]
+    return out
+
+
 def build_headlights(vals):
     out = ["// Written by tools/render_bench/make_shadowbench.py --headlights: headlight frame times.",
            "// exec shadowbench_hl (a few minutes); results in qconsole.log, see parse_shadowbench.py",
@@ -192,12 +226,13 @@ def main():
     ap.add_argument("--headlights", action="store_true", help="write the headlight benchmark instead")
     ap.add_argument("--bots", action="store_true", help="write the benchmark with bots instead")
     ap.add_argument("--reflect", action="store_true", help="write the car reflection benchmark instead")
+    ap.add_argument("--lod", action="store_true", help="write the shadow map LOD benchmark instead")
     ap.add_argument("--out")
     args = ap.parse_args()
-    kind = "reflect" if args.reflect else "bots" if args.bots else "hl" if args.headlights else ""
+    kind = "lod" if args.lod else "reflect" if args.reflect else "bots" if args.bots else "hl" if args.headlights else ""
     name = f"shadowbench_{kind}.cfg" if kind else "shadowbench.cfg"
     args.out = args.out or str(ROOT / "baseq3r" / name)
-    builder = {"reflect": build_reflect, "bots": build_bots, "hl": build_headlights, "": build}[kind]
+    builder = {"lod": build_lod, "reflect": build_reflect, "bots": build_bots, "hl": build_headlights, "": build}[kind]
     lines = builder(player_values(args.config))
     Path(args.out).write_text("\n".join(lines) + "\n", encoding="ascii")
     n = sum(1 for line in lines if line.startswith('echo "SB_BEGIN'))

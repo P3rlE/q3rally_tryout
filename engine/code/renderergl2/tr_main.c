@@ -1807,6 +1807,12 @@ void R_AddEntitySurfaces (void) {
 				continue;
 			}
 		}
+		// Q3Rally: parts the cgame marks (rims, calipers away from the camera)
+		// cast nothing into the shadow maps
+		if ( ( tr.viewParms.flags & VPF_DEPTHSHADOW ) && ( tr.refdef.entities[i].e.renderfx & RF_NOSHADOWMAP )
+			&& r_shadowLod->integer ) {
+			continue;
+		}
 		R_AddEntitySurface(i);
 	}
 }

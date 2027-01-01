@@ -72,6 +72,31 @@ static float ProjectRadius( float r, vec3_t location )
 
 /*
 =============
+MainViewProjectRadius
+
+Q3Rally: the size of a model in the main view, for the LOD of a shadow map
+view. A lamp or a headlight close to a car far from the camera would pick
+its finest LOD; the shadow only needs the LOD the car has on the screen.
+=============
+*/
+static float MainViewProjectRadius( float r, const vec3_t location )
+{
+	float dist = Distance( location, tr.refdef.vieworg );
+	float t = tan( DEG2RAD( tr.refdef.fov_y ) * 0.5f );
+	float pr;
+
+	if ( dist <= r || t <= 0.0f )
+		return 0;
+
+	pr = r / ( dist * t );
+	if ( pr > 1.0f )
+		pr = 1.0f;
+
+	return pr;
+}
+
+/*
+=============
 R_CullModel
 =============
 */
@@ -207,7 +232,12 @@ int R_ComputeLOD( trRefEntity_t *ent ) {
 			radius = RadiusFromBounds( frame->bounds[0], frame->bounds[1] );
 		}
 
-		if ( ( projectedRadius = ProjectRadius( radius, ent->e.origin ) ) != 0 )
+		if ( ( tr.viewParms.flags & VPF_DEPTHSHADOW ) && r_shadowLod->integer )
+			projectedRadius = MainViewProjectRadius( radius, ent->e.origin );
+		else
+			projectedRadius = ProjectRadius( radius, ent->e.origin );
+
+		if ( projectedRadius != 0 )
 		{
 			lodscale = r_lodscale->value;
 			if (lodscale > 20) lodscale = 20;
@@ -233,6 +263,8 @@ int R_ComputeLOD( trRefEntity_t *ent ) {
 	}
 
 	lod += r_lodbias->integer;
+	if ( ( tr.viewParms.flags & VPF_DEPTHSHADOW ) && r_shadowLod->integer )
+		lod += r_shadowLodBias->integer;
 	
 	if ( lod >= tr.currentModel->numLods )
 		lod = tr.currentModel->numLods - 1;

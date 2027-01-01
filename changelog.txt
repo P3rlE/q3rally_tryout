@@ -4,6 +4,12 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Cheaper shadows with many cars (OpenGL2): models draw into the shadow
+  maps (sun, lamps, headlights) with the LOD they have on screen instead of
+  the LOD seen from the light, and the rims of wheels away from the camera
+  cast nothing there (the tyre's outline holds them). r_shadowLodBias (0..2)
+  makes the shadow models coarser still; r_shadowLod 0 gives the old
+  behaviour. make_shadowbench.py --lod measures it with 8 cars.
 - Cheaper car reflection: the cube map is renewed at most r_carReflectionRate
   times a second (default 20) instead of every frame, so a high frame rate no
   longer renders it more often; surfaces and models smaller than
