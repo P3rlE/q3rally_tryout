@@ -2880,7 +2880,8 @@ void R_SelectLampShadows( void ) {
 		tr.refdef.lampShadowSlot[n] = j;
 		VectorCopy( l->origin, tr.refdef.lampShadowOrigin[n] );
 		tr.refdef.lampShadowOrigin[n][3] = l->light * LAMP_LIGHT_SCALE;
-		VectorSet4( tr.refdef.lampShadowParams[n], strength * fade, l->shadowRange, 0.0f, 0.0f );
+		VectorSet4( tr.refdef.lampShadowParams[n], strength * fade, l->shadowRange, l->radius,
+			l->size / ( 2.0f * tan( DEG2RAD( l->fov * 0.5f ) ) ) );
 	}
 }
 

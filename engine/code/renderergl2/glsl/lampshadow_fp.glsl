@@ -3,12 +3,13 @@
 // 1 = lit, lower = a model shadow takes away this lamp's share of the light.
 uniform sampler2D u_ScreenDepthMap;
 
-uniform sampler2DShadow u_ShadowMap;   // models seen from the lamp
+uniform sampler2D       u_ShadowMap;   // models seen from the lamp (plain depth, no compare)
 uniform sampler2DShadow u_ShadowMap2;  // the map seen from the lamp
 
 uniform mat4   u_ShadowMvp;
 uniform vec4   u_ShadowParams; // xyz = lamp origin, w = light * LAMP_LIGHT_SCALE
-uniform vec4   u_Color;        // x = shadow strength * fade, y = shadow range (0 = none)
+uniform vec4   u_Color;        // x = shadow strength * fade, y = shadow range (0 = none),
+                               // z = zfar of the lamp view, w = lamp size / (2 tan(fov / 2))
 
 uniform vec3   u_ViewOrigin;
 uniform vec4   u_ViewInfo; // zfar / znear, zfar
@@ -19,31 +20,70 @@ varying vec3   var_ViewDir;
 // depth is GL_DEPTH_COMPONENT24
 #define DEPTH_MAX_ERROR 0.000000059604644775390625
 
-// 12 taps on a Poisson disc, turned per pixel (interleaved gradient noise):
-// every tap is a hardware 2x2 comparison (GL_LINEAR), so the edge is a soft
-// ramp instead of the stairs of the shadow map texels. Written out (no
-// arrays) for the old GLSL versions.
-float PCF(const sampler2DShadow shadowmap, const vec2 st, const float dist)
+// the depth along the lamp's view from a depth map value
+float lampZ(float d)
 {
-	float scale = 2.5 / r_lampShadowMapSize;
-	float a = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-	mat2 rot = mat2(cos(a), sin(a), -sin(a), cos(a)) * scale;
-	float mult = 0.0;
+	return r_lampZNear * u_Color.z / (u_Color.z - d * (u_Color.z - r_lampZNear));
+}
 
-	mult += shadow2D(shadowmap, vec3(st + rot * vec2(-0.326, -0.406), dist));
-	mult += shadow2D(shadowmap, vec3(st + rot * vec2(-0.840, -0.074), dist));
-	mult += shadow2D(shadowmap, vec3(st + rot * vec2(-0.696,  0.457), dist));
-	mult += shadow2D(shadowmap, vec3(st + rot * vec2(-0.203,  0.621), dist));
-	mult += shadow2D(shadowmap, vec3(st + rot * vec2( 0.962, -0.195), dist));
-	mult += shadow2D(shadowmap, vec3(st + rot * vec2( 0.473, -0.480), dist));
-	mult += shadow2D(shadowmap, vec3(st + rot * vec2( 0.519,  0.767), dist));
-	mult += shadow2D(shadowmap, vec3(st + rot * vec2( 0.185, -0.893), dist));
-	mult += shadow2D(shadowmap, vec3(st + rot * vec2( 0.507,  0.064), dist));
-	mult += shadow2D(shadowmap, vec3(st + rot * vec2( 0.896,  0.412), dist));
-	mult += shadow2D(shadowmap, vec3(st + rot * vec2(-0.322, -0.933), dist));
-	mult += shadow2D(shadowmap, vec3(st + rot * vec2(-0.792, -0.598), dist));
+// Soft shadows of a lamp with a size (PCSS): find the cars between the lamp
+// and this point, then filter as wide as the penumbra a light that wide
+// casts there. Near the car (contact) the edge is sharp, further away it
+// gets softer. Taps on a Vogel disc (golden angle spiral), turned per pixel
+// (interleaved gradient noise).
+#define BLOCKER_TAPS 12
+#define FILTER_TAPS 24
 
-	return mult * (1.0 / 12.0);
+vec2 vogel(int i, int count, float phi)
+{
+	float r = sqrt((float(i) + 0.5) / float(count));
+	float t = float(i) * 2.3999632 + phi;
+	return vec2(cos(t), sin(t)) * r;
+}
+
+float ModelShadow(const vec2 st, const float dist)
+{
+	float phi = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+	float search = 24.0 / r_lampShadowMapSize;
+	float sum = 0.0, n = 0.0, lit = 0.0;
+	float zr, zb, radius;
+	int i;
+
+	for (i = 0; i < BLOCKER_TAPS; i++)
+	{
+		float b = texture2D(u_ShadowMap, st + vogel(i, BLOCKER_TAPS, phi) * search).r;
+		if (b < dist)
+		{
+			sum += lampZ(b);
+			n += 1.0;
+		}
+	}
+
+	if (n < 0.5)
+		return 1.0;
+
+	zr = lampZ(dist);
+	zb = sum / n;
+	radius = clamp(u_Color.w * (zr - zb) / (zb * zr), 1.5 / r_lampShadowMapSize, 24.0 / r_lampShadowMapSize);
+
+	for (i = 0; i < FILTER_TAPS; i++)
+		lit += step(dist, texture2D(u_ShadowMap, st + vogel(i, FILTER_TAPS, phi) * radius).r);
+
+	return lit * (1.0 / float(FILTER_TAPS));
+}
+
+// the map seen from the lamp: a hardware compare, 4 taps
+float MapPCF(const vec2 st, const float dist)
+{
+	float scale = 1.5 / r_lampShadowMapSize;
+	float mult;
+
+	mult  = shadow2D(u_ShadowMap2, vec3(st + vec2(-scale, -scale), dist));
+	mult += shadow2D(u_ShadowMap2, vec3(st + vec2( scale, -scale), dist));
+	mult += shadow2D(u_ShadowMap2, vec3(st + vec2(-scale,  scale), dist));
+	mult += shadow2D(u_ShadowMap2, vec3(st + vec2( scale,  scale), dist));
+
+	return mult * 0.25;
 }
 
 float getLinearDepth(sampler2D depthMap, vec2 tex, float zFarDivZNear)
@@ -68,7 +108,10 @@ void main()
 		if (u_Color.y > 0.0)
 			lit *= clamp((u_Color.y - sqrt(d2)) * 4.0 / u_Color.y, 0.0, 1.0);
 
-		if (lit > 0.15)
+		// the faintest lamps are skipped: fade their share out, no step
+		lit *= smoothstep(0.08, 0.2, lit);
+
+		if (lit > 0.001)
 		{
 			float d = sqrt(d2);
 			// a few units towards the lamp: no self-shadowing, and the
@@ -79,15 +122,20 @@ void main()
 			{
 				float model, sun;
 
+				// fade out towards the border of the lamp's view: a car half
+				// outside it would otherwise lose its shadow along a straight line
+				vec2 border = abs(shadowpos.xy) / shadowpos.w;
+				float edge = clamp((1.0 - max(border.x, border.y)) * 6.0, 0.0, 1.0);
+
 				shadowpos.xyz = shadowpos.xyz * (0.5 / shadowpos.w) + vec3(0.5);
-				model = PCF(u_ShadowMap, shadowpos.xy, shadowpos.z);
+				model = ModelShadow(shadowpos.xy, shadowpos.z);
 
 				if (model < 0.999)
 				{
 					// only where the lamp reaches the map (its own shadows
 					// are baked into the lightmap); half the taps lit = lit
-					sun = clamp(PCF(u_ShadowMap2, shadowpos.xy, shadowpos.z) * 2.0, 0.0, 1.0);
-					result = 1.0 - u_Color.x * lit * (1.0 - model) * sun;
+					sun = clamp(MapPCF(shadowpos.xy, shadowpos.z) * 2.0, 0.0, 1.0);
+					result = 1.0 - u_Color.x * lit * (1.0 - model) * sun * edge;
 				}
 			}
 		}

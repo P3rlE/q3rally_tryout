@@ -2719,7 +2719,9 @@ q3map2 removes "light" entities from the BSP unless the map is compiled with
 -keeplights; tools/maptools/inject_lights.py copies them from the .map into
 an already compiled BSP. Spotlights point at their target ("target" or the
 "_q3r_spotorigin" stored by the tool), point lights get a frustum looking
-straight down, which covers the cars under a street lamp.
+straight down, which covers the cars under a street lamp. "_q3r_lampsize"
+is how wide the light is (a strip or a panel): the wider, the softer the
+shadow gets away from the car.
 =================
 */
 #define LAMP_MAX_TARGETS	1024
@@ -2753,7 +2755,7 @@ void R_LoadLamps( void ) {
 			char		classname[64] = "", targetname[64] = "", target[64] = "";
 			vec3_t		origin, spotOrigin;
 			qboolean	hasOrigin = qfalse, hasSpot = qfalse, isSun = qfalse;
-			float		light = 300.0f, spotRadius = 64.0f, shadowRange = 0.0f;
+			float		light = 300.0f, spotRadius = 64.0f, shadowRange = 0.0f, lampSize = LAMP_DEFAULT_SIZE;
 
 			token = COM_ParseExt( &p, qtrue );
 			if ( !token[0] ) {
@@ -2790,6 +2792,8 @@ void R_LoadLamps( void ) {
 					isSun = atoi( token ) != 0;
 				} else if ( !Q_stricmp( key, "_q3r_shadowrange" ) ) {
 					shadowRange = atof( token );
+				} else if ( !Q_stricmp( key, "_q3r_lampsize" ) ) {
+					lampSize = atof( token );
 				} else if ( !Q_stricmp( key, "_q3r_spotorigin" ) ) {
 					hasSpot = ( sscanf( token, "%f %f %f", &spotOrigin[0], &spotOrigin[1], &spotOrigin[2] ) == 3 );
 				}
@@ -2825,6 +2829,7 @@ void R_LoadLamps( void ) {
 
 				VectorCopy( origin, l->origin );
 				l->light = light;
+				l->size = lampSize > 0.0f ? lampSize : LAMP_DEFAULT_SIZE;
 				l->radius = sqrt( light * LAMP_LIGHT_SCALE / LAMP_MIN_LIT );
 				// a map can keep the shadows of a strong lamp near its target:
 				// a smaller frustum, so far fewer map surfaces in its depth map

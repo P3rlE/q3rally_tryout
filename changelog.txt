@@ -4,6 +4,11 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Lamp shadows are soft like those of a light with a size (PCSS): sharp at
+  the car, softer further away, as wide as the lamp ("_q3r_lampsize", 32
+  without it). They fade out at the border of the lamp's view instead of
+  ending on a straight line. Project 25 Reveal sets the size of its strips,
+  panels and lamps.
 - Lamp shadows (r_lampShadows) have soft edges: 12 turned taps instead of 4,
   no more stairs of the shadow map texels. Map lights can leave the
   shadows out ("_q3r_shadowrange" 1) or narrow a high point light's shadow
