@@ -412,9 +412,29 @@ Ersparnis in ms beim Abschalten; „–“ heißt: unter der Messunsicherheit.
   Die Vorgaben bleiben (20, 4000, 2); die Reflexion sieht damit auch in 25 Years
   gut aus. In 25 Years an Stelle 0 bleiben 4 ms, die nicht mit der Zahl der Seiten
   sinken. Das gehört zur Map-Optimierung von 25 Years.
+- **Modell-LOD in Schattenkarten nach #1753** (Lauf `--lod`, 8 Autos mit
+  Scheinwerfern, zwei Runden; Mittel beider Runden in ms pro Frame):
+
+  | Test | Night City | 25 Years |
+  |---|---|---|
+  | `all` (neu: LOD der Hauptansicht, keine Felgen in der Ferne) | 10,9 | 21,6 |
+  | `oldlod` (`r_shadowLod 0`) | 10,9 | 21,3 |
+  | `bias1` (`r_shadowLodBias 1`) | 10,5 | 21,0 |
+  | `bias2` (`r_shadowLodBias 2`) | 11,0 | 21,1 |
+
+  Derselbe Test schwankt zwischen den Runden um 0,4 ms (Night City) und bis 1,6 ms
+  (25 Years). Kein Test ist verlässlich schneller. `bias1` liegt in allen vier
+  Läufen vorn, `bias2` aber nicht; das passt nicht zu gesparter Geometrie und ist
+  eher Zufall. Die RTX 5050 ist in den Schattenpässen nicht durch Dreiecke
+  begrenzt. Die Vorgaben bleiben `r_shadowLod 1` und `r_shadowLodBias 0`: es gibt
+  keinen sichtbaren Unterschied, gezählt sind es 3–9 % weniger Batches und 5–6 %
+  weniger Dreiecke, was auf schwächeren Karten helfen kann.
 - **25 Years** ist die einzige Map unter 60 FPS. Ohne alle gemessenen Systeme blieben
   an Stelle 0 noch etwa 19 ms. Der größte Teil ist die Map selbst (Flächen,
-  Modelle, Draw-Calls), nicht Licht und Schatten.
+  Modelle, Draw-Calls), nicht Licht und Schatten. Der LOD-Lauf zeigt dazu viel
+  CPU-Zeit: cgame etwa 4,5 ms pro Frame (Night City 2,5 ms) und das Spielmodul
+  7–10 ms pro Serverframe (Night City 2–3 ms). Das ist ein Ansatz für den Punkt
+  „25 Years: FPS in der Stadt“.
 
 ## 8. Vorschlag für die nächsten Stufen
 
