@@ -374,6 +374,22 @@ Ersparnis in ms beim Abschalten; „–“ heißt: unter der Messunsicherheit.
   Floodlight und 25 Years liegt der Unterschied im Rauschen. Mit einem Auto sind die
   Scheinwerfer also günstig; wie es mit acht Autos aussieht, ist noch nicht gemessen
   (die Kosten wachsen pro Kegel und Fläche, Abschnitt 3).
+- **Mehr Autos** (Bot-Lauf, Startaufstellung, eigenes Auto dahinter):
+
+  | Map | 1 Auto | 4 Autos, Licht aus / an | 8 Autos, Licht aus / an | Schatten (8 Autos) |
+  |---|---|---|---|---|
+  | Night City | 6,5 ms | 7,5 / 8,7 ms | 8,7 / 10,2 ms | 1,2 ms |
+  | Floodlight | 14,9 ms | 15,1 / 16,7 ms | 18,9 / 20,5 ms | – |
+  | 25 Years, Start | 13,3 ms | 15,1 / 17,6 ms | 17,8 / 20,5 ms | 0,3 ms |
+
+  - Jedes Auto kostet schon ohne Licht 0,3 bis 0,6 ms. Es wird nicht nur einmal
+    gezeichnet, sondern auch in die Sonnenkaskaden, die Lampen- und
+    Scheinwerfer-Schattenkarten und die Reflexion.
+  - Das Licht von 3 Bots kostet 1,2 bis 2,6 ms, das von 7 Bots kaum mehr (1,5 bis
+    2,7 ms): Die Kegel der hinteren Autos treffen wenig Fläche im Bild.
+  - Der Scheinwerferschatten kostet höchstens 1,2 ms (Night City, 8 Autos).
+  - Die Startaufstellung von 25 Years hat eine andere Kamera als im ersten Lauf,
+    deshalb 13,3 statt 19 ms.
 - **25 Years** ist die einzige Map unter 60 FPS. Ohne alle gemessenen Systeme blieben
   an Stelle 0 noch etwa 19 ms. Der größte Teil ist die Map selbst (Flächen,
   Modelle, Draw-Calls), nicht Licht und Schatten.
@@ -421,5 +437,7 @@ Nach den Messungen (7.1) kommen zwei Punkte dazu:
 - **Autoreflexion günstiger machen** (vor Stufe 2, weil sie am meisten kostet):
   kleinere Würfelkarte, seltener aktualisieren, ferne Autos ohne eigene Reflexion.
 - **25 Years** ist eine eigene Aufgabe (Map-Optimierung), nicht Teil dieser Revision.
-- **Scheinwerfer mit vielen Autos** messen, bevor dort an der Leistung gearbeitet wird
-  (Lauf mit Bots). Die Fehler aus B1 betreffen das Aussehen und bleiben in Stufe 3.
+- **Kosten pro Auto senken:** Autos in den Schattenkarten und der Reflexion mit
+  niedrigerem LOD zeichnen. Das spart mit jedem Auto mehr als die Scheinwerfer.
+- **Scheinwerfer:** Mit 8 Autos kosten sie 1,5 bis 2,7 ms, das ist kein vorrangiges
+  Leistungsproblem. Die Fehler aus B1 betreffen das Aussehen und bleiben in Stufe 3.
