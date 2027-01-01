@@ -121,7 +121,7 @@ def build_bots(vals):
             # bot_pause stops the botlib frame, and with it the AAS setup of a new map:
             # switch it on only after the map is loaded
             out += [f'echo "SB_MAP {m} bots {n}"', "kick allbots", "bot_pause 0", "g_gametype 0",
-                    "bot_headlights 2", f"devmap {m}", "wait 300", "bot_pause 1"]
+                    "set bot_headlights 2", f"devmap {m}", "wait 300", "bot_pause 1"]
             out += [f"addbot {name} 3" for name in BOT_NAMES[:n]]
             out.append("wait 200")
             measure(out, m, n, cam, "hloff")
