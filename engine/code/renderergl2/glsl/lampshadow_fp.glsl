@@ -19,17 +19,31 @@ varying vec3   var_ViewDir;
 // depth is GL_DEPTH_COMPONENT24
 #define DEPTH_MAX_ERROR 0.000000059604644775390625
 
+// 12 taps on a Poisson disc, turned per pixel (interleaved gradient noise):
+// every tap is a hardware 2x2 comparison (GL_LINEAR), so the edge is a soft
+// ramp instead of the stairs of the shadow map texels. Written out (no
+// arrays) for the old GLSL versions.
 float PCF(const sampler2DShadow shadowmap, const vec2 st, const float dist)
 {
-	float scale = 1.5 / r_lampShadowMapSize;
-	float mult;
+	float scale = 2.5 / r_lampShadowMapSize;
+	float a = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+	mat2 rot = mat2(cos(a), sin(a), -sin(a), cos(a)) * scale;
+	float mult = 0.0;
 
-	mult  = shadow2D(shadowmap, vec3(st + vec2(-scale, -scale), dist));
-	mult += shadow2D(shadowmap, vec3(st + vec2( scale, -scale), dist));
-	mult += shadow2D(shadowmap, vec3(st + vec2(-scale,  scale), dist));
-	mult += shadow2D(shadowmap, vec3(st + vec2( scale,  scale), dist));
+	mult += shadow2D(shadowmap, vec3(st + rot * vec2(-0.326, -0.406), dist));
+	mult += shadow2D(shadowmap, vec3(st + rot * vec2(-0.840, -0.074), dist));
+	mult += shadow2D(shadowmap, vec3(st + rot * vec2(-0.696,  0.457), dist));
+	mult += shadow2D(shadowmap, vec3(st + rot * vec2(-0.203,  0.621), dist));
+	mult += shadow2D(shadowmap, vec3(st + rot * vec2( 0.962, -0.195), dist));
+	mult += shadow2D(shadowmap, vec3(st + rot * vec2( 0.473, -0.480), dist));
+	mult += shadow2D(shadowmap, vec3(st + rot * vec2( 0.519,  0.767), dist));
+	mult += shadow2D(shadowmap, vec3(st + rot * vec2( 0.185, -0.893), dist));
+	mult += shadow2D(shadowmap, vec3(st + rot * vec2( 0.507,  0.064), dist));
+	mult += shadow2D(shadowmap, vec3(st + rot * vec2( 0.896,  0.412), dist));
+	mult += shadow2D(shadowmap, vec3(st + rot * vec2(-0.322, -0.933), dist));
+	mult += shadow2D(shadowmap, vec3(st + rot * vec2(-0.792, -0.598), dist));
 
-	return mult * 0.25;
+	return mult * (1.0 / 12.0);
 }
 
 float getLinearDepth(sampler2D depthMap, vec2 tex, float zFarDivZNear)

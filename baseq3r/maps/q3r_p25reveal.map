@@ -4162,36 +4162,42 @@
 "origin" "259.8076 22 600"
 "light" "1400"
 "_color" "0.85 0.9 1"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "0 172 600"
 "light" "1400"
 "_color" "1 0.82 0.25"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "-259.8076 22 600"
 "light" "1400"
 "_color" "0.85 0.9 1"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "-259.8076 -278 600"
 "light" "1400"
 "_color" "1 0.82 0.25"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "0 -428 600"
 "light" "1400"
 "_color" "0.85 0.9 1"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "259.8076 -278 600"
 "light" "1400"
 "_color" "1 0.82 0.25"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
@@ -4276,36 +4282,42 @@
 "origin" "-1800 -2300 900"
 "light" "3200"
 "_color" "1 0.93 0.82"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "-600 -2300 900"
 "light" "3200"
 "_color" "1 0.93 0.82"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "600 -2300 900"
 "light" "3200"
 "_color" "1 0.93 0.82"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "1800 -2300 900"
 "light" "3200"
 "_color" "1 0.93 0.82"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "-1408 1584 316"
 "light" "600"
 "_color" "1 0.85 0.4"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "1408 1584 316"
 "light" "600"
 "_color" "1 0.85 0.4"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
@@ -4330,126 +4342,159 @@
 "origin" "-2384 -1600 48"
 "light" "700"
 "_color" "1 0.78 0.25"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "2384 -1600 48"
 "light" "700"
 "_color" "1 0.78 0.25"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "-1920 1616 48"
 "light" "600"
 "_color" "1 0.78 0.25"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "-1280 1616 48"
 "light" "600"
 "_color" "1 0.78 0.25"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "-640 1616 48"
 "light" "600"
 "_color" "1 0.78 0.25"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "0 1616 48"
 "light" "600"
 "_color" "1 0.78 0.25"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "640 1616 48"
 "light" "600"
 "_color" "1 0.78 0.25"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "1280 1616 48"
 "light" "600"
 "_color" "1 0.78 0.25"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "1920 1616 48"
 "light" "600"
 "_color" "1 0.78 0.25"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "-1800 -1500 1140"
 "light" "9000"
 "_color" "0.95 0.97 1"
+"_q3r_spotorigin" "-1800 -1500 0"
+"radius" "720"
 }
 {
 "classname" "light"
 "origin" "-1800 -300 1140"
 "light" "9000"
 "_color" "0.95 0.97 1"
+"_q3r_spotorigin" "-1800 -300 0"
+"radius" "720"
 }
 {
 "classname" "light"
 "origin" "-1800 900 1140"
 "light" "9000"
 "_color" "0.95 0.97 1"
+"_q3r_spotorigin" "-1800 900 0"
+"radius" "720"
 }
 {
 "classname" "light"
 "origin" "-600 -1500 1140"
 "light" "9000"
 "_color" "0.95 0.97 1"
+"_q3r_spotorigin" "-600 -1500 0"
+"radius" "720"
 }
 {
 "classname" "light"
 "origin" "-600 -300 1140"
 "light" "9000"
 "_color" "0.95 0.97 1"
+"_q3r_spotorigin" "-600 -300 0"
+"radius" "720"
 }
 {
 "classname" "light"
 "origin" "-600 900 1140"
 "light" "9000"
 "_color" "0.95 0.97 1"
+"_q3r_spotorigin" "-600 900 0"
+"radius" "720"
 }
 {
 "classname" "light"
 "origin" "600 -1500 1140"
 "light" "9000"
 "_color" "0.95 0.97 1"
+"_q3r_spotorigin" "600 -1500 0"
+"radius" "720"
 }
 {
 "classname" "light"
 "origin" "600 -300 1140"
 "light" "9000"
 "_color" "0.95 0.97 1"
+"_q3r_spotorigin" "600 -300 0"
+"radius" "720"
 }
 {
 "classname" "light"
 "origin" "600 900 1140"
 "light" "9000"
 "_color" "0.95 0.97 1"
+"_q3r_spotorigin" "600 900 0"
+"radius" "720"
 }
 {
 "classname" "light"
 "origin" "1800 -1500 1140"
 "light" "9000"
 "_color" "0.95 0.97 1"
+"_q3r_spotorigin" "1800 -1500 0"
+"radius" "720"
 }
 {
 "classname" "light"
 "origin" "1800 -300 1140"
 "light" "9000"
 "_color" "0.95 0.97 1"
+"_q3r_spotorigin" "1800 -300 0"
+"radius" "720"
 }
 {
 "classname" "light"
 "origin" "1800 900 1140"
 "light" "9000"
 "_color" "0.95 0.97 1"
+"_q3r_spotorigin" "1800 900 0"
+"radius" "720"
 }
 {
 "classname" "misc_model"
@@ -4488,6 +4533,7 @@
 "origin" "-2150 2470 24"
 "light" "160"
 "_color" "1 0.97 0.92"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "misc_model"
@@ -4526,6 +4572,7 @@
 "origin" "-1750 2470 24"
 "light" "160"
 "_color" "1 0.97 0.92"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "misc_model"
@@ -4544,6 +4591,7 @@
 "origin" "-1350 2470 24"
 "light" "160"
 "_color" "1 0.97 0.92"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "misc_model"
@@ -4582,6 +4630,7 @@
 "origin" "-950 2470 24"
 "light" "160"
 "_color" "1 0.97 0.92"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "misc_model"
@@ -4620,6 +4669,7 @@
 "origin" "-550 2470 24"
 "light" "160"
 "_color" "1 0.97 0.92"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "func_static"
@@ -4936,18 +4986,21 @@
 "origin" "-2340 1925 150"
 "light" "420"
 "_color" "1 0.96 0.88"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "-2340 2150 150"
 "light" "420"
 "_color" "1 0.96 0.88"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "-2340 2480 150"
 "light" "420"
 "_color" "1 0.96 0.88"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "func_static"
@@ -4995,48 +5048,56 @@
 "origin" "380 2030 150"
 "light" "380"
 "_color" "1 0.96 0.85"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "300 2648 160"
 "light" "260"
 "_color" "1 0.98 0.94"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "520 2648 160"
 "light" "260"
 "_color" "1 0.98 0.94"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "1900 2648 160"
 "light" "260"
 "_color" "1 0.98 0.94"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "2120 2648 160"
 "light" "260"
 "_color" "1 0.98 0.94"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "2352 2200 250"
 "light" "500"
 "_color" "1 0.98 0.94"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "2392 2200 104"
 "light" "300"
 "_color" "1 0.98 0.94"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"
 "origin" "110 2470 150"
 "light" "320"
 "_color" "1 0.98 0.94"
+"_q3r_shadowrange" "1"
 }
 {
 "classname" "light"

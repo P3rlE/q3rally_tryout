@@ -104,6 +104,22 @@ aus dem Bild Beulen, und die Linien sehen geprägt aus.
 `func_static` mit Origin-Brush braucht den Fix in `g_mover.c` (diese PR): Vorher wurde
 die Entity nur am Weltursprung verlinkt und nie gezeichnet.
 
+## Schatten
+
+Die Autos werfen Schatten der Lampen der Map (`r_lampShadows`, die Lampen bleiben mit
+`-keeplights` in der BSP). `light()` im Generator steuert das:
+- `shadow=False` setzt `"_q3r_shadowrange" "1"`: keine Schatten von dieser Lampe.
+  Das gilt für Wandfluter, Bühnenring, Tribüne, Tore, Spots über Drucken und die
+  Lampen unter den Autos. Tiefe Lampen werfen sonst lange, grobe Schatten, und
+  viele Lampen machen mehrere Schatten übereinander;
+- `cone=900` für die zwölf Hallenstrahler setzt `_q3r_spotorigin` (senkrecht darunter)
+  und `radius`: Die Schattenkarte schaut als Kegel nach unten (etwa 81° statt 120°),
+  also feinere Schatten darunter.
+
+q3map2 ignoriert beide Schlüssel, das gebackene Licht bleibt gleich. Im Renderer
+filtert `lampshadow_fp.glsl` jetzt mit 12 gedrehten Abtastpunkten statt 4; die Kanten
+sind weich statt treppig.
+
 ## Waffen und Items
 
 | Was | Wo |
