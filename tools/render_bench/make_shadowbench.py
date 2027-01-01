@@ -22,6 +22,14 @@ Evaluate with parse_shadowbench.py.
 on with the "headlights" command (a toggle, so the car must start with the
 lights off, as it does after a fresh map load), measured as "hloff", "hlon"
 and "hlon_noshadow", and switched off again before the next map.
+
+--bots writes shadowbench_bots.cfg instead: how the costs grow with the
+number of cars. Each map is loaded once per bot count (0, 3, 7), the bots
+stand still on the start grid (bot_pause 1) and the player's car is put
+behind them. The bots' headlights are switched with bot_headlights 1/2
+(needs a qagame with that cvar); the measurements are "hloff", "hlon" and
+"hlon_noshadow", with the bot count as the spot number. The player's own
+headlights stay off.
 """
 import argparse
 import re
@@ -91,6 +99,46 @@ def build(vals):
     return out
 
 
+# bot scenes: map, camera behind the start grid "x y z yaw"
+BOT_SCENES = [
+    ("q3r_nightcity", "-64 -2400 130 90"),
+    ("q3r_floodlight", "-500 -3800 420 0"),
+    ("q3r_25years", "-2250 -10300 560 280"),
+]
+BOT_COUNTS = [0, 3, 7]
+BOT_NAMES = ["Chloe", "Janine", "Jennifer", "Samuel", "Jim", "Bobby", "Sam"]
+
+
+def build_bots(vals):
+    hs = vals["r_headlightShadows"] if vals["r_headlightShadows"] != "0" else "2"
+    out = ["// Written by tools/render_bench/make_shadowbench.py --bots: frame times with more cars.",
+           "// exec shadowbench_bots (a few minutes); results in qconsole.log, see parse_shadowbench.py",
+           "logfile 2", "com_maxfps 1000", "cg_draw2D 0", "g_rallyIntroEnabled 0", "bot_enable 1",
+           "r_headlights 1", f"r_headlightShadows {hs}"]
+    for m, cam in BOT_SCENES:
+        for n in BOT_COUNTS:
+            # bots stay connected across a map change, so kick them first
+            # bot_pause stops the botlib frame, and with it the AAS setup of a new map:
+            # switch it on only after the map is loaded
+            out += [f'echo "SB_MAP {m} bots {n}"', "kick allbots", "bot_pause 0", "g_gametype 0",
+                    "bot_headlights 2", f"devmap {m}", "wait 300", "bot_pause 1"]
+            out += [f"addbot {name} 3" for name in BOT_NAMES[:n]]
+            out.append("wait 200")
+            measure(out, m, n, cam, "hloff")
+            if n:
+                out.append("bot_headlights 1")
+                measure(out, m, n, cam, "hlon")
+                out.append("r_headlightShadows 0")
+                measure(out, m, n, cam, "hlon_noshadow")
+                out += [f"r_headlightShadows {hs}", "bot_headlights 2"]
+    out += ["bot_pause 0", "bot_headlights 0",
+            f"r_headlights {vals['r_headlights']}", f"r_headlightShadows {vals['r_headlightShadows']}",
+            f"com_maxfps {vals['com_maxfps']}", f"cg_draw2D {vals['cg_draw2D']}", f"logfile {vals['logfile']}",
+            f"g_rallyIntroEnabled {vals['g_rallyIntroEnabled']}",
+            'echo "SB_DONE"', "disconnect"]
+    return out
+
+
 def build_headlights(vals):
     out = ["// Written by tools/render_bench/make_shadowbench.py --headlights: headlight frame times.",
            "// exec shadowbench_hl (a few minutes); results in qconsole.log, see parse_shadowbench.py",
@@ -117,11 +165,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--config", help="the player's q3config.cfg (values restored at the end)")
     ap.add_argument("--headlights", action="store_true", help="write the headlight benchmark instead")
+    ap.add_argument("--bots", action="store_true", help="write the benchmark with bots instead")
     ap.add_argument("--out")
     args = ap.parse_args()
-    name = "shadowbench_hl.cfg" if args.headlights else "shadowbench.cfg"
+    kind = "bots" if args.bots else "hl" if args.headlights else ""
+    name = f"shadowbench_{kind}.cfg" if kind else "shadowbench.cfg"
     args.out = args.out or str(ROOT / "baseq3r" / name)
-    lines = (build_headlights if args.headlights else build)(player_values(args.config))
+    builder = {"bots": build_bots, "hl": build_headlights, "": build}[kind]
+    lines = builder(player_values(args.config))
     Path(args.out).write_text("\n".join(lines) + "\n", encoding="ascii")
     n = sum(1 for line in lines if line.startswith('echo "SB_BEGIN'))
     print(f"wrote {args.out}: {n} measurements")

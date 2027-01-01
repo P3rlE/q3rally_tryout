@@ -9,7 +9,9 @@ Changed:
   and a plan for the next stages. New tools/render_bench: a frame time
   benchmark of the shadow systems for the player's own PC
   (make_shadowbench.py writes shadowbench.cfg, parse_shadowbench.py reads
-  the results from qconsole.log).
+  the results from qconsole.log). --headlights and --bots write two more
+  runs: the headlights on and off, and 0, 3 and 7 bots standing on the start
+  grid with their headlights switched by the new cheat cvar bot_headlights.
 - Lamp shadows are soft like those of a light with a size (PCSS): sharp at
   the car, softer further away, as wide as the lamp ("_q3r_lampsize", 32
   without it). They fade out at the border of the lamp's view instead of

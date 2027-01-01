@@ -335,6 +335,15 @@ Für Scheinwerfer gibt es einen eigenen Lauf, weil das Licht mit dem Befehl
 City, Floodlight, die Bühne in Project 25 und der Start in 25 Years, je aus, an und an
 ohne Schatten.
 
+Für viele Autos gibt es einen dritten Lauf (`--bots`, schreibt `shadowbench_bots.cfg`):
+Night City, Floodlight und der Start von 25 Years, je mit 0, 3 und 7 Bots. Die Bots
+stehen auf der Startaufstellung (`bot_pause 1`), das eigene Auto steht dahinter und hat
+das Licht aus. Das Licht der Bots schaltet die neue Cheat-Cvar `bot_headlights`
+(1 an, 2 aus, 0 lässt es, wie es ist). Gemessen wird je Bot-Anzahl: Licht aus, an und
+an ohne Schatten; die Bot-Anzahl steht in der Spalte „spot“. `bot_pause` hält auch den
+Aufbau der Bot-Navigation an, deshalb schaltet das Skript es erst nach dem Laden der
+Map ein.
+
 ### 7.1 Ergebnisse (Januar 2027)
 
 Rechner: GeForce RTX 5050 Laptop, 1920 × 1080, Pers Einstellungen (`r_carReflections 2`,

@@ -73,6 +73,7 @@ vmCvar_t bot_thinktime;
 vmCvar_t bot_memorydump;
 vmCvar_t bot_saveroutingcache;
 vmCvar_t bot_pause;
+vmCvar_t bot_headlights;
 vmCvar_t bot_report;
 vmCvar_t bot_testsolid;
 vmCvar_t bot_testclusters;
@@ -1571,7 +1572,26 @@ int BotAIStartFrame(int time) {
 	trap_Cvar_Update(&bot_memorydump);
 	trap_Cvar_Update(&bot_saveroutingcache);
 	trap_Cvar_Update(&bot_pause);
+	trap_Cvar_Update(&bot_headlights);
 	trap_Cvar_Update(&bot_report);
+
+	// bot_headlights 1/2 switches the headlights of all bots on/off (benchmarks, tests)
+	if (bot_headlights.integer == 1 || bot_headlights.integer == 2) {
+		for( i = 0; i < MAX_CLIENTS; i++ ) {
+			gentity_t *bot = &g_entities[i];
+			if( !botstates[i] || !botstates[i]->inuse || !bot->client ) {
+				continue;
+			}
+			if( bot_headlights.integer == 1 ) {
+				bot->client->ps.extra_eFlags |= CF_HEADLIGHTS;
+				bot->s.eFlags |= EF_HEADLIGHTS;
+			} else {
+				bot->client->ps.extra_eFlags &= ~CF_HEADLIGHTS;
+				bot->s.eFlags &= ~EF_HEADLIGHTS;
+			}
+			bot->client->sess.headlights = ( bot_headlights.integer == 1 ) ? qtrue : qfalse;
+		}
+	}
 
 	if (bot_report.integer) {
 //		BotTeamplayReport();
@@ -1847,6 +1867,7 @@ int BotAISetup( int restart ) {
 	trap_Cvar_Register(&bot_memorydump, "bot_memorydump", "0", CVAR_CHEAT);
 	trap_Cvar_Register(&bot_saveroutingcache, "bot_saveroutingcache", "0", CVAR_CHEAT);
 	trap_Cvar_Register(&bot_pause, "bot_pause", "0", CVAR_CHEAT);
+	trap_Cvar_Register(&bot_headlights, "bot_headlights", "0", CVAR_CHEAT);
 	trap_Cvar_Register(&bot_report, "bot_report", "0", CVAR_CHEAT);
 	trap_Cvar_Register(&bot_testsolid, "bot_testsolid", "0", CVAR_CHEAT);
 	trap_Cvar_Register(&bot_testclusters, "bot_testclusters", "0", CVAR_CHEAT);
