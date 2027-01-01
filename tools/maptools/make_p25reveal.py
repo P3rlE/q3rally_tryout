@@ -167,7 +167,18 @@ def end_entity():
     OUT = BRUSHES
 
 
-def light(x, y, z, value, rgb=(1, 0.95, 0.88), **kw):
+def light(x, y, z, value, rgb=(1, 0.95, 0.88), shadow=True, cone=None, **kw):
+    """A light entity (kept in the BSP with -keeplights for the lamp shadows of
+    the renderer, r_lampShadows). shadow=False: no car shadows from it (a wash
+    or accent light; "_q3r_shadowrange" 1 leaves it out). cone: the shadow map
+    of a high lamp looks straight down with that radius on the floor instead
+    of the wide 120 degrees of a point light: finer shadows under it. The
+    baked light is the same either way (q3map2 ignores these keys)."""
+    if not shadow:
+        kw["_q3r_shadowrange"] = "1"
+    elif cone:
+        kw["_q3r_spotorigin"] = f"{num(x)} {num(y)} 0"
+        kw["radius"] = num(cone / 1.25)
     entity("light", x, y, z, light=str(value), _color=" ".join(num(c) for c in rgb), **kw)
 
 
@@ -257,7 +268,7 @@ def stage():
     # stage lights round the cube
     for k, (x, y) in enumerate(ngon(cx, cy, 300, 6, math.pi / 6)):
         rgb = (1, 0.82, 0.25) if k % 2 else (0.85, 0.9, 1)
-        light(x, y, 600, 1400, rgb)
+        light(x, y, 600, 1400, rgb, shadow=False)
     light(cx, cy, 320, 1600, (1, 0.96, 0.86))
 
 
@@ -310,7 +321,7 @@ def tribune():
         y -= depth
     box(-HX, TRIB_S, 0, HX, y, rows * rise + 24, "tribune_riser", "tribune_riser", solid=False)
     for x in (-1800, -600, 600, 1800):
-        light(x, -2300, 900, 3200, (1, 0.93, 0.82))
+        light(x, -2300, 900, 3200, (1, 0.93, 0.82), shadow=False)
 
 
 def north_wall():
@@ -321,7 +332,7 @@ def north_wall():
         panel(a + 64, HN - 12, DOOR_H + 24, b - 64, HN, DOOR_H + 24 + (b - a - 128) / 8, "-y", name, (1024, 128),
               solid=False)
         box(a, HN - 16, DOOR_H - 16, b, HN + WALL + 16, DOOR_H, "hazard", "hazard", "hazard", solid=False)
-        light((a + b) / 2, HN - 80, DOOR_H + 60, 600, (1, 0.85, 0.4))
+        light((a + b) / 2, HN - 80, DOOR_H + 60, 600, (1, 0.85, 0.4), shadow=False)
     for x in (-600, 0, 600):
         light(x, HN - 240, 360, 1200, (0.85, 0.9, 1))
 
@@ -331,9 +342,9 @@ def roof():
     for y in np.arange(-1600, 1500, 640):
         for sx in (-1, 1):
             if abs(y) > GAL_Y + 100:
-                light(sx * (HX - 48), y, 48, 700, (1, 0.78, 0.25))
+                light(sx * (HX - 48), y, 48, 700, (1, 0.78, 0.25), shadow=False)
     for x in np.arange(-1920, 1921, 640):
-        light(x, HN - 48, 48, 600, (1, 0.78, 0.25))
+        light(x, HN - 48, 48, 600, (1, 0.78, 0.25), shadow=False)
     for x in np.arange(-1920, 1921, 768):
         box(x - 12, TRIB_S, ROOF - 96, x + 12, HN, ROOF - 72, "truss", solid=False)
         box(x - 12, TRIB_S, ROOF - 24, x + 12, HN, ROOF, "truss", solid=False)
@@ -342,7 +353,7 @@ def roof():
     for x in (-1800, -600, 600, 1800):
         for y in (-1500, -300, 900):
             box(x - 20, y - 20, ROOF - 120, x + 20, y + 20, ROOF - 96, "lamp_white", solid=False)
-            light(x, y, ROOF - 140, 9000, (0.95, 0.97, 1))
+            light(x, y, ROOF - 140, 9000, (0.95, 0.97, 1), cone=900)
 
 
 # ---------------------------------------------------------------- backstage
@@ -521,7 +532,7 @@ def garage():
         beam((bx - 90, 2446, BS_TOP - 24), (bx - 90, 2446, BS_TOP), 1, "cable", solid=False)
         beam((bx + 90, 2446, BS_TOP - 24), (bx + 90, 2446, BS_TOP), 1, "cable", solid=False)
         light(bx, 2446, BS_TOP - 60, 650, (1, 0.97, 0.92))
-        light(bx, LIFT_Y - 60, 24, 160, (1, 0.97, 0.92))          # light under the cars
+        light(bx, LIFT_Y - 60, 24, 160, (1, 0.97, 0.92), shadow=False)    # light under the cars
     # the empty bay: its wheels stacked beside it, oil drain and jack under it
     bx = BAYS[2][0]
     prop(f"{MODELS}/p25_wheelstack.md3", bx + 100, 2420, 1)
@@ -555,7 +566,7 @@ def garage():
         beam((x + 90, 2006, BS_TOP - 24), (x + 90, 2006, BS_TOP), 1, "cable", solid=False)
         light(x, 2006, BS_TOP - 60, 600, (1, 0.97, 0.92))
     for y in (1925, 2150, 2480):          # work lights over the west wall
-        light(-2340, y, 150, 420, (1, 0.96, 0.88))
+        light(-2340, y, 150, 420, (1, 0.96, 0.88), shadow=False)
 
 
 CLAY = (1250.0, 2430.0)
@@ -621,10 +632,10 @@ def poster(x, y_face, w, h, z0, tex, img, facing="-y"):
     t = 1.0
     if facing == "-y":
         panel(x - w / 2, y_face - t, z0, x + w / 2, y_face, z0 + h, "-y", tex, img, frame="alu", solid=False)
-        light(x, y_face - 40, z0 + h + 30, 260, (1, 0.98, 0.94))
+        light(x, y_face - 40, z0 + h + 30, 260, (1, 0.98, 0.94), shadow=False)
     else:                  # "-x": on the east wall, x = y_face
         panel(y_face - t, x - w / 2, z0, y_face, x + w / 2, z0 + h, "-x", tex, img, frame="alu", solid=False)
-        light(y_face - 40, x, z0 + h + 30, 300, (1, 0.98, 0.94))
+        light(y_face - 40, x, z0 + h + 30, 300, (1, 0.98, 0.94), shadow=False)
 
 
 def studio():
@@ -640,7 +651,7 @@ def studio():
     prism(ngon(rx, ry, 26, 16), 1, 22, "plinth", "plinth")
     prop(f"{MODELS}/p25_rim_display.md3", rx, ry, 22 + 27, speed=18)
     prism(ngon(rx, ry, 22, 8), 22, 76, "boundary")
-    light(rx, ry, 150, 380, (1, 0.96, 0.85))
+    light(rx, ry, 150, 380, (1, 0.96, 0.85), shadow=False)
     # prints on the back wall: sketches and a colour rendering, the studio graphic above
     for x, tex in ((300, "sketch0"), (520, "render"), (1900, "sketch1"), (2120, "sketch2")):
         poster(x, BS_N, 180, 90, 40, tex, (512, 256))
@@ -648,11 +659,11 @@ def studio():
           solid=False)
     # east wall: the colour rendering large over the tape drawing
     panel(HX - 1, 1960, 110, HX, 2440, 110 + 240, "-x", "render", (512, 256), frame="alu", solid=False)
-    light(HX - 80, 2200, 250, 500, (1, 0.98, 0.94))
+    light(HX - 80, 2200, 250, 500, (1, 0.98, 0.94), shadow=False)
     # tape drawing 1:1 on the east wall, colour and material wall on the partition
     poster(2200, HX, 240, 60, 14, "tape", (1024, 256), facing="-x")
     panel(64, 2290, 24, 65, 2650, 24 + 360 / 4, "+x", "cmf", (1024, 256), frame="alu", solid=False)
-    light(110, 2470, 150, 320, (1, 0.98, 0.94))
+    light(110, 2470, 150, 320, (1, 0.98, 0.94), shadow=False)
     # workplaces along the south wall
     for x, screen in DESKS:
         desk(x, screen)

@@ -4,6 +4,12 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Lamp shadows (r_lampShadows) have soft edges: 12 turned taps instead of 4,
+  no more stairs of the shadow map texels. Map lights can leave the
+  shadows out ("_q3r_shadowrange" 1) or narrow a high point light's shadow
+  map to a cone straight down ("_q3r_spotorigin" and "radius") for finer
+  shadows. Project 25 Reveal uses both: the hall lamps cast finer shadows,
+  wash and accent lights none.
 - Map models of cars have the game's 3D wheels: the parked cars of the
   25 Years Circuit a light tyre with a picture of a real 3D rim, the cars
   and wheels in Project 25 Reveal the tyre and rim models themselves (with
