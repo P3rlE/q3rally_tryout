@@ -457,6 +457,44 @@ void CL_BenchmarkStart( const char *name ) {
 	Cvar_Set( "timedemo", "1" );
 }
 
+/*
+==================
+CL_GpuTimer_f (Q3Rally)
+
+"gputimer start" starts the renderer's GPU timers, "gputimer stop" prints
+what each part of a frame cost the graphics card since then, on average:
+"GPU ms per frame: shadows 0.10, ..., total 8.00". The render benchmark
+scripts (tools/render_bench) use it to tell GPU time from CPU time.
+==================
+*/
+static void CL_GpuTimer_f( void ) {
+	char gpu[512];
+	char *s;
+
+	if ( bench.active ) {
+		Com_Printf( "gputimer: the benchmark is running.\n" );
+		return;
+	}
+	if ( !Q_stricmp( Cmd_Argv( 1 ), "start" ) ) {
+		re.GpuTimers( qtrue, NULL, 0 );
+		return;
+	}
+	if ( Q_stricmp( Cmd_Argv( 1 ), "stop" ) ) {
+		Com_Printf( "usage: gputimer start|stop\n" );
+		return;
+	}
+	re.GpuTimers( qfalse, gpu, sizeof( gpu ) );
+	if ( !gpu[0] ) {
+		Com_Printf( "GPU ms per frame: not measured (no GL_ARB_timer_query or no frames)\n" );
+		return;
+	}
+	Com_Printf( "GPU ms per frame: " );
+	for ( s = strtok( gpu, ";" ); s; s = strtok( NULL, ";" ) ) {
+		Com_Printf( "%s%s", s == gpu ? "" : ", ", s );
+	}
+	Com_Printf( "\n" );
+}
+
 void CL_BenchmarkInit( void ) {
 	cl_benchmarkDemo = Cvar_Get( "cl_benchmarkDemo", "benchmark benchmark_sun", 0 );
 	Cvar_SetDescription( cl_benchmarkDemo, "Q3Rally: the recordings the benchmark plays, one after the other (demos/<name>)" );
@@ -466,4 +504,5 @@ void CL_BenchmarkInit( void ) {
 	Cvar_Get( "cl_benchmarkGpu", "", CVAR_TEMP | CVAR_ROM );
 	Cvar_Get( "cl_benchmarkRuns", "0", CVAR_TEMP | CVAR_ROM );
 	Cmd_AddCommand( "benchmark", CL_Benchmark_f );
+	Cmd_AddCommand( "gputimer", CL_GpuTimer_f );
 }

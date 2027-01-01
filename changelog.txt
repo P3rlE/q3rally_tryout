@@ -4,6 +4,11 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- New console command gputimer (start/stop): what each part of a frame
+  costs the graphics card, on average (shadows, car reflection, depth
+  prepass, main view, post, ...). The benchmark shows the depth prepass on
+  its own now too. make_shadowbench.py --gpu uses it to tell GPU time from
+  CPU time in the generated maps.
 - Faster collision on maps built from detail brushes: leaves that hold 32
   brushes or more get a small bounding volume tree when the map loads, so a
   trace or point test no longer checks the bounds of every brush in the leaf.

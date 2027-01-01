@@ -51,7 +51,11 @@ generated maps goes, at one spot each (the spawn point, in 25 Years also the
 city), one car: "all" with the player's settings, "noworld" (r_drawworld 0),
 "noents" (r_drawentities 0), "lod2" (r_lodbias 2), "nopost" (r_postProcess 0),
 "nohaze" (r_haze 0) and, after a vid_restart, "halfres" at 960 x 540 (if
-that saves much, the pixels cost; if not, the geometry or the CPU).
+that saves much, the pixels cost; if not, the geometry or the CPU). After
+"all" the GPU timers ("gputimer start/stop", needs an exe and renderer with
+that command) measure what the graphics card itself spends per frame, framed
+by "SB_GPU <map> <spot>": if that is much less than the frame time, the CPU
+(the driver calls of the renderer) is the limit.
 """
 import argparse
 import re
@@ -278,6 +282,7 @@ def build_gpu(vals):
         out += [f'echo "SB_MAP {m}"', f"g_gametype {gt}", f"devmap {m}", "wait 300"]
         for k, spot in enumerate(spots):
             measure(out, m, k, spot, "all", GPU_WARM, GPU_FRAMES)
+            out += ["gputimer start", f"wait {GPU_FRAMES}", f'echo "SB_GPU {m} {k}"', "gputimer stop"]
             for name, cvars in GPU_TESTS:
                 out += [f"set {c} {v}" for c, v in cvars.items()]
                 measure(out, m, k, spot, name, GPU_WARM, GPU_FRAMES)
@@ -324,6 +329,7 @@ def main():
     ap.add_argument("--reflect-tune", action="store_true", help="write the car reflection settings benchmark instead")
     ap.add_argument("--lod", action="store_true", help="write the shadow map LOD benchmark instead")
     ap.add_argument("--gpu", action="store_true", help="write the frame time breakdown of the generated maps instead")
+    ap.add_argument("--maps", help="--gpu only: comma-separated maps to measure (default: all)")
     ap.add_argument("--out")
     args = ap.parse_args()
     kind = ("gpu" if args.gpu else "lod" if args.lod else "rtune" if args.reflect_tune else "reflect" if args.reflect
@@ -332,6 +338,9 @@ def main():
     args.out = args.out or str(ROOT / "baseq3r" / name)
     builder = {"gpu": build_gpu, "lod": build_lod, "rtune": build_reflect_tune, "reflect": build_reflect, "bots": build_bots,
                "hl": build_headlights, "": build}[kind]
+    if args.maps:
+        wanted = set(args.maps.split(","))
+        GPU_SCENES[:] = [scene for scene in GPU_SCENES if scene[0] in wanted]
     lines = builder(player_values(args.config))
     Path(args.out).write_text("\n".join(lines) + "\n", encoding="ascii")
     n = sum(1 for line in lines if line.startswith('echo "SB_BEGIN'))

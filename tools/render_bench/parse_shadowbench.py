@@ -41,6 +41,21 @@ def parse(text):
     return runs
 
 
+def parse_gpu(text):
+    """GPU times of a --gpu run: (map, spot, "shadows 0.10, ..., total 8.00")."""
+    out, cur = [], None
+    for line in text.splitlines():
+        m = re.search(r"SB_GPU (\S+) (\d+)", line)
+        if m:
+            cur = (m.group(1), int(m.group(2)))
+            continue
+        m = re.search(r"GPU ms per frame: (.*)", line)
+        if m and cur:
+            out.append((cur[0], cur[1], m.group(1).strip()))
+            cur = None
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("log")
@@ -56,6 +71,11 @@ def main():
         saves = "" if r["saves_ms"] is None else f"{r['saves_ms']:9.2f}"
         print(f"{r['map']:16} {r['spot']:>4} {r['test']:13} {r['frames']:>6} {r['ms']:7.2f} {r['p95']:>5} "
               f"{r['fps']:7.1f} {saves}")
+    gpu = parse_gpu(Path(args.log).read_text(errors="ignore"))
+    if gpu:
+        print("\nGPU ms per frame (graphics card only):")
+        for m, spot, parts in gpu:
+            print(f"{m:16} {spot:>4}  {parts}")
     if args.json:
         Path(args.json).write_text(json.dumps(runs, indent=2) + "\n", encoding="utf-8")
 
