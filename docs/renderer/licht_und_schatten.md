@@ -406,8 +406,12 @@ Ersparnis in ms beim Abschalten; „–“ heißt: unter der Messunsicherheit.
   Wo die Map mit über 100 FPS läuft, halbiert die Obergrenze von 20 Würfeln pro
   Sekunde die Kosten. Bei 35 bis 70 FPS (25 Years, Floodlight) greift sie kaum, dort
   zählen die Kosten pro Seite. Die Stelle 1 in 25 Years liegt im Rauschen dieser Map
-  (bis 2 ms). Für die Vorgaben misst `--reflect-tune` weitere Werte (Rate 10,
-  Reichweite 2000, Mindestgröße 4 und alle drei zusammen).
+  (bis 2 ms). `--reflect-tune` hat weitere Werte gemessen (Rate 10,
+  Reichweite 2000, Mindestgröße 4 und alle drei zusammen). Keiner spart verlässlich
+  mehr als das Rauschen, nur alle drei zusammen in 25 Years an Stelle 1 etwa 1 ms.
+  Die Vorgaben bleiben (20, 4000, 2); die Reflexion sieht damit auch in 25 Years
+  gut aus. In 25 Years an Stelle 0 bleiben 4 ms, die nicht mit der Zahl der Seiten
+  sinken. Das gehört zur Map-Optimierung von 25 Years.
 - **25 Years** ist die einzige Map unter 60 FPS. Ohne alle gemessenen Systeme blieben
   an Stelle 0 noch etwa 19 ms. Der größte Teil ist die Map selbst (Flächen,
   Modelle, Draw-Calls), nicht Licht und Schatten.
