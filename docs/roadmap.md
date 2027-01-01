@@ -59,6 +59,8 @@ The earlier item numbers and development notes are preserved in
   reflection first, then lower car LODs in the shadow and reflection passes,
   then stages 2 to 4 of the audit (common shadow filter, interplay of the
   light systems, maps and settings).
+- Frame rate in the city of 25 Years (about 35 fps on an RTX 5050 Laptop at
+  1080p): the map itself, not its lights and shadows.
 - Bots switch their headlights on by themselves where it is dark (night maps,
   tunnels). Until then the cheat cvar `bot_headlights` switches them for tests.
 - A new weapon and item selection that fits the layout and styling of the
