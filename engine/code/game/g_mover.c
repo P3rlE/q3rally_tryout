@@ -1867,6 +1867,10 @@ void SP_func_static( gentity_t *ent ) {
 	InitMover( ent );
 	VectorCopy( ent->s.origin, ent->s.pos.trBase );
 	VectorCopy( ent->s.origin, ent->r.currentOrigin );
+	// Q3Rally: InitMover linked the entity at pos1 (the world origin). A
+	// func_static never moves, so it was never linked again: with an origin
+	// brush (a model2 prop) it stayed out of every PVS and was never drawn.
+	trap_LinkEntity( ent );
 }
 
 /*

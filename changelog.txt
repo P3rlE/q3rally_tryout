@@ -4,6 +4,14 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- New deathmatch map Project 25 Reveal (q3r_p25reveal): the launch hall of
+  Project 25 for DM, Team DM, Derby and Hot Potato. An open, fast hall with
+  the car turning on a stage in the middle, an LED cube, galleries with
+  ramps on both sides, banked corners, a tribune with the crowd, and a
+  garage and design studio behind the main LED wall (generator
+  tools/maptools/make_p25reveal.py).
+- A func_static with an origin brush (a model2 prop) is now drawn: it was
+  linked only at the world origin and never sent to the clients.
 - 25 Years Circuit: no boulders stuck on the steep canyon walls any more;
   fallen boulders lie at the foot of the walls and on the land above.
 - 25 Years Circuit, frame rate: less than half the triangles in the city

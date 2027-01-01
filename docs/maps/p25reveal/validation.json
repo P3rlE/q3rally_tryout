@@ -1,0 +1,81 @@
+{
+  "map": "q3r_p25reveal",
+  "hall": [
+    4864.0,
+    3584.0,
+    1280.0
+  ],
+  "backstage_depth": 896.0,
+  "stage": {
+    "radius": 560.0,
+    "height": 24.0,
+    "edge_degrees": 16.7
+  },
+  "galleries": {
+    "height": 224.0,
+    "clearance_under": 200.0,
+    "ramp_degrees": 15.6
+  },
+  "corner_banks": {
+    "size": 520.0,
+    "height": 96.0,
+    "degrees": 14.6
+  },
+  "spawns": 12,
+  "spawn_min_gap": 825,
+  "paths_clear": {
+    "hall_lap": true,
+    "over_stage": true,
+    "galleries": true,
+    "under_galleries": true,
+    "ramps": true,
+    "gates": true,
+    "backstage_loop": true
+  },
+  "brushes_world": 146,
+  "pickups": {
+    "ammo_cells": 2,
+    "ammo_flame": 2,
+    "ammo_rockets": 2,
+    "ammo_shells": 2,
+    "ammo_slugs": 2,
+    "item_armor_green": 2,
+    "item_armor_yellow": 1,
+    "item_fuelcan": 2,
+    "item_health": 4,
+    "item_health_large": 2,
+    "item_health_mega": 1,
+    "rally_item_quad": 1,
+    "rally_item_turbo": 2,
+    "rally_weapon_mine": 1,
+    "rally_weapon_oil": 1,
+    "rally_weapon_smoke": 1,
+    "weapon_flamethrower": 1,
+    "weapon_plasmagun": 1,
+    "weapon_railgun": 1,
+    "weapon_rocketlauncher": 1,
+    "weapon_shotgun": 1
+  },
+  "models": {
+    "project25_show": [
+      46600,
+      26194,
+      3056
+    ],
+    "project25_red": [
+      26194,
+      6861,
+      3056
+    ],
+    "project25_blue": [
+      26194,
+      6861,
+      3056
+    ],
+    "project25_clay": [
+      26194,
+      6861,
+      3056
+    ]
+  }
+}
