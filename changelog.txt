@@ -4,6 +4,8 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- 25 Years Circuit now also runs Racing DM, Team Racing DM and Elimination:
+  24 weapons and items on the road round the lap.
 - New deathmatch map Project 25 Reveal (q3r_p25reveal): the launch hall of
   Project 25 for DM, Team DM, Derby and Hot Potato. An open, fast hall with
   the car turning on a stage in the middle, an LED cube, galleries with

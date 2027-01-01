@@ -204,6 +204,31 @@ Felsplatten an ihrer Stelle standen wie Pilzhüte heraus. An steilen Wänden (Ne
 jetzt nichts mehr, die Wand zeigt ihre Gesteinsschichten. Heruntergefallene Brocken liegen am
 Wandfuß (dichter bis 150–900 Einheiten neben der Straße) und auf dem Land oben.
 
+## Racing DM
+
+Die Strecke läuft jetzt auch in **Racing DM**, **Team Racing DM** und **Elimination**
+(`.arena`: `q3r_racing q3r_team_racing q3r_racing_dm q3r_team_racing_dm q3r_elimination`).
+Ghost bietet das Menü für jede Rundstrecke von selbst an.
+
+24 Pickups auf der Fahrbahn (`PICKUPS` in `make_25years.py`). Waffen liegen auf einer
+Seite, ihre Munition auf der anderen (je 35 % der halben Fahrbahnbreite), Items auf
+der Mitte:
+
+- Raketenwerfer: Start und Stadt
+- Shotgun: Wald
+- Plasmagun: Canyon
+- Granatwerfer: Abfahrt
+- Flammenwerfer: Stadt
+- Minen, Öl, Rauch und Bio verteilt
+- zwei Turbos, gelbe und grüne Rüstung, Health
+
+Nie im Tunnel, auf dem Damm, auf der Brücke oder neben den Treibstoffkanistern.
+
+Bot-Test Racing DM (4 Bots, 5 Minuten): 27 Pickups, auch Plasmagun und Granatwerfer.
+
+Nur Entities geändert: Die BSP wurde mit `q3map2 -onlyents -keeplights` aktualisiert.
+Die AAS bekam mit `make_aas_proxy.py --checksum` die neue Prüfsumme.
+
 ## Bauen
 
 ```

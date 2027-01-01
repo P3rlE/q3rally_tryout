@@ -1814,6 +1814,34 @@ def fuel():
     BOUNDS["fuel"] = count
 
 
+PICKUPS = [   # fraction of the lap, lateral offset in road half widths, item
+    (0.05, -0.35, "weapon_rocketlauncher"), (0.05, 0.35, "ammo_rockets"), (0.09, 0.0, "rally_item_turbo"),
+    (0.16, -0.35, "weapon_shotgun"), (0.16, 0.35, "ammo_shells"), (0.20, 0.0, "rally_weapon_mine"),
+    (0.26, 0.35, "weapon_plasmagun"), (0.26, -0.35, "ammo_cells"), (0.29, 0.0, "item_armor_yellow"),
+    (0.37, -0.35, "rally_weapon_oil"), (0.37, 0.35, "item_health"), (0.445, 0.0, "rally_weapon_smoke"),
+    (0.52, -0.35, "weapon_grenadelauncher"), (0.52, 0.35, "ammo_grenades"), (0.59, 0.0, "rally_item_turbo"),
+    (0.65, -0.35, "weapon_rocketlauncher"), (0.65, 0.35, "ammo_rockets"), (0.69, 0.0, "item_health_large"),
+    (0.78, -0.35, "weapon_flamethrower"), (0.78, 0.35, "ammo_flame"), (0.82, 0.0, "rally_weapon_bio"),
+    (0.86, -0.35, "item_armor_green"), (0.86, 0.35, "ammo_shells"), (0.95, 0.0, "item_health"),
+]
+
+
+def pickups():
+    """Weapons and items for Racing DM and Team Racing DM, on the road round the
+    lap: weapons on one side, their ammo on the other, items on the line. Never
+    in the tunnel, on the dam or the bridge, or next to the fuel cans."""
+    n = len(PATH)
+    fuel = [idx(int(f * n)) for f in FUEL_AT]
+    for f, lat, cls in PICKUPS:
+        i = idx(int(f * n))
+        while (i in TUNNEL or i in DAM or i in BRIDGE
+               or any(min(abs(i - j), n - abs(i - j)) < 12 for j in fuel)):
+            i = idx(i + 10)
+        x, y, z = road_point(i, lat * half_width(S[i]))
+        entity(cls, x, y, z + 24)
+    BOUNDS["pickups"] = len(PICKUPS)
+
+
 def misc_entities():
     n = len(PATH)
     for f, lat, up in ((0.02, 900, 400), (0.14, -900, 500), (0.30, 900, 450), (0.43, -1000, 400),
@@ -2174,7 +2202,7 @@ def validate():
             "leaves": {s: sum(1 for leaf in LEAVES if leaf[2] == s) for s in (64, 128, 256, 512)},
             "brushes": len(BRUSHES) + sum(len(g) for g in GROUPS.values()), "checkpoints": CHECKPOINTS,
             "city_houses": BOUNDS.get("city_houses"), "city_facades": BOUNDS.get("city_facades"),
-            "dam": BOUNDS.get("dam"), "festival": BOUNDS.get("festival"), "fuel": BOUNDS.get("fuel"),
+            "dam": BOUNDS.get("dam"), "festival": BOUNDS.get("festival"), "fuel": BOUNDS.get("fuel"), "pickups": BOUNDS.get("pickups"),
             "tunnel_cap": BOUNDS.get("tunnel_cap"), "tunnel_cap_trees": BOUNDS.get("tunnel_cap_trees"),
             "forest": BOUNDS.get("forest"), "rocks": BOUNDS.get("rocks")}
 
@@ -2249,14 +2277,15 @@ def write_map():
         f'\tmap "{NAME}"\n'
         f'\tlongname "{TITLE}"\n'
         '\tauthor "Q3Rally Team"\n'
-        '\ttype "q3r_racing q3r_team_racing"\n'
+        '\ttype "q3r_racing q3r_team_racing q3r_racing_dm q3r_team_racing_dm q3r_elimination"\n'
         '\tbots "Paul Josh Alexandra Samuel Chloe Zack Emma"\n'
         '\tstarts "8"\n'
         '\tlaps "3"\n'
         f'\tcheckpoints "{len(CHECKPOINTS)}"\n'
         '\tobserverspots "6"\n'
-        '\tweapons "None"\n'
-        '\tpowerups "None"\n'
+        '\tweapons "RL,SG,PG,GL,FT"\n'
+        '\tpowerups "Turbo & Mines"\n'
+        '\tteams "2"\n'
         '\tbotsupport "Ok"\n'
         '}\n', encoding="ascii")
     return target
@@ -2284,6 +2313,7 @@ def main():
     water()
     misc_entities()
     fuel()
+    pickups()
     festival()
     shell()
     report = validate()
