@@ -77,6 +77,20 @@ Einzelwerte schwanken um etwa 0,5 ms, je nachdem, wo die Bots stehen.
 Client (llvmpipe, 320x180, 7 Bots, Stelle in der Stadt von 25 Years), cgame-Anteil
 `cl` pro Frame: 25 Years 24,0 → 4,9 ms, Night City 5,4 → 3,1 ms.
 
+Pers Rechner (RTX 5050 Laptop, 1920x1080, `shadowbench_lod`, 8 Autos, Mittel aller
+Läufe) vor und nach #1755:
+
+| | Night City vorher | nachher | 25 Years vorher | nachher |
+|---|---|---|---|---|
+| cgame (`cl`) pro Frame | 2,4 ms | 2,0 ms | 4,4 ms | 2,4 ms |
+| Spielmodul pro Serverframe | 2,4 ms | 2,3 ms | 7,7 ms | 4,1 ms |
+| CPU-Zeit pro Frame | 3,8 ms | 3,3 ms | 9,5 ms | 6,0 ms |
+| Frame gesamt | 10,8 ms | 10,9 ms | 21,2 ms | 20,6 ms |
+
+Die CPU spart in 25 Years 3,5 ms pro Frame, das Bild wird aber nur 0,7 ms schneller
+(47 → 49 FPS). Die GPU begrenzt dort; die gesparte Zeit wartet die CPU jetzt auf sie
+(`bk` 11,7 → 14,6 ms).
+
 ## Was bleibt
 
 - Rooftop Arena: Die Autos stehen dicht zwischen vielen kleinen Brushes.
