@@ -393,6 +393,21 @@ Ersparnis in ms beim Abschalten; „–“ heißt: unter der Messunsicherheit.
   - Der Scheinwerferschatten kostet höchstens 1,2 ms (Night City, 8 Autos).
   - Die Startaufstellung von 25 Years hat eine andere Kamera als im ersten Lauf,
     deshalb 13,3 statt 19 ms.
+- **Autoreflexion nach #1751** (Lauf `--reflect`, gleiche Stellen wie oben; Kosten =
+  Zeit mit minus ohne Reflexion):
+
+  | Stelle | vorher | nachher |
+  |---|---|---|
+  | P25 Garage / Bühne | 2,2 / 2,0 ms | 1,1 / 0,7 ms |
+  | Night City 0 / 1 | 1,6 / 1,6 ms | 0,6 / 0,8 ms |
+  | Floodlight 0 / 1 | 2,1 / 1,9 ms | 1,7 / 1,3 ms |
+  | 25 Years 0 / 1 | 5,5 / 1,7 ms | 3,9 / 2,8 ms |
+
+  Wo die Map mit über 100 FPS läuft, halbiert die Obergrenze von 20 Würfeln pro
+  Sekunde die Kosten. Bei 35 bis 70 FPS (25 Years, Floodlight) greift sie kaum, dort
+  zählen die Kosten pro Seite. Die Stelle 1 in 25 Years liegt im Rauschen dieser Map
+  (bis 2 ms). Für die Vorgaben misst `--reflect-tune` weitere Werte (Rate 10,
+  Reichweite 2000, Mindestgröße 4 und alle drei zusammen).
 - **25 Years** ist die einzige Map unter 60 FPS. Ohne alle gemessenen Systeme blieben
   an Stelle 0 noch etwa 19 ms. Der größte Teil ist die Map selbst (Flächen,
   Modelle, Draw-Calls), nicht Licht und Schatten.
