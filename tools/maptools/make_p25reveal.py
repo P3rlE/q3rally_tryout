@@ -167,13 +167,17 @@ def end_entity():
     OUT = BRUSHES
 
 
-def light(x, y, z, value, rgb=(1, 0.95, 0.88), shadow=True, cone=None, **kw):
+def light(x, y, z, value, rgb=(1, 0.95, 0.88), shadow=True, cone=None, size=None, **kw):
     """A light entity (kept in the BSP with -keeplights for the lamp shadows of
     the renderer, r_lampShadows). shadow=False: no car shadows from it (a wash
     or accent light; "_q3r_shadowrange" 1 leaves it out). cone: the shadow map
     of a high lamp looks straight down with that radius on the floor instead
     of the wide 120 degrees of a point light: finer shadows under it. The
-    baked light is the same either way (q3map2 ignores these keys)."""
+    baked light is the same either way (q3map2 ignores these keys). size: how
+    wide the light is ("_q3r_lampsize", a strip or a panel): the renderer
+    makes the shadow softer away from the car, the wider the light."""
+    if size:
+        kw["_q3r_lampsize"] = num(size)
     if not shadow:
         kw["_q3r_shadowrange"] = "1"
     elif cone:
@@ -269,7 +273,7 @@ def stage():
     for k, (x, y) in enumerate(ngon(cx, cy, 300, 6, math.pi / 6)):
         rgb = (1, 0.82, 0.25) if k % 2 else (0.85, 0.9, 1)
         light(x, y, 600, 1400, rgb, shadow=False)
-    light(cx, cy, 320, 1600, (1, 0.96, 0.86))
+    light(cx, cy, 320, 1600, (1, 0.96, 0.86), size=80)
 
 
 def galleries():
@@ -353,7 +357,7 @@ def roof():
     for x in (-1800, -600, 600, 1800):
         for y in (-1500, -300, 900):
             box(x - 20, y - 20, ROOF - 120, x + 20, y + 20, ROOF - 96, "lamp_white", solid=False)
-            light(x, y, ROOF - 140, 9000, (0.95, 0.97, 1), cone=900)
+            light(x, y, ROOF - 140, 9000, (0.95, 0.97, 1), cone=900, size=60)
 
 
 # ---------------------------------------------------------------- backstage
@@ -531,7 +535,7 @@ def garage():
             solid=False)
         beam((bx - 90, 2446, BS_TOP - 24), (bx - 90, 2446, BS_TOP), 1, "cable", solid=False)
         beam((bx + 90, 2446, BS_TOP - 24), (bx + 90, 2446, BS_TOP), 1, "cable", solid=False)
-        light(bx, 2446, BS_TOP - 60, 650, (1, 0.97, 0.92))
+        light(bx, 2446, BS_TOP - 60, 650, (1, 0.97, 0.92), size=160)
         light(bx, LIFT_Y - 60, 24, 160, (1, 0.97, 0.92), shadow=False)    # light under the cars
     # the empty bay: its wheels stacked beside it, oil drain and jack under it
     bx = BAYS[2][0]
@@ -564,7 +568,7 @@ def garage():
             solid=False)
         beam((x - 90, 2006, BS_TOP - 24), (x - 90, 2006, BS_TOP), 1, "cable", solid=False)
         beam((x + 90, 2006, BS_TOP - 24), (x + 90, 2006, BS_TOP), 1, "cable", solid=False)
-        light(x, 2006, BS_TOP - 60, 600, (1, 0.97, 0.92))
+        light(x, 2006, BS_TOP - 60, 600, (1, 0.97, 0.92), size=160)
     for y in (1925, 2150, 2480):          # work lights over the west wall
         light(-2340, y, 150, 420, (1, 0.96, 0.88), shadow=False)
 
@@ -677,7 +681,7 @@ def studio():
         for y in (2030, 2470):
             box(x - 90, y - 45, BS_TOP - 8, x + 90, y + 45, BS_TOP - 2, "light_panel", "alu", "light_panel",
                 solid=False)
-            light(x, y, BS_TOP - 40, 560, (0.96, 0.97, 1))
+            light(x, y, BS_TOP - 40, 560, (0.96, 0.97, 1), size=130)
     light(cx, cy, 300, 900, (1, 0.98, 0.95))
 
 

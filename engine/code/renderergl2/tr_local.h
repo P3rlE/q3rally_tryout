@@ -72,6 +72,7 @@ typedef unsigned int vaoCacheGlIndex_t;
 // q3map2 point lights fall off with 1 / d^2, the square root stands for the
 // gamma our maps are compiled with (-gamma 2)
 #define LAMP_LIGHT_SCALE      117.0f
+#define LAMP_DEFAULT_SIZE     32.0f	// width of a lamp without "_q3r_lampsize"
 #define LAMP_MIN_LIT          0.0225f	// below this (before the square root) a lamp is ignored
 #define MAX_VISCOUNTS 5
 #define MAX_VAOS      4096
@@ -841,7 +842,7 @@ typedef struct {
 	int         lampShadowSlot[MAX_LAMP_SHADOWS];
 	float       lampShadowMvp[MAX_LAMP_SHADOWS][16];
 	vec4_t      lampShadowOrigin[MAX_LAMP_SHADOWS];	// xyz, w = light * LAMP_LIGHT_SCALE
-	vec4_t      lampShadowParams[MAX_LAMP_SHADOWS];	// x = strength * fade, y = shadow range (0 = none)
+	vec4_t      lampShadowParams[MAX_LAMP_SHADOWS];	// x = strength * fade, y = shadow range (0 = none), z = zfar, w = size / (2 tan(fov / 2))
 
 	float       sunDir[4];
 	float       sunCol[4];
@@ -859,6 +860,7 @@ typedef struct {
 	float		light;		// q3map2 light value
 	float		radius;		// beyond this the lamp adds less than LAMP_MIN_LIT
 	float		shadowRange;	// "_q3r_shadowrange": shadows only this far (0 = radius)
+	float		size;		// "_q3r_lampsize": width of the light, for the soft edge of the shadows
 } lamp_t;
 
 typedef struct {

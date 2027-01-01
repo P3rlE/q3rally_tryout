@@ -116,9 +116,17 @@ Die Autos werfen Schatten der Lampen der Map (`r_lampShadows`, die Lampen bleibe
   und `radius`: Die Schattenkarte schaut als Kegel nach unten (etwa 81° statt 120°),
   also feinere Schatten darunter.
 
-q3map2 ignoriert beide Schlüssel, das gebackene Licht bleibt gleich. Im Renderer
-filtert `lampshadow_fp.glsl` jetzt mit 12 gedrehten Abtastpunkten statt 4; die Kanten
-sind weich statt treppig.
+- `size` setzt `_q3r_lampsize`, wie breit das Licht ist: Lichtleisten der Garage 160,
+  Lichtflächen im Studio 130, Bühnenlicht 80, Hallenstrahler 60 (sonst 32).
+
+q3map2 ignoriert diese Schlüssel, das gebackene Licht bleibt gleich.
+
+Im Renderer (`lampshadow_fp.glsl`) sind die Schatten weich wie von einer Lampe mit
+Fläche (PCSS). Der Shader sucht erst die Autos zwischen Lampe und Punkt (12 Abtastungen)
+und filtert dann so breit, wie der Halbschatten dieser Lampe dort ist (24 Abtastungen
+auf einer gedrehten Vogel-Spirale). Direkt am Auto bleibt die Kante scharf, weiter weg
+wird sie weich. Zum Rand des Lampenblicks blenden die Schatten aus, statt an einer
+geraden Linie abzubrechen.
 
 ## Waffen und Items
 

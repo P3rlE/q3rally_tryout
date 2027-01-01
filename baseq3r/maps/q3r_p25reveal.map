@@ -4204,6 +4204,7 @@
 "origin" "0 -128 320"
 "light" "1600"
 "_color" "1 0.96 0.86"
+"_q3r_lampsize" "80"
 }
 {
 "classname" "light"
@@ -4405,6 +4406,7 @@
 "origin" "-1800 -1500 1140"
 "light" "9000"
 "_color" "0.95 0.97 1"
+"_q3r_lampsize" "60"
 "_q3r_spotorigin" "-1800 -1500 0"
 "radius" "720"
 }
@@ -4413,6 +4415,7 @@
 "origin" "-1800 -300 1140"
 "light" "9000"
 "_color" "0.95 0.97 1"
+"_q3r_lampsize" "60"
 "_q3r_spotorigin" "-1800 -300 0"
 "radius" "720"
 }
@@ -4421,6 +4424,7 @@
 "origin" "-1800 900 1140"
 "light" "9000"
 "_color" "0.95 0.97 1"
+"_q3r_lampsize" "60"
 "_q3r_spotorigin" "-1800 900 0"
 "radius" "720"
 }
@@ -4429,6 +4433,7 @@
 "origin" "-600 -1500 1140"
 "light" "9000"
 "_color" "0.95 0.97 1"
+"_q3r_lampsize" "60"
 "_q3r_spotorigin" "-600 -1500 0"
 "radius" "720"
 }
@@ -4437,6 +4442,7 @@
 "origin" "-600 -300 1140"
 "light" "9000"
 "_color" "0.95 0.97 1"
+"_q3r_lampsize" "60"
 "_q3r_spotorigin" "-600 -300 0"
 "radius" "720"
 }
@@ -4445,6 +4451,7 @@
 "origin" "-600 900 1140"
 "light" "9000"
 "_color" "0.95 0.97 1"
+"_q3r_lampsize" "60"
 "_q3r_spotorigin" "-600 900 0"
 "radius" "720"
 }
@@ -4453,6 +4460,7 @@
 "origin" "600 -1500 1140"
 "light" "9000"
 "_color" "0.95 0.97 1"
+"_q3r_lampsize" "60"
 "_q3r_spotorigin" "600 -1500 0"
 "radius" "720"
 }
@@ -4461,6 +4469,7 @@
 "origin" "600 -300 1140"
 "light" "9000"
 "_color" "0.95 0.97 1"
+"_q3r_lampsize" "60"
 "_q3r_spotorigin" "600 -300 0"
 "radius" "720"
 }
@@ -4469,6 +4478,7 @@
 "origin" "600 900 1140"
 "light" "9000"
 "_color" "0.95 0.97 1"
+"_q3r_lampsize" "60"
 "_q3r_spotorigin" "600 900 0"
 "radius" "720"
 }
@@ -4477,6 +4487,7 @@
 "origin" "1800 -1500 1140"
 "light" "9000"
 "_color" "0.95 0.97 1"
+"_q3r_lampsize" "60"
 "_q3r_spotorigin" "1800 -1500 0"
 "radius" "720"
 }
@@ -4485,6 +4496,7 @@
 "origin" "1800 -300 1140"
 "light" "9000"
 "_color" "0.95 0.97 1"
+"_q3r_lampsize" "60"
 "_q3r_spotorigin" "1800 -300 0"
 "radius" "720"
 }
@@ -4493,6 +4505,7 @@
 "origin" "1800 900 1140"
 "light" "9000"
 "_color" "0.95 0.97 1"
+"_q3r_lampsize" "60"
 "_q3r_spotorigin" "1800 900 0"
 "radius" "720"
 }
@@ -4527,6 +4540,7 @@
 "origin" "-2150 2446 260"
 "light" "650"
 "_color" "1 0.97 0.92"
+"_q3r_lampsize" "160"
 }
 {
 "classname" "light"
@@ -4566,6 +4580,7 @@
 "origin" "-1750 2446 260"
 "light" "650"
 "_color" "1 0.97 0.92"
+"_q3r_lampsize" "160"
 }
 {
 "classname" "light"
@@ -4585,6 +4600,7 @@
 "origin" "-1350 2446 260"
 "light" "650"
 "_color" "1 0.97 0.92"
+"_q3r_lampsize" "160"
 }
 {
 "classname" "light"
@@ -4624,6 +4640,7 @@
 "origin" "-950 2446 260"
 "light" "650"
 "_color" "1 0.97 0.92"
+"_q3r_lampsize" "160"
 }
 {
 "classname" "light"
@@ -4663,6 +4680,7 @@
 "origin" "-550 2446 260"
 "light" "650"
 "_color" "1 0.97 0.92"
+"_q3r_lampsize" "160"
 }
 {
 "classname" "light"
@@ -4962,24 +4980,28 @@
 "origin" "-2150 2006 260"
 "light" "600"
 "_color" "1 0.97 0.92"
+"_q3r_lampsize" "160"
 }
 {
 "classname" "light"
 "origin" "-1550 2006 260"
 "light" "600"
 "_color" "1 0.97 0.92"
+"_q3r_lampsize" "160"
 }
 {
 "classname" "light"
 "origin" "-950 2006 260"
 "light" "600"
 "_color" "1 0.97 0.92"
+"_q3r_lampsize" "160"
 }
 {
 "classname" "light"
 "origin" "-350 2006 260"
 "light" "600"
 "_color" "1 0.97 0.92"
+"_q3r_lampsize" "160"
 }
 {
 "classname" "light"
@@ -5104,60 +5126,70 @@
 "origin" "400 2030 280"
 "light" "560"
 "_color" "0.96 0.97 1"
+"_q3r_lampsize" "130"
 }
 {
 "classname" "light"
 "origin" "400 2470 280"
 "light" "560"
 "_color" "0.96 0.97 1"
+"_q3r_lampsize" "130"
 }
 {
 "classname" "light"
 "origin" "900 2030 280"
 "light" "560"
 "_color" "0.96 0.97 1"
+"_q3r_lampsize" "130"
 }
 {
 "classname" "light"
 "origin" "900 2470 280"
 "light" "560"
 "_color" "0.96 0.97 1"
+"_q3r_lampsize" "130"
 }
 {
 "classname" "light"
 "origin" "1400 2030 280"
 "light" "560"
 "_color" "0.96 0.97 1"
+"_q3r_lampsize" "130"
 }
 {
 "classname" "light"
 "origin" "1400 2470 280"
 "light" "560"
 "_color" "0.96 0.97 1"
+"_q3r_lampsize" "130"
 }
 {
 "classname" "light"
 "origin" "1900 2030 280"
 "light" "560"
 "_color" "0.96 0.97 1"
+"_q3r_lampsize" "130"
 }
 {
 "classname" "light"
 "origin" "1900 2470 280"
 "light" "560"
 "_color" "0.96 0.97 1"
+"_q3r_lampsize" "130"
 }
 {
 "classname" "light"
 "origin" "2250 2030 280"
 "light" "560"
 "_color" "0.96 0.97 1"
+"_q3r_lampsize" "130"
 }
 {
 "classname" "light"
 "origin" "2250 2470 280"
 "light" "560"
 "_color" "0.96 0.97 1"
+"_q3r_lampsize" "130"
 }
 {
 "classname" "light"

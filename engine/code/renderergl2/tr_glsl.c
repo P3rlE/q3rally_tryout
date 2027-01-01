@@ -1544,6 +1544,7 @@ void GLSL_InitGPUShaders(void)
 		}
 
 		Q_strcat(extradefines, 1024, va("#define r_lampShadowMapSize %f\n", r_lampShadowMapSize->value));
+		Q_strcat(extradefines, 1024, va("#define r_lampZNear %f\n", r_znear->value));
 
 		if (!GLSL_InitGPUShader(&tr.lampShadowShader, "lampshadow", attribs, qtrue, extradefines, qtrue, fallbackShader_lampshadow_vp, fallbackShader_lampshadow_fp))
 		{
