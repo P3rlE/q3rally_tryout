@@ -1,0 +1,14 @@
+{
+map "q3r_p25reveal"
+longname "Project 25 Reveal"
+fraglimit 20
+type "q3r_dm q3r_team_dm q3r_derby q3r_hotpotato"
+bots "Jim Bobby Sam Bee Kuro Tanya"
+starts "12"
+observerspots "0"
+weapons "RL,RG,SG,PG,FT"
+powerups "Quad & Mines"
+botsupport "Good"
+teams "2"
+author "Q3Rally Team"
+}

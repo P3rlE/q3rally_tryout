@@ -57,3 +57,5 @@ q3r_canyoncruise
 rims
 carparts
 wrecks
+q3r_p25reveal
+q3r_parked

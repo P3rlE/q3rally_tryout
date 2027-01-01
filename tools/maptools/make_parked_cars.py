@@ -245,6 +245,37 @@ def own_shaders(made_surfs):
     return len(names)
 
 
+def show_model(car, paint, dst, lod="body.md3", shader=None, target=None):
+    """A whole car as one MD3 for a map entity (func_rotating model2): the
+    body in full detail with its own wheels, painted from a skin and keeping
+    the car shaders (lit like a car in game). shader: one shader for every
+    surface instead (a clay model). target: at most that many triangles
+    (vertex clustering, md3_lod.py)."""
+    d = PLAYERS / car
+    body, tags, _ = read_md3(d / lod)
+    if lod != "body.md3":
+        tags = read_md3(d / "body.md3")[1]
+    skin = read_skin(d / f"{paint}.skin")
+    wheel, _, _ = read_md3(d / "wheel.md3")
+    if any(not s.shader for s in wheel):
+        plain = {s.name: s.shader for s in read_md3(PLAIN_WHEEL)[0]}
+        wheel = [Surface(s.name, s.shader or plain.get(s.name, "models/players/wheels/tread.tga"),
+                         s.tris, s.st, s.xyz, s.normals) for s in wheel]
+    surfs = [Surface(s.name, skin.get(s.name.lower(), s.shader), s.tris, s.st, s.xyz, s.normals) for s in body]
+    for tag in ("tag_wheelfl", "tag_wheelfr", "tag_wheelrl", "tag_wheelrr"):
+        if tag in tags:
+            org, axis = tags[tag]
+            surfs += [transform(s, org, axis) for s in wheel]
+    if shader:
+        surfs = [Surface(s.name, shader, s.tris, s.st, s.xyz, s.normals) for s in surfs]
+    if target:
+        from md3_lod import reduce_to
+        surfs = reduce_to(surfs, target)[0]
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    mins, maxs = write_md3(dst, surfs)
+    return sum(len(s.tris) for s in surfs), mins, maxs
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     table = []
