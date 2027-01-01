@@ -60,7 +60,7 @@ textures/q3r_p25reveal/studio_floor
 	{
 		map textures/q3r_p25reveal/studio_floor.jpg
 		tcGen vector ( 0.003906 0 0 ) ( 0 0.003906 0 )
-		rgbGen identity
+		rgbGen const ( 0.80 0.80 0.80 )
 	}
 	{
 		map $lightmap
@@ -382,56 +382,44 @@ textures/q3r_p25reveal/barrier_top
 textures/q3r_p25reveal/banner0
 {
 	qer_editorimage textures/q3r_p25reveal/banner0.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
 	{
 		map textures/q3r_p25reveal/banner0.jpg
-		rgbGen identity
-	}
-	{
-		map $lightmap
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
+		rgbGen const ( 0.85 0.85 0.85 )
 	}
 }
 
 textures/q3r_p25reveal/banner1
 {
 	qer_editorimage textures/q3r_p25reveal/banner1.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
 	{
 		map textures/q3r_p25reveal/banner1.jpg
-		rgbGen identity
-	}
-	{
-		map $lightmap
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
+		rgbGen const ( 0.85 0.85 0.85 )
 	}
 }
 
 textures/q3r_p25reveal/banner2
 {
 	qer_editorimage textures/q3r_p25reveal/banner2.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
 	{
 		map textures/q3r_p25reveal/banner2.jpg
-		rgbGen identity
-	}
-	{
-		map $lightmap
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
+		rgbGen const ( 0.85 0.85 0.85 )
 	}
 }
 
 textures/q3r_p25reveal/banner3
 {
 	qer_editorimage textures/q3r_p25reveal/banner3.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
 	{
 		map textures/q3r_p25reveal/banner3.jpg
-		rgbGen identity
-	}
-	{
-		map $lightmap
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
+		rgbGen const ( 0.85 0.85 0.85 )
 	}
 }
 
@@ -640,13 +628,12 @@ textures/q3r_p25reveal/lamp_white
 	}
 }
 
-textures/q3r_p25reveal/lift
+textures/q3r_p25reveal/wall_band
 {
-	qer_editorimage textures/q3r_metals/plate01.tga
-	surfaceparm SURF_METAL
+	qer_editorimage textures/q3r_p25reveal/wall_panel.jpg
 	{
-		map textures/q3r_metals/plate01.tga
-		rgbGen const ( 0.20 0.36 0.70 )
+		map textures/q3r_p25reveal/wall_panel.jpg
+		rgbGen const ( 0.42 0.42 0.46 )
 	}
 	{
 		map $lightmap
@@ -655,7 +642,154 @@ textures/q3r_p25reveal/lift
 	}
 }
 
-textures/q3r_p25reveal/cabinet
+textures/q3r_p25reveal/hazard_line
+{
+	qer_editorimage textures/q3r_signage/white.jpg
+	{
+		map textures/q3r_signage/white.jpg
+		rgbGen const ( 1.00 0.78 0.00 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_p25reveal/bay_line
+{
+	qer_editorimage textures/q3r_signage/white.jpg
+	{
+		map textures/q3r_signage/white.jpg
+		rgbGen const ( 1.00 0.80 0.00 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_p25reveal/chest_front
+{
+	qer_editorimage textures/q3r_p25reveal/chest_front.jpg
+	surfaceparm SURF_METAL
+	{
+		map textures/q3r_p25reveal/chest_front.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_p25reveal/chest_side
+{
+	qer_editorimage textures/q3r_metals/plate01.tga
+	surfaceparm SURF_METAL
+	{
+		map textures/q3r_metals/plate01.tga
+		rgbGen const ( 0.70 0.10 0.09 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_p25reveal/chest_top
+{
+	qer_editorimage textures/q3r_metals/plate01.tga
+	surfaceparm SURF_METAL
+	{
+		map textures/q3r_metals/plate01.tga
+		rgbGen const ( 0.20 0.20 0.22 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_p25reveal/rubber
+{
+	qer_editorimage textures/q3r_metals/plate01.tga
+	{
+		map textures/q3r_metals/plate01.tga
+		rgbGen const ( 0.06 0.06 0.07 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_p25reveal/rack_steel
+{
+	qer_editorimage textures/q3r_p25reveal/alu.jpg
+	surfaceparm SURF_METAL
+	{
+		map textures/q3r_p25reveal/alu.jpg
+		rgbGen const ( 0.55 0.57 0.62 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_p25reveal/rack_shelf
+{
+	qer_editorimage textures/q3r_metals/plate01.tga
+	surfaceparm SURF_METAL
+	{
+		map textures/q3r_metals/plate01.tga
+		rgbGen const ( 0.40 0.42 0.46 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_p25reveal/machine
+{
+	qer_editorimage textures/q3r_metals/plate01.tga
+	surfaceparm SURF_METAL
+	{
+		map textures/q3r_metals/plate01.tga
+		rgbGen const ( 0.30 0.31 0.34 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_p25reveal/machine_top
+{
+	qer_editorimage textures/q3r_metals/plate01.tga
+	surfaceparm SURF_METAL
+	{
+		map textures/q3r_metals/plate01.tga
+		rgbGen const ( 0.45 0.46 0.50 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_p25reveal/machine_red
 {
 	qer_editorimage textures/q3r_metals/plate01.tga
 	surfaceparm SURF_METAL
@@ -670,13 +804,13 @@ textures/q3r_p25reveal/cabinet
 	}
 }
 
-textures/q3r_p25reveal/cabinet_top
+textures/q3r_p25reveal/machine_yellow
 {
 	qer_editorimage textures/q3r_metals/plate01.tga
 	surfaceparm SURF_METAL
 	{
 		map textures/q3r_metals/plate01.tga
-		rgbGen const ( 0.30 0.30 0.32 )
+		rgbGen const ( 0.95 0.72 0.05 )
 	}
 	{
 		map $lightmap
@@ -685,12 +819,52 @@ textures/q3r_p25reveal/cabinet_top
 	}
 }
 
-textures/q3r_p25reveal/tyre
+textures/q3r_p25reveal/funnel
 {
 	qer_editorimage textures/q3r_metals/plate01.tga
+	surfaceparm SURF_METAL
 	{
 		map textures/q3r_metals/plate01.tga
-		rgbGen const ( 0.07 0.07 0.08 )
+		rgbGen const ( 0.75 0.60 0.06 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_p25reveal/balancer_front
+{
+	qer_editorimage textures/q3r_p25reveal/balancer_front.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	{
+		map textures/q3r_p25reveal/balancer_front.jpg
+		rgbGen const ( 0.80 0.80 0.80 )
+	}
+}
+
+textures/q3r_p25reveal/balancer_display
+{
+	qer_editorimage textures/q3r_p25reveal/balancer_display.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	q3map_surfacelight 10
+	q3map_lightImage textures/q3r_p25reveal/balancer_display.jpg
+	q3map_lightSubdivide 128
+	{
+		map textures/q3r_p25reveal/balancer_display.jpg
+		rgbGen identity
+	}
+}
+
+textures/q3r_p25reveal/bench_top
+{
+	qer_editorimage textures/q3r_p25reveal/bench_top.jpg
+	{
+		map textures/q3r_p25reveal/bench_top.jpg
+		rgbGen identity
 	}
 	{
 		map $lightmap
@@ -701,10 +875,21 @@ textures/q3r_p25reveal/tyre
 
 textures/q3r_p25reveal/pegboard
 {
-	qer_editorimage textures/q3r_building/concrete02.jpg
+	qer_editorimage textures/q3r_p25reveal/pegboard.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
 	{
-		map textures/q3r_building/concrete02.jpg
-		rgbGen const ( 0.55 0.50 0.42 )
+		map textures/q3r_p25reveal/pegboard.jpg
+		rgbGen const ( 0.80 0.80 0.80 )
+	}
+}
+
+textures/q3r_p25reveal/carton
+{
+	qer_editorimage textures/q3r_p25reveal/carton.jpg
+	{
+		map textures/q3r_p25reveal/carton.jpg
+		rgbGen identity
 	}
 	{
 		map $lightmap
@@ -713,13 +898,177 @@ textures/q3r_p25reveal/pegboard
 	}
 }
 
-textures/q3r_p25reveal/clay_plate
+textures/q3r_p25reveal/carton_top
 {
-	qer_editorimage textures/q3r_metals/plate01.tga
+	qer_editorimage textures/q3r_p25reveal/carton.jpg
+	{
+		map textures/q3r_p25reveal/carton.jpg
+		rgbGen identity
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_p25reveal/bay1
+{
+	qer_editorimage textures/q3r_p25reveal/bay1.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	{
+		map textures/q3r_p25reveal/bay1.jpg
+		rgbGen const ( 0.90 0.90 0.90 )
+	}
+}
+
+textures/q3r_p25reveal/bay2
+{
+	qer_editorimage textures/q3r_p25reveal/bay2.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	{
+		map textures/q3r_p25reveal/bay2.jpg
+		rgbGen const ( 0.90 0.90 0.90 )
+	}
+}
+
+textures/q3r_p25reveal/bay3
+{
+	qer_editorimage textures/q3r_p25reveal/bay3.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	{
+		map textures/q3r_p25reveal/bay3.jpg
+		rgbGen const ( 0.90 0.90 0.90 )
+	}
+}
+
+textures/q3r_p25reveal/bay4
+{
+	qer_editorimage textures/q3r_p25reveal/bay4.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	{
+		map textures/q3r_p25reveal/bay4.jpg
+		rgbGen const ( 0.90 0.90 0.90 )
+	}
+}
+
+textures/q3r_p25reveal/bay5
+{
+	qer_editorimage textures/q3r_p25reveal/bay5.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	{
+		map textures/q3r_p25reveal/bay5.jpg
+		rgbGen const ( 0.90 0.90 0.90 )
+	}
+}
+
+textures/q3r_p25reveal/lamp_strip
+{
+	qer_editorimage textures/q3r_signage/white.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	q3map_surfacelight 800
+	q3map_lightRGB 0.96 0.97 1.0
+	{
+		map textures/q3r_signage/white.jpg
+		rgbGen const ( 0.96 0.97 1.0 )
+	}
+}
+
+textures/q3r_p25reveal/light_panel
+{
+	qer_editorimage textures/q3r_signage/white.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	q3map_surfacelight 500
+	q3map_lightRGB 0.96 0.97 1.0
+	{
+		map textures/q3r_signage/white.jpg
+		rgbGen const ( 0.96 0.97 1.0 )
+	}
+}
+
+textures/q3r_p25reveal/probe
+{
+	qer_editorimage textures/q3r_signage/white.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	q3map_surfacelight 60
+	q3map_lightRGB 1.0 0.15 0.1
+	{
+		map textures/q3r_signage/white.jpg
+		rgbGen const ( 1.0 0.15 0.1 )
+	}
+}
+
+textures/q3r_p25reveal/desk_top
+{
+	qer_editorimage textures/q3r_signage/white.jpg
+	{
+		map textures/q3r_signage/white.jpg
+		rgbGen const ( 0.92 0.92 0.92 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_p25reveal/alu
+{
+	qer_editorimage textures/q3r_p25reveal/alu.jpg
 	surfaceparm SURF_METAL
 	{
+		map textures/q3r_p25reveal/alu.jpg
+		rgbGen const ( 0.74 0.75 0.78 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_p25reveal/chair
+{
+	qer_editorimage textures/q3r_metals/plate01.tga
+	{
 		map textures/q3r_metals/plate01.tga
-		rgbGen const ( 0.55 0.56 0.60 )
+		rgbGen const ( 0.12 0.12 0.14 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_p25reveal/plinth
+{
+	qer_editorimage textures/q3r_signage/white.jpg
+	{
+		map textures/q3r_signage/white.jpg
+		rgbGen const ( 0.88 0.88 0.88 )
+	}
+	{
+		map $lightmap
+		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_p25reveal/surface_plate
+{
+	qer_editorimage textures/q3r_p25reveal/surface_plate.jpg
+	{
+		map textures/q3r_p25reveal/surface_plate.jpg
+		rgbGen identity
 	}
 	{
 		map $lightmap
@@ -730,11 +1079,11 @@ textures/q3r_p25reveal/clay_plate
 
 textures/q3r_p25reveal/steel
 {
-	qer_editorimage textures/q3r_metals/plate01.tga
+	qer_editorimage textures/q3r_p25reveal/alu.jpg
 	surfaceparm SURF_METAL
 	{
-		map textures/q3r_metals/plate01.tga
-		rgbGen const ( 0.80 0.80 0.82 )
+		map textures/q3r_p25reveal/alu.jpg
+		rgbGen const ( 0.80 0.81 0.84 )
 	}
 	{
 		map $lightmap
@@ -743,16 +1092,81 @@ textures/q3r_p25reveal/steel
 	}
 }
 
-textures/q3r_p25reveal/desk
+textures/q3r_p25reveal/steel_top
 {
-	qer_editorimage textures/q3r_building/concrete02.jpg
+	qer_editorimage textures/q3r_p25reveal/alu.jpg
+	surfaceparm SURF_METAL
 	{
-		map textures/q3r_building/concrete02.jpg
-		rgbGen const ( 0.95 0.95 0.96 )
+		map textures/q3r_p25reveal/alu.jpg
+		rgbGen const ( 0.62 0.63 0.66 )
 	}
 	{
 		map $lightmap
 		blendFunc GL_DST_COLOR GL_ZERO
+		rgbGen identity
+	}
+}
+
+textures/q3r_p25reveal/oven_front
+{
+	qer_editorimage textures/q3r_p25reveal/oven_front.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	{
+		map textures/q3r_p25reveal/oven_front.jpg
+		rgbGen const ( 0.85 0.85 0.85 )
+	}
+}
+
+textures/q3r_p25reveal/clay_tools
+{
+	qer_editorimage textures/q3r_p25reveal/clay_tools.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	{
+		map textures/q3r_p25reveal/clay_tools.jpg
+		rgbGen const ( 0.80 0.80 0.80 )
+	}
+}
+
+textures/q3r_p25reveal/cad0
+{
+	qer_editorimage textures/q3r_p25reveal/cad0.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	q3map_surfacelight 20
+	q3map_lightImage textures/q3r_p25reveal/cad0.jpg
+	q3map_lightSubdivide 128
+	{
+		map textures/q3r_p25reveal/cad0.jpg
+		rgbGen identity
+	}
+}
+
+textures/q3r_p25reveal/cad1
+{
+	qer_editorimage textures/q3r_p25reveal/cad1.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	q3map_surfacelight 20
+	q3map_lightImage textures/q3r_p25reveal/cad1.jpg
+	q3map_lightSubdivide 128
+	{
+		map textures/q3r_p25reveal/cad1.jpg
+		rgbGen identity
+	}
+}
+
+textures/q3r_p25reveal/cad2
+{
+	qer_editorimage textures/q3r_p25reveal/cad2.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	q3map_surfacelight 20
+	q3map_lightImage textures/q3r_p25reveal/cad2.jpg
+	q3map_lightSubdivide 128
+	{
+		map textures/q3r_p25reveal/cad2.jpg
 		rgbGen identity
 	}
 }
@@ -760,56 +1174,77 @@ textures/q3r_p25reveal/desk
 textures/q3r_p25reveal/sketch0
 {
 	qer_editorimage textures/q3r_p25reveal/sketch0.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
 	{
 		map textures/q3r_p25reveal/sketch0.jpg
-		rgbGen identity
-	}
-	{
-		map $lightmap
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
+		rgbGen const ( 0.90 0.90 0.90 )
 	}
 }
 
 textures/q3r_p25reveal/sketch1
 {
 	qer_editorimage textures/q3r_p25reveal/sketch1.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
 	{
 		map textures/q3r_p25reveal/sketch1.jpg
-		rgbGen identity
-	}
-	{
-		map $lightmap
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
+		rgbGen const ( 0.90 0.90 0.90 )
 	}
 }
 
 textures/q3r_p25reveal/sketch2
 {
 	qer_editorimage textures/q3r_p25reveal/sketch2.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
 	{
 		map textures/q3r_p25reveal/sketch2.jpg
-		rgbGen identity
+		rgbGen const ( 0.90 0.90 0.90 )
 	}
+}
+
+textures/q3r_p25reveal/render
+{
+	qer_editorimage textures/q3r_p25reveal/render.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
 	{
-		map $lightmap
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
+		map textures/q3r_p25reveal/render.jpg
+		rgbGen const ( 0.90 0.90 0.90 )
 	}
 }
 
 textures/q3r_p25reveal/tape
 {
 	qer_editorimage textures/q3r_p25reveal/tape.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
 	{
 		map textures/q3r_p25reveal/tape.jpg
-		rgbGen identity
+		rgbGen const ( 0.90 0.90 0.90 )
 	}
+}
+
+textures/q3r_p25reveal/cmf
+{
+	qer_editorimage textures/q3r_p25reveal/cmf.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
 	{
-		map $lightmap
-		blendFunc GL_DST_COLOR GL_ZERO
-		rgbGen identity
+		map textures/q3r_p25reveal/cmf.jpg
+		rgbGen const ( 0.90 0.90 0.90 )
+	}
+}
+
+textures/q3r_p25reveal/studio_graphic
+{
+	qer_editorimage textures/q3r_p25reveal/studio_graphic.jpg
+	surfaceparm nomarks
+	surfaceparm nolightmap
+	{
+		map textures/q3r_p25reveal/studio_graphic.jpg
+		rgbGen const ( 0.90 0.90 0.90 )
 	}
 }
 

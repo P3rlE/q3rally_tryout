@@ -4,7 +4,7 @@ Deathmatch, Team Deathmatch, Derby und Hot Potato in der Halle, in der Project 2
 zum ersten Mal gezeigt wird. Erzeugt von `tools/maptools/make_p25reveal.py`
 (Python 3 + numpy + scipy + Pillow).
 
-Stand: **Stufe 1** (spielbare Halle). Eigener Shader `scripts/q3r_p25reveal.shader`,
+Stand: **Stufe 1** (spielbare Halle) und **Detailrunde 1** (Garage und Designstudio). Eigener Shader `scripts/q3r_p25reveal.shader`,
 erzeugte Texturen in `textures/q3r_p25reveal/` (LED-Wände, Bühne, Skizzen, Banner)
 und vier Modelle von Project 25 in `models/mapobjects/q3r_p25reveal/`.
 
@@ -14,6 +14,10 @@ kann man befahren, und man kann überall wieder herunterfallen.
 ![Grundriss](p25reveal_layout.png)
 
 ![Halle](p25reveal_hall.jpg)
+
+![Garage](p25reveal_garage.jpg)
+
+![Designstudio](p25reveal_studio.jpg)
 
 ## Aufbau
 
@@ -34,11 +38,33 @@ kann man befahren, und man kann überall wieder herunterfallen.
   Sperre bis zum Dach. Dahinter sieben Reihen mit Zuschauern (Texturen aus
   `q3r_people`).
 - **Nordwand:** die große LED-Wand (1.920 × 480) mit Laufband darüber. Links und
-  rechts je ein Tor (640 breit, 352 hoch) nach hinten.
-- **Garage** (hinten West): zwei Hebebühnen mit Project 25 in Rot und Blau (man kann
-  zwischen den Säulen unter den Autos durchfahren), Werkzeugschränke, Reifenstapel.
-- **Designstudio** (hinten Ost): das Tonmodell unter einer Messbrücke, Skizzen
-  (Seite, Draufsicht, Front) und eine Tape-Zeichnung an den Wänden, Tische.
+  rechts je ein Tor (640 breit, 256 hoch) nach hinten. Hinten ist die Decke 320 hoch.
+- **Garage** (hinten West), alles im Maßstab des Autos (26 Einheiten je Meter):
+  - fünf Hebebühnen (`carlift.md3`, gedreht) an der Rückwand, die Autos mit der Nase
+    zur Wand: Bühne 1 oben mit Rot, 2 halb hoch mit Grün, 3 unten und leer (die Räder
+    gestapelt daneben, Ölauffangwagen und Rangierwagenheber darunter), 4 oben mit
+    Blau, 5 unten mit Gelb. Gelbe Stellplatzlinien, Schilder BAY 1 bis 5. Die Säulen
+    sind fest, unter den hochgefahrenen Autos kann man durchfahren;
+  - an der Westwand: Werkbank mit Schraubstock und Lochwand voller Werkzeug,
+    Reifenregal (drei Böden mit Reifenstapeln), zwei rote Werkzeugwagen,
+    Auswuchtmaschine mit einem Rad von Project 25, Montiermaschine mit liegendem Rad;
+  - an der Hallenwand: Kompressor, zwei Regale mit Teilekartons; ein Werkzeugwagen
+    frei neben Bühne 2;
+  - vier lose Reifen (`rally_scripted_object`), die man wegschieben kann;
+  - Lichtleisten an Seilen unter der Decke, Sockelleiste mit gelber Linie.
+- **Designstudio** (hinten Ost):
+  - das Tonmodell 1:1 auf einer Messplatte mit Schienen; darüber eine Messbrücke aus
+    Aluminium mit gelbem Schlitten und Taster; daneben Tonofen (60 °C) und
+    Werkzeugwagen für die Modellierer;
+  - die Felge mit 25 Speichen dreifach groß, drehend auf einem Sockel an der Öffnung
+    zur Garage;
+  - sechs Arbeitsplätze an der Hallenwand mit je zwei Monitoren (CAD-Ansichten) und
+    Stuhl;
+  - Drucke mit Rahmen und Spots: Skizzen (Seite, Draufsicht, Front), ein
+    Farbrendering, groß das Rendering an der Ostwand, darunter die Tape-Zeichnung
+    1:1 mit Raster; an der Trennwand die Farb- und Materialwand (die vier Lacke mit
+    ihrem Verlauf, Carbon, Leder, Alu); der Schriftzug PROJECT 25 · DESIGN STUDIO;
+  - Lichtdecke aus zehn Leuchtflächen, heller Harzboden.
 - Garage und Studio sind an der Hallenwand durch eine 448 breite Öffnung verbunden. So
   entsteht eine kurze Runde: Tor West, Garage, Studio, Tor Ost.
 
@@ -51,12 +77,19 @@ Detailstufen `name_1.md3` und `name_2.md3`, die der Renderer selbst lädt.
 | Modell | Dreiecke (voll / _1 / _2) |
 |---|---|
 | `project25_show` (Drehscheibe) | 46.600 / 26.194 / 3.056 |
-| `project25_red`, `project25_blue` (Hebebühnen) | 26.194 / 6.861 / 3.056 |
+| `project25_<lack>_lift` (Rot, Grün, Blau, Gelb; um 90° gedreht) | 26.194 / 6.861 / 3.056 |
 | `project25_clay` (Tonmodell) | 26.194 / 6.861 / 3.056 |
+| `p25_wheel`, `p25_wheel_flat`, `p25_rim_display` (3-fach) | 3.168 |
+| `p25_wheelstack` (vier Räder gestapelt) | 12.672 |
 
 Die Modelle baut `show_model()` in `tools/maptools/make_parked_cars.py`: Karosserie
-mit Rädern auf den Tags, Lackierung aus dem Skin. Das Tonmodell bekommt für alle
-Flächen den Shader `models/mapobjects/q3r_p25reveal/clay`.
+mit Rädern auf den Tags, Lackierung aus dem Skin, auf Wunsch gedreht (`yaw`). Das
+Tonmodell bekommt für alle Flächen den Shader `models/mapobjects/q3r_p25reveal/clay`.
+Einzelne Räder kommen aus `wheel_model()`.
+
+Drucke (Skizzen, Tape-Zeichnung, Lochwand, Banner, Schilder) haben Shader ohne
+Lightmap mit fester Helligkeit. Sonst erzeugt der Renderer mit `r_genNormalMaps`
+aus dem Bild Beulen, und die Linien sehen geprägt aus.
 
 `func_static` mit Origin-Brush braucht den Fix in `g_mover.c` (diese PR): Vorher wurde
 die Entity nur am Weltursprung verlinkt und nie gezeichnet.
@@ -103,9 +136,10 @@ Runde hinten.
 ## Geprüft
 
 - **Kompilieren:** kein Leak. BSP 1,1 MB, Licht in 30 Sekunden.
-- **AAS:** 949 Areas, lädt ohne Fehler.
+- **AAS:** 1.316 Areas, lädt ohne Fehler.
 - **Bots** (`dedicated 1`, `g_gametype 6`, 6 Bots, 5 Minuten): 78 Frags, 118 Items.
   Die Bots holen die Railgun und die Slugs von der Galerie, die Mega Health aus der
-  Garage und das Quad aus dem Studio.
+  Garage und das Quad aus dem Studio. Nach der Detailrunde (3 Minuten): 75 Frags,
+  96 Items, Mega Health aus der Garage.
 - **Derby** (3), **Hot Potato** (10) und **Team DM** (16) starten mit Bots ohne
   Fehler; in Hot Potato wird die Bombe verteilt.

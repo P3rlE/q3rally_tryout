@@ -245,12 +245,30 @@ def own_shaders(made_surfs):
     return len(names)
 
 
-def show_model(car, paint, dst, lod="body.md3", shader=None, target=None):
+def yaw_axis(deg):
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    return ((c, s, 0.0), (-s, c, 0.0), (0.0, 0.0, 1.0))
+
+
+def wheel_model(car, dst, scale=1.0, upright=True):
+    """A single wheel of the car as its own MD3 (car shaders, lit like a car).
+    upright: axle along x as on the car; otherwise lying flat (axle up)."""
+    d = PLAYERS / car
+    wheel, _, _ = read_md3(d / "wheel.md3")
+    axis = ((1, 0, 0), (0, 1, 0), (0, 0, 1)) if upright else ((0, 0, 1), (0, 1, 0), (-1, 0, 0))
+    surfs = [transform(s, (0, 0, 0), axis, (scale, scale, scale)) for s in wheel]
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    mins, maxs = write_md3(dst, surfs)
+    return sum(len(s.tris) for s in surfs), mins, maxs
+
+
+def show_model(car, paint, dst, lod="body.md3", shader=None, target=None, yaw=0.0):
     """A whole car as one MD3 for a map entity (func_rotating model2): the
     body in full detail with its own wheels, painted from a skin and keeping
     the car shaders (lit like a car in game). shader: one shader for every
     surface instead (a clay model). target: at most that many triangles
-    (vertex clustering, md3_lod.py)."""
+    (vertex clustering, md3_lod.py). yaw: the car turned by that many degrees
+    (a map entity without angles, such as func_static)."""
     d = PLAYERS / car
     body, tags, _ = read_md3(d / lod)
     if lod != "body.md3":
@@ -271,6 +289,8 @@ def show_model(car, paint, dst, lod="body.md3", shader=None, target=None):
     if target:
         from md3_lod import reduce_to
         surfs = reduce_to(surfs, target)[0]
+    if yaw:
+        surfs = [transform(s, (0, 0, 0), yaw_axis(yaw)) for s in surfs]
     dst.parent.mkdir(parents=True, exist_ok=True)
     mins, maxs = write_md3(dst, surfs)
     return sum(len(s.tris) for s in surfs), mins, maxs
