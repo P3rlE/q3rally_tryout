@@ -357,6 +357,21 @@ static void R_AddWorldSurface( msurface_t *surf, int dlightBits, int pshadowBits
 				return;
 			}
 		}
+		// the car reflection is small and blurred: leave out the surfaces
+		// smaller than tr.carReflectMinAngle seen from the camera (about a
+		// texel of the reflection the car paint samples)
+		if ( ( tr.viewParms.flags & VPF_CARREFLECT ) && tr.carReflectMinAngle > 0.0f
+			&& !surf->shader->isSky && ( surf->cullinfo.type & CULLINFO_BOX ) ) {
+			vec3_t c, e;
+
+			VectorAdd( surf->cullinfo.bounds[0], surf->cullinfo.bounds[1], c );
+			VectorScale( c, 0.5f, c );
+			VectorSubtract( surf->cullinfo.bounds[1], c, e );
+			if ( VectorLengthSquared( e ) < tr.carReflectMinAngle * tr.carReflectMinAngle
+				* DistanceSquared( c, tr.viewParms.or.origin ) ) {
+				return;
+			}
+		}
 	}
 
 	// try to cull before dlighting or adding

@@ -1782,6 +1782,21 @@ void R_AddEntitySurfaces (void) {
 				|| DistanceSquared( e->origin, tr.viewParms.or.origin ) < CAR_REFLECT_EXCLUDE * CAR_REFLECT_EXCLUDE ) {
 				continue;
 			}
+			// and the models too small to be seen in it
+			if ( tr.carReflectMinAngle > 0.0f ) {
+				vec3_t mins, maxs;
+				float radius;
+
+				R_ModelBounds( e->hModel, mins, maxs );
+				radius = RadiusFromBounds( mins, maxs );
+				if ( e->nonNormalizedAxes ) {
+					radius *= VectorLength( e->axis[0] );
+				}
+				if ( radius * radius < tr.carReflectMinAngle * tr.carReflectMinAngle
+					* DistanceSquared( e->origin, tr.viewParms.or.origin ) ) {
+					continue;
+				}
+			}
 		}
 		// Q3Rally: the water reflection holds models up to half of
 		// r_waterReflectDistance (the cars far up on the road are not seen in it)
@@ -3092,6 +3107,13 @@ much as a small view of the map, whatever its resolution, so the number of
 sides sets the cost. It holds the map, the sky and the models further than
 CAR_REFLECT_EXCLUDE from the camera, without dynamic lights, lamp shadows,
 polys (smoke, marks) or mirror views.
+
+r_carReflectionRate caps the sides per second (the whole cube that many
+times a second), so a high frame rate does not render the cube more often
+than the eye needs: at 20 and 120 fps a side every second frame or so.
+r_carReflectionMinSize leaves out surfaces and models smaller than that many
+texels of the reflection the car paint samples (CAR_REFLECT_BLUR), and the
+models take their lowest LOD (R_ComputeLOD).
 =================
 */
 void R_RenderCarReflection( void ) {
@@ -3131,6 +3153,44 @@ void R_RenderCarReflection( void ) {
 	tr.refdef.numPolys = 0;
 
 	sides = r_carReflections->integer >= 3 ? 6 : r_carReflections->integer;
+
+	// at most r_carReflectionRate cubes a second: a budget of sides that
+	// grows with the time, never by more than one frame's sides
+	if ( r_carReflectionRate->value > 0.0f ) {
+		int now = ri.Milliseconds();
+		int dt = now - tr.carReflectLastTime;
+
+		if ( tr.carReflectLastTime == 0 || dt < 0 || dt > 250 ) {
+			dt = 0;
+			tr.carReflectBudget = sides;
+		}
+		tr.carReflectLastTime = now;
+		tr.carReflectBudget += dt * 0.001f * r_carReflectionRate->value * 6.0f;
+		if ( tr.carReflectBudget > sides ) {
+			tr.carReflectBudget = sides;
+		}
+		if ( sides > (int)tr.carReflectBudget ) {
+			sides = (int)tr.carReflectBudget;
+		}
+		tr.carReflectBudget -= sides;
+	}
+
+	// a texel of the blurred reflection, as an angle: (90 degrees / texels of a side at its mip)
+	tr.carReflectMinAngle = 0.0f;
+	if ( r_carReflectionMinSize->value > 0.0f && tr.carReflectFbo->width > 0 ) {
+		float texels = tr.carReflectFbo->width / powf( 2.0f, CAR_REFLECT_BLUR );
+
+		tr.carReflectMinAngle = r_carReflectionMinSize->value * ( M_PI * 0.5f ) / MAX( texels, 1.0f );
+	}
+
+	if ( !sides ) {
+		tr.refdef.num_dlights = numDlights;
+		tr.refdef.spotMask = spotMask;
+		tr.refdef.numLampShadows = numLampShadows;
+		tr.refdef.numPolys = numPolys;
+		return;
+	}
+
 	for ( n = 0; n < sides; n++ ) {
 		int side = tr.carReflectSide;
 

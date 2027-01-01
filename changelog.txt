@@ -4,6 +4,12 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Cheaper car reflection: the cube map is renewed at most r_carReflectionRate
+  times a second (default 20) instead of every frame, so a high frame rate no
+  longer renders it more often; surfaces and models smaller than
+  r_carReflectionMinSize texels of the blurred reflection (default 2) are
+  left out, and models use their lowest LOD in it. r_carReflectionRate 0
+  and r_carReflectionMinSize 0 give the old behaviour.
 - Light and shadow audit (docs/renderer/licht_und_schatten.md): every light
   and shadow path of the OpenGL2 renderer, what it costs, where they clash,
   and a plan for the next stages. New tools/render_bench: a frame time

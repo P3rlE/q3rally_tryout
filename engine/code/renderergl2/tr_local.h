@@ -1676,6 +1676,9 @@ typedef struct {
 	qboolean				wetSceneValid;
 	FBO_t					*carReflectFbo;
 	int						carReflectSide;		// next side to render
+	float					carReflectMinAngle;	// Q3Rally: smallest surface (radius / distance) in the car reflection
+	float					carReflectBudget;	// Q3Rally: car reflection sides due (r_carReflectionRate)
+	int						carReflectLastTime;
 	FBO_t					*depthFbo;
 	FBO_t					*pshadowFbos[MAX_DRAWN_PSHADOWS];
 	FBO_t					*screenScratchFbo;
@@ -2020,6 +2023,8 @@ extern  cvar_t  *r_carReflectionSize;
 extern  cvar_t  *r_carReflectionStrength;
 extern  cvar_t  *r_waterReflectDistance;
 extern  cvar_t  *r_carReflectionDistance;
+extern  cvar_t  *r_carReflectionRate;
+extern  cvar_t  *r_carReflectionMinSize;
 extern  cvar_t  *r_carDirt;
 extern  cvar_t  *r_carPaintFinish;
 
