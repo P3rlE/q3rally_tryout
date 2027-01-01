@@ -4,6 +4,14 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Project 25 Reveal, details 1: the garage has five lift bays with the lift
+  model and cars at three heights, a workbench and pegboard, a tyre rack,
+  tool chests, a wheel balancer, a tyre changer, a compressor and loose
+  tyres to knock around. The design studio has a measuring bridge over the
+  clay model, desks with CAD screens, a turning rim display, a 1:1 tape
+  drawing, a colour and material wall and a light ceiling. Prints use
+  shaders without a lightmap, so they no longer look embossed with
+  generated normal maps. Lower backstage ceiling and gates.
 - New deathmatch map Project 25 Reveal (q3r_p25reveal): the launch hall of
   Project 25 for DM, Team DM, Derby and Hot Potato. An open, fast hall with
   the car turning on a stage in the middle, an LED cube, galleries with
