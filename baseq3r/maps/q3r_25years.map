@@ -728722,6 +728722,102 @@
 "origin" "-3153 -2187 408"
 }
 {
+"classname" "weapon_rocketlauncher"
+"origin" "4091 -11621 360"
+}
+{
+"classname" "ammo_rockets"
+"origin" "4093 -11437 360"
+}
+{
+"classname" "rally_item_turbo"
+"origin" "8883 -11094 391"
+}
+{
+"classname" "weapon_shotgun"
+"origin" "13030 -4639 561"
+}
+{
+"classname" "ammo_shells"
+"origin" "12851 -4688 563"
+}
+{
+"classname" "rally_weapon_mine"
+"origin" "15113 -652 670"
+}
+{
+"classname" "weapon_plasmagun"
+"origin" "13111 5274 836"
+}
+{
+"classname" "ammo_cells"
+"origin" "13145 5455 844"
+}
+{
+"classname" "item_armor_yellow"
+"origin" "10094 6749 935"
+}
+{
+"classname" "rally_weapon_oil"
+"origin" "2463 8595 1144"
+}
+{
+"classname" "item_health"
+"origin" "2383 8428 1146"
+}
+{
+"classname" "rally_weapon_smoke"
+"origin" "-5754 8454 1200"
+}
+{
+"classname" "weapon_grenadelauncher"
+"origin" "-14728 7697 1122"
+}
+{
+"classname" "ammo_grenades"
+"origin" "-14636 7537 1116"
+}
+{
+"classname" "rally_item_turbo"
+"origin" "-17163 15 512"
+}
+{
+"classname" "weapon_rocketlauncher"
+"origin" "-11599 -2519 404"
+}
+{
+"classname" "ammo_rockets"
+"origin" "-11439 -2519 404"
+}
+{
+"classname" "item_health_large"
+"origin" "-13994 -5040 404"
+}
+{
+"classname" "weapon_flamethrower"
+"origin" "-7712 -8240 404"
+}
+{
+"classname" "ammo_flame"
+"origin" "-7712 -8080 404"
+}
+{
+"classname" "rally_weapon_bio"
+"origin" "-6805 -5039 404"
+}
+{
+"classname" "item_armor_green"
+"origin" "-9520 -2840 404"
+}
+{
+"classname" "ammo_shells"
+"origin" "-9680 -2840 404"
+}
+{
+"classname" "item_health"
+"origin" "-2444 -5680 384"
+}
+{
 "classname" "light"
 "origin" "600 -10820 1103"
 "light" "500"

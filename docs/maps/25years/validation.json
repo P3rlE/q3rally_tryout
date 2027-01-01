@@ -373,6 +373,7 @@
     "flags": 36
   },
   "fuel": 10,
+  "pickups": 24,
   "tunnel_cap": 768,
   "tunnel_cap_trees": 135,
   "forest": {

@@ -4,6 +4,8 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- 25 Years Circuit now also runs Racing DM, Team Racing DM and Elimination:
+  24 weapons and items on the road round the lap.
 - Project 25 Reveal, details 1: the garage has five lift bays with the lift
   model and cars at three heights, a workbench and pegboard, a tyre rack,
   tool chests, a wheel balancer, a tyre changer, a compressor and loose
