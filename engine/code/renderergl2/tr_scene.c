@@ -648,6 +648,7 @@ void R_UpdateColorLut( void ) {
 void RE_RenderScene( const refdef_t *fd ) {
 	viewParms_t		parms;
 	int				startTime;
+	qboolean		small;
 
 	if ( !tr.registered ) {
 		return;
@@ -682,8 +683,13 @@ void RE_RenderScene( const refdef_t *fd ) {
 		R_RenderPshadowMaps(fd);
 	}
 
+	// Q3Rally: a scene narrower than half the screen (the rear view, the
+	// minimap) is drawn cheaper: no sun shadows and no depth prepass of its
+	// own, no water reflection, the small surfaces and models left out
+	small = !( fd->rdflags & RDF_NOWORLDMODEL ) && tr.refdef.width < glConfig.vidWidth / 2;
+
 	// playing with even more shadows
-	if(glRefConfig.framebufferObject && r_sunlightMode->integer && !( fd->rdflags & RDF_NOWORLDMODEL ) && (r_forceSun->integer || tr.sunShadows))
+	if(glRefConfig.framebufferObject && r_sunlightMode->integer && !( fd->rdflags & RDF_NOWORLDMODEL ) && !small && (r_forceSun->integer || tr.sunShadows))
 	{
 		if (r_shadowCascadeZFar->integer != 0)
 		{
@@ -783,9 +789,13 @@ void RE_RenderScene( const refdef_t *fd ) {
 
 	VectorCopy( fd->vieworg, parms.pvsOrigin );
 
-	if(!( fd->rdflags & RDF_NOWORLDMODEL ) && r_depthPrepass->value && ((r_forceSun->integer) || tr.sunShadows || tr.refdef.numLampShadows))
+	if(!( fd->rdflags & RDF_NOWORLDMODEL ) && !small && r_depthPrepass->value && ((r_forceSun->integer) || tr.sunShadows || tr.refdef.numLampShadows))
 	{
 		parms.flags = VPF_USESUNLIGHT;
+	}
+	if ( small )
+	{
+		parms.flags |= VPF_SMALLVIEW;
 	}
 
 	R_RenderView( &parms );

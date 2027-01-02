@@ -42,7 +42,10 @@ def parse(text):
 
 
 def parse_gpu(text):
-    """GPU times of a --gpu run: (map, spot, "shadows 0.10, ..., total 8.00")."""
+    """GPU times of a --gpu run: (map, spot, "shadows 0.10, ..., total 8.00", triangles).
+
+    triangles is the "GPU k triangles per frame" line that follows (newer
+    builds), or None."""
     out, cur = [], None
     for line in text.splitlines():
         m = re.search(r"SB_GPU (\S+) (\d+)", line)
@@ -51,9 +54,13 @@ def parse_gpu(text):
             continue
         m = re.search(r"GPU ms per frame: (.*)", line)
         if m and cur:
-            out.append((cur[0], cur[1], m.group(1).strip()))
+            out.append([cur[0], cur[1], m.group(1).strip(), None])
             cur = None
-    return out
+            continue
+        m = re.search(r"GPU k triangles per frame: (.*)", line)
+        if m and out and out[-1][3] is None:
+            out[-1][3] = m.group(1).strip()
+    return [tuple(o) for o in out]
 
 
 def main():
@@ -74,8 +81,10 @@ def main():
     gpu = parse_gpu(Path(args.log).read_text(errors="ignore"))
     if gpu:
         print("\nGPU ms per frame (graphics card only):")
-        for m, spot, parts in gpu:
+        for m, spot, parts, tris in gpu:
             print(f"{m:16} {spot:>4}  {parts}")
+            if tris:
+                print(f"{'':16} {'':>4}  k triangles: {tris}")
     if args.json:
         Path(args.json).write_text(json.dumps(runs, indent=2) + "\n", encoding="utf-8")
 

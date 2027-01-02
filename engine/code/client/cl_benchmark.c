@@ -322,6 +322,10 @@ void CL_BenchmarkCompleted( void ) {
 		return;
 	}
 	re.GpuTimers( qfalse, gpu, sizeof( gpu ) );
+	s = strchr( gpu, '#' );		// the triangle counts: not kept here
+	if ( s ) {
+		*s = '\0';
+	}
 	if ( bench.frames <= BENCH_WARMUP_FRAMES ) {
 		bench.start[bench.scene] = bench.measured;	// too short to measure anything
 	}
@@ -463,13 +467,14 @@ CL_GpuTimer_f (Q3Rally)
 
 "gputimer start" starts the renderer's GPU timers, "gputimer stop" prints
 what each part of a frame cost the graphics card since then, on average:
-"GPU ms per frame: shadows 0.10, ..., total 8.00". The render benchmark
+"GPU ms per frame: shadows 0.10, ..., total 8.00", then the thousands of
+triangles each part drew: "GPU k triangles per frame: ...". The render benchmark
 scripts (tools/render_bench) use it to tell GPU time from CPU time.
 ==================
 */
 static void CL_GpuTimer_f( void ) {
-	char gpu[512];
-	char *s;
+	char gpu[1024];
+	char *s, *tris;
 
 	if ( bench.active ) {
 		Com_Printf( "gputimer: the benchmark is running.\n" );
@@ -488,11 +493,22 @@ static void CL_GpuTimer_f( void ) {
 		Com_Printf( "GPU ms per frame: not measured (no GL_ARB_timer_query or no frames)\n" );
 		return;
 	}
+	tris = strchr( gpu, '#' );
+	if ( tris ) {
+		*tris++ = '\0';
+	}
 	Com_Printf( "GPU ms per frame: " );
 	for ( s = strtok( gpu, ";" ); s; s = strtok( NULL, ";" ) ) {
 		Com_Printf( "%s%s", s == gpu ? "" : ", ", s );
 	}
 	Com_Printf( "\n" );
+	if ( tris && *tris ) {
+		Com_Printf( "GPU k triangles per frame: " );
+		for ( s = strtok( tris, ";" ); s; s = strtok( NULL, ";" ) ) {
+			Com_Printf( "%s%s", s == tris ? "" : ", ", s );
+		}
+		Com_Printf( "\n" );
+	}
 }
 
 void CL_BenchmarkInit( void ) {

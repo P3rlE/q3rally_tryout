@@ -99,7 +99,7 @@ def test_benchmark_reports_snapshot_frames_and_writes_every_frame():
 
 def test_gpu_timers_tell_the_views_apart():
     backend = (ROOT / "engine/code/renderergl2/tr_backend.c").read_text()
-    assert '"car reflection", "water", "cube maps", "main view", "rear view", "minimap", "post"' in backend
+    assert '"car reflection", "water", "cube maps", "depth prepass", "main view", "rear view", "minimap", "post"' in backend
     assert "view->or.axis[0][2] < -0.9f ? GT_MINIMAP : GT_REAR" in backend
 
 
@@ -118,3 +118,18 @@ def test_benchmark_page_is_on_the_graphics_settings():
     # the presets run with VSync off and the settings come back afterwards
     assert 'trap_Cvar_Set( "r_swapInterval", "0" );' in page
     assert '"writeconfig " BENCH_RESTORE_CFG' in page and '"exec " BENCH_RESTORE_CFG' in page
+
+
+def test_small_views_are_drawn_cheaper():
+    scene = (ROOT / "engine/code/renderergl2/tr_scene.c").read_text(encoding="latin-1")
+    assert "tr.refdef.width < glConfig.vidWidth / 2" in scene and "parms.flags |= VPF_SMALLVIEW" in scene
+    backend = (ROOT / "engine/code/renderergl2/tr_backend.c").read_text(encoding="latin-1")
+    # no depth prepass in the small views and the car reflection
+    assert "!(backEnd.viewParms.flags & (VPF_SMALLVIEW | VPF_CARREFLECT))" in backend
+    # the GPU timers count the triangles too, after a '#'
+    assert 'Q_strcat( report, size, "#" );' in backend
+    client = (ROOT / "engine/code/client/cl_benchmark.c").read_text(encoding="latin-1")
+    assert "GPU k triangles per frame: " in client
+    init = (ROOT / "engine/code/renderergl2/tr_init.c").read_text(encoding="latin-1")
+    for cvar, value in (("r_smallViewMinSize", "4"), ("r_smallViewDistance", "0"), ("r_waterReflectMinSize", "2")):
+        assert f'ri.Cvar_Get( "{cvar}", "{value}", CVAR_ARCHIVE )' in init

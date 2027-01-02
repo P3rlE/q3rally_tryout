@@ -2093,7 +2093,7 @@ static void RB_WaterPass( shaderCommands_t *input )
 	GLSL_SetUniformVec4(sp, UNIFORM_COLOR, shader->waterColor);
 
 	VectorSet4(vec, 1.0f / shader->waterTile, shader->waterSpeed, shader->waterDistortion,
-		backEnd.waterReflectionReady ? 1.0f : 0.0f);
+		( backEnd.waterReflectionReady && !( backEnd.viewParms.flags & VPF_SMALLVIEW ) ) ? 1.0f : 0.0f);
 	GLSL_SetUniformVec4(sp, UNIFORM_NORMALSCALE, vec);
 
 	VectorSet4(vec, shader->waterFresnelBias, shader->waterFresnelPower, shader->waterSpecular, 0.0f);

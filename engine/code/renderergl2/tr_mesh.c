@@ -237,6 +237,11 @@ int R_ComputeLOD( trRefEntity_t *ent ) {
 		else
 			projectedRadius = ProjectRadius( radius, ent->e.origin );
 
+		// Q3Rally: in a small view (rear view, minimap) a model is as big
+		// on the screen as the view is: its LOD goes by that size
+		if ( tr.viewParms.flags & VPF_SMALLVIEW )
+			projectedRadius *= tr.viewParms.viewportHeight / (float)glConfig.vidHeight;
+
 		if ( projectedRadius != 0 )
 		{
 			lodscale = r_lodscale->value;

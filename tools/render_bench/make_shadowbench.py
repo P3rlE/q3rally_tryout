@@ -50,12 +50,15 @@ each twice (spot 0 and 1) to show the noise.
 generated maps goes, at one spot each (the spawn point, in 25 Years also the
 city), one car: "all" with the player's settings, "noworld" (r_drawworld 0),
 "noents" (r_drawentities 0), "lod2" (r_lodbias 2), "nopost" (r_postProcess 0),
-"nohaze" (r_haze 0) and, after a vid_restart, "halfres" at 960 x 540 (if
+"nohaze" (r_haze 0), "noviews" (no rear view and minimap), "allsizes"
+(r_smallViewMinSize 0, r_waterReflectMinSize 0: the small surfaces back in
+the rear view, minimap and water reflection) and, after a vid_restart, "halfres" at 960 x 540 (if
 that saves much, the pixels cost; if not, the geometry or the CPU). After
 "all" the GPU timers ("gputimer start/stop", needs an exe and renderer with
 that command) measure what the graphics card itself spends per frame, framed
 by "SB_GPU <map> <spot>": if that is much less than the frame time, the CPU
-(the driver calls of the renderer) is the limit.
+(the driver calls of the renderer) is the limit. Newer builds add the
+triangles each part drew ("GPU k triangles per frame").
 """
 import argparse
 import re
@@ -79,6 +82,7 @@ DEFAULTS = {
     "r_carReflectionDistance": "4000", "r_shadowLod": "1", "r_shadowLodBias": "0",
     "r_lodbias": "0", "r_postProcess": "1", "r_haze": "1",
     "r_mode": "-2", "r_customwidth": "1280", "r_customheight": "720",
+    "cg_drawRearView": "1", "cg_drawMMap": "1", "r_smallViewMinSize": "4", "r_waterReflectMinSize": "2",
 }
 # tests without a vid_restart: name, cvar, value
 QUICK = [("nolamp", "r_lampShadows", "0"), ("nohlshadow", "r_headlightShadows", "0"),
@@ -268,7 +272,9 @@ GPU_SCENES = [
 ]
 # test name -> cvars (reset to the player's values, or the defaults of cheat cvars, afterwards)
 GPU_TESTS = [("noworld", {"r_drawworld": "0"}), ("noents", {"r_drawentities": "0"}),
-             ("lod2", {"r_lodbias": "2"}), ("nopost", {"r_postProcess": "0"}), ("nohaze", {"r_haze": "0"})]
+             ("lod2", {"r_lodbias": "2"}), ("nopost", {"r_postProcess": "0"}), ("nohaze", {"r_haze": "0"}),
+             ("noviews", {"cg_drawRearView": "0", "cg_drawMMap": "0"}),
+             ("allsizes", {"r_smallViewMinSize": "0", "r_waterReflectMinSize": "0"})]
 CHEAT_DEFAULTS = {"r_drawworld": "1", "r_drawentities": "1"}
 GPU_WARM, GPU_FRAMES = 100, 200
 
