@@ -331,11 +331,24 @@ static void R_AddWorldSurface( msurface_t *surf, int dlightBits, int pshadowBits
 
 	// Q3Rally: the water reflection and the car reflection cube map hold
 	// the map only up to a distance (the sky beyond it) and no decals: on
-	// open maps they would draw the whole map again each
-	if ( tr.viewParms.flags & ( VPF_WATERREFLECTION | VPF_CARREFLECT ) ) {
-		float limit = ( tr.viewParms.flags & VPF_WATERREFLECTION ) ? r_waterReflectDistance->value : r_carReflectionDistance->value;
+	// open maps they would draw the whole map again each. The small views
+	// (rear view, minimap) keep the decals (road markings) and go up to
+	// r_smallViewDistance.
+	if ( tr.viewParms.flags & ( VPF_WATERREFLECTION | VPF_CARREFLECT | VPF_SMALLVIEW ) ) {
+		float limit, minAngle = 0.0f;
 
-		if ( surf->shader->polygonOffset ) {
+		if ( tr.viewParms.flags & VPF_WATERREFLECTION ) {
+			limit = r_waterReflectDistance->value;
+			minAngle = tr.viewMinAngle;
+		} else if ( tr.viewParms.flags & VPF_CARREFLECT ) {
+			limit = r_carReflectionDistance->value;
+			minAngle = tr.carReflectMinAngle;
+		} else {
+			limit = r_smallViewDistance->value;
+			minAngle = tr.viewMinAngle;
+		}
+
+		if ( surf->shader->polygonOffset && !( tr.viewParms.flags & VPF_SMALLVIEW ) ) {
 			return;
 		}
 		if ( limit > 0.0f && !surf->shader->isSky && ( surf->cullinfo.type & CULLINFO_BOX ) ) {
@@ -359,16 +372,16 @@ static void R_AddWorldSurface( msurface_t *surf, int dlightBits, int pshadowBits
 		}
 		// the car reflection is small and blurred: leave out the surfaces
 		// smaller than tr.carReflectMinAngle seen from the camera (about a
-		// texel of the reflection the car paint samples)
-		if ( ( tr.viewParms.flags & VPF_CARREFLECT ) && tr.carReflectMinAngle > 0.0f
-			&& !surf->shader->isSky && ( surf->cullinfo.type & CULLINFO_BOX ) ) {
+		// texel of the reflection the car paint samples); the small views
+		// and the water reflection the ones smaller than r_smallViewMinSize
+		// or r_waterReflectMinSize pixels
+		if ( minAngle > 0.0f && !surf->shader->isSky && ( surf->cullinfo.type & CULLINFO_BOX ) ) {
 			vec3_t c, e;
 
 			VectorAdd( surf->cullinfo.bounds[0], surf->cullinfo.bounds[1], c );
 			VectorScale( c, 0.5f, c );
 			VectorSubtract( surf->cullinfo.bounds[1], c, e );
-			if ( VectorLengthSquared( e ) < tr.carReflectMinAngle * tr.carReflectMinAngle
-				* DistanceSquared( c, tr.viewParms.or.origin ) ) {
+			if ( VectorLengthSquared( e ) < minAngle * minAngle * DistanceSquared( c, tr.viewParms.or.origin ) ) {
 				return;
 			}
 		}

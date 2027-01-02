@@ -4,6 +4,20 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- Cheaper rear view, minimap and water reflection (OpenGL2). The graphics
+  card timers showed that on 25 Years Circuit these extra views cost more
+  than the main view: a scene narrower than half the screen (rear view,
+  minimap) drew the whole map twice (depth prepass), rendered its own sun
+  shadow maps and its own water reflection. Now the small views have no
+  depth prepass, sun shadow maps or water reflection of their own (their
+  water shows its colour), their models take the LOD of their size on the
+  screen, and surfaces and models smaller than r_smallViewMinSize pixels
+  (default 4) are left out; r_smallViewDistance (default 0 = all) can limit
+  how far they see. The water reflection leaves out what is smaller than
+  r_waterReflectMinSize pixels (default 2), and the car reflection cube map
+  has no depth prepass either. gputimer also prints the triangles each part
+  of the frame drew; make_shadowbench.py --gpu has the tests "noviews" and
+  "allsizes". See docs/renderer/nebenansichten.md.
 - New console command gputimer (start/stop): what each part of a frame
   costs the graphics card, on average (shadows, car reflection, depth
   prepass, main view, post, ...). The benchmark shows the depth prepass on

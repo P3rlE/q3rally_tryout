@@ -917,7 +917,8 @@ typedef enum {
 	VPF_FARPLANEFRUSTUM = 0x40,
 	VPF_NOCUBEMAPS      = 0x80,
 	VPF_WATERREFLECTION = 0x100,	// Q3Rally: copy this mirror view into tr.waterReflectionImage
-	VPF_CARREFLECT      = 0x200		// Q3Rally: a side of the car reflection cube map
+	VPF_CARREFLECT      = 0x200,	// Q3Rally: a side of the car reflection cube map
+	VPF_SMALLVIEW       = 0x400		// Q3Rally: a scene narrower than half the screen (rear view, minimap)
 } viewParmFlags_t;
 
 typedef struct {
@@ -1677,6 +1678,7 @@ typedef struct {
 	FBO_t					*carReflectFbo;
 	int						carReflectSide;		// next side to render
 	float					carReflectMinAngle;	// Q3Rally: smallest surface (radius / distance) in the car reflection
+	float					viewMinAngle;		// Q3Rally: the same for the small views and the water reflection
 	float					carReflectBudget;	// Q3Rally: car reflection sides due (r_carReflectionRate)
 	int						carReflectLastTime;
 	FBO_t					*depthFbo;
@@ -2027,6 +2029,9 @@ extern  cvar_t  *r_carReflectionRate;
 extern  cvar_t  *r_shadowLodBias;
 extern  cvar_t  *r_shadowLod;
 extern  cvar_t  *r_carReflectionMinSize;
+extern  cvar_t  *r_smallViewMinSize;
+extern  cvar_t  *r_smallViewDistance;
+extern  cvar_t  *r_waterReflectMinSize;
 extern  cvar_t  *r_carDirt;
 extern  cvar_t  *r_carPaintFinish;
 

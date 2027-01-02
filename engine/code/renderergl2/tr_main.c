@@ -1654,7 +1654,7 @@ void R_SortDrawSurfs( drawSurf_t *drawSurfs, int numDrawSurfs ) {
 
 	// Q3Rally: q3r_water surfaces are sorted after the opaque world; the
 	// first visible one renders the mirror view into the reflection texture
-	if ( !mirrored && tr.waterReflectionFbo && !tr.viewParms.isPortal ) {
+	if ( !mirrored && tr.waterReflectionFbo && !tr.viewParms.isPortal && !( tr.viewParms.flags & VPF_SMALLVIEW ) ) {
 		for ( i = 0 ; i < numDrawSurfs ; i++ ) {
 			R_DecomposeSort( (drawSurfs+i)->sort, &entityNum, &shader, &fogNum, &dlighted, &pshadowed );
 
@@ -1798,6 +1798,34 @@ void R_AddEntitySurfaces (void) {
 				}
 			}
 		}
+		// Q3Rally: the small views (rear view, minimap) and the water
+		// reflection leave out the models smaller than r_smallViewMinSize or
+		// r_waterReflectMinSize pixels, the small views those further than
+		// r_smallViewDistance too
+		if ( tr.viewParms.flags & ( VPF_SMALLVIEW | VPF_WATERREFLECTION ) ) {
+			const refEntity_t *e = &tr.refdef.entities[i].e;
+			float d2 = DistanceSquared( e->origin, tr.viewParms.or.origin );
+
+			if ( ( tr.viewParms.flags & VPF_SMALLVIEW ) && r_smallViewDistance->value > 0.0f
+				&& !( e->renderfx & ( RF_FIRST_PERSON | RF_DEPTHHACK ) )
+				&& d2 > r_smallViewDistance->value * r_smallViewDistance->value ) {
+				continue;
+			}
+			if ( tr.viewMinAngle > 0.0f && e->reType == RT_MODEL
+				&& !( e->renderfx & ( RF_FIRST_PERSON | RF_DEPTHHACK ) ) ) {
+				vec3_t mins, maxs;
+				float radius;
+
+				R_ModelBounds( e->hModel, mins, maxs );
+				radius = RadiusFromBounds( mins, maxs );
+				if ( e->nonNormalizedAxes ) {
+					radius *= VectorLength( e->axis[0] );
+				}
+				if ( radius * radius < tr.viewMinAngle * tr.viewMinAngle * d2 ) {
+					continue;
+				}
+			}
+		}
 		// Q3Rally: the water reflection holds models up to half of
 		// r_waterReflectDistance (the cars far up on the road are not seen in it)
 		if ( ( tr.viewParms.flags & VPF_WATERREFLECTION ) && r_waterReflectDistance->value > 0.0f ) {
@@ -1933,6 +1961,23 @@ void R_RenderView (viewParms_t *parms) {
 	R_RotateForViewer ();
 
 	R_SetupProjection(&tr.viewParms, r_zproj->value, tr.viewParms.zFar, qtrue);
+
+	// Q3Rally: the smallest surface and model of a small view (rear view,
+	// minimap) and the water reflection, as an angle (radius / distance):
+	// r_smallViewMinSize and r_waterReflectMinSize pixels of the view
+	tr.viewMinAngle = 0.0f;
+	{
+		float size = 0.0f;
+
+		if ( tr.viewParms.flags & VPF_SMALLVIEW ) {
+			size = r_smallViewMinSize->value;
+		} else if ( tr.viewParms.flags & VPF_WATERREFLECTION ) {
+			size = r_waterReflectMinSize->value;
+		}
+		if ( size > 0.0f ) {
+			tr.viewMinAngle = 0.5f * size * DEG2RAD( tr.viewParms.fovX ) / MAX( tr.viewParms.viewportWidth, 1 );
+		}
+	}
 
 	R_GenerateDrawSurfs();
 

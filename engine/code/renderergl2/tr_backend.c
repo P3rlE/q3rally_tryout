@@ -950,7 +950,12 @@ const void	*RB_DrawSurfs( const void *data ) {
 		qglEnable(GL_DEPTH_CLAMP);
 	}
 
-	if (glRefConfig.framebufferObject && !(backEnd.refdef.rdflags & RDF_NOWORLDMODEL) && (r_depthPrepass->integer || isShadowView))
+	// Q3Rally: no depth prepass in the small views (rear view, minimap) and
+	// the car reflection cube map: nothing there reads the depth (no sun
+	// shadow mask, soft particles or wet ground of their own), and their few
+	// pixels cost less than drawing all the geometry a second time
+	if (glRefConfig.framebufferObject && !(backEnd.refdef.rdflags & RDF_NOWORLDMODEL)
+		&& ((r_depthPrepass->integer && !(backEnd.viewParms.flags & (VPF_SMALLVIEW | VPF_CARREFLECT))) || isShadowView))
 	{
 		FBO_t *oldFbo = glState.currentFBO;
 		vec4_t viewInfo;
@@ -1943,7 +1948,8 @@ view, the minimap, post-processing, 2D); the time between two stamps goes
 to the kind of the first. The stamps
 are read GT_FRAMES frames later, when the GPU is done with them, so
 measuring never waits for the GPU; a frame whose stamps are not ready yet
-is left out.
+is left out. The triangles each kind drew (backEnd.pc.c_totalIndexes, all
+passes) are counted too, to tell geometry from pixels.
 
 =============================================================================
 */
@@ -1965,7 +1971,23 @@ static struct {
 	double		nsec[GT_NUM];
 	int			frames;		// frames read back
 	int			skipped;	// frames whose stamps were not ready
+	double		indexes[GT_NUM];	// indexes drawn per kind
+	int			lastIndexes;		// backEnd.pc.c_totalIndexes at the last count
+	int			indexFrames;		// frames the indexes were counted in
 } gt;
+
+/* the indexes drawn since the last count go to the current kind */
+static void RB_GpuCountIndexes( void ) {
+	int cur = backEnd.pc.c_totalIndexes;
+
+	if ( cur < gt.lastIndexes ) {
+		gt.lastIndexes = 0;		// the counters were cleared at the end of a frame
+	}
+	if ( gt.kind >= 0 ) {
+		gt.indexes[gt.kind] += cur - gt.lastIndexes;
+	}
+	gt.lastIndexes = cur;
+}
 
 static void RB_GpuMark( int kind ) {
 	int n;
@@ -1973,6 +1995,7 @@ static void RB_GpuMark( int kind ) {
 	if ( !gt.on || kind == gt.kind ) {
 		return;
 	}
+	RB_GpuCountIndexes();
 	n = gt.count[gt.slot];
 	if ( n >= GT_MARKS - 1 ) {
 		return;		// keep the last one for the end of the frame
@@ -2032,6 +2055,8 @@ static void RB_GpuEndFrame( void ) {
 	if ( !gt.on ) {
 		return;
 	}
+	RB_GpuCountIndexes();
+	gt.indexFrames++;
 	n = gt.count[gt.slot];
 	if ( n > 0 ) {
 		qglQueryCounter( gt.queries[gt.slot][n], GL_TIMESTAMP );
@@ -2098,6 +2123,9 @@ void RE_GpuTimers( qboolean start, char *report, int size ) {
 	if ( start ) {
 		Com_Memset( gt.count, 0, sizeof( gt.count ) );
 		Com_Memset( gt.nsec, 0, sizeof( gt.nsec ) );
+		Com_Memset( gt.indexes, 0, sizeof( gt.indexes ) );
+		gt.lastIndexes = backEnd.pc.c_totalIndexes;
+		gt.indexFrames = 0;
 		gt.frames = gt.skipped = 0;
 		gt.slot = 0;
 		gt.kind = -2;
@@ -2143,6 +2171,24 @@ void RE_GpuTimers( qboolean start, char *report, int size ) {
 	}
 	Com_sprintf( part, sizeof( part ), ";total %.2f", total / 1.0e6 / gt.frames );
 	Q_strcat( report, size, part );
+
+	// then, after a '#', the thousands of triangles per frame
+	if ( gt.indexFrames ) {
+		double tris = 0.0;
+
+		Q_strcat( report, size, "#" );
+		for ( i = GT_SHADOWS; i <= GT_NUM; i++ ) {
+			int kind = i % GT_NUM;
+			if ( kind == GT_CUBEMAP && gt.nsec[kind] / gt.frames < 5000.0 ) {
+				continue;
+			}
+			tris += gt.indexes[kind];
+			Com_sprintf( part, sizeof( part ), "%s %.0f;", gtNames[kind], gt.indexes[kind] / 3.0e3 / gt.indexFrames );
+			Q_strcat( report, size, part );
+		}
+		Com_sprintf( part, sizeof( part ), "total %.0f", tris / 3.0e3 / gt.indexFrames );
+		Q_strcat( report, size, part );
+	}
 }
 
 /* the GL context goes away with a renderer restart */
