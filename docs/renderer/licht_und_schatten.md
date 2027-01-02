@@ -540,3 +540,42 @@ Lokal geprüft (llvmpipe, Pers Einstellungen):
 
 Nicht geprüft: das Ein- und Ausblenden der Scheinwerferschatten mit mehreren Autos.
 Das braucht einen Test im Spiel.
+
+## 10. Stufe 3, Teil 1: Scheinwerfertextur, Fleck, Map-Test (umgesetzt)
+
+Betrifft B1, B4 und B7.
+
+**Scheinwerfer auf welt-gekachelten Flächen (B1):**
+- Die Scheinwerferpasse nehmen jetzt auch Stufen mit `tcGen vector` (etwa 470
+  Shader, z. B. Hallenböden).
+- Die Texturkoordinaten rechnen sie wie der Hauptpass aus der Lage.
+- Vorher beleuchtete der Kegel diese Flächen, als wären sie weiß. Am deutlichsten
+  war das bei dunklen Böden und beim roten Schein der Rücklichter.
+
+**Kein doppelter Schatten unter dem Auto (B4):**
+- `R_SoftenBlobShadows` sucht einmal pro Szene die Flecken unter den Autos (Shader
+  `markShadow`).
+- Erreicht eine Lampe mit Schatten oder ein Scheinwerfer mit Schattenkarte das Auto,
+  wird der Fleck bis zur Hälfte heller, je nachdem wie stark das Licht dort ist.
+  Für die Sonne halbiert cgame ihn schon.
+
+**Map-Test weich (B7):**
+- Ein Autoschatten zählt nur, wo die Map selbst im Licht liegt. Das prüfen Sonne und
+  Lampen jetzt mit einem gemeinsamen Baustein (`SF_MapLit`).
+- Er nimmt mehr Abtastungen auf der Vogel-Scheibe und eine weiche Rampe
+  (`smoothstep`) statt `* 2.0` und Abschneiden.
+- Die groben Map-Karten machen damit keine harten hellen Streifen mehr neben Säulen
+  und Wänden.
+
+![Scheinwerfer und Fleck](bilder/stufe3_scheinwerfer_fleck.jpg)
+
+Project 25, Garage (llvmpipe, Pers Einstellungen). Oben die Scheinwerfer an: Der rote
+Schein der Rücklichter und der Kegel auf dem Boden tragen jetzt die Bodentextur.
+Unten der Fleck unter dem Auto: Vorher lag ein hartes graues Rechteck unter dem
+Lampenschatten, jetzt ist er unter dem Lampenschatten kaum noch zu sehen.
+
+Offen aus Stufe 3:
+- **B2:** Kegel ohne Schattenkarte leuchten durch Wände.
+- **B6:** Sonnen- und Lampenschatten dunkeln die ganze Lightmap ab.
+- **B9:** Die Map wird jeden Frame neu in die Scheinwerferkarten gezeichnet.
+- **B10:** Autos empfangen keine Lampenschatten.

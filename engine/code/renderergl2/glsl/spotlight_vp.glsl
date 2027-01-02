@@ -15,6 +15,11 @@ uniform vec4   u_DiffuseTexMatrix5;
 uniform vec4   u_DiffuseTexMatrix6;
 uniform vec4   u_DiffuseTexMatrix7;
 
+// Q3Rally: world-tiled textures (tcGen vector) as in the main pass
+uniform int    u_TCGen0;
+uniform vec3   u_TCGen0Vector0;
+uniform vec3   u_TCGen0Vector1;
+
 varying vec2   var_Tex;
 varying vec3   var_Position;
 varying vec3   var_Normal;
@@ -57,7 +62,13 @@ void main()
 	texMatrix[7] = u_DiffuseTexMatrix7;
 
 	gl_Position = u_ModelViewProjectionMatrix * vec4(attr_Position, 1.0);
-	var_Tex = ModTexCoords(attr_TexCoord0.st, attr_Position, texMatrix);
+	{
+		vec2 st = attr_TexCoord0.st;
+
+		if (u_TCGen0 == TCGEN_VECTOR)
+			st = vec2(dot(attr_Position, u_TCGen0Vector0), dot(attr_Position, u_TCGen0Vector1));
+		var_Tex = ModTexCoords(st, attr_Position, texMatrix);
+	}
 	var_Position = (u_ModelMatrix * vec4(attr_Position, 1.0)).xyz;
 	var_Normal = (u_ModelMatrix * vec4(attr_Normal, 0.0)).xyz;
 }

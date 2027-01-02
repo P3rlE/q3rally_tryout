@@ -2953,6 +2953,86 @@ void R_SelectLampShadows( void ) {
 
 /*
 =================
+R_SoftenBlobShadows
+
+Q3Rally: the blob shadow under a car (cgame, shader markShadow) is a soft
+contact shadow. Where a real shadow of the car falls too (a lamp or a
+headlight with a shadow map), both darkened the ground: a doubled shadow.
+The blob now gets up to half as dark there, by how much such a light
+reaches it (cgame already halves it for the sun). Called once per scene,
+after the lamp and headlight shadows are chosen.
+=================
+*/
+void R_SoftenBlobShadows( void ) {
+	int		i, j, k;
+
+	if ( !tr.refdef.numPolys || ( !tr.refdef.numLampShadows && !tr.refdef.spotMask ) ) {
+		return;
+	}
+
+	for ( i = 0; i < tr.refdef.numPolys; i++ ) {
+		srfPoly_t	*poly = &tr.refdef.polys[i];
+		shader_t	*sh = R_GetShaderByHandle( poly->hShader );
+		vec3_t		center;
+		float		reach = 0.0f, scale;
+
+		if ( poly->numVerts < 3 || Q_stricmp( sh->name, "markShadow" ) ) {
+			continue;
+		}
+
+		VectorClear( center );
+		for ( k = 0; k < poly->numVerts; k++ ) {
+			VectorAdd( center, poly->verts[k].xyz, center );
+		}
+		VectorScale( center, 1.0f / poly->numVerts, center );
+		center[2] += 8.0f;	// the car above the ground, not the ground itself
+
+		// lamps with a shadow this frame
+		for ( j = 0; j < tr.refdef.numLampShadows; j++ ) {
+			lampSlot_t	*s = &tr.lampSlots[tr.refdef.lampShadowSlot[j]];
+			float		lit;
+
+			if ( s->lamp < 0 ) {
+				continue;
+			}
+			lit = R_LampLit( &tr.lamps[s->lamp], center, qtrue ) * tr.refdef.lampShadowParams[j][0];
+			reach = MAX( reach, lit );
+		}
+
+		// headlights with a shadow map: inside the cone and its range
+		for ( j = 0; j < tr.refdef.num_dlights && j < 32; j++ ) {
+			dlight_t	*dl = &tr.refdef.dlights[j];
+			vec3_t		dir;
+			float		d;
+
+			if ( dl->spotShadow < 0 || !( tr.refdef.spotMask & ( 1 << j ) ) ) {
+				continue;
+			}
+			VectorSubtract( center, dl->origin, dir );
+			d = VectorNormalize( dir );
+			if ( d < 1.0f || d > dl->radius || DotProduct( dir, dl->spotDir ) < dl->spotCosOuter ) {
+				continue;
+			}
+			reach = MAX( reach, ( 1.0f - d / dl->radius ) * 2.0f * dl->spotShadowFade );
+		}
+
+		if ( reach <= 0.0f ) {
+			continue;
+		}
+
+		scale = 1.0f - 0.5f * Com_Clamp( 0.0f, 1.0f, reach );
+		for ( k = 0; k < poly->numVerts; k++ ) {
+			byte *c = poly->verts[k].modulate;
+
+			c[0] = (byte)( c[0] * scale );
+			c[1] = (byte)( c[1] * scale );
+			c[2] = (byte)( c[2] * scale );
+		}
+	}
+}
+
+/*
+=================
 R_RenderLampShadowView
 
 Renders the map or the models as seen from a lamp into a depth map.

@@ -29,20 +29,6 @@ float ModelShadow(const vec2 st, const float dist)
 		24.0 * texel, 1.5 * texel, 24.0 * texel);
 }
 
-// the map seen from the lamp: a hardware compare, 4 taps
-float MapPCF(const vec2 st, const float dist)
-{
-	float scale = 1.5 / r_lampShadowMapSize;
-	float mult;
-
-	mult  = shadow2D(u_ShadowMap2, vec3(st + vec2(-scale, -scale), dist));
-	mult += shadow2D(u_ShadowMap2, vec3(st + vec2( scale, -scale), dist));
-	mult += shadow2D(u_ShadowMap2, vec3(st + vec2(-scale,  scale), dist));
-	mult += shadow2D(u_ShadowMap2, vec3(st + vec2( scale,  scale), dist));
-
-	return mult * 0.25;
-}
-
 float getLinearDepth(sampler2D depthMap, vec2 tex, float zFarDivZNear)
 {
 	float sampleZDivW = texture2D(depthMap, tex).r - DEPTH_MAX_ERROR;
@@ -90,8 +76,8 @@ void main()
 				if (model < 0.999)
 				{
 					// only where the lamp reaches the map (its own shadows
-					// are baked into the lightmap); half the taps lit = lit
-					sun = clamp(MapPCF(shadowpos.xy, shadowpos.z) * 2.0, 0.0, 1.0);
+					// are baked into the lightmap): shared filter
+					sun = SF_MapLit(u_ShadowMap2, shadowpos.xy, shadowpos.z, 2.5 / r_lampShadowMapSize);
 					result = 1.0 - u_Color.x * lit * (1.0 - model) * sun * edge;
 				}
 			}
