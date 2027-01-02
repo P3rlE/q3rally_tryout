@@ -54,6 +54,7 @@ extern const char *fallbackShader_fxaa_vp;
 extern const char *fallbackShader_fxaa_fp;
 extern const char *fallbackShader_spotlight_vp;
 extern const char *fallbackShader_spotlight_fp;
+extern const char *fallbackShader_shadowfilter_fp;
 extern const char *fallbackShader_carreflect_vp;
 extern const char *fallbackShader_carreflect_fp;
 extern const char *fallbackShader_cardirt_vp;
@@ -707,6 +708,17 @@ static int GLSL_InitGPUShader(shaderProgram_t * program, const char *name,
 		else
 		{
 			postHeader = &fpCode[0];
+		}
+
+		// Q3Rally: the shared shadow filter in front of the shaders that use it
+		if (!strcmp(name, "shadowmask") || !strcmp(name, "lampshadow") || !strcmp(name, "spotlight"))
+		{
+			if (!GLSL_LoadGPUShaderText("shadowfilter", fallbackShader_shadowfilter_fp, GL_FRAGMENT_SHADER, postHeader, size))
+			{
+				return 0;
+			}
+			size -= strlen(postHeader);
+			postHeader += strlen(postHeader);
 		}
 
 		if (!GLSL_LoadGPUShaderText(name, fallback_fp, GL_FRAGMENT_SHADER, postHeader, size))
@@ -1512,6 +1524,7 @@ void GLSL_InitGPUShaders(void)
 
 		Q_strcat(extradefines, 1024, va("#define r_shadowMapSize %f\n", r_shadowMapSize->value));
 		Q_strcat(extradefines, 1024, va("#define r_shadowCascadeZFar %f\n", r_shadowCascadeZFar->value));
+		Q_strcat(extradefines, 1024, va("#define r_sunSizeTan %f\n", tan(DEG2RAD(r_sunSize->value * 0.5f))));
 
 		if (!GLSL_InitGPUShader(&tr.shadowmaskShader, "shadowmask", attribs, qtrue, extradefines, qtrue, fallbackShader_shadowmask_vp, fallbackShader_shadowmask_fp))
 		{
@@ -1545,6 +1558,10 @@ void GLSL_InitGPUShaders(void)
 
 		Q_strcat(extradefines, 1024, va("#define r_lampShadowMapSize %f\n", r_lampShadowMapSize->value));
 		Q_strcat(extradefines, 1024, va("#define r_lampZNear %f\n", r_znear->value));
+		if (r_shadowFilter->integer >= 1)
+			Q_strcat(extradefines, 1024, "#define USE_SHADOW_FILTER\n");
+		if (r_shadowFilter->integer >= 2)
+			Q_strcat(extradefines, 1024, "#define USE_SHADOW_FILTER2\n");
 
 		if (!GLSL_InitGPUShader(&tr.lampShadowShader, "lampshadow", attribs, qtrue, extradefines, qtrue, fallbackShader_lampshadow_vp, fallbackShader_lampshadow_fp))
 		{
@@ -1612,6 +1629,11 @@ void GLSL_InitGPUShaders(void)
 		}
 
 		Q_strcat(extradefines, 1024, va("#define r_headlightShadowMapSize %f\n", r_headlightShadowMapSize->value));
+		Q_strcat(extradefines, 1024, va("#define r_headlightZNear %f\n", r_znear->value));
+		if (r_shadowFilter->integer >= 1)
+			Q_strcat(extradefines, 1024, "#define USE_SHADOW_FILTER\n");
+		if (r_shadowFilter->integer >= 2)
+			Q_strcat(extradefines, 1024, "#define USE_SHADOW_FILTER2\n");
 
 		if (!GLSL_InitGPUShader(&tr.spotlightShader, "spotlight", attribs, qtrue, extradefines, qtrue, fallbackShader_spotlight_vp, fallbackShader_spotlight_fp))
 		{

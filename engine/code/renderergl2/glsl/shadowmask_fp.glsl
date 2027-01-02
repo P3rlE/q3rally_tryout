@@ -1,10 +1,19 @@
 uniform sampler2D u_ScreenDepthMap;
 
+#if defined(USE_SHADOW_MODELS_ONLY) && defined(USE_SHADOW_CASCADE)
+// Q3Rally: the model cascades hold plain depth for the shared soft filter
+// (shadowfilter_fp.glsl), the map cascade compares in hardware
+uniform sampler2D u_ShadowMap;
+uniform sampler2D u_ShadowMap2;
+uniform sampler2D u_ShadowMap3;
+uniform sampler2DShadow u_ShadowMap4;
+#else
 uniform sampler2DShadow u_ShadowMap;
 #if defined(USE_SHADOW_CASCADE)
 uniform sampler2DShadow u_ShadowMap2;
 uniform sampler2DShadow u_ShadowMap3;
 uniform sampler2DShadow u_ShadowMap4;
+#endif
 #endif
 
 uniform mat4      u_ShadowMvp;
@@ -27,23 +36,6 @@ varying vec3   var_ViewDir;
 // so the maximum error is 1.0 / 2^24
 #define DEPTH_MAX_ERROR 0.000000059604644775390625
 
-// Input: It uses texture coords as the random number seed.
-// Output: Random number: [0,1), that is between 0.0 and 0.999999... inclusive.
-// Author: Michael Pohoreski
-// Copyright: Copyleft 2012 :-)
-// Source: http://stackoverflow.com/questions/5149544/can-i-generate-a-random-number-inside-a-pixel-shader
-
-float random( const vec2 p )
-{
-  // We need irrationals for pseudo randomness.
-  // Most (all?) known transcendental numbers will (generally) work.
-  const vec2 r = vec2(
-    23.1406926327792690,  // e^pi (Gelfond's constant)
-     2.6651441426902251); // 2^sqrt(2) (Gelfond-Schneider constant)
-  //return fract( cos( mod( 123456789., 1e-7 + 256. * dot(p,r) ) ) );
-  return mod( 123456789., 1e-7 + 256. * dot(p,r) );  
-}
-
 float PCF(const sampler2DShadow shadowmap, const vec2 st, const float dist)
 {
 	float mult;
@@ -64,7 +56,9 @@ float PCF(const sampler2DShadow shadowmap, const vec2 st, const float dist)
 #endif
 
 #if defined(USE_SHADOW_FILTER)
-	float r = random(var_DepthTex.xy);
+	// Q3Rally: the turn from the shared filter (the old random() used mod()
+	// where fract() was meant)
+	float r = SF_Angle();
 	float sinr = sin(r) * scale;
 	float cosr = cos(r) * scale;
 	mat2 rmat = mat2(cosr, sinr, -sinr, cosr);
@@ -102,16 +96,39 @@ float getLinearDepth(sampler2D depthMap, vec2 tex, float zFarDivZNear)
 // cascade 4 holds only the map (rendered once per level). A model shadow is
 // drawn only where the map itself is in the sun, because the map's own
 // shadows are already baked into the lightmap.
-float CascadeShadow(const mat4 mvp, const sampler2DShadow map, const vec4 pos, inout float found)
+//
+// The model cascades use the shared soft filter with the size of the sun
+// (r_sunSize). Over the outer tenth of a cascade it is blended into the next
+// one, and the last one fades out there, so there is no hard line where one
+// cascade ends or where car shadows stop.
+#define CASCADE_BLEND 0.1
+
+void CascadeShadow(const mat4 mvp, const sampler2D map, const vec4 pos, inout float lit, inout float rest)
 {
 	vec4 shadowpos = mvp * pos;
+	vec3 ndc;
+	float edge, w;
 
-	if (found > 0.5 || !all(lessThan(abs(shadowpos.xyz), vec3(abs(shadowpos.w)))))
-		return 1.0;
+	if (rest < 0.001 || shadowpos.w <= 0.0)
+		return;
 
-	found = 1.0;
-	shadowpos.xyz = shadowpos.xyz * (0.5 / shadowpos.w) + vec3(0.5);
-	return PCF(map, shadowpos.xy, shadowpos.z);
+	ndc = shadowpos.xyz / shadowpos.w;
+	edge = 1.0 - max(abs(ndc.x), abs(ndc.y));
+	if (edge <= 0.0 || abs(ndc.z) >= 1.0)
+		return;
+
+	// this cascade's share; the rest goes to the next one (after the last
+	// one: no model shadow)
+	w = clamp(edge / CASCADE_BLEND, 0.0, 1.0);
+	{
+		vec4 proj = SF_OrthoProj(mvp, r_sunSizeTan);
+		float texel = 1.0 / r_shadowMapSize;
+		float s = SF_Shadow(map, ndc.xy * 0.5 + vec2(0.5), ndc.z * 0.5 + 0.5, proj,
+			16.0 * texel, 1.5 * texel, 16.0 * texel);
+
+		lit -= rest * w * (1.0 - s);
+	}
+	rest *= 1.0 - w;
 }
 
 void main()
@@ -126,12 +143,11 @@ void main()
 	{
 		vec3 sunDir = normalize(u_ShadowParams.xyz + vec3(0.0, 0.0, 1e-6));
 		vec4 modelPos = vec4(viewPos + sunDir * u_ShadowParams.w, 1.0);
-		float found = 0.0;
-		float model;
+		float model = 1.0, rest = 1.0;
 
-		model = CascadeShadow(u_ShadowMvp, u_ShadowMap, modelPos, found);
-		model *= CascadeShadow(u_ShadowMvp2, u_ShadowMap2, modelPos, found);
-		model *= CascadeShadow(u_ShadowMvp3, u_ShadowMap3, modelPos, found);
+		CascadeShadow(u_ShadowMvp, u_ShadowMap, modelPos, model, rest);
+		CascadeShadow(u_ShadowMvp2, u_ShadowMap2, modelPos, model, rest);
+		CascadeShadow(u_ShadowMvp3, u_ShadowMap3, modelPos, model, rest);
 
 		if (model < 0.999)
 		{

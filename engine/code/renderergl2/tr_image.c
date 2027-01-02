@@ -3213,8 +3213,17 @@ void R_CreateBuiltinImages( void ) {
 					size = 2048;
 
 				tr.sunShadowDepthImage[x] = R_CreateImage(va("*sunshadowdepth%i", x), NULL, size, size, IMGTYPE_COLORALPHA, IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE, GL_DEPTH_COMPONENT24);
-				qglTextureParameterfEXT(tr.sunShadowDepthImage[x]->texnum, GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_R_TO_TEXTURE);
-				qglTextureParameterfEXT(tr.sunShadowDepthImage[x]->texnum, GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+				// Q3Rally: with model-only casters the model cascades are read as
+				// plain depth by the shared soft filter (shadowfilter_fp.glsl)
+				if ( x < 3 && R_SunShadowModelsOnly() && r_shadowCascadeZFar->integer != 0 )
+				{
+					qglTextureParameterfEXT(tr.sunShadowDepthImage[x]->texnum, GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_NONE);
+				}
+				else
+				{
+					qglTextureParameterfEXT(tr.sunShadowDepthImage[x]->texnum, GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_R_TO_TEXTURE);
+					qglTextureParameterfEXT(tr.sunShadowDepthImage[x]->texnum, GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+				}
 			}
 
 			// Q3Rally: lamp shadow maps (models, and the map cached per lamp)
@@ -3238,13 +3247,13 @@ void R_CreateBuiltinImages( void ) {
 		// Q3Rally: headlight shadow maps
 		if (glRefConfig.framebufferObject)
 		{
-			for ( x = 0; x < MAX_SPOT_SHADOWS; x++ )
+			for ( x = 0; x < MAX_SPOT_SHADOW_MAPS; x++ )
 			{
 				int size = r_headlightShadowMapSize->integer;
 
+				// plain depth for the shared soft filter (shadowfilter_fp.glsl)
 				tr.spotShadowImage[x] = R_CreateImage(va("*spotshadow%i", x), NULL, size, size, IMGTYPE_COLORALPHA, IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE, GL_DEPTH_COMPONENT24);
-				qglTextureParameterfEXT(tr.spotShadowImage[x]->texnum, GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_R_TO_TEXTURE);
-				qglTextureParameterfEXT(tr.spotShadowImage[x]->texnum, GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+				qglTextureParameterfEXT(tr.spotShadowImage[x]->texnum, GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_NONE);
 			}
 		}
 

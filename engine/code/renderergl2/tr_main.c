@@ -3044,19 +3044,63 @@ models (the car the light belongs to is behind the light). Rendered every
 frame, as the lights move with the cars.
 =================
 */
+#define SPOT_FADE_MSEC		300		// Q3Rally: a headlight shadow fades in and out this long
+#define SPOT_MATCH_DIST		200.0f	// the same headlight as last frame if this close
+#define SPOT_KEEP_BONUS		0.85f	// a shadow it has counts its light this much nearer
+
 void R_RenderSpotShadowMaps( void ) {
 	int		order[MAX_DLIGHTS];
 	float	dist[MAX_DLIGHTS];
-	int		num = 0, max, i, j;
+	int		slotOf[MAX_DLIGHTS];
+	int		lightOf[MAX_SPOT_SHADOW_MAPS];
+	qboolean	wanted[MAX_DLIGHTS];
+	int		num = 0, max, i, j, s, now;
+	float	step;
 
 	max = MIN( r_headlightShadows->integer, MAX_SPOT_SHADOWS );
 	if ( max <= 0 || !tr.spotShadowFbo[0] || !glRefConfig.framebufferObject ) {
+		Com_Memset( tr.spotSlots, 0, sizeof( tr.spotSlots ) );
 		return;
 	}
 
 	// main view only (not the rear view or minimap)
 	if ( tr.refdef.width < glConfig.vidWidth / 2 ) {
 		return;
+	}
+
+	now = ri.Milliseconds();
+	step = Com_Clamp( 0.0f, 100.0f, (float)( now - tr.spotSlotTime ) ) / SPOT_FADE_MSEC;
+	tr.spotSlotTime = now;
+
+	for ( i = 0; i < tr.refdef.num_dlights; i++ ) {
+		slotOf[i] = -1;
+		wanted[i] = qfalse;
+	}
+
+	// this frame's headlights that had a shadow last frame (nearest match)
+	for ( s = 0; s < MAX_SPOT_SHADOW_MAPS; s++ ) {
+		float best = SPOT_MATCH_DIST;
+
+		lightOf[s] = -1;
+		if ( !tr.spotSlots[s].used ) {
+			continue;
+		}
+		for ( i = 0; i < tr.refdef.num_dlights; i++ ) {
+			dlight_t *dl = &tr.refdef.dlights[i];
+			float d;
+
+			if ( slotOf[i] >= 0 || !( tr.refdef.spotMask & ( 1 << i ) ) || ( dl->spotFlags & SPOTLIGHT_NOSHADOW ) ) {
+				continue;
+			}
+			d = Distance( dl->origin, tr.spotSlots[s].origin );
+			if ( d < best ) {
+				best = d;
+				lightOf[s] = i;
+			}
+		}
+		if ( lightOf[s] >= 0 ) {
+			slotOf[lightOf[s]] = s;
+		}
 	}
 
 	for ( i = 0; i < tr.refdef.num_dlights; i++ ) {
@@ -3072,6 +3116,12 @@ void R_RenderSpotShadowMaps( void ) {
 			continue;
 		}
 
+		// a headlight that has a shadow keeps it until another one is
+		// clearly nearer (no flipping between two at the same distance)
+		if ( slotOf[i] >= 0 ) {
+			d *= SPOT_KEEP_BONUS;
+		}
+
 		// insertion sort by distance
 		for ( j = num; j > 0 && dist[j - 1] > d; j-- ) {
 			dist[j] = dist[j - 1];
@@ -3083,10 +3133,71 @@ void R_RenderSpotShadowMaps( void ) {
 	}
 
 	for ( j = 0; j < num && j < max; j++ ) {
-		dlight_t	*dl = &tr.refdef.dlights[order[j]];
+		wanted[order[j]] = qtrue;
+	}
+
+	// the shadows fade in and out: a headlight that is no longer among the
+	// nearest keeps its map until its shadow has faded out
+	for ( s = 0; s < MAX_SPOT_SHADOW_MAPS; s++ ) {
+		if ( !tr.spotSlots[s].used ) {
+			continue;
+		}
+		if ( lightOf[s] < 0 ) {
+			tr.spotSlots[s].used = qfalse;		// its light is gone
+		} else if ( wanted[lightOf[s]] ) {
+			tr.spotSlots[s].fade = MIN( tr.spotSlots[s].fade + step, 1.0f );
+		} else {
+			tr.spotSlots[s].fade -= step;
+			if ( tr.spotSlots[s].fade <= 0.0f ) {
+				tr.spotSlots[s].used = qfalse;
+				slotOf[lightOf[s]] = -1;
+				lightOf[s] = -1;
+			}
+		}
+	}
+
+	// new ones: a free map, else the one fading out that is weakest
+	for ( j = 0; j < num && j < max; j++ ) {
+		int weakest = -1;
+
+		i = order[j];
+		if ( slotOf[i] >= 0 ) {
+			continue;
+		}
+		for ( s = 0; s < MAX_SPOT_SHADOW_MAPS; s++ ) {
+			if ( !tr.spotSlots[s].used ) {
+				weakest = s;
+				break;
+			}
+			if ( lightOf[s] >= 0 && !wanted[lightOf[s]]
+				&& ( weakest < 0 || tr.spotSlots[s].fade < tr.spotSlots[weakest].fade ) ) {
+				weakest = s;
+			}
+		}
+		if ( weakest < 0 ) {
+			continue;
+		}
+		if ( tr.spotSlots[weakest].used && lightOf[weakest] >= 0 ) {
+			slotOf[lightOf[weakest]] = -1;
+		}
+		tr.spotSlots[weakest].used = qtrue;
+		tr.spotSlots[weakest].fade = MIN( step, 1.0f );
+		lightOf[weakest] = i;
+		slotOf[i] = weakest;
+	}
+
+	for ( s = 0; s < MAX_SPOT_SHADOW_MAPS; s++ ) {
+		dlight_t	*dl;
 		viewParms_t	parms;
 		vec3_t		right;
 		int			firstDrawSurf;
+
+		if ( !tr.spotSlots[s].used || lightOf[s] < 0 || !tr.spotShadowFbo[s] ) {
+			continue;
+		}
+		dl = &tr.refdef.dlights[lightOf[s]];
+		VectorCopy( dl->origin, tr.spotSlots[s].origin );
+		j = s;
 
 		Com_Memset( &parms, 0, sizeof( parms ) );
 
@@ -3143,6 +3254,7 @@ void R_RenderSpotShadowMaps( void ) {
 
 		Mat4Multiply( tr.viewParms.projectionMatrix, tr.viewParms.world.modelMatrix, dl->spotShadowMvp );
 		dl->spotShadow = j;
+		dl->spotShadowFade = tr.spotSlots[s].fade;
 	}
 }
 

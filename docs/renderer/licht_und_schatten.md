@@ -483,3 +483,60 @@ Nach den Messungen (7.1) kommen zwei Punkte dazu:
   niedrigerem LOD zeichnen. Das spart mit jedem Auto mehr als die Scheinwerfer.
 - **Scheinwerfer:** Mit 8 Autos kosten sie 1,5 bis 2,7 ms, das ist kein vorrangiges
   Leistungsproblem. Die Fehler aus B1 betreffen das Aussehen und bleiben in Stufe 3.
+
+## 9. Stufe 2: gemeinsamer Filter (umgesetzt)
+
+Betrifft B3, B5, B8 und B13.
+
+**Ein Filter für alle Lichter.** `glsl/shadowfilter_fp.glsl` steht vor `shadowmask`,
+`lampshadow` und `spotlight` (`GLSL_InitGPUShader` setzt ihn hinter den Kopf). Er
+macht weiche Schatten nach der Größe des Lichts (PCSS):
+- Erst sucht er die Verdecker zwischen Licht und Punkt und nimmt ihre mittlere Tiefe.
+- Dann filtert er so breit wie der Halbschatten an dieser Stelle.
+- Unter dem Auto, wo es den Boden berührt, bleibt die Kante scharf, mit dem Abstand
+  wird sie weicher.
+- Die Abtastungen liegen auf einer Vogel-Scheibe, pro Pixel mit demselben Rauschen
+  gedreht (interleaved gradient noise). Die kaputte Zufallsfunktion (B13) ist weg.
+- Anzahl nach `r_shadowFilter`: 0 = 6 + 10, 1 = 12 + 24, 2 = 16 + 32 Abtastungen
+  (Suche + Filter). Die Lampen hatten fest 12 + 24.
+- Die Karten lesen dafür die Tiefe direkt (kein Hardware-Vergleich): die
+  Modell-Kaskaden der Sonne (bei `r_sunShadowCasters 1`) und die
+  Scheinwerferkarten. Die Map-Karten (Sonnen-Kaskade 4, Lampen-Map) vergleichen
+  weiter in Hardware.
+- Die Korrektur gegen Selbstschatten bleibt je Licht, wie sie war: Sonne, Lampen und
+  Scheinwerfer haben verschiedene Karten und Abstände.
+
+**Sonne (B5):**
+- Neue Cvar `r_sunSize`: wie groß die Sonne aussieht, in Grad (Vorgabe 1, 0 = so
+  scharf wie die Karte; braucht `vid_restart`).
+- Die Modell-Kaskaden werden über ihr äußeres Zehntel in die nächste überblendet. Die
+  letzte blendet dort aus. Es gibt keine harte Linie mehr, wo eine Kaskade endet oder
+  Autoschatten aufhören.
+
+**Scheinwerfer (B3):**
+- Gleicher Filter mit einer Scheinwerferbreite von 8 Einheiten statt 4 fester
+  Abtastungen.
+- Die Schatten blenden über 300 ms ein und aus wie bei den Lampen.
+- Ein Scheinwerfer mit Schatten behält ihn, bis ein anderer deutlich näher ist
+  (15 %). So springt der Schatten nicht zwischen zwei gleich weit entfernten
+  Scheinwerfern hin und her.
+- Dafür gibt es eine dritte Scheinwerferkarte für den Schatten, der gerade ausblendet.
+  Einen Scheinwerfer erkennt der Renderer von Frame zu Frame an seiner Lage.
+
+**Neues Werkzeug:** `r_showShadowMask 1` (Cheat) zeigt statt des Bildes die
+Schattenmaske der Hauptansicht: Rot = Sonne, Grün = Lampen, Weiß = beleuchtet. Ein
+Sonnenschatten erscheint dort türkis.
+
+![Sonnenschatten Stufe 2](bilder/stufe2_sonnenschatten.jpg)
+
+Oben Crossroads: der Schatten einer Itembox. Vorher und nachher im Bild, rechts die
+Maske nachher: Die Kante wird mit dem Abstand zur Box weicher. Unten der lange
+Abendschatten des Autos am Start von 25 Years in der Maske, mit `r_sunSize` 0, 1 und 3.
+
+Lokal geprüft (llvmpipe, Pers Einstellungen):
+- Alle Shader übersetzen.
+- Die Lampenschatten in der Garage von Project 25 sehen aus wie vorher.
+- Scheinwerfer in Night City ohne Fehler im Bild.
+
+Nicht geprüft: das Ein- und Ausblenden der Scheinwerferschatten mit mehreren Autos.
+Das braucht einen Test im Spiel.

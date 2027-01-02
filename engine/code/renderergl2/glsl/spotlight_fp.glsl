@@ -1,28 +1,26 @@
 // Q3Rally: headlight (spot light) pass, added to the lit surface
 uniform sampler2D       u_DiffuseMap;
-uniform sampler2DShadow u_ShadowMap;
+uniform sampler2D       u_ShadowMap;   // plain depth seen from the headlight
 
 uniform vec4   u_Color;        // light colour * intensity
 uniform vec4   u_LightOrigin;  // xyz = position, w = radius
 uniform vec4   u_SpotDir;      // xyz = direction, w = cos of the outer cone
-uniform vec4   u_ShadowParams; // x = cos of the inner cone, y = 1 with shadow map
+uniform vec4   u_ShadowParams; // x = cos of the inner cone, y = shadow map strength
+                               // (0 = none, fades in and out), z = headlight size /
+                               // (2 tan(fov / 2)), w = zfar of the headlight view
 uniform mat4   u_ShadowMvp;
 
 varying vec2   var_Tex;
 varying vec3   var_Position;
 varying vec3   var_Normal;
 
-float PCF(const vec3 st)
+// the shared soft filter (shadowfilter_fp.glsl) with the size of the headlight
+float HeadlightShadow(const vec3 st)
 {
-	float s = 1.0 / r_headlightShadowMapSize;
-	float m;
+	float texel = 1.0 / r_headlightShadowMapSize;
 
-	m  = shadow2D(u_ShadowMap, st + vec3(-s, -s, 0.0));
-	m += shadow2D(u_ShadowMap, st + vec3( s, -s, 0.0));
-	m += shadow2D(u_ShadowMap, st + vec3(-s,  s, 0.0));
-	m += shadow2D(u_ShadowMap, st + vec3( s,  s, 0.0));
-
-	return m * 0.25;
+	return SF_Shadow(u_ShadowMap, st.xy, st.z, vec4(r_headlightZNear, u_ShadowParams.w, u_ShadowParams.z, 0.0),
+		16.0 * texel, 1.0 * texel, 16.0 * texel);
 }
 
 void main()
@@ -56,7 +54,7 @@ void main()
 		if (sp.w > 0.0 && all(lessThan(abs(sp.xyz), vec3(sp.w))))
 		{
 			sp.xyz = sp.xyz * (0.5 / sp.w) + vec3(0.5);
-			light *= PCF(sp.xyz);
+			light *= mix(1.0, HeadlightShadow(sp.xyz), u_ShadowParams.y);
 		}
 	}
 

@@ -1848,6 +1848,13 @@ const void *RB_PostProcess(const void *data)
 	}
 #endif
 
+	// Q3Rally: r_showShadowMask shows the screen shadow mask of the main
+	// view: red = sun, green = lamps (white = lit)
+	if (r_showShadowMask->integer && tr.screenShadowImage && !(backEnd.viewParms.flags & VPF_SMALLVIEW))
+	{
+		FBO_BlitFromTexture(tr.screenShadowImage, NULL, NULL, dstFbo, dstBox, NULL, NULL, 0);
+	}
+
 	if (0 && r_sunlightMode->integer)
 	{
 		ivec4_t dstBox;
