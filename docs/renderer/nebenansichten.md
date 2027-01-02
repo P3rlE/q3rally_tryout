@@ -167,3 +167,27 @@ von 10. Lokal (llvmpipe, 25 Years Start, Raten stark gesenkt) fällt der Rücksp
 111 000 auf 45 000 Dreiecke pro Frame, das Bild aus dem Cache sieht aus wie das
 gezeichnete. Der Test `everyframe` in `make_shadowbench.py --gpu` zeigt, was das auf
 der Grafikkarte spart.
+
+## 8. Ergebnis auf Pers Rechner (nach #1760)
+
+Gleicher Lauf wie in Abschnitt 6, jetzt mit `r_rearViewRate 40` und `r_minimapRate 20`.
+
+Frame-Zeit (Test `all`):
+
+| Stelle | vor #1758 | nach #1758 | nach #1760 |
+|---|---|---|---|
+| Night City | 6,3 ms (158 FPS) | 5,5 ms (183 FPS) | 4,8 ms (208 FPS) |
+| 25 Years, Stadt | 29,2 ms (34 FPS) | 19,5 ms (51 FPS) | 16,2 ms (62 FPS) |
+| 25 Years, Start | 19,7 ms (51 FPS) | 9,4 ms (107 FPS) | 7,1 ms (141 FPS) |
+| Floodlight | 14,4 ms (70 FPS) | 12,7 ms (79 FPS) | 11,6 ms (86 FPS) |
+| Riviera | 12,2 ms (82 FPS) | 9,7 ms (103 FPS) | 8,2 ms (122 FPS) |
+
+- Der Test `everyframe` (beide Ansichten in jedem Frame) kostet in 25 Years 2,2 und
+  2,1 ms mehr, in Riviera 1,0 ms, in Night City 0,9 ms, in Floodlight 0,4 ms.
+- Grafikkarte in der Stadt: Rückspiegel 2,28 → 1,46 ms, Minimap 2,20 → 0,48 ms. Der
+  Rückspiegel wird bei 62 FPS und der Rate 40 noch in etwa zwei von drei Frames
+  gezeichnet, die Minimap in einem von drei.
+- `noviews` spart in der Stadt nur noch 1,0 ms, am Start 0,8 ms. Rückspiegel und Minimap
+  sind damit kein großer Posten mehr.
+- Was in der Stadt bleibt (Grafikkarte, 15,5 ms): Hauptansicht 4,2, Vorpass 3,2,
+  Autoreflexion 2,7, Wasserspiegelung 2,2, Rückspiegel 1,5, Post 1,0 ms.
