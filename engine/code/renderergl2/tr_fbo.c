@@ -387,7 +387,7 @@ void FBO_Init(void)
 	// Q3Rally: headlight shadow maps
 	if (tr.spotShadowImage[0])
 	{
-		for (i = 0; i < MAX_SPOT_SHADOWS; i++)
+		for (i = 0; i < MAX_SPOT_SHADOW_MAPS; i++)
 		{
 			tr.spotShadowFbo[i] = FBO_Create(va("_spotshadow%d", i), tr.spotShadowImage[i]->width, tr.spotShadowImage[i]->height);
 			FBO_CreateBuffer(tr.spotShadowFbo[i], GL_RGBA8, 0, 0);

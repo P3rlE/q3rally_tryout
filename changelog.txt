@@ -4,6 +4,16 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- One soft shadow filter for the sun, the lamps and the headlights (OpenGL2,
+  light and shadow stage 2). It finds the blockers first and blurs as wide
+  as the penumbra of a light with a size: sharp where a car touches the
+  ground, softer further away. New r_sunSize (degrees, default 1). The sun's
+  model cascades blend into each other and the last one fades out, so car
+  shadows no longer end at a hard line. Headlight shadows fade in and out
+  over 300 ms and do not flip between two equally near headlights. The
+  broken random rotation of the old sun filter is gone. New cheat cvar
+  r_showShadowMask shows the screen shadow mask. See section 9 of
+  docs/renderer/licht_und_schatten.md.
 - The rear view and the minimap are drawn at most r_rearViewRate (default
   40) and r_minimapRate (default 20) times a second (OpenGL2); the frames
   between show their last picture. On 25 Years Circuit these two views were

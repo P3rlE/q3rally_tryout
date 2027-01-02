@@ -158,3 +158,19 @@ def test_small_view_cache_leaves_2d_drawing_intact():
     # leaves the scissor on the view); without both the HUD flickered
     assert "tess.shader = NULL;" in body
     assert "backEnd.projection2D = qfalse;" in body
+
+
+def test_one_shadow_filter_for_all_lights():
+    glsl = ROOT / "engine/code/renderergl2/glsl"
+    common = (glsl / "shadowfilter_fp.glsl").read_text()
+    assert "float SF_Shadow(sampler2D map" in common and "vec4 SF_OrthoProj(mat4 mvp" in common
+    # the broken random() (mod instead of fract) is gone
+    assert "mod( 123456789." not in (glsl / "shadowmask_fp.glsl").read_text()
+    for name in ("shadowmask", "lampshadow", "spotlight"):
+        assert "SF_Shadow(" in (glsl / f"{name}_fp.glsl").read_text(), name
+    loader = (ROOT / "engine/code/renderergl2/tr_glsl.c").read_text(encoding="latin-1")
+    assert '!strcmp(name, "shadowmask") || !strcmp(name, "lampshadow") || !strcmp(name, "spotlight")' in loader
+    assert "$(B)/renderergl2/glsl/shadowfilter_fp.o" in (ROOT / "engine/Makefile").read_text()
+    main = (ROOT / "engine/code/renderergl2/tr_main.c").read_text(encoding="latin-1")
+    assert "#define SPOT_FADE_MSEC\t\t300" in main
+    assert "dl->spotShadowFade = tr.spotSlots[s].fade;" in main

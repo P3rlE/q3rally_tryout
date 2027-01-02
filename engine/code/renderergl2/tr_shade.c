@@ -943,7 +943,12 @@ static void ForwardSpotLights( int spotBits ) {
 		vector[3] = dl->spotCosOuter;
 		GLSL_SetUniformVec4( sp, UNIFORM_SPOTDIR, vector );
 
-		VectorSet4( vector, dl->spotCosInner, dl->spotShadow >= 0 ? 1.0f : 0.0f, 0.0f, 0.0f );
+		// y: the strength of its shadow (fades in and out), z: the size of
+		// the headlight for the soft edge, w: the far end of its view
+		vector[0] = dl->spotCosInner;
+		vector[1] = dl->spotShadow >= 0 ? dl->spotShadowFade : 0.0f;
+		vector[2] = HEADLIGHT_SIZE / ( 2.0f * tan( acos( dl->spotCosOuter ) + DEG2RAD( 2.0f ) ) );
+		vector[3] = dl->radius;
 		GLSL_SetUniformVec4( sp, UNIFORM_SHADOWPARAMS, vector );
 
 		if ( dl->spotShadow >= 0 ) {

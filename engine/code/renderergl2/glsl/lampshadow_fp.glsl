@@ -20,56 +20,13 @@ varying vec3   var_ViewDir;
 // depth is GL_DEPTH_COMPONENT24
 #define DEPTH_MAX_ERROR 0.000000059604644775390625
 
-// the depth along the lamp's view from a depth map value
-float lampZ(float d)
-{
-	return r_lampZNear * u_Color.z / (u_Color.z - d * (u_Color.z - r_lampZNear));
-}
-
-// Soft shadows of a lamp with a size (PCSS): find the cars between the lamp
-// and this point, then filter as wide as the penumbra a light that wide
-// casts there. Near the car (contact) the edge is sharp, further away it
-// gets softer. Taps on a Vogel disc (golden angle spiral), turned per pixel
-// (interleaved gradient noise).
-#define BLOCKER_TAPS 12
-#define FILTER_TAPS 24
-
-vec2 vogel(int i, int count, float phi)
-{
-	float r = sqrt((float(i) + 0.5) / float(count));
-	float t = float(i) * 2.3999632 + phi;
-	return vec2(cos(t), sin(t)) * r;
-}
-
+// Soft shadows of a lamp with a size: the shared filter (shadowfilter_fp.glsl)
 float ModelShadow(const vec2 st, const float dist)
 {
-	float phi = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-	float search = 24.0 / r_lampShadowMapSize;
-	float sum = 0.0, n = 0.0, lit = 0.0;
-	float zr, zb, radius;
-	int i;
+	float texel = 1.0 / r_lampShadowMapSize;
 
-	for (i = 0; i < BLOCKER_TAPS; i++)
-	{
-		float b = texture2D(u_ShadowMap, st + vogel(i, BLOCKER_TAPS, phi) * search).r;
-		if (b < dist)
-		{
-			sum += lampZ(b);
-			n += 1.0;
-		}
-	}
-
-	if (n < 0.5)
-		return 1.0;
-
-	zr = lampZ(dist);
-	zb = sum / n;
-	radius = clamp(u_Color.w * (zr - zb) / (zb * zr), 1.5 / r_lampShadowMapSize, 24.0 / r_lampShadowMapSize);
-
-	for (i = 0; i < FILTER_TAPS; i++)
-		lit += step(dist, texture2D(u_ShadowMap, st + vogel(i, FILTER_TAPS, phi) * radius).r);
-
-	return lit * (1.0 / float(FILTER_TAPS));
+	return SF_Shadow(u_ShadowMap, st, dist, vec4(r_lampZNear, u_Color.z, u_Color.w, 0.0),
+		24.0 * texel, 1.5 * texel, 24.0 * texel);
 }
 
 // the map seen from the lamp: a hardware compare, 4 taps

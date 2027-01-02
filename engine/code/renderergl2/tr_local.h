@@ -69,6 +69,8 @@ typedef unsigned int vaoCacheGlIndex_t;
 #define MAX_LAMP_SHADOWS      4
 #define MAX_SMALL_VIEWS       4	// Q3Rally: rear view, minimap (R_SmallViewFromCache)
 #define MAX_SPOT_SHADOWS      2		// Q3Rally: headlights with shadows per frame
+#define MAX_SPOT_SHADOW_MAPS  ( MAX_SPOT_SHADOWS + 1 )	// one more while a shadow fades out
+#define HEADLIGHT_SIZE        8.0f	// Q3Rally: width of a headlight (soft shadow edge)
 // share of a lamp in the baked light at distance d: sqrt( light * LAMP_LIGHT_SCALE / d^2 ),
 // q3map2 point lights fall off with 1 / d^2, the square root stands for the
 // gamma our maps are compiled with (-gamma 2)
@@ -102,6 +104,7 @@ typedef struct dlight_s {
 	float	spotCosOuter;
 	float	spotCosInner;
 	int		spotShadow;			// shadow map slot, -1 = no shadow
+	float	spotShadowFade;		// how strong its shadow is (fades in and out)
 	int		spotFlags;			// SPOTLIGHT_*
 	float	spotShadowMvp[16];
 } dlight_t;
@@ -1669,8 +1672,14 @@ typedef struct {
 	FBO_t					*msaaResolveFbo;
 	FBO_t					*sunRaysFbo;
 	FBO_t					*bloomFbo[4];		// Q3Rally
-	image_t					*spotShadowImage[MAX_SPOT_SHADOWS];	// Q3Rally: headlight shadow maps
-	FBO_t					*spotShadowFbo[MAX_SPOT_SHADOWS];
+	image_t					*spotShadowImage[MAX_SPOT_SHADOW_MAPS];	// Q3Rally: headlight shadow maps
+	FBO_t					*spotShadowFbo[MAX_SPOT_SHADOW_MAPS];
+	struct {
+		vec3_t		origin;		// where its headlight was last frame
+		float		fade;		// 0..1, the strength of its shadow
+		qboolean	used;
+	}						spotSlots[MAX_SPOT_SHADOW_MAPS];	// Q3Rally: R_RenderSpotShadowMaps
+	int						spotSlotTime;
 	image_t					*carReflectImage;	// Q3Rally: cube map around the camera for the car paint
 	image_t					*wetSceneImage;		// Q3Rally: last frame's scene (half size, mip mapped), the wet ground reflects it
 	FBO_t					*wetSceneFbo;
@@ -2047,6 +2056,8 @@ extern  cvar_t  *r_smallViewDistance;
 extern  cvar_t  *r_waterReflectMinSize;
 extern  cvar_t  *r_rearViewRate;
 extern  cvar_t  *r_minimapRate;
+extern  cvar_t  *r_sunSize;
+extern  cvar_t  *r_showShadowMask;
 extern  cvar_t  *r_carDirt;
 extern  cvar_t  *r_carPaintFinish;
 
