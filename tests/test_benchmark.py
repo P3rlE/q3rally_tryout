@@ -133,3 +133,19 @@ def test_small_views_are_drawn_cheaper():
     init = (ROOT / "engine/code/renderergl2/tr_init.c").read_text(encoding="latin-1")
     for cvar, value in (("r_smallViewMinSize", "4"), ("r_smallViewDistance", "0"), ("r_waterReflectMinSize", "2")):
         assert f'ri.Cvar_Get( "{cvar}", "{value}", CVAR_ARCHIVE )' in init
+
+
+def test_small_views_are_drawn_less_often():
+    scene = (ROOT / "engine/code/renderergl2/tr_scene.c").read_text(encoding="latin-1")
+    assert "static qboolean R_SmallViewFromCache( const refdef_t *fd, int *save )" in scene
+    assert "fd->viewaxis[0][2] < -0.9f ? r_minimapRate->value : r_rearViewRate->value" in scene
+    # a view shown from the cache ends the scene at once; a drawn one is saved after post-processing
+    assert "R_AddSmallViewCacheCmd( box, 0 );" in scene
+    assert scene.index("R_AddPostProcessCmd();") < scene.index("R_AddSmallViewCacheCmd( tr.smallViews[saveSlot].box, 1 );")
+    backend = (ROOT / "engine/code/renderergl2/tr_backend.c").read_text(encoding="latin-1")
+    assert "case RC_SMALLVIEW_CACHE:" in backend
+    init = (ROOT / "engine/code/renderergl2/tr_init.c").read_text(encoding="latin-1")
+    assert 'ri.Cvar_Get( "r_rearViewRate", "40", CVAR_ARCHIVE )' in init
+    assert 'ri.Cvar_Get( "r_minimapRate", "20", CVAR_ARCHIVE )' in init
+    bench = (ROOT / "tools/render_bench/make_shadowbench.py").read_text()
+    assert '("everyframe", {"r_rearViewRate": "0", "r_minimapRate": "0"})' in bench

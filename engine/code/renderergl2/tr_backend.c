@@ -1614,6 +1614,36 @@ const void *RB_CapShadowMap(const void *data)
 
 /*
 =============
+RB_SmallViewCache
+
+Q3Rally: copy a small view (rear view, minimap) from the render target into
+the cache after it was drawn, or back onto the render target on the frames
+it is not drawn (R_SmallViewFromCache). A blit resolves a multisampled
+render target on the way into the cache.
+=============
+*/
+static const void *RB_SmallViewCache( const void *data )
+{
+	const smallViewCacheCommand_t *cmd = data;
+	ivec4_t box;
+
+	if (tess.numIndexes)
+		RB_EndSurface();
+
+	if (tr.smallViewCacheFbo && tr.renderFbo)
+	{
+		Vector4Copy(cmd->box, box);
+		if (cmd->save)
+			FBO_FastBlit(tr.renderFbo, box, tr.smallViewCacheFbo, box, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+		else
+			FBO_FastBlit(tr.smallViewCacheFbo, box, tr.renderFbo, box, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+	}
+
+	return (const void *)(cmd + 1);
+}
+
+/*
+=============
 RB_PostProcess
 
 =============
@@ -2253,6 +2283,9 @@ void RB_ExecuteRenderCommands( const void *data ) {
 			break;
 		case RC_EXPORT_CUBEMAPS:
 			data = RB_ExportCubemaps(data);
+			break;
+		case RC_SMALLVIEW_CACHE:
+			data = RB_SmallViewCache(data);
 			break;
 		case RC_END_OF_LIST:
 		default:

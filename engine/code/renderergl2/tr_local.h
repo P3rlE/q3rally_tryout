@@ -67,6 +67,7 @@ typedef unsigned int vaoCacheGlIndex_t;
 // Q3Rally: lamp shadows (r_lampShadows)
 #define MAX_LAMPS             1024
 #define MAX_LAMP_SHADOWS      4
+#define MAX_SMALL_VIEWS       4	// Q3Rally: rear view, minimap (R_SmallViewFromCache)
 #define MAX_SPOT_SHADOWS      2		// Q3Rally: headlights with shadows per frame
 // share of a lamp in the baked light at distance d: sqrt( light * LAMP_LIGHT_SCALE / d^2 ),
 // q3map2 point lights fall off with 1 / d^2, the square root stands for the
@@ -1639,6 +1640,7 @@ typedef struct {
 
 	image_t					*renderImage;
 	image_t					*waterReflectionImage;	// Q3Rally
+	image_t					*smallViewCacheImage;	// Q3Rally: the last picture of each small view, at its place on the screen
 	image_t					*sunRaysImage;
 	image_t					*bloomImage[4];		// Q3Rally: 1/4 and 1/16 size, two each for the blur
 	image_t					*renderDepthImage;
@@ -1663,6 +1665,7 @@ typedef struct {
 
 	FBO_t					*renderFbo;
 	FBO_t					*waterReflectionFbo;	// Q3Rally
+	FBO_t					*smallViewCacheFbo;		// Q3Rally
 	FBO_t					*msaaResolveFbo;
 	FBO_t					*sunRaysFbo;
 	FBO_t					*bloomFbo[4];		// Q3Rally
@@ -1680,6 +1683,16 @@ typedef struct {
 	float					carReflectMinAngle;	// Q3Rally: smallest surface (radius / distance) in the car reflection
 	float					viewMinAngle;		// Q3Rally: the same for the small views and the water reflection
 	float					carReflectBudget;	// Q3Rally: car reflection sides due (r_carReflectionRate)
+
+	// Q3Rally: the small views (rear view, minimap) drawn fewer times a
+	// second than the frame rate, see R_SmallViewFromCache
+	struct {
+		int			box[4];		// the viewport, GL coordinates
+		int			lastRender;	// ri.Milliseconds() of the last real drawing
+		int			lastFrame;	// tr.frameCount it was last shown in
+		qboolean	valid;		// the cache holds its picture
+	}						smallViews[MAX_SMALL_VIEWS];
+	int						smallViewDrawnFrame;	// frame a small view was drawn for real
 	int						carReflectLastTime;
 	FBO_t					*depthFbo;
 	FBO_t					*pshadowFbos[MAX_DRAWN_PSHADOWS];
@@ -2032,6 +2045,8 @@ extern  cvar_t  *r_carReflectionMinSize;
 extern  cvar_t  *r_smallViewMinSize;
 extern  cvar_t  *r_smallViewDistance;
 extern  cvar_t  *r_waterReflectMinSize;
+extern  cvar_t  *r_rearViewRate;
+extern  cvar_t  *r_minimapRate;
 extern  cvar_t  *r_carDirt;
 extern  cvar_t  *r_carPaintFinish;
 
@@ -2694,6 +2709,13 @@ typedef struct {
 	int commandId;
 } exportCubemapsCommand_t;
 
+// Q3Rally: keep (save) or show again a small view's picture
+typedef struct {
+	int		commandId;
+	int		box[4];
+	int		save;
+} smallViewCacheCommand_t;
+
 typedef enum {
 	RC_END_OF_LIST,
 	RC_SET_COLOR,
@@ -2707,7 +2729,8 @@ typedef enum {
 	RC_CLEARDEPTH,
 	RC_CAPSHADOWMAP,
 	RC_POSTPROCESS,
-	RC_EXPORT_CUBEMAPS
+	RC_EXPORT_CUBEMAPS,
+	RC_SMALLVIEW_CACHE	// Q3Rally
 } renderCommand_t;
 
 
@@ -2752,6 +2775,7 @@ void R_IssuePendingRenderCommands( void );
 void R_AddDrawSurfCmd( drawSurf_t *drawSurfs, int numDrawSurfs );
 void R_AddCapShadowmapCmd( int dlight, int cubeSide );
 void R_AddPostProcessCmd (void);
+void R_AddSmallViewCacheCmd( const int box[4], int save );
 
 void RE_SetColor( const float *rgba );
 void RE_StretchPic ( float x, float y, float w, float h, 

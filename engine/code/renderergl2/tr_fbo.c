@@ -318,6 +318,14 @@ void FBO_Init(void)
 		R_CheckFBO(tr.waterReflectionFbo);
 	}
 
+	// Q3Rally: the last pictures of the small views (R_SmallViewFromCache)
+	if (tr.smallViewCacheImage && tr.renderFbo)
+	{
+		tr.smallViewCacheFbo = FBO_Create("_smallViewCache", tr.smallViewCacheImage->width, tr.smallViewCacheImage->height);
+		FBO_AttachImage(tr.smallViewCacheFbo, tr.smallViewCacheImage, GL_COLOR_ATTACHMENT0, 0);
+		R_CheckFBO(tr.smallViewCacheFbo);
+	}
+
 	if (tr.screenScratchImage)
 	{
 		tr.screenScratchFbo = FBO_Create("screenScratch", tr.screenScratchImage->width, tr.screenScratchImage->height);
