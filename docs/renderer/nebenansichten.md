@@ -103,3 +103,42 @@ Nachher: die neuen Vorgaben. Hauptansicht und Vorpass der Hauptansicht bleiben g
   Vorgabe 0.
 - Wer wissen will, was Spiegel und Minimap noch kosten, vergleicht den Test `noviews`
   mit `all`.
+
+## 6. Ergebnis auf Pers Rechner (nach #1758)
+
+Gleicher Lauf `shadowbench_gpu` wie in Abschnitt 1 (RTX 5050 Laptop, 1280 × 800, Pers
+Einstellungen), jetzt mit den neuen Vorgaben.
+
+Frame-Zeit (Test `all`):
+
+| Stelle | vorher | nachher |
+|---|---|---|
+| Night City | 6,3 ms (158 FPS) | 5,5 ms (183 FPS) |
+| 25 Years, Stadt | 29,2 ms (34 FPS) | 19,5 ms (51 FPS) |
+| 25 Years, Start | 19,7 ms (51 FPS) | 9,4 ms (107 FPS) |
+| Floodlight | 14,4 ms (70 FPS) | 12,7 ms (79 FPS) |
+| Riviera | 12,2 ms (82 FPS) | 9,7 ms (103 FPS) |
+
+Grafikkarte, ms pro Frame, vorher → nachher:
+
+| Stelle | Autoreflexion | Wasser | Rückspiegel | Minimap | gesamt |
+|---|---|---|---|---|---|
+| Night City | 1,36 → 0,90 | – | 0,60 → 0,36 | 0,78 → 0,46 | 6,72 → 5,91 |
+| 25 Years, Stadt | 5,06 → 2,76 | 5,30 → 2,30 | 4,83 → 2,28 | 3,77 → 2,20 | 27,73 → 18,45 |
+| 25 Years, Start | 2,15 → 1,02 | 2,90 → 1,01 | 7,86 → 1,76 | 1,71 → 0,61 | 18,95 → 8,60 |
+| Floodlight | 1,78 → 1,11 | – | 0,73 → 0,48 | 0,87 → 0,37 | 13,49 → 11,62 |
+| Riviera | 1,64 → 1,16 | 1,89 → 0,98 | 0,91 → 0,59 | 0,77 → 0,44 | 11,60 → 9,88 |
+
+- Vorpass und Hauptansicht kosten so viel wie vorher (Stadt 3,4 und 4,2 ms). Die
+  Ersparnis kommt ganz aus den Nebenansichten.
+- `allsizes` (ohne Mindestgrößen) kostet am Start von 25 Years 2,3 ms mehr, sonst liegt
+  der Test im Rauschen. Die Mindestgröße lohnt sich also dort, wo der Spiegel weit
+  schaut.
+- `noviews` spart in der Stadt noch 6,0 ms, am Start 3,1 ms. Rückspiegel und Minimap
+  sind dort also weiter die größten Posten neben der Hauptansicht.
+- In der Stadt zeichnet der Rückspiegel 87 000 Dreiecke in 2,3 ms, die Minimap 40 000
+  in 2,2 ms. Die Hauptansicht schafft 322 000 in 4,2 ms. Pro Dreieck sind die kleinen
+  Ansichten also drei- bis sechsmal teurer. Sie sind nicht mehr durch Dreiecke
+  begrenzt, sondern durch feste Kosten pro Ansicht und Draw-Call. Weniger Flächen
+  helfen dort kaum noch; helfen würde, sie seltener zu zeichnen (z. B. die Minimap
+  mit 20 Bildern pro Sekunde in eine Textur).
