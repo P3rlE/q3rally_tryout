@@ -2894,6 +2894,9 @@ void RE_LoadWorldMap( const char *name ) {
 	// set default map light scale
 	tr.sunShadowScale = 0.5f;
 
+	// Q3Rally: no small view picture of the last map
+	Com_Memset( tr.smallViews, 0, sizeof( tr.smallViews ) );
+
 	tr.drawSurfsOverflowWarned = qfalse;
 
 	// set default sun direction to be used if it isn't

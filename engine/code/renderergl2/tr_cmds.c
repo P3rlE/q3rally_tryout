@@ -223,6 +223,26 @@ void	R_AddPostProcessCmd( void ) {
 
 /*
 =============
+R_AddSmallViewCacheCmd
+
+Q3Rally: save the picture of a small view just drawn (save 1), or show the
+saved one again (save 0), see R_SmallViewFromCache
+=============
+*/
+void R_AddSmallViewCacheCmd( const int box[4], int save ) {
+	smallViewCacheCommand_t	*cmd;
+
+	cmd = R_GetCommandBuffer( sizeof( *cmd ) );
+	if ( !cmd ) {
+		return;
+	}
+	cmd->commandId = RC_SMALLVIEW_CACHE;
+	Com_Memcpy( cmd->box, box, sizeof( cmd->box ) );
+	cmd->save = save;
+}
+
+/*
+=============
 RE_SetColor
 
 Passing NULL will set the color to white

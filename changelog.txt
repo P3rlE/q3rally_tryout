@@ -4,6 +4,11 @@ v1.0 DevBuild - unreleased
 
 Changed:
 
+- The rear view and the minimap are drawn at most r_rearViewRate (default
+  40) and r_minimapRate (default 20) times a second (OpenGL2); the frames
+  between show their last picture. On 25 Years Circuit these two views were
+  still the largest cost next to the main view. 0 draws them in every frame
+  as before. make_shadowbench.py --gpu has the test "everyframe".
 - Cheaper rear view, minimap and water reflection (OpenGL2). The graphics
   card timers showed that on 25 Years Circuit these extra views cost more
   than the main view: a scene narrower than half the screen (rear view,

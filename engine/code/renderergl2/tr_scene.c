@@ -645,10 +645,91 @@ void R_UpdateColorLut( void ) {
 	ri.Printf( PRINT_DEVELOPER, "colour grading LUT: %s\n", name );
 }
 
+/*
+@@@@@@@@@@@@@@@@@@@@@
+R_SmallViewFromCache
+
+Q3Rally: the rear view and the minimap are drawn at most r_rearViewRate and
+r_minimapRate times a second (the minimap looks straight down). On the
+frames between, their last picture is copied back onto the screen instead
+(RB_SmallViewCache). The pictures are kept at their places on the screen, so
+a view is told apart by its viewport. Two small views are not drawn for real
+in the same frame while one of them can wait a little, so the cost spreads
+over the frames.
+
+Returns qtrue when the view was shown from the cache; otherwise *save is the
+slot whose picture to keep after drawing (-1: none).
+@@@@@@@@@@@@@@@@@@@@@
+*/
+static qboolean R_SmallViewFromCache( const refdef_t *fd, int *save ) {
+	int box[4], i, slot, oldest, now, interval;
+	float rate;
+
+	*save = -1;
+	if ( !tr.smallViewCacheFbo || !tr.renderFbo ) {
+		return qfalse;
+	}
+	rate = fd->viewaxis[0][2] < -0.9f ? r_minimapRate->value : r_rearViewRate->value;
+	if ( rate <= 0.0f ) {
+		return qfalse;
+	}
+	interval = (int)( 1000.0f / rate );
+
+	box[0] = tr.refdef.x;
+	box[1] = glConfig.vidHeight - ( tr.refdef.y + tr.refdef.height );
+	box[2] = tr.refdef.width;
+	box[3] = tr.refdef.height;
+
+	// the slot of this viewport, else a free one or the one unused longest
+	slot = -1;
+	oldest = 0;
+	for ( i = 0; i < MAX_SMALL_VIEWS; i++ ) {
+		if ( !memcmp( tr.smallViews[i].box, box, sizeof( box ) ) && tr.smallViews[i].box[2] > 0 ) {
+			slot = i;
+			break;
+		}
+		if ( tr.smallViews[i].lastFrame < tr.smallViews[oldest].lastFrame ) {
+			oldest = i;
+		}
+	}
+	if ( slot < 0 ) {
+		slot = oldest;
+		Com_Memcpy( tr.smallViews[slot].box, box, sizeof( box ) );
+		tr.smallViews[slot].valid = qfalse;
+	}
+
+	now = ri.Milliseconds();
+	{
+		int age = now - tr.smallViews[slot].lastRender;
+		// a view not shown in the last frame (switched off, a new map, a
+		// menu) has an old picture
+		qboolean fresh = tr.smallViews[slot].valid && tr.smallViews[slot].lastFrame >= tr.frameCount - 1
+			&& age >= 0;
+
+		tr.smallViews[slot].lastFrame = tr.frameCount;
+		if ( fresh && ( age < interval
+			|| ( tr.smallViewDrawnFrame == tr.frameCount && age < 2 * interval ) ) ) {
+			R_AddSmallViewCacheCmd( box, 0 );
+			return qtrue;
+		}
+		// on time: the next one an interval later, whatever the frame rate
+		if ( fresh && age < 2 * interval ) {
+			tr.smallViews[slot].lastRender += interval;
+		} else {
+			tr.smallViews[slot].lastRender = now;
+		}
+	}
+	tr.smallViews[slot].valid = qtrue;
+	tr.smallViewDrawnFrame = tr.frameCount;
+	*save = slot;
+	return qfalse;
+}
+
 void RE_RenderScene( const refdef_t *fd ) {
 	viewParms_t		parms;
 	int				startTime;
 	qboolean		small;
+	int				saveSlot = -1;
 
 	if ( !tr.registered ) {
 		return;
@@ -671,6 +752,17 @@ void RE_RenderScene( const refdef_t *fd ) {
 
 	RE_BeginScene(fd);
 
+	// Q3Rally: a scene narrower than half the screen (the rear view, the
+	// minimap) is drawn cheaper: no sun shadows and no depth prepass of its
+	// own, no water reflection, the small surfaces and models left out, and
+	// not in every frame
+	small = !( fd->rdflags & RDF_NOWORLDMODEL ) && tr.refdef.width < glConfig.vidWidth / 2;
+	if ( small && R_SmallViewFromCache( fd, &saveSlot ) ) {
+		RE_EndScene();
+		tr.frontEndMsec += ri.Milliseconds() - startTime;
+		return;
+	}
+
 	// SmileTheory: playing with shadow mapping
 	if (!( fd->rdflags & RDF_NOWORLDMODEL ) && tr.refdef.num_dlights && r_dlightMode->integer >= 2)
 	{
@@ -682,11 +774,6 @@ void RE_RenderScene( const refdef_t *fd ) {
 	{
 		R_RenderPshadowMaps(fd);
 	}
-
-	// Q3Rally: a scene narrower than half the screen (the rear view, the
-	// minimap) is drawn cheaper: no sun shadows and no depth prepass of its
-	// own, no water reflection, the small surfaces and models left out
-	small = !( fd->rdflags & RDF_NOWORLDMODEL ) && tr.refdef.width < glConfig.vidWidth / 2;
 
 	// playing with even more shadows
 	if(glRefConfig.framebufferObject && r_sunlightMode->integer && !( fd->rdflags & RDF_NOWORLDMODEL ) && !small && (r_forceSun->integer || tr.sunShadows))
@@ -805,6 +892,10 @@ void RE_RenderScene( const refdef_t *fd ) {
 
 	if(!( fd->rdflags & RDF_NOWORLDMODEL ))
 		R_AddPostProcessCmd();
+
+	// Q3Rally: keep the picture of a small view for the next frames
+	if ( saveSlot >= 0 )
+		R_AddSmallViewCacheCmd( tr.smallViews[saveSlot].box, 1 );
 
 	RE_EndScene();
 

@@ -142,3 +142,27 @@ Grafikkarte, ms pro Frame, vorher → nachher:
   begrenzt, sondern durch feste Kosten pro Ansicht und Draw-Call. Weniger Flächen
   helfen dort kaum noch; helfen würde, sie seltener zu zeichnen (z. B. die Minimap
   mit 20 Bildern pro Sekunde in eine Textur).
+## 7. Rückspiegel und Minimap seltener zeichnen
+
+Nach Abschnitt 6 sind Rückspiegel und Minimap durch feste Kosten pro Ansicht begrenzt,
+nicht durch Dreiecke. Deshalb werden sie jetzt nicht mehr in jedem Frame gezeichnet:
+
+- Der Rückspiegel höchstens `r_rearViewRate` Mal pro Sekunde (Vorgabe 40), die Minimap
+  höchstens `r_minimapRate` Mal (Vorgabe 20). Die Minimap erkennt der Renderer daran,
+  dass sie senkrecht nach unten schaut. 0 zeichnet wie bisher in jedem Frame.
+- In den Frames dazwischen kopiert der Renderer das letzte Bild der Ansicht zurück an
+  seine Stelle (`RB_SmallViewCache`). Die Bilder liegen in einer Textur von
+  Bildschirmgröße, jedes an seiner Stelle; eine Ansicht erkennt der Renderer an ihrem
+  Ausschnitt auf dem Bildschirm.
+- Müssten beide Ansichten im selben Frame neu gezeichnet werden, wartet eine davon
+  einen Frame, solange sie nicht zu alt ist. So verteilen sich die Kosten.
+- Eine Ansicht, die im letzten Frame nicht zu sehen war (abgeschaltet, neue Map,
+  Menü), wird sofort neu gezeichnet.
+- Mit Multisampling (`r_ext_framebuffer_multisample`) löst das Kopieren in den Cache das
+  Multisampling gleich mit auf.
+
+Bei 100 FPS zeichnet der Rückspiegel damit in etwa 4 von 10 Frames, die Minimap in 2
+von 10. Lokal (llvmpipe, 25 Years Start, Raten stark gesenkt) fällt der Rückspiegel von
+111 000 auf 45 000 Dreiecke pro Frame, das Bild aus dem Cache sieht aus wie das
+gezeichnete. Der Test `everyframe` in `make_shadowbench.py --gpu` zeigt, was das auf
+der Grafikkarte spart.
