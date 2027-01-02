@@ -149,3 +149,12 @@ def test_small_views_are_drawn_less_often():
     assert 'ri.Cvar_Get( "r_minimapRate", "20", CVAR_ARCHIVE )' in init
     bench = (ROOT / "tools/render_bench/make_shadowbench.py").read_text()
     assert '("everyframe", {"r_rearViewRate": "0", "r_minimapRate": "0"})' in bench
+
+
+def test_small_view_cache_leaves_2d_drawing_intact():
+    backend = (ROOT / "engine/code/renderergl2/tr_backend.c").read_text(encoding="latin-1")
+    body = backend[backend.index("static const void *RB_SmallViewCache"):backend.index("RB_PostProcess\n")]
+    # a new surface for the next 2D picture, and the full-screen 2D setup again (the blit
+    # leaves the scissor on the view); without both the HUD flickered
+    assert "tess.shader = NULL;" in body
+    assert "backEnd.projection2D = qfalse;" in body

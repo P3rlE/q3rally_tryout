@@ -1630,6 +1630,12 @@ static const void *RB_SmallViewCache( const void *data )
 	if (tess.numIndexes)
 		RB_EndSurface();
 
+	// the next 2D drawing must begin a new surface: RB_EndSurface leaves
+	// tess without its buffer set up, and a 2D picture of the same shader as
+	// before (the dark fill under the minimap) would only be appended to it
+	// and never drawn
+	tess.shader = NULL;
+
 	if (tr.smallViewCacheFbo && tr.renderFbo)
 	{
 		Vector4Copy(cmd->box, box);
@@ -1637,6 +1643,10 @@ static const void *RB_SmallViewCache( const void *data )
 			FBO_FastBlit(tr.renderFbo, box, tr.smallViewCacheFbo, box, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 		else
 			FBO_FastBlit(tr.smallViewCacheFbo, box, tr.renderFbo, box, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+
+		// the blit left the scissor on this box: the next 2D drawing (the
+		// HUD) must set up its full screen again, or it is cut to the box
+		backEnd.projection2D = qfalse;
 	}
 
 	return (const void *)(cmd + 1);
