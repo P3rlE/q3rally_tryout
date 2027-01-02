@@ -89,6 +89,25 @@ float SF_Shadow(sampler2D map, vec2 st, float dist, vec4 proj, float search, flo
 	return lit * (1.0 / float(SF_FILTER_TAPS));
 }
 
+// Does the light reach the map here? The map's own shadows are baked into
+// the lightmap, so a model shadow only counts where the map itself is lit.
+// map: the map seen from the light, with hardware compare (each tap is a
+// bilinear 2x2 test); radius in map units. Half the taps lit already counts
+// as fully lit, with a soft ramp instead of a step, so the coarse map view
+// neither punches holes into car shadows nor leaves hard bright streaks
+// along columns and walls.
+float SF_MapLit(sampler2DShadow map, vec2 st, float dist, float radius)
+{
+	float phi = SF_Angle();
+	float lit = 0.0;
+	int i;
+
+	for (i = 0; i < SF_BLOCKER_TAPS; i++)
+		lit += shadow2D(map, vec3(st + SF_Vogel(i, SF_BLOCKER_TAPS, phi) * radius, dist));
+
+	return smoothstep(0.15, 0.6, lit * (1.0 / float(SF_BLOCKER_TAPS)));
+}
+
 // The proj of an orthographic shadow view (the sun cascades) from its matrix:
 // the depth range and the map units per world unit come from the lengths of
 // its rows. tanRadius: tan of the light's angular radius.

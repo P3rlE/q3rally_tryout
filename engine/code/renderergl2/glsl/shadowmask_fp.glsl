@@ -155,9 +155,8 @@ void main()
 			float sun;
 
 			shadowpos.xyz = shadowpos.xyz * (0.5 / shadowpos.w) + vec3(0.5);
-			// generous: half of the taps in the sun counts as sunlit, so
-			// the coarse map cascade does not punch holes into car shadows
-			sun = clamp(PCF(u_ShadowMap4, shadowpos.xy, shadowpos.z) * 2.0, 0.0, 1.0);
+			// is the map itself in the sun here (shared filter)
+			sun = SF_MapLit(u_ShadowMap4, shadowpos.xy, shadowpos.z, 2.5 / r_shadowMapSize);
 
 			result = 1.0 - (1.0 - model) * sun;
 		}

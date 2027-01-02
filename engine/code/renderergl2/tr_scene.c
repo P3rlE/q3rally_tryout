@@ -832,6 +832,9 @@ void RE_RenderScene( const refdef_t *fd ) {
 		R_RenderLampShadowMaps();
 	}
 
+	// Q3Rally: no doubled shadow under a car that casts a real one
+	R_SoftenBlobShadows();
+
 	// playing with cube maps
 	// this is where dynamic cubemaps would be rendered
 	// Q3Rally: the former r_dynamicReflections path was removed here. It

@@ -881,7 +881,10 @@ static void ForwardSpotLights( int spotBits ) {
 		if ( !st ) {
 			break;
 		}
-		if ( st->bundle[0].image[0] && !st->bundle[0].isLightmap && st->bundle[0].tcGen == TCGEN_TEXTURE ) {
+		// Q3Rally: world-tiled textures (tcGen vector, ~470 shaders) too,
+		// they were lit as plain white before
+		if ( st->bundle[0].image[0] && !st->bundle[0].isLightmap
+			&& ( st->bundle[0].tcGen == TCGEN_TEXTURE || st->bundle[0].tcGen == TCGEN_VECTOR ) ) {
 			pStage = st;
 			break;
 		}
@@ -902,7 +905,17 @@ static void ForwardSpotLights( int spotBits ) {
 	if ( pStage ) {
 		R_BindAnimatedImageToTMU( &pStage->bundle[0], TB_DIFFUSEMAP );
 		ComputeTexMods( pStage, TB_DIFFUSEMAP, texMatrix );
+		GLSL_SetUniformInt( sp, UNIFORM_TCGEN0, pStage->bundle[0].tcGen );
+		if ( pStage->bundle[0].tcGen == TCGEN_VECTOR ) {
+			vec3_t vec;
+
+			VectorCopy( pStage->bundle[0].tcGenVectors[0], vec );
+			GLSL_SetUniformVec3( sp, UNIFORM_TCGEN0VECTOR0, vec );
+			VectorCopy( pStage->bundle[0].tcGenVectors[1], vec );
+			GLSL_SetUniformVec3( sp, UNIFORM_TCGEN0VECTOR1, vec );
+		}
 	} else {
+		GLSL_SetUniformInt( sp, UNIFORM_TCGEN0, TCGEN_TEXTURE );
 		GL_BindToTMU( tr.whiteImage, TB_DIFFUSEMAP );
 		for ( i = 0; i < 8; i++ ) {
 			VectorSet4( texMatrix[i], ( i & 1 ) ? 0.0f : 1.0f, ( i & 1 ) ? 1.0f : 0.0f, 0.0f, 0.0f );

@@ -174,3 +174,17 @@ def test_one_shadow_filter_for_all_lights():
     main = (ROOT / "engine/code/renderergl2/tr_main.c").read_text(encoding="latin-1")
     assert "#define SPOT_FADE_MSEC\t\t300" in main
     assert "dl->spotShadowFade = tr.spotSlots[s].fade;" in main
+
+
+def test_light_stage3_part1():
+    r = ROOT / "engine/code/renderergl2"
+    shade = (r / "tr_shade.c").read_text(encoding="latin-1")
+    assert "( st->bundle[0].tcGen == TCGEN_TEXTURE || st->bundle[0].tcGen == TCGEN_VECTOR )" in shade
+    assert "u_TCGen0 == TCGEN_VECTOR" in (r / "glsl/spotlight_vp.glsl").read_text()
+    main = (r / "tr_main.c").read_text(encoding="latin-1")
+    assert "void R_SoftenBlobShadows( void )" in main and 'Q_stricmp( sh->name, "markShadow" )' in main
+    assert "R_SoftenBlobShadows();" in (r / "tr_scene.c").read_text(encoding="latin-1")
+    assert "float SF_MapLit(sampler2DShadow map" in (r / "glsl/shadowfilter_fp.glsl").read_text()
+    for name in ("shadowmask", "lampshadow"):
+        text = (r / f"glsl/{name}_fp.glsl").read_text()
+        assert "SF_MapLit(" in text and "* 2.0, 0.0, 1.0)" not in text, name

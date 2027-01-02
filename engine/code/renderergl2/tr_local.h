@@ -2127,6 +2127,7 @@ void R_RenderDlightCubemaps(const refdef_t *fd);
 void R_RenderPshadowMaps(const refdef_t *fd);
 void R_RenderSunShadowMaps(const refdef_t *fd, int level);
 void R_LoadLamps( void );
+void R_SoftenBlobShadows( void );
 void R_SelectLampShadows( void );
 void R_RenderLampShadowMaps( void );
 void R_RenderCubemapSide( int cubemapIndex, int cubemapSide, qboolean subscene );
