@@ -142,6 +142,7 @@ Grafikkarte, ms pro Frame, vorher → nachher:
   begrenzt, sondern durch feste Kosten pro Ansicht und Draw-Call. Weniger Flächen
   helfen dort kaum noch; helfen würde, sie seltener zu zeichnen (z. B. die Minimap
   mit 20 Bildern pro Sekunde in eine Textur).
+
 ## 7. Rückspiegel und Minimap seltener zeichnen
 
 Nach Abschnitt 6 sind Rückspiegel und Minimap durch feste Kosten pro Ansicht begrenzt,
